@@ -1,5 +1,5 @@
 import { toCsv } from "@polaris/domain/privacy/csv";
-import { pluralWord } from "../../lib/count-text";
+import { countText, pluralWord } from "../../lib/count-text";
 import { stopAfterRowText } from "../../lib/import-stop-text";
 import { formatQuantity } from "../../lib/format";
 import { clockPartsInTimezone } from "../../lib/dates";
@@ -112,8 +112,8 @@ export function receiptPreviewRows(plan: ReceiptPlan): ReceiptTableRow[] {
 /** The counts of the preview, one line each. */
 export function receiptCounts(plan: ReceiptPlan): string[] {
   const lines = [
-    `${formatQuantity(plan.total)} ${pluralWord(plan.total, "linha", "linhas")} no arquivo`,
-    `${formatQuantity(plan.ready.length)} ${pluralWord(plan.ready.length, "vai entrar", "vão entrar")}`,
+    `${countText(plan.total, "linha", "linhas")} no arquivo`,
+    countText(plan.ready.length, "vai entrar", "vão entrar"),
   ];
   if (plan.refused.length > 0) {
     const errors = plan.refused.length;
@@ -132,7 +132,7 @@ export function nothingToReceiveText(plan: ReceiptPlan): string {
 
 /** "Dar entrada em 46 produtos": the number is what will be sent. */
 export function receiptButtonLabel(count: number): string {
-  return `Dar entrada em ${formatQuantity(count)} ${pluralWord(count, "produto", "produtos")}`;
+  return `Dar entrada em ${countText(count, "produto", "produtos")}`;
 }
 
 const SECOND_MS = 1000;
@@ -144,16 +144,16 @@ export function receiptDurationText(count: number): string {
     1,
     Math.ceil((count * IMPORT_CALL_INTERVAL_MS) / SECOND_MS / MINUTE_S)
   );
-  return `Dar entrada em ${formatQuantity(count)} ${pluralWord(count, "produto", "produtos")} leva cerca de ${formatQuantity(minutes)} ${pluralWord(minutes, "minuto", "minutos")}, uma linha por vez, para não atrapalhar as vendas. Deixe esta tela aberta. Se fechar e abrir o mesmo arquivo no mesmo dia, o que já entrou não soma de novo.`;
+  return `Dar entrada em ${countText(count, "produto", "produtos")} leva cerca de ${countText(minutes, "minuto", "minutos")}, uma linha por vez, para não atrapalhar as vendas. Deixe esta tela aberta. Se fechar e abrir o mesmo arquivo no mesmo dia, o que já entrou não soma de novo.`;
 }
 
 export function receiptProgressTitle(count: number): string {
-  return `Dando entrada em ${formatQuantity(count)} ${pluralWord(count, "produto", "produtos")}…`;
+  return `Dando entrada em ${countText(count, "produto", "produtos")}…`;
 }
 
 /** "1 linha entrou; 2 faltam.": the rows of an entry, never "produtos", which reads as products created. */
 function receiptEnteredAndLeft(entered: number, left: number): string {
-  return `${formatQuantity(entered)} ${pluralWord(entered, "linha entrou", "linhas entraram")}; ${formatQuantity(left)} ${pluralWord(left, "falta", "faltam")}.`;
+  return `${countText(entered, "linha entrou", "linhas entraram")}; ${countText(left, "falta", "faltam")}.`;
 }
 
 /** What a paused entry says: the lead of the import of products, except for the stop, which is of the entry. */
@@ -304,7 +304,7 @@ export function receiptResultTexts(
   const notEntered = plan.refused.length + summary.failed - skipped;
   let title = "Nenhuma entrada foi dada.";
   if (summary.entered > 0) {
-    title = `Entrada em ${formatQuantity(summary.entered)} ${pluralWord(summary.entered, "produto", "produtos")}.`;
+    title = `Entrada em ${countText(summary.entered, "produto", "produtos")}.`;
   } else if (summary.repeated > 0) {
     title = "Nenhuma entrada nova: este arquivo já tinha entrado hoje.";
   }
@@ -312,11 +312,11 @@ export function receiptResultTexts(
     notEntered:
       notEntered === 0
         ? null
-        : `${formatQuantity(notEntered)} ${pluralWord(notEntered, "linha não entrou", "linhas não entraram")}.`,
+        : `${countText(notEntered, "linha não entrou", "linhas não entraram")}.`,
     repeated:
       summary.repeated === 0
         ? null
-        : `${formatQuantity(summary.repeated)} ${pluralWord(summary.repeated, "linha já tinha entrado", "linhas já tinham entrado")} com este mesmo arquivo hoje e não ${pluralWord(summary.repeated, "somou", "somaram")} de novo. Se é outra reposição igual, dê a entrada pelo Estoque.`,
+        : `${countText(summary.repeated, "linha já tinha entrado", "linhas já tinham entrado")} com este mesmo arquivo hoje e não ${pluralWord(summary.repeated, "somou", "somaram")} de novo. Se é outra reposição igual, dê a entrada pelo Estoque.`,
     resend:
       notEntered === 0
         ? null
@@ -326,10 +326,10 @@ export function receiptResultTexts(
     unconfirmed:
       unconfirmed === 0
         ? null
-        : `${formatQuantity(unconfirmed)} ${pluralWord(unconfirmed, "linha não foi confirmada", "linhas não foram confirmadas")}: confira o saldo no Estoque antes de dar a entrada de novo.`,
+        : `${countText(unconfirmed, "linha não foi confirmada", "linhas não foram confirmadas")}: confira o saldo no Estoque antes de dar a entrada de novo.`,
   };
 }
 
 export function receiptProgressValueText(done: number, count: number): string {
-  return `${formatQuantity(done)} de ${formatQuantity(count)} ${pluralWord(count, "produto", "produtos")}`;
+  return `${formatQuantity(done)} de ${countText(count, "produto", "produtos")}`;
 }
