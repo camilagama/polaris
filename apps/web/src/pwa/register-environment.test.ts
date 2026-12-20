@@ -51,7 +51,6 @@ describe("the environment of the running page", () => {
   });
 
   it("gives nothing where there is no navigator or no window (server)", () => {
-    stubServiceWorker(vi.fn());
     vi.stubGlobal("navigator", undefined);
     expect(browserRegisterEnvironment()).toBeNull();
 
