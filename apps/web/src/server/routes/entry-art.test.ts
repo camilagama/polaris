@@ -483,3 +483,80 @@ describe("the parts", () => {
     }
   });
 });
+
+describe("the reasons logged when the manifest or a picture cannot be read", () => {
+  const MAX_MANIFEST_BYTES = 16_384;
+
+  function logged(event: string) {
+    return warn.mock.calls
+      .map(
+        ([entry]: unknown[]): Record<string, unknown> =>
+          typeof entry === "string"
+            ? (JSON.parse(entry) as Record<string, unknown>)
+            : (entry as Record<string, unknown>)
+      )
+      .filter((entry: Record<string, unknown>) => entry.event === event);
+  }
+
+  function expectKeyAndAddressNotLogged() {
+    const text = JSON.stringify(warn.mock.calls);
+    expect(text).not.toContain("entry-art/");
+    expect(text).not.toContain(ADDRESS);
+  }
+
+  it("warns once with too_large for a manifest 1 byte over 16 KiB, answering an empty list", async () => {
+    const padding = " ".repeat(
+      MAX_MANIFEST_BYTES + 1 - JSON.stringify(manifestOf()).length
+    );
+    const manifest = `${JSON.stringify(manifestOf())}${padding}`;
+    expect(new TextEncoder().encode(manifest).byteLength).toBe(
+      MAX_MANIFEST_BYTES + 1
+    );
+    const { call } = setup({ manifest });
+    const response = await call(ENTRY_ART_PATH);
+    expect(await response.json()).toEqual({ images: [], version: 0 });
+    const entries = logged("entry_art_manifest_unreadable");
+    expect(entries).toHaveLength(1);
+    expect(entries[0]?.reason).toBe("too_large");
+    expectKeyAndAddressNotLogged();
+  });
+
+  it.each([
+    ["broken JSON", "{oops"],
+    ["valid JSON outside the format", { ...manifestOf(), extra: true }],
+  ])("warns once with invalid for %s", async (_name, manifest) => {
+    const { call } = setup({ manifest });
+    const response = await call(ENTRY_ART_PATH);
+    expect(await response.json()).toEqual({ images: [], version: 0 });
+    expect(response.headers.get("cache-control")).toBe("public, max-age=60");
+    const entries = logged("entry_art_manifest_unreadable");
+    expect(entries).toHaveLength(1);
+    expect(entries[0]?.reason).toBe("invalid");
+    expectKeyAndAddressNotLogged();
+  });
+
+  it("warns once with bucket_failed when the bucket throws on the manifest", async () => {
+    const { call, get } = setup();
+    get.mockRejectedValue(new Error("r2 down"));
+    const response = await call(ENTRY_ART_PATH);
+    expect(await response.json()).toEqual({ images: [], version: 0 });
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    const entries = logged("entry_art_manifest_unreadable");
+    expect(entries).toHaveLength(1);
+    expect(entries[0]?.reason).toBe("bucket_failed");
+    expectKeyAndAddressNotLogged();
+  });
+
+  it("warns once with bucket_failed and answers 404 when the bucket throws on the picture", async () => {
+    const { call, get } = setup();
+    expect((await call(ENTRY_ART_PATH)).status).toBe(200);
+    get.mockRejectedValueOnce(new Error("r2 down"));
+    const response = await call(`${ENTRY_ART_PATH}/${ID}/large`);
+    expect(response.status).toBe(404);
+    const entries = logged("entry_art_image_unavailable");
+    expect(entries).toHaveLength(1);
+    expect(entries[0]?.reason).toBe("bucket_failed");
+    expect(logged("entry_art_manifest_unreadable")).toHaveLength(0);
+    expectKeyAndAddressNotLogged();
+  });
+});

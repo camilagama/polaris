@@ -960,3 +960,102 @@ describe("the consumer of an activation notice: the log", () => {
     }
   );
 });
+
+interface LoggedEntry {
+  event?: string;
+  marked?: boolean;
+  noticeId?: string;
+  organizationId?: string;
+  outcome?: string;
+  reason?: string;
+}
+
+function infoLinesOf(
+  spies: ReturnType<typeof spyConsole>,
+  event: string
+): LoggedEntry[] {
+  return spies.info.mock.calls
+    .map(([entry]): LoggedEntry | undefined => entry)
+    .filter((entry): entry is LoggedEntry => entry?.event === event);
+}
+
+describe("the consumer of an activation notice: the skipped log the runbook reads", () => {
+  it("AC-1: with the switch off, writes one activation_notice_skipped info line with reason switched_off, outcome skipped and marked true", async () => {
+    const spies = spyConsole();
+    await skippedWith({ switchedOn: false }, "switched_off");
+
+    const lines = infoLinesOf(spies, "activation_notice_skipped");
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({
+      event: "activation_notice_skipped",
+      marked: true,
+      noticeId: NOTICE,
+      organizationId: ORG,
+      outcome: "skipped",
+      reason: "switched_off",
+    });
+    expect(infoLinesOf(spies, "activation_notice_not_due")).toHaveLength(0);
+  });
+
+  it.each([
+    ["no_recipient", { address: null }],
+    ["address_suppressed", { suppressed: true }],
+  ] as const)(
+    "AC-2 and AC-3: a skip for %s writes the line with that reason and logs no personal data",
+    async (reason, options) => {
+      const spies = spyConsole();
+      await skippedWith(options, reason);
+
+      const lines = infoLinesOf(spies, "activation_notice_skipped");
+      expect(lines).toHaveLength(1);
+      expect(lines[0]).toMatchObject({
+        marked: true,
+        outcome: "skipped",
+        reason,
+      });
+      expectNoPersonalData(everythingLogged(spies));
+    }
+  );
+
+  it.each([
+    ["the claim finds no notice", { claim: null }],
+    ["the re-read finds the notice not owed", { reread: null }],
+  ] as const)(
+    "AC-4: when %s, logs activation_notice_not_due and no skipped line",
+    async (_label, options) => {
+      const spies = spyConsole();
+      const { dependencies } = setup(options);
+
+      expect(await handleActivationNotice(dependencies, envelope())).toBe(
+        "not_due"
+      );
+
+      const lines = infoLinesOf(spies, "activation_notice_not_due");
+      expect(lines).toHaveLength(1);
+      expect(lines[0]).toMatchObject({
+        noticeId: NOTICE,
+        organizationId: ORG,
+        outcome: "skipped",
+      });
+      expect(infoLinesOf(spies, "activation_notice_skipped")).toHaveLength(0);
+    }
+  );
+
+  it("AC-5: when markSkipped finds nothing to close, the line says marked false (outcome skipped) and the handler returns not_due", async () => {
+    const spies = spyConsole();
+    const fixture = setup({ switchedOn: false });
+    fixture.notices.markSkipped.mockResolvedValue(false);
+
+    expect(await handleActivationNotice(fixture.dependencies, envelope())).toBe(
+      "not_due"
+    );
+
+    const lines = infoLinesOf(spies, "activation_notice_skipped");
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({
+      marked: false,
+      outcome: "skipped",
+      reason: "switched_off",
+    });
+  });
+});
