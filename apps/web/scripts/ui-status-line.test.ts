@@ -24,8 +24,11 @@ const TEST_FILE = /\.test\.tsx$/;
 const PARAGRAPH = /<p(?=[\s>/])/g;
 const STATUS_ROLE =
   /\brole\s*=\s*(?:"status"|'status'|\{\s*["'`]status["'`]\s*\})/;
-const MUTED_CLASS =
-  /\bclassName\s*=\s*(?:"(?:text-pretty )?text-muted-foreground"|'(?:text-pretty )?text-muted-foreground'|\{\s*["'`](?:text-pretty )?text-muted-foreground["'`]\s*\})/;
+const MUTED_TOKENS =
+  "(?:text-pretty )?text-muted-foreground|text-muted-foreground text-pretty";
+const MUTED_CLASS = new RegExp(
+  `\\bclassName\\s*=\\s*(?:"(?:${MUTED_TOKENS})"|'(?:${MUTED_TOKENS})'|\\{\\s*["'\`](?:${MUTED_TOKENS})["'\`]\\s*\\})`
+);
 
 /** Comments become spaces (newlines stay), so a commented block is not read and the lines keep their numbers. */
 const blankComments = (text: string) =>
@@ -58,7 +61,7 @@ function tagEnd(text: string, from: number): number {
   return -1;
 }
 
-/** The lines of the `<p>` that has `role="status"` and exactly the class `text-muted-foreground` (with or without the `text-pretty` the piece writes), whatever else (an `id`) it carries. */
+/** The lines of the `<p>` that has `role="status"` and exactly the class `text-muted-foreground` (with or without the `text-pretty` the piece writes, in either order), whatever else (an `id`) it carries. */
 export function handwrittenStatusLines(source: string): number[] {
   const text = blankComments(source);
   const lines: number[] = [];
@@ -167,6 +170,14 @@ describe("controle plantado do parágrafo à mão", () => {
     expect(
       handwrittenStatusLines(
         `<p className="text-pretty text-muted-foreground" role="status">a</p>`
+      )
+    ).toEqual([1]);
+  });
+
+  it("reprova a cópia da peça com text-pretty depois da classe", () => {
+    expect(
+      handwrittenStatusLines(
+        `<p className="text-muted-foreground text-pretty" role="status">a</p>`
       )
     ).toEqual([1]);
   });

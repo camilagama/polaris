@@ -281,7 +281,7 @@ export function SaleReturnPanel({
           <DialogHeader>
             <DialogTitle>Registrar devolução</DialogTitle>
             {confirming ? null : (
-              <DialogDescription className="text-pretty">
+              <DialogDescription>
                 {returnExplanation(paymentParts)}
               </DialogDescription>
             )}
