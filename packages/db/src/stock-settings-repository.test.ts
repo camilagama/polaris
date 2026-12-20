@@ -99,7 +99,7 @@ describe("the stock settings repository", () => {
   it("locks the row before it compares with what is stored", async () => {
     const { state, transaction } = fakeTransaction(2);
     await saveStockSettings(transaction, identity, { lowStockThreshold: 6 });
-    expect(state.locks).toEqual(["update"]);
+    expect(state.locks).toEqual(["no key update"]);
   });
 
   it("writes and audits nothing when the value is the stored one", async () => {

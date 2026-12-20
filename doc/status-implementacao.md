@@ -3826,5 +3826,5 @@ O comportamento está no `DESIGN.md` ("Peças de padrão"); aqui fica o estado d
 
 | Item | Estado | Nota |
 | --- | --- | --- |
-| Base de dados e contrato (CF1) | Em revisão (PR 3889) | Coluna `organizations.low_stock_threshold` (1 a 9999, vazio = desligado), `stockSettings.get` (`inventory:read`) e `stockSettings.save` (`organization:manage`), auditoria `stock_alert.threshold_changed` e gate `stock-settings`. Sem tela. O número 0142 é provisório. |
+| Base de dados e contrato (CF1) | Em revisão (PR 3889) | Coluna `organizations.low_stock_threshold` (1 a 9999, vazio = desligado), `stockSettings.get` (`inventory:read`) e `stockSettings.save` (`organization:manage`), auditoria `stock_alert.threshold_changed` e gate `stock-settings`. O save trava a linha da loja com FOR NO KEY UPDATE (não segura os inserts com FK da mesma loja; gate `stock-settings-lock`) e loja não encontrada sai como `tenant_access_denied`. Sem tela. O número 0142 é provisório. |
 | Telas, cópia offline, filtro do Estoque e Início (CF2 a CF6) | Pendente | Dependem do CF1. |

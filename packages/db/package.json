@@ -155,6 +155,7 @@
     "poc:rls:bootstrap": "bun scripts/bootstrap-rls-gate.ts",
     "poc:rls:verify": "bun scripts/verify-rls-gate.ts",
     "poc:stock-settings:verify": "bun scripts/verify-stock-settings-gate.ts",
+    "poc:stock-settings-lock:verify": "bun scripts/verify-stock-settings-lock-gate.ts",
     "poc:sales:cancellation:verify": "bun scripts/verify-sale-cancellation-gate.ts",
     "poc:sales:customer-link:verify": "bun scripts/verify-sale-customer-link-gate.ts",
     "poc:sales:dates:verify": "bun scripts/verify-sale-dates-gate.ts",
