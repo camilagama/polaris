@@ -97,7 +97,7 @@ function ToastList() {
                 />
               )}
               <ToastPrimitive.Description
-                className={SUPPORT_CLASS}
+                className={cn(SUPPORT_CLASS, "text-pretty")}
                 data-slot="toast-description"
               />
               {toast.actionProps && (

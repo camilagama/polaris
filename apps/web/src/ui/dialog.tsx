@@ -323,7 +323,7 @@ function DialogDescription({
     <DialogPrimitive.Description
       className={cn(
         SUPPORT_CLASS,
-        "*:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
+        "text-pretty *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
         isForm && FORM_DESCRIPTION_CLASS,
         className
       )}
