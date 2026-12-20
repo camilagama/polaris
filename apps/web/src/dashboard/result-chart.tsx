@@ -158,7 +158,7 @@ function costLineDrawn(costs: readonly (number | null)[]): boolean {
 const COST_DASH = "5,4";
 
 function legendOf(series: ResultSeries, drawn: boolean): LegendModel {
-  const hatchedText = `${series.grouped ? "mês com dia" : "dia"} ${missingInformed(series.missing)}`;
+  const hatchedText = `${series.grouped ? GROUPED_HATCH : "dia"} ${missingInformed(series.missing)}`;
   if (!series.costsSent || series.rows.length === 0 || !drawn) {
     return { costs: false, hatched: false, hatchedText, shown: false };
   }
@@ -177,6 +177,7 @@ function legendOf(series: ResultSeries, drawn: boolean): LegendModel {
  * sit at the right of the title, the unseen one goes first, so what is drawn stays against the right edge.
  */
 const LEGEND_ABSENT = "invisible md:order-first";
+const GROUPED_HATCH = "mês com dia";
 const HATCH_LONGEST = "mês com dia sem custo informado";
 
 /**
@@ -307,7 +308,7 @@ function useDrawingData(series: ResultSeries, thisYear: string) {
       name: COSTS_LABEL,
       unknown: {
         // a month with one unknown day is unknown as a whole (never a partial sum): the hatch names it so
-        legend: `${grouped ? "mês com dia" : "dia"} ${missingInformed(missing)}`,
+        legend: `${grouped ? GROUPED_HATCH : "dia"} ${missingInformed(missing)}`,
         text: missingInformed(missing),
       },
     };

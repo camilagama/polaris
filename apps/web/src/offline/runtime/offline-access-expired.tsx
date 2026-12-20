@@ -114,7 +114,7 @@ export function OfflineAccessExpiredView({
       titleId="offline-access-expired-title"
       titleRef={noticeRef}
     >
-      <div className="grid gap-2 text-muted-foreground">
+      <div className="grid gap-2 text-pretty text-muted-foreground">
         <p>
           {snapshot.online ? ACCESS_EXPIRED_BODY_ONLINE : ACCESS_EXPIRED_BODY}
         </p>

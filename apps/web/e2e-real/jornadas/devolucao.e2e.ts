@@ -18,7 +18,7 @@ const BUSINESS_REFUSAL =
   /^(BAD_REQUEST|CONFLICT|UNPROCESSABLE_CONTENT|PRECONDITION_FAILED)$/;
 const BRL_VALUE = /R\$/;
 const RETURN_REGISTERED =
-  /^Devolução registrada: 1 unidade no total; 1 voltou ao estoque/;
+  /^Devolução registrada: 1\sunidade no total; 1\svoltou ao estoque/;
 const RETURNED_BOTTLE = /^Devolver agora: Garrafa térmica/;
 const RESTOCKED_BOTTLE = /^Volta ao estoque: Garrafa térmica/;
 const RESTOCKED_MUG = /^Volta ao estoque: Caneca/;
@@ -132,7 +132,7 @@ function restockedText(restocked: number): string {
   if (restocked === 0) {
     return "nenhuma voltou";
   }
-  return `${restocked} ${restocked === 1 ? "voltou" : "voltaram"}`;
+  return `${restocked}\\s${restocked === 1 ? "voltou" : "voltaram"}`;
 }
 
 /** The return of the detail on screen: what is not given stays blank (not returned). */

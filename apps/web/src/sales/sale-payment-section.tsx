@@ -134,6 +134,8 @@ const noProfileOption: ChoiceOption = {
 /* -------------------------------------------------------------------------- */
 
 const ADD_ADJUSTMENT_ID = "sale-add-adjustment";
+const INSTALLMENTS_LABEL = "Número de parcelas";
+const PROFILE_PLACEHOLDER = "Escolha uma forma de receber";
 
 interface AdjustmentEditorProps {
   adjustment: AdjustmentDraft;
@@ -633,7 +635,7 @@ function PartFields({
                 error={errors[keys.installments]}
                 id={`${prefix}-installments`}
                 inputMode="numeric"
-                label="Número de parcelas"
+                label={INSTALLMENTS_LABEL}
                 maxLength={QUANTITY_TEXT_MAX_LENGTH}
                 onChange={onInstallmentsChange}
                 value={payment.installments}
@@ -679,7 +681,7 @@ function PartFields({
         label="Forma de receber"
         onChange={onProfileChange}
         options={partProfileOptions}
-        placeholder="Escolha uma forma de receber"
+        placeholder={PROFILE_PLACEHOLDER}
         value={listedChoice(partProfileOptions, profile.choice)}
       />
       {showReview && profile.reviewNotice ? (
@@ -1343,7 +1345,7 @@ function SinglePayment({
               error={errors[formFieldKeys.installments]}
               id="sale-installments"
               inputMode="numeric"
-              label="Número de parcelas"
+              label={INSTALLMENTS_LABEL}
               maxLength={QUANTITY_TEXT_MAX_LENGTH}
               onChange={onInstallmentsChange}
               value={form.payment.installments}
@@ -1392,7 +1394,7 @@ function SinglePayment({
         label="Forma de receber"
         onChange={onProfileChange}
         options={options}
-        placeholder="Escolha uma forma de receber"
+        placeholder={PROFILE_PLACEHOLDER}
         value={listedChoice(options, form.profile.choice)}
       />
     </>
