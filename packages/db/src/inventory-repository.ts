@@ -37,6 +37,7 @@ import {
 import { and, asc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import { likePattern } from "./like-pattern";
 import { inventoryBalances, stockMovements } from "./schema/inventory";
+import { organizations } from "./schema/organization";
 import { organizationToday } from "./organization-today";
 import { readProductCovers } from "./product-cover";
 import { assertVariantsOperational } from "./operational-selection-repository";
@@ -932,7 +933,11 @@ export async function getInventoryBalance(
 
 export const MAX_INVENTORY_BALANCE_LIST_LIMIT = 100;
 
-export type InventoryStockFilter = "all" | "with_stock" | "without_stock";
+export type InventoryStockFilter =
+  | "all"
+  | "with_stock"
+  | "without_stock"
+  | "low";
 type InventoryVariantOptionName = "color" | "model" | "size";
 
 export type InventoryCostFilter = "all" | "unknown";
@@ -1092,6 +1097,11 @@ export async function listInventoryBalances(
     conditions.push(sql`${quantity} > 0`);
   } else if (options.stock === "without_stock") {
     conditions.push(sql`${quantity} = 0`);
+  } else if (options.stock === "low") {
+    // A NULL limit makes the comparison NULL: no row passes, never "all".
+    conditions.push(
+      sql`${quantity} > 0 AND ${quantity} <= (SELECT ${organizations.lowStockThreshold} FROM ${organizations} WHERE ${organizations.id} = ${identity.organizationId})`
+    );
   }
   if (options.cost === "unknown") {
     // after the LEFT JOIN: a variant without a balance row reads null too
