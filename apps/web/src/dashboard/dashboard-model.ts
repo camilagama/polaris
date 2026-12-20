@@ -167,15 +167,19 @@ function summaryPart(
   switch (code) {
     case "unknown_cost": {
       const count = quality.itemLinesWithUnknownCost;
-      return `${formatQuantity(count)} ${pluralWord(count, "item sem custo", "itens sem custo")}`;
+      return quantityText(count, "item sem custo", "itens sem custo");
     }
     case "unknown_processing_fee": {
       const count = quality.processingFeesUnknown;
-      return `${formatQuantity(count)} ${pluralWord(count, "venda sem taxa", "vendas sem taxa")}`;
+      return quantityText(count, "venda sem taxa", "vendas sem taxa");
     }
     case "unknown_anticipation_fee": {
       const count = quality.anticipationFeesUnknown;
-      return `${formatQuantity(count)} ${pluralWord(count, "venda com antecipação sem taxa", "vendas com antecipação sem taxa")}`;
+      return quantityText(
+        count,
+        "venda com antecipação sem taxa",
+        "vendas com antecipação sem taxa"
+      );
     }
     case "no_expenses":
       return "nenhuma despesa registrada";
