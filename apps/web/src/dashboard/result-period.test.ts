@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { calendarDayInTimezone } from "../lib/dates";
+import { monthAbbreviation, monthName } from "../lib/month-names";
 import {
   addDays,
   addressWithPeriod,
@@ -7,8 +8,6 @@ import {
   dayCount,
   historyLinkState,
   MAX_PERIOD_DAYS,
-  monthAbbreviation,
-  monthName,
   PRESETS,
   periodFromSearch,
   periodFromState,

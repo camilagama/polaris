@@ -5,6 +5,7 @@ import {
   formatCalendarDate,
   formatQuantity,
 } from "../lib/format";
+import { monthAbbreviation, monthName } from "../lib/month-names";
 import {
   cogsCoverageOf,
   type StoredDay,
@@ -19,7 +20,7 @@ import {
   monthLabel,
   singleUnknownMonth,
 } from "./missing-input";
-import { lastOfMonth, monthAbbreviation, monthName } from "./result-period";
+import { lastOfMonth } from "./result-period";
 
 /**
  * The series of the Resultado chart and its table (corte resultado-v2, AC-5 to AC-12): the days up to the store's today,

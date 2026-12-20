@@ -1,11 +1,11 @@
 import type { RangeOnly } from "@/ui/date-range-picker";
 import {
-  monthName,
   type Period,
   type PeriodPreset,
   presetPeriod,
   wholeMonthOf,
 } from "../dashboard/result-period";
+import { monthName } from "../lib/month-names";
 
 /**
  * The period the Início looks at (the cards of the month, Vendas por dia and Mais vendidos). "Este mês" is the page's

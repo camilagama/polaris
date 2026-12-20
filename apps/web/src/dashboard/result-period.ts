@@ -139,9 +139,6 @@ export function rangeMessage(problem: RangeProblem): string {
   }
 }
 
-// biome-ignore lint/performance/noBarrelFile: the importers of the period rules keep reading the month names from here while the list lives in `lib/month-names`
-export { monthAbbreviation, monthName } from "../lib/month-names";
-
 function dayOfMonth(day: string): number {
   return Number(day.slice(8, 10));
 }

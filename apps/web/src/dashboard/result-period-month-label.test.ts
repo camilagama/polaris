@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { monthAbbreviation, monthName } from "./result-period";
+import { monthAbbreviation, monthName } from "../lib/month-names";
 
 const ABBREVIATIONS = [
   "jan",
