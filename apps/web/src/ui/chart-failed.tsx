@@ -30,7 +30,7 @@ export function ChartFailedNote({
   return (
     <div className="grid justify-items-start gap-2">
       <p
-        className={cn(SUPPORT_CLASS, "focus-ring rounded-sm")}
+        className={cn(SUPPORT_CLASS, "focus-ring text-pretty rounded-sm")}
         ref={title}
         tabIndex={-1}
       >
