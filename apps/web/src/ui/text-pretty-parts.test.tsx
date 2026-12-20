@@ -58,8 +58,8 @@ describe("apoio sem palavra sozinha na última linha", () => {
     );
     const description = slot("dialog-description");
     expect(description.classList.contains("text-pretty")).toBe(true);
-    expect(description.classList.contains("text-balance")).toBe(false);
     expect(description.classList.contains("text-support")).toBe(true);
+    expect(description.classList.contains("text-muted-foreground")).toBe(true);
   });
 
   it("DialogDescription de formulário usa text-pretty", () => {
@@ -75,6 +75,7 @@ describe("apoio sem palavra sozinha na última linha", () => {
     expect(description.classList.contains("max-md:overflow-y-auto")).toBe(true);
     expect(description.classList.contains("text-pretty")).toBe(true);
     expect(description.classList.contains("text-support")).toBe(true);
+    expect(description.classList.contains("text-muted-foreground")).toBe(true);
   });
 
   it("CardDescription usa text-pretty e mantém o que o chamador passa", () => {
@@ -86,6 +87,7 @@ describe("apoio sem palavra sozinha na última linha", () => {
     const description = slot("card-description");
     expect(description.classList.contains("text-pretty")).toBe(true);
     expect(description.classList.contains("text-support")).toBe(true);
+    expect(description.classList.contains("text-muted-foreground")).toBe(true);
     expect(description.classList.contains("mt-1")).toBe(true);
   });
 
@@ -98,6 +100,7 @@ describe("apoio sem palavra sozinha na última linha", () => {
     expect(description.textContent).toBe("Apoio do aviso");
     expect(description.classList.contains("text-pretty")).toBe(true);
     expect(description.classList.contains("text-support")).toBe(true);
+    expect(description.classList.contains("text-muted-foreground")).toBe(true);
   });
 
   it("ChartFailedNote usa text-pretty e mantém o foco programático", () => {
@@ -109,6 +112,7 @@ describe("apoio sem palavra sozinha na última linha", () => {
     for (const token of [
       "text-pretty",
       "text-support",
+      "text-muted-foreground",
       "focus-ring",
       "rounded-sm",
     ]) {
