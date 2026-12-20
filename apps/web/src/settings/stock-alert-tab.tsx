@@ -64,10 +64,17 @@ function saveFailureText(cause: unknown): string {
 /**
  * Estoque, a tab of Configurações: the limit of units from which a variant shows as Baixo, empty for the warning off.
  * Online only, like the other tabs that save on the server; each read and each save leaves a copy of the limit on the
- * device for the screens that use it without a connection.
+ * device for a screen that marks Baixo without a connection. It is drawn again for each store, so a save or a read in
+ * flight for one never lands on another.
  */
 export function StockAlertTab() {
   const { organizationId } = useCurrentOrganization();
+  return (
+    <StockAlertForm key={organizationId} organizationId={organizationId} />
+  );
+}
+
+function StockAlertForm({ organizationId }: { organizationId: string }) {
   const phone = useIsMobile();
   const fieldId = useId();
   const [text, setText] = useState("");
@@ -213,6 +220,7 @@ export function StockAlertTab() {
                     id={fieldId}
                     inputMode="numeric"
                     onChange={change}
+                    readOnly={pending}
                     ref={inputRef}
                     value={text}
                   />

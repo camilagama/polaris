@@ -7,7 +7,7 @@ import { type ListableStorage, storedKeys } from "./stored-keys";
 
 /**
  * The stock alert limit of an organization as of the last time Configurações read or saved it with a connection, kept
- * so the screens that mark a variant as low can read it without one. It is a convenience for drawing the screen, never
+ * so a screen that marks a variant as low can read it without one. It is a convenience for drawing the screen, never
  * proof of anything: the server holds the limit. The copy goes away with the session (sign-out, an "unauthorized"
  * answer, a closed store), like the cached payment profiles.
  */
