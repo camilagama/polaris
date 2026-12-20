@@ -593,6 +593,11 @@ interface LineExcess {
   unit: number;
 }
 
+const CHARTS_LINE_NAME = "charts chunk";
+const MOTION_LINE_NAME = "motion chunk";
+const CALENDAR_LINE_NAME = "calendar chunk";
+const HEATMAP_LINE_NAME = "heat map chunk";
+
 /** The fonts, primitives, charts, motion and calendar lines past their numbers (the rest line has its own text and its mark). */
 function lineExcesses(size: PrecacheSize): LineExcess[] {
   const lines = [
@@ -603,22 +608,22 @@ function lineExcesses(size: PrecacheSize): LineExcess[] {
       unit: PRIMITIVES_BUDGET_GZIP_BYTES,
     },
     {
-      name: "charts chunk",
+      name: CHARTS_LINE_NAME,
       total: size.charts,
       unit: CHARTS_BUDGET_GZIP_BYTES,
     },
     {
-      name: "motion chunk",
+      name: MOTION_LINE_NAME,
       total: size.motion,
       unit: MOTION_BUDGET_GZIP_BYTES,
     },
     {
-      name: "calendar chunk",
+      name: CALENDAR_LINE_NAME,
       total: size.calendar,
       unit: CALENDAR_BUDGET_GZIP_BYTES,
     },
     {
-      name: "heat map chunk",
+      name: HEATMAP_LINE_NAME,
       total: size.heatmap,
       unit: HEATMAP_BUDGET_GZIP_BYTES,
     },
@@ -691,10 +696,10 @@ export function budgetWarnings(
 
 /** The lines of the chunks that load on demand (charts, motion and calendar), for the build of the browser checks. */
 const CHUNK_LINES = [
-  "charts chunk",
-  "motion chunk",
-  "calendar chunk",
-  "heat map chunk",
+  CHARTS_LINE_NAME,
+  MOTION_LINE_NAME,
+  CALENDAR_LINE_NAME,
+  HEATMAP_LINE_NAME,
 ];
 
 /** The chunk lines alone, for the build of the browser checks: a problem in "block", nothing in "warn". */
