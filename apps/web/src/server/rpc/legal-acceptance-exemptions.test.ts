@@ -108,6 +108,8 @@ const CONTROLLED = [
   "sale.reassignCustomer",
   "sale.return",
   "sale.unassignCustomer",
+  "stockSettings.get",
+  "stockSettings.save",
   "sync.bootstrapPage",
   "sync.getCursor",
   "sync.pull",

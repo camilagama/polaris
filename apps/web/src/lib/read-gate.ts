@@ -67,6 +67,7 @@ const READ_PROCEDURES: ReadonlySet<string> = new Set([
   "sale/get",
   "sale/getCustomerLink",
   "sale/list",
+  "stockSettings/get",
   "sync/bootstrapPage",
   "sync/getCursor",
   "sync/pull",

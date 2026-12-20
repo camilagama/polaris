@@ -5,9 +5,9 @@ import {
 } from "@polaris/domain/privacy/tenant-audit-events";
 import { describe, expect, it } from "vitest";
 
-// the last migration that rebuilt the registry's CHECK and class (ADR 0104 added the owner's billing requests)
+// the last migration that rebuilt the registry's CHECK and class (the low-stock limit's audit event)
 const migration = readFileSync(
-  new URL("../drizzle/0100_autosservico_de_cobranca.sql", import.meta.url),
+  new URL("../drizzle/0142_limite_de_estoque_baixo.sql", import.meta.url),
   "utf8"
 );
 

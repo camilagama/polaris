@@ -98,6 +98,7 @@ export const TENANT_AUDIT_EVENT_TYPES = Object.freeze({
   "sale_customer_link.assigned": "operational",
   "sale_customer_link.reassigned": "operational",
   "sale_customer_link.unassigned": "operational",
+  "stock_alert.threshold_changed": "operational",
 } as const satisfies Record<string, TenantAuditEventClass>);
 
 export type TenantAuditEventType = keyof typeof TENANT_AUDIT_EVENT_TYPES;

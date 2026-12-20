@@ -45,7 +45,7 @@ Cada operação exige uma capability própria, verificada no procedimento e repe
 | `report:read` | Ler o resultado econômico de um período (vendas líquidas, CMV, margem e resultado estimado), que expõe custo e margem. |
 | `goal:manage` | Criar, editar, cancelar e ler metas (o progresso delas usa o resultado do período). |
 | `catalog:publish` | Gerir o perfil público, ligar e desligar o catálogo público e escolher os produtos publicados ([public-catalog.md](public-catalog.md)). |
-| `organization:manage` | Gerenciar perfis de pagamento da organização. |
+| `organization:manage` | Gerenciar perfis de pagamento da organização e gravar o limite de estoque baixo da loja. |
 | `customer:anonymize` | Anonimizar um cliente por privacidade (irreversível). |
 | `organization:close` | Encerrar a organização (o pedido de encerramento, com a confirmação do nome). |
 | `organization:export` | Pedir uma cópia dos dados da organização e baixá-la ([data-export.md](privacy.md)). |

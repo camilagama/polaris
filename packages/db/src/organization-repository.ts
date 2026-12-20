@@ -137,6 +137,8 @@ export async function createInitialOrganizationInDatabase(
         createdAt: row.created_at,
         currency: row.currency,
         id: row.id,
+        // the writer creates the store with the low-stock warning off
+        lowStockThreshold: null,
         name: row.name,
         status: row.status,
         timezone: row.timezone,

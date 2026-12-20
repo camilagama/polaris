@@ -3821,3 +3821,10 @@ O comportamento está no `DESIGN.md` ("Peças de padrão"); aqui fica o estado d
 | Moldura à mão (R3): menu | Concluído (PR 1561, a40212e5) | O selo "Assinatura" do menu no `Badge` e o `ActionStrip` em `ui/`. |
 | Trava `ui-pattern-rules.test.ts` | Concluído (PR 1441, cf359671; PR 1472, 67997905) | A trava e a lista de dívida (PR 1441) e as regras R4 e R5 (PR 1472): R1 a R5, com R5 só como aviso. A dívida é uma lista por regra que só encolhe; as exceções que ficam vão no `ALLOWLIST`, só com as razões `chart-bubble` e `thumbnail`. |
 | Fora | Pendente | Nenhum arquivo na lista de dívida da trava (R2 zerou no PR 1578, a4672fd0; R4 no PR 1577, f7f5cb03): o `DEBT` de R1 a R4 e o `ALLOWLIST` estão vazios; o ritmo da página, que é decisão do usuário (Q5); a passada visual por área. |
+
+### Limite de estoque baixo da loja (CD3, CF1; migration 0142)
+
+| Item | Estado | Nota |
+| --- | --- | --- |
+| Base de dados e contrato (CF1) | Em revisão (PR 3889) | Coluna `organizations.low_stock_threshold` (1 a 9999, vazio = desligado), `stockSettings.get` (`inventory:read`) e `stockSettings.save` (`organization:manage`), auditoria `stock_alert.threshold_changed` e gate `stock-settings`. Sem tela. O número 0142 é provisório. |
+| Telas, cópia offline, filtro do Estoque e Início (CF2 a CF6) | Pendente | Dependem do CF1. |

@@ -57,6 +57,13 @@ Este arquivo é a fonte de verdade para as invariantes de estoque. Os efeitos de
 - A operação nunca é bloqueada por custo e nunca assume custo zero.
 - Produto removido (tombstone) tem saldo zero e imutável. Decidido na revisão do checkpoint Gate 4 (13/10/2026) que cancelamento e devolução de venda com item desse produto são permitidos **sem movimento de estoque** para esses itens; a compensação continua registrada e auditada ([vendas](sales.md)).
 
+## Limite de estoque baixo
+
+- A loja tem um limite único de estoque baixo: um inteiro de 1 a 9999, ou vazio (`null`) para o aviso desligado. Vazio é o estado de toda loja que nunca o definiu; 0 não vale, para haver um só jeito de desligar. Não há limite por produto nem por variante, nem decimal (a V1 não tem estoque fracionário).
+- O banco recusa fora da faixa (`CHECK`) e o servidor também, antes de gravar: 0, 10000, negativo, fracionário e texto.
+- Ler exige `inventory:read` e gravar exige `organization:manage`; o servidor grava só na loja do contexto autorizado, nunca na que o pedido do cliente nomeia. A última gravação vale (sem versão).
+- Gravar um valor diferente do guardado deixa o evento de auditoria `stock_alert.threshold_changed` (classe operacional, sem o valor nem dado pessoal); gravar o mesmo valor não muda nada nem audita. A cópia "Seus dados" traz o limite junto com os outros campos da loja.
+
 ## Remoção de produto
 
 - O tombstone do produto só é permitido com saldo agregado zero entre suas variantes; a ausência de saldo materializado conta como zero ([ADR 0012](../adr/0012-product-tombstone-zero-balance.md)). Todos os movimentos, variantes e saldos permanecem.

@@ -1832,6 +1832,11 @@ const legalAcceptanceStatus = z.object({
   ),
 });
 
+/** One whole number from 1 to 9999, or `null` for the warning turned off; 0 is not a second way to turn it off. */
+const lowStockThreshold = z.number().int().min(1).max(9999).nullable();
+
+const stockSettings = z.object({ lowStockThreshold });
+
 const emailPreference = z.object({
   sent: z.number().int().nonnegative(),
   tips: z.boolean(),
@@ -2664,6 +2669,16 @@ export const polarisContract = {
           revokedLeases: z.number().int().nonnegative(),
         })
       ),
+  },
+  stockSettings: {
+    get: readProcedure
+      .input(z.object({ organizationId: organizationIdInput }))
+      .output(stockSettings),
+    save: writeProcedure
+      .input(
+        z.object({ lowStockThreshold, organizationId: organizationIdInput })
+      )
+      .output(stockSettings.extend({ changed: z.boolean() })),
   },
   paymentProfile: {
     archive: writeProcedure
