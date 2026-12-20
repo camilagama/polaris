@@ -16,7 +16,7 @@ import {
   IMPORT_MAX_ROWS,
   parseCsv,
 } from "../../catalog/product-import-csv";
-import { pluralWord } from "../../lib/count-text";
+import { countText, pluralWord } from "../../lib/count-text";
 import { SERVER_EMAIL_PATTERN } from "../../lib/email-pattern";
 import { formatQuantity } from "../../lib/format";
 import {
@@ -558,13 +558,17 @@ export function customerPreviewRows(
 
 export function customerPreviewCounts(plan: CustomerImportPlan): string[] {
   const lines = [
-    `${formatQuantity(plan.total)} ${pluralWord(plan.total, "linha", "linhas")} no arquivo`,
-    `${formatQuantity(plan.toSend.length)} ${pluralWord(plan.toSend.length, "vai ser criado", "vão ser criados")}`,
+    `${countText(plan.total, "linha", "linhas")} no arquivo`,
+    countText(plan.toSend.length, "vai ser criado", "vão ser criados"),
   ];
   const existing = plan.existing.length;
   if (existing > 0) {
     lines.push(
-      `${formatQuantity(existing)} ${pluralWord(existing, "já existe (fica como está)", "já existem (ficam como estão)")}`
+      countText(
+        existing,
+        "já existe (fica como está)",
+        "já existem (ficam como estão)"
+      )
     );
   }
   const errors = plan.refused.length;
@@ -583,7 +587,7 @@ export function customerNothingToImportText(plan: CustomerImportPlan): string {
 }
 
 export function customerImportButtonLabel(count: number): string {
-  return `Criar ${formatQuantity(count)} ${pluralWord(count, "cliente", "clientes")}`;
+  return `Criar ${countText(count, "cliente", "clientes")}`;
 }
 
 export function customerDurationText(
@@ -591,20 +595,19 @@ export function customerDurationText(
   intervalMs: number
 ): string {
   const minutes = Math.max(1, Math.ceil((count * intervalMs) / 60_000));
-  const unit = pluralWord(minutes, "minuto", "minutos");
-  return `Criar ${formatQuantity(count)} ${pluralWord(count, "cliente", "clientes")} leva cerca de ${formatQuantity(minutes)} ${unit}. Deixe esta tela aberta. Se fechar, abra a mesma planilha de novo: quem já entrou não é repetido.`;
+  return `Criar ${countText(count, "cliente", "clientes")} leva cerca de ${countText(minutes, "minuto", "minutos")}. Deixe esta tela aberta. Se fechar, abra a mesma planilha de novo: quem já entrou não é repetido.`;
 }
 
 export function customerProgressTitle(count: number): string {
-  return `Criando ${formatQuantity(count)} ${pluralWord(count, "cliente", "clientes")}…`;
+  return `Criando ${countText(count, "cliente", "clientes")}…`;
 }
 
 export function customerProgressValueText(done: number, count: number) {
-  return `${formatQuantity(done)} de ${formatQuantity(count)} ${pluralWord(count, "cliente", "clientes")}`;
+  return `${formatQuantity(done)} de ${countText(count, "cliente", "clientes")}`;
 }
 
 export function customerEnteredAndLeft(entered: number, left: number): string {
-  return `${formatQuantity(entered)} ${pluralWord(entered, "cliente entrou", "clientes entraram")}; ${formatQuantity(left)} ${pluralWord(left, "falta", "faltam")}.`;
+  return `${countText(entered, "cliente entrou", "clientes entraram")}; ${countText(left, "falta", "faltam")}.`;
 }
 
 export interface CustomerResultTexts {
@@ -615,9 +618,7 @@ export interface CustomerResultTexts {
 }
 
 function countLine(count: number, one: string, many: string): string | null {
-  return count === 0
-    ? null
-    : `${formatQuantity(count)} ${pluralWord(count, one, many)}`;
+  return count === 0 ? null : countText(count, one, many);
 }
 
 export function customerResultTexts(
@@ -648,7 +649,7 @@ export function customerResultTexts(
     title:
       summary.entered === 0
         ? "Nenhum cliente foi criado."
-        : `${formatQuantity(summary.entered)} ${pluralWord(summary.entered, "cliente criado", "clientes criados")}.`,
+        : `${countText(summary.entered, "cliente criado", "clientes criados")}.`,
     unconfirmed,
   };
 }
