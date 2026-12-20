@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   check,
   index,
   integer,
@@ -13,6 +14,21 @@ import { user } from "./auth";
 
 const runtimeRole = "polaris_pr11_runtime";
 
+/** The request's own active organization, for a member who is still active in it (read and update share it). */
+function activeTenantScope(table: { id: AnyPgColumn; status: AnyPgColumn }) {
+  return sql`
+        ${table.id} = NULLIF(current_setting('app.organization_id', true), '')
+        AND ${table.status} = 'active'
+        AND EXISTS (
+          SELECT 1
+          FROM public.memberships AS membership_scope
+          WHERE membership_scope.organization_id = ${table.id}
+            AND membership_scope.user_id = NULLIF(current_setting('app.user_id', true), '')
+            AND membership_scope.status = 'active'
+        )
+      `;
+}
+
 export const organizations = pgTable(
   "organizations",
   {
@@ -21,6 +37,7 @@ export const organizations = pgTable(
       .notNull(),
     currency: text("currency").notNull().default("BRL"),
     id: text("id").primaryKey(),
+    lowStockThreshold: integer("low_stock_threshold"),
     name: text("name").notNull(),
     status: text("status").notNull().default("active"),
     timezone: text("timezone").notNull(),
@@ -35,20 +52,20 @@ export const organizations = pgTable(
       sql`${table.status} in ('active', 'suspended', 'closing', 'closed', 'purge_pending', 'purged')`
     ),
     check("organizations_currency_check", sql`${table.currency} = 'BRL'`),
+    check(
+      "organizations_low_stock_threshold_range",
+      sql`${table.lowStockThreshold} IS NULL OR ${table.lowStockThreshold} BETWEEN 1 AND 9999`
+    ),
     pgPolicy("organizations_active_tenant_select", {
       for: "select",
       to: runtimeRole,
-      using: sql`
-        ${table.id} = NULLIF(current_setting('app.organization_id', true), '')
-        AND ${table.status} = 'active'
-        AND EXISTS (
-          SELECT 1
-          FROM public.memberships AS membership_scope
-          WHERE membership_scope.organization_id = ${table.id}
-            AND membership_scope.user_id = NULLIF(current_setting('app.user_id', true), '')
-            AND membership_scope.status = 'active'
-        )
-      `,
+      using: activeTenantScope(table),
+    }),
+    pgPolicy("organizations_active_tenant_update", {
+      for: "update",
+      to: runtimeRole,
+      using: activeTenantScope(table),
+      withCheck: activeTenantScope(table),
     }),
   ]
 ).enableRLS();

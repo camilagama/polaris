@@ -165,6 +165,7 @@ import {
   PublicCatalogSlugTakenError,
   PublicCatalogVersionConflictError,
 } from "@polaris/domain/catalog/public-catalog";
+import { InvalidStockSettingsError } from "@polaris/db/stock-settings-repository";
 import {
   GoalLimitReachedError,
   GoalNotActiveError,
@@ -293,6 +294,7 @@ import type {
 } from "@polaris/db/activation-preference";
 import type { DataExportRepository } from "./data-export-handlers";
 import type { GoalRepository } from "./goal-handlers";
+import type { StockSettingsRepository } from "./stock-settings-handlers";
 import type { PlanRepository } from "./plan-handlers";
 import type { PublicCatalogRepository } from "./public-catalog-handlers";
 import { OfflineLeaseUnavailableError } from "../offline-lease-service";
@@ -336,6 +338,7 @@ import { createGoalRpcHandlers } from "./goal-handlers";
 import { createPlanRpcHandlers } from "./plan-handlers";
 import { createPublicCatalogRpcHandlers } from "./public-catalog-handlers";
 import { createInventoryRpcHandlers } from "./inventory-handlers";
+import { createStockSettingsRpcHandlers } from "./stock-settings-handlers";
 import { createReportRpcHandlers } from "./report-handlers";
 import { createAccountRpcHandlers } from "./account-handlers";
 import { createOfflineRpcHandlers } from "./offline-handlers";
@@ -403,6 +406,7 @@ interface RpcRouterDependencies {
   expenseRepository: Partial<ExpenseRepository>;
   dataExportRepository: Partial<DataExportRepository>;
   goalRepository: Partial<GoalRepository>;
+  stockSettingsRepository: Partial<StockSettingsRepository>;
   planRepository: Partial<PlanRepository>;
   publicCatalogRepository: Partial<PublicCatalogRepository>;
   readActivationPreference: typeof readActivationPreference;
@@ -861,6 +865,7 @@ const badRequestRpcErrors = [
     InvalidGoalError,
     InvalidEconomicsPeriodError,
     InvalidTopProductsError,
+    InvalidStockSettingsError,
   ],
   [
     InvalidDeviceLabelError,
@@ -1633,6 +1638,12 @@ export function createRpcRouter(
     withTenantRequestSequence:
       overrides.withTenantRequestSequence ?? withTenantRequestSequence,
   });
+  const stockSettingsHandlers = createStockSettingsRpcHandlers({
+    repository: overrides.stockSettingsRepository,
+    requestAuditId,
+    toRpcError,
+    withTenantRequestContext: tenantRequest,
+  });
   const paymentProfileHandlers = createPaymentProfileRpcHandlers({
     ...overrides,
     withTenantRequestContext: tenantRequest,
@@ -2239,6 +2250,7 @@ export function createRpcRouter(
       publicCatalog: publicCatalogHandlers,
       report: reportHandlers,
       paymentProfile: paymentProfileHandlers,
+      stockSettings: stockSettingsHandlers,
       product: {
         archive: archiveProductRecord,
         configureVariants: configureProductVariantsRecord,

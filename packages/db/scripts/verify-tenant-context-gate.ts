@@ -433,6 +433,7 @@ async function main() {
       [
         "memberships_current_user_select",
         "organizations_active_tenant_select",
+        "organizations_active_tenant_update",
         "tenant_audit_event_current_actor_insert",
       ]
     );

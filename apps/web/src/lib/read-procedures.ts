@@ -37,6 +37,7 @@ export const READ_PROCEDURES: readonly string[] = [
   "sale/get",
   "sale/getCustomerLink",
   "sale/list",
+  "stockSettings/get",
   "sync/bootstrapPage",
   "sync/getCursor",
   "sync/pull",
