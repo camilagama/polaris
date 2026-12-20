@@ -84,7 +84,7 @@ function InlineConfirm({
       tabIndex={-1}
       tone="destructive"
     >
-      <p className="text-support" id={phraseId}>
+      <p className="text-pretty text-support" id={phraseId}>
         {children}
       </p>
       <div className="flex flex-wrap gap-3">
