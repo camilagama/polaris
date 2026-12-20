@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
+import { sql } from "drizzle-orm";
 import { createDatabase } from "../src/client";
 import {
   InvalidStockSettingsError,
@@ -29,7 +30,7 @@ import {
 } from "./sales-gate-support";
 
 /**
- * The store's low-stock limit (migration 0142) on a real PostgreSQL 18: a nullable column with no default and a CHECK
+ * The store's low-stock limit on a real PostgreSQL 18: a nullable column with no default and a CHECK
  * of 1 to 9999; a read that answers off for a store that never set it; a write that refuses what the contract
  * refuses; one store never changing another; the update granted by column to the runtime; the audit event; and the
  * column readable by the reader of a closed organization's export.
@@ -257,6 +258,15 @@ async function run() {
       "row security leaves the runtime no row of another store to update"
     );
 
+    const seenByOwner = await admin.pool.query(
+      "SELECT 1 FROM public.organizations WHERE id = $1",
+      [tenantA.organizationId]
+    );
+    assert.equal(
+      seenByOwner.rowCount,
+      1,
+      "the owner connection must skip row security for the next case"
+    );
     // the owner connection skips row security, so only the repository's own filter keeps B out of A's save
     const ownerDatabase = createDatabase(adminUrl, { maxConnections: 1 });
     try {
@@ -337,6 +347,78 @@ async function run() {
     }
     tests.push(
       "the update policy is the request's own active store with an active member"
+    );
+
+    const memberless = {
+      organizationId: tenantA.organizationId,
+      userId: randomUUID(),
+    };
+    const withoutMembership = await withRuntimeSqlContext(
+      runtimeUrl,
+      memberless,
+      (client) =>
+        client.query(
+          "UPDATE public.organizations SET low_stock_threshold = 9 WHERE id = $1",
+          [tenantA.organizationId]
+        )
+    );
+    assert.equal(
+      withoutMembership.rowCount,
+      0,
+      "a user with no membership in the store updates nothing"
+    );
+    const tenantC: TenantFixture = await createTenantFixture(
+      admin.pool,
+      "stock settings C"
+    );
+    await admin.pool.query(
+      "UPDATE public.organizations SET status = 'suspended' WHERE id = $1",
+      [tenantC.organizationId]
+    );
+    const inactiveStore = await withRuntimeSqlContext(
+      runtimeUrl,
+      tenantC,
+      (client) =>
+        client.query(
+          "UPDATE public.organizations SET low_stock_threshold = 9 WHERE id = $1",
+          [tenantC.organizationId]
+        )
+    );
+    assert.equal(
+      inactiveStore.rowCount,
+      0,
+      "a store that is not active updates nothing"
+    );
+    assert.equal(await stored(tenantC), null);
+    assert.equal(await stored(tenantA), 3);
+    tests.push(
+      "the update policy refuses, by behavior, a user with no membership in the store and a store that is not active"
+    );
+
+    await save(tenantB, 3);
+    let firstHoldsTheLock: () => void = () => undefined;
+    const firstSaved = new Promise<void>((resolve) => {
+      firstHoldsTheLock = resolve;
+    });
+    const first = as(tenantB, async (tx, current) => {
+      const result = await saveStockSettings(tx, current, {
+        lowStockThreshold: 5,
+      });
+      firstHoldsTheLock();
+      await tx.execute(sql`SELECT pg_sleep(0.5)`);
+      return result;
+    });
+    await firstSaved;
+    const second = await save(tenantB, 3);
+    await first;
+    assert.equal(
+      second.changed,
+      true,
+      "the second save waited and then compared with 5"
+    );
+    assert.equal(await stored(tenantB), 3);
+    tests.push(
+      "two saves at once of the same store: the later one waits for the row and compares with what the first committed"
     );
 
     const updatedBefore = (

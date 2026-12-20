@@ -61,6 +61,22 @@ export async function readStockSettings(
   return { lowStockThreshold: row.lowStockThreshold };
 }
 
+/** The row stays locked until the commit, so "nothing changed" is judged against what no other save can change. */
+async function readStockSettingsForUpdate(
+  transaction: TenantRequestTransaction,
+  identity: TenantRequestIdentity
+): Promise<StockSettings> {
+  const [row] = await transaction
+    .select({ lowStockThreshold: organizations.lowStockThreshold })
+    .from(organizations)
+    .where(eq(organizations.id, identity.organizationId))
+    .for("update");
+  if (!row) {
+    throw new StockSettingsOrganizationNotFoundError();
+  }
+  return { lowStockThreshold: row.lowStockThreshold };
+}
+
 /**
  * The last write wins (a number with no version). Saving what is already stored changes nothing and leaves no audit
  * event; a change records one with no detail: the value is not personal data, but the record only says who and when.
@@ -73,7 +89,7 @@ export async function saveStockSettings(
   if (!isValidThreshold(input.lowStockThreshold)) {
     throw new InvalidStockSettingsError();
   }
-  const current = await readStockSettings(transaction, identity);
+  const current = await readStockSettingsForUpdate(transaction, identity);
   if (current.lowStockThreshold === input.lowStockThreshold) {
     return { ...current, changed: false };
   }

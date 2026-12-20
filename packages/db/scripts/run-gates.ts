@@ -110,7 +110,7 @@ const gates: Gate[] = [
   // the period summary, aggregated in SQL, equals the engine in every field (scenarios and a property of 200 cases)
   ["period-summary-sql", "verify-period-summary-sql-gate.ts"],
   ["goals", "verify-goals-gate.ts"],
-  // the store's low-stock limit (migration 0142): column, CHECK, update by column, isolation by store and audit
+  // the store's low-stock limit: column, CHECK, update by column, isolation by store and audit
   ["stock-settings", "verify-stock-settings-gate.ts"],
   // opening the Início writes nothing but the settling of an ended goal (AC-23), measured by pg_stat_user_tables
   ["home-writes", "verify-home-writes-gate.ts"],

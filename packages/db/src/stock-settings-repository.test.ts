@@ -25,7 +25,12 @@ const identity = {
 
 /** A transaction that holds one stored limit and records what is written and audited. */
 function fakeTransaction(stored: number | null) {
-  const state = { audit: [] as unknown[], stored, updates: 0 };
+  const state = {
+    audit: [] as unknown[],
+    locks: [] as string[],
+    stored,
+    updates: 0,
+  };
   const transaction = {
     insert: () => ({
       values: (value: unknown) => {
@@ -35,7 +40,15 @@ function fakeTransaction(stored: number | null) {
     }),
     select: () => ({
       from: () => ({
-        where: () => Promise.resolve([{ lowStockThreshold: state.stored }]),
+        where: () => {
+          const rows = Promise.resolve([{ lowStockThreshold: state.stored }]);
+          return Object.assign(rows, {
+            for: (strength: string) => {
+              state.locks.push(strength);
+              return rows;
+            },
+          });
+        },
       }),
     }),
     update: () => ({
@@ -81,6 +94,12 @@ describe("the stock settings repository", () => {
         requestId,
       }),
     ]);
+  });
+
+  it("locks the row before it compares with what is stored", async () => {
+    const { state, transaction } = fakeTransaction(2);
+    await saveStockSettings(transaction, identity, { lowStockThreshold: 6 });
+    expect(state.locks).toEqual(["update"]);
   });
 
   it("writes and audits nothing when the value is the stored one", async () => {
