@@ -35,6 +35,7 @@ import {
   rpcErrorCode,
 } from "../lib/rpc-error";
 import { writeStockSettingsCache } from "../lib/stock-settings-cache";
+import { useHoldSwap } from "../lib/unsent-work";
 import { useIsMobile } from "../lib/use-mobile";
 import { describedBy, FieldTexts } from "../sales/sale-fields";
 import {
@@ -78,6 +79,7 @@ function StockAlertForm({ organizationId }: { organizationId: string }) {
   const phone = useIsMobile();
   const fieldId = useId();
   const [text, setText] = useState("");
+  const [savedText, setSavedText] = useState("");
   const [read, setRead] = useState(false);
   const [pending, setPending] = useState(false);
   const [fieldError, setFieldError] = useState<string | undefined>();
@@ -91,6 +93,7 @@ function StockAlertForm({ organizationId }: { organizationId: string }) {
   const request = useRef(0);
   const focusFeedback = useFeedbackFocus(feedbackRef);
   useConnectionNoticeForm(read);
+  useHoldSwap(read && !pending && text !== savedText);
 
   const load = useCallback(async () => {
     request.current += 1;
@@ -109,6 +112,7 @@ function StockAlertForm({ organizationId }: { organizationId: string }) {
       }
       writeStockSettingsCache(browserStorage(), organizationId, settings);
       setText(thresholdText(settings.lowStockThreshold));
+      setSavedText(thresholdText(settings.lowStockThreshold));
       setNotLoaded(false);
       setRead(true);
     } catch (cause) {
@@ -130,6 +134,7 @@ function StockAlertForm({ organizationId }: { organizationId: string }) {
   useEffect(() => {
     setRead(false);
     setText("");
+    setSavedText("");
     setNotice(null);
     setError(null);
     setFieldError(undefined);
@@ -181,6 +186,7 @@ function StockAlertForm({ organizationId }: { organizationId: string }) {
         request.current += 1;
         writeStockSettingsCache(browserStorage(), organizationId, saved);
         setText(thresholdText(saved.lowStockThreshold));
+        setSavedText(thresholdText(saved.lowStockThreshold));
         setNotice(savedNotice(saved.lowStockThreshold));
       } catch (cause) {
         setError(saveFailureText(cause));

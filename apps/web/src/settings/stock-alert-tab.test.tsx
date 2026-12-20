@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ACCESS_DENIED_TEXT } from "../lib/rpc-error";
+import { hasUnsentWork } from "../lib/unsent-work";
 
 const ORG = "0199c2d0-0000-7000-8000-00000000a001";
 const KEY = `polaris.offline.stockSettings.${ORG}`;
@@ -291,6 +292,25 @@ describe("a leitura que falha", () => {
     expect(
       ((await screen.findByLabelText(FIELD)) as HTMLInputElement).value
     ).toBe("2");
+  });
+});
+
+describe("a troca de versão espera o que foi digitado", () => {
+  it("segura a troca só enquanto o campo difere do salvo, e solta ao salvar", async () => {
+    server.save.mockResolvedValue({ changed: true, lowStockThreshold: 5 });
+    const input = await openWith(3);
+    expect(hasUnsentWork()).toBe(false);
+
+    type(input, "5");
+    expect(hasUnsentWork()).toBe(true);
+
+    type(input, "3");
+    expect(hasUnsentWork()).toBe(false);
+
+    type(input, "5");
+    fireEvent.click(screen.getByRole("button", SAVE));
+    await screen.findByRole("status");
+    expect(hasUnsentWork()).toBe(false);
   });
 });
 
