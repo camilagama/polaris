@@ -164,7 +164,7 @@ function FieldError({
   return (
     <div
       className={cn(
-        "flex items-start gap-1.5 font-medium text-destructive text-support",
+        "flex items-start gap-1.5 text-pretty font-medium text-destructive text-support",
         className
       )}
       data-slot="field-error"

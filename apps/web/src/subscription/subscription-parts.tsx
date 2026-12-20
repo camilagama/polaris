@@ -188,7 +188,9 @@ export function PlanCard({
             {resubscribe ? (
               <p className={cn("m-0", SUPPORT_CLASS)}>{resubscribe}</p>
             ) : null}
-            {kept ? <p className={cn("m-0", SUPPORT_CLASS)}>{kept}</p> : null}
+            {kept ? (
+              <p className={cn("m-0", SUPPORT_CLASS, "text-pretty")}>{kept}</p>
+            ) : null}
           </div>
         ) : null}
         {children}
