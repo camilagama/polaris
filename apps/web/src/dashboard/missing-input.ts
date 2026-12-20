@@ -1,7 +1,7 @@
 import { capitalizeFirst } from "../lib/capitalize-first";
 import { countText } from "../lib/count-text";
+import { monthName } from "../lib/month-names";
 import type { StoredQuality } from "../lib/period-summary-cache";
-import { monthName } from "./result-period";
 
 /**
  * What a day with an unknown result lacks. The server marks the day (`costs` null) when a cost, a processing fee or an

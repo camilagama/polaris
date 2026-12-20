@@ -19,6 +19,7 @@ import {
   salesCountText,
   shortDate,
 } from "../home/home-model";
+import { monthName } from "../lib/month-names";
 import {
   cogsCoverageOf,
   type StoredDay,
@@ -32,13 +33,7 @@ import {
   missingInputOf,
   singleUnknownMonth,
 } from "./missing-input";
-import {
-  addDays,
-  dayCount,
-  monthName,
-  type Period,
-  wholeMonthOf,
-} from "./result-period";
+import { addDays, dayCount, type Period, wholeMonthOf } from "./result-period";
 
 /**
  * The row of KPI cards of the Resultado (revisão de UI v7, § 8), in the mold of the Início's (home-kpis.ts): Resultado
