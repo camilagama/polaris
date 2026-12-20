@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { describedByIds } from "@/lib/described-by";
 import { useMediaQuery } from "@/lib/use-mobile";
 import { cn } from "@/lib/utils";
 import { BlockSkeleton } from "@/ui/block-skeleton";
@@ -877,14 +878,10 @@ function HomeHeader({
           />
         ) : null}
         <NewSale
-          describedBy={
-            [
-              explained ? "home-updated" : null,
-              offlineText ? "home-new-sale-offline" : null,
-            ]
-              .filter(Boolean)
-              .join(" ") || undefined
-          }
+          describedBy={describedByIds(
+            explained ? "home-updated" : null,
+            offlineText ? "home-new-sale-offline" : null
+          )}
         />
       </div>
       {offlineText ? (
