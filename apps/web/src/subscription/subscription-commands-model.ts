@@ -87,6 +87,7 @@ export interface CancelDialogText extends DialogText {
 }
 
 const CANCEL_RENEWAL_CONFIRM = "Confirmar o cancelamento";
+const CANCEL_RENEWAL_TITLE = "Cancelar a renovação do Pro?";
 
 /**
  * The dialog of "Cancelar a renovação" (AC-22, AC-25, AC-28): until when the Pro goes (the trial says no date: its
@@ -111,7 +112,7 @@ export function cancelDialogText(plan: BillingPlanView): CancelDialogText {
           ? "Não há nova tentativa de cobrança. A loja volta ao plano Free quando o prazo terminar."
           : `Não há nova tentativa de cobrança. Seu Pro continua até ${until}. Depois dessa data a loja volta ao plano Free.`,
       confirm: CANCEL_RENEWAL_CONFIRM,
-      title: "Cancelar a renovação do Pro?",
+      title: CANCEL_RENEWAL_TITLE,
     };
   }
   return {
@@ -120,7 +121,7 @@ export function cancelDialogText(plan: BillingPlanView): CancelDialogText {
       until === null
         ? "Seu Pro continua até o fim do que você já pagou. Depois a loja volta ao plano Free."
         : `Seu Pro continua até ${until}, o fim do que você já pagou. Depois dessa data a loja volta ao plano Free.`,
-    title: "Cancelar a renovação do Pro?",
+    title: CANCEL_RENEWAL_TITLE,
   };
 }
 
