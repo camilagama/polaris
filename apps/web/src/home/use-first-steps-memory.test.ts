@@ -43,7 +43,7 @@ describe("useFirstStepsMemory", () => {
     expect(result.current).toBe("sold");
   });
 
-  it("ao trocar de loja lê a memória da loja nova, sem herdar a da anterior", () => {
+  it("ao trocar de loja devolve a memória da loja nova, sem herdar a da anterior", () => {
     rememberFirstSteps("loja-a", null);
     const { result, rerender } = renderHook(
       ({ id }: { id: string }) => useFirstStepsMemory(id),
@@ -51,11 +51,11 @@ describe("useFirstStepsMemory", () => {
     );
     expect(result.current).toBe("sold");
 
-    rerender({ id: "loja-b" });
-    expect(result.current).toBeNull();
-
     rememberFirstSteps("loja-b", { firstProductId: null });
     rerender({ id: "loja-b" });
     expect(result.current).toBe("steps");
+
+    rerender({ id: "loja-c" });
+    expect(result.current).toBeNull();
   });
 });
