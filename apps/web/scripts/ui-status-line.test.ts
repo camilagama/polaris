@@ -25,7 +25,7 @@ const PARAGRAPH = /<p(?=[\s>/])/g;
 const STATUS_ROLE =
   /\brole\s*=\s*(?:"status"|'status'|\{\s*["'`]status["'`]\s*\})/;
 const MUTED_CLASS =
-  /\bclassName\s*=\s*(?:"text-muted-foreground"|'text-muted-foreground'|\{\s*["'`]text-muted-foreground["'`]\s*\})/;
+  /\bclassName\s*=\s*(?:"(?:text-pretty )?text-muted-foreground"|'(?:text-pretty )?text-muted-foreground'|\{\s*["'`](?:text-pretty )?text-muted-foreground["'`]\s*\})/;
 
 /** Comments become spaces (newlines stay), so a commented block is not read and the lines keep their numbers. */
 const blankComments = (text: string) =>
@@ -58,7 +58,7 @@ function tagEnd(text: string, from: number): number {
   return -1;
 }
 
-/** The lines of the `<p>` that has `role="status"` and exactly the class `text-muted-foreground`, whatever else (an `id`) it carries. */
+/** The lines of the `<p>` that has `role="status"` and exactly the class `text-muted-foreground` (with or without the `text-pretty` the piece writes), whatever else (an `id`) it carries. */
 export function handwrittenStatusLines(source: string): number[] {
   const text = blankComments(source);
   const lines: number[] = [];
@@ -161,6 +161,14 @@ describe("controle plantado do parágrafo à mão", () => {
   it("reprova o parágrafo com id, em várias linhas e com o role antes da classe", () => {
     const text = `<div>\n  <p\n    role="status"\n    id={ID}\n    className="text-muted-foreground"\n  >\n    Pronto.\n  </p>\n</div>`;
     expect(handwrittenStatusLines(text)).toEqual([2]);
+  });
+
+  it("reprova a cópia da peça com text-pretty à frente da classe", () => {
+    expect(
+      handwrittenStatusLines(
+        `<p className="text-pretty text-muted-foreground" role="status">a</p>`
+      )
+    ).toEqual([1]);
   });
 
   it("reprova o role e a classe escritos entre chaves", () => {

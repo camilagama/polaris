@@ -9,7 +9,7 @@ export function StatusLine({
   id?: string;
 }) {
   return (
-    <p className="text-muted-foreground" id={id} role="status">
+    <p className="text-pretty text-muted-foreground" id={id} role="status">
       {children}
     </p>
   );

@@ -87,7 +87,8 @@ const fadesOff = (sources: Sources): string[] => {
 
 const SUPPORT_LITERAL_DEBT: Record<string, number> = {};
 
-const HAND_STATUS_PARAGRAPH = /<p\s+className="text-muted-foreground"/g;
+const HAND_STATUS_PARAGRAPH =
+  /<p\s+className="(?:text-pretty )?text-muted-foreground"/g;
 
 /**
  * The muted paragraph typed out by hand. The state phrase that is the only content of a block is `StatusLine`; what
@@ -302,10 +303,12 @@ describe("the state phrase that is the whole content of a block", () => {
       ["b.tsx", `<p\n  className="text-muted-foreground"\n  id="x"\n>`],
       ["c.tsx", "<StatusLine>Sem conexão</StatusLine>"],
       ["d.tsx", `<p className="text-muted-foreground text-support">x</p>`],
+      ["e.tsx", `<p className="text-pretty text-muted-foreground">x</p>`],
     ]);
     expect(countBy(planted, HAND_STATUS_PARAGRAPH)).toEqual({
       "a.tsx": 1,
       "b.tsx": 1,
+      "e.tsx": 1,
     });
   });
 });

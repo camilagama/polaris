@@ -38,7 +38,7 @@ describe("InlineConfirm, as drawn", () => {
     const id = DESCRIBED_BY.exec(html)?.[1];
     expect(id).toBeTruthy();
     expect(html).toContain(
-      `<p class="text-support" id="${id}">Remover tira a ficha da lista. Não dá para desfazer.</p>`
+      `<p class="text-pretty text-support" id="${id}">Remover tira a ficha da lista. Não dá para desfazer.</p>`
     );
     expect(html).not.toContain("<strong");
   });
