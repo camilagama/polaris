@@ -84,14 +84,13 @@ export function imageActionLabel(
   }
 }
 
+const VARIANTS_STOP_SHOWING = " As variantes que a usam deixam de mostrá-la.";
+
 export function removeConfirmationText(input: {
   position: number;
   variantCount: number;
 }): string {
-  const variants =
-    input.variantCount > 0
-      ? " As variantes que a usam deixam de mostrá-la."
-      : "";
+  const variants = input.variantCount > 0 ? VARIANTS_STOP_SHOWING : "";
   return `Remover a imagem ${input.position}? Ela sai do produto e isso libera um lugar para imagens no plano.${variants} Para voltar a usá-la, será preciso enviar o arquivo de novo.`;
 }
 
@@ -99,10 +98,7 @@ export function replaceConfirmationText(input: {
   position: number;
   variantCount: number;
 }): string {
-  const variants =
-    input.variantCount > 0
-      ? " As variantes que a usam deixam de mostrá-la."
-      : "";
+  const variants = input.variantCount > 0 ? VARIANTS_STOP_SHOWING : "";
   return `Substituir a imagem ${input.position}? Ela é removida do produto agora, para abrir lugar à nova, e você escolhe o arquivo em seguida.${variants} Se você desistir ou o envio falhar, o produto fica com uma imagem a menos.`;
 }
 
