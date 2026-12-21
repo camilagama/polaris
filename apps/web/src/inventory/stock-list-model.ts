@@ -620,22 +620,31 @@ export interface VariantCount {
 }
 
 export interface StockAttention {
+  /** Variants at or under the limit of the warning; absent while the warning is off, and the strip then does not read it. */
+  lowStock?: VariantCount;
   unknownCost: VariantCount;
   withoutStock: VariantCount;
 }
 
-/** The two reads behind the strip: variants of active products with no balance, and with no known cost. */
+export type StockAttentionKind = "low-stock" | "unknown-cost" | "without-stock";
+
+/** The reads behind the strip: variants of active products with no balance, with a low one, and with no known cost. */
 export function stockAttentionRequest(
   organizationId: string,
-  kind: "unknown-cost" | "without-stock"
+  kind: StockAttentionKind
 ): ListBalancesInput {
   return {
     limit: STOCK_ATTENTION_PAGE_SIZE,
     organizationId,
     productStatus: "active",
-    ...(kind === "without-stock"
-      ? { stock: "without_stock" as const }
-      : { cost: "unknown" as const }),
+    ...(kind === "unknown-cost"
+      ? { cost: "unknown" as const }
+      : {
+          stock:
+            kind === "low-stock"
+              ? ("low" as const)
+              : ("without_stock" as const),
+        }),
   };
 }
 
@@ -649,7 +658,7 @@ export function variantCount(page: StockPage): VariantCount {
 export interface StockAttentionLink {
   /** The address that opens the list already filtered; the strip applies the same filter without leaving. */
   href: string;
-  id: "unknown-cost" | "without-stock";
+  id: StockAttentionKind;
   text: string;
 }
 
@@ -660,8 +669,8 @@ function countText(page: VariantCount): string {
 }
 
 /**
- * "1 variante sem saldo" and "1 sem custo": the noun is said once, by the first of the two. Empty when nothing needs
- * attention, and the strip then does not show.
+ * "1 variante sem saldo", "1 com saldo baixo" and "1 sem custo": the noun is said once, by the first of them, and the
+ * low balance sits between the other two. Empty when nothing needs attention, and the strip then does not show.
  */
 export function stockAttentionLinks(
   attention: StockAttention
@@ -672,6 +681,12 @@ export function stockAttentionLinks(
       href: "/inventory?filtro=sem-saldo",
       id: "without-stock",
       reason: "sem saldo",
+    },
+    {
+      count: attention.lowStock ?? { count: 0, more: false },
+      href: "/inventory?filtro=saldo-baixo",
+      id: "low-stock",
+      reason: "com saldo baixo",
     },
     {
       count: attention.unknownCost,

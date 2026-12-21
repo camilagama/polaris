@@ -377,7 +377,8 @@ export function InventoryPage() {
   const attention = useStockAttention(
     organizationId,
     !offline,
-    attentionVersion
+    attentionVersion,
+    lowStockThreshold !== null
   );
   const applyBalance = useCallback(
     (balance: InventoryBalanceReadModel, updatedAt: string | null) => {
@@ -420,6 +421,10 @@ export function InventoryPage() {
   const attentionFocus = {
     "unknown-cost": useFocusTitleWhenGone<HTMLHeadingElement>(
       attentionShown("unknown-cost"),
+      focus.title
+    ),
+    "low-stock": useFocusTitleWhenGone<HTMLHeadingElement>(
+      attentionShown("low-stock"),
       focus.title
     ),
     "without-stock": useFocusTitleWhenGone<HTMLHeadingElement>(
