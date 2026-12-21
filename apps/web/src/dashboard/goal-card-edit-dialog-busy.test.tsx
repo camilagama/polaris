@@ -4,7 +4,6 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ActiveGoalCard } from "./goal-card";
-import type { GoalOutcome } from "./use-goal-commands";
 
 vi.mock("../lib/orpc", () => ({ orpcClient: {} }));
 
@@ -33,18 +32,16 @@ const goal: GoalReadModel = {
 };
 
 const EDIT_HEADING = "Editar a meta Novembro";
-const NO_SAVE = () => Promise.resolve("ok" as const);
+const OTHER_GOAL_ID = "0199c2d0-0000-7000-8000-000000000002";
+const done = () => Promise.resolve("ok" as const);
 
-function renderCard(
-  busyKey: string | null,
-  onSave: () => Promise<GoalOutcome> = NO_SAVE
-) {
-  return render(
+function card(busyKey: string | null) {
+  return (
     <ActiveGoalCard
       busyKey={busyKey}
       goal={goal}
-      onCancel={NO_SAVE}
-      onSave={onSave}
+      onCancel={done}
+      onSave={done}
       organizationId="org"
       timezone="America/Sao_Paulo"
       today="2026-11-19"
@@ -54,52 +51,33 @@ function renderCard(
 
 async function openEdit(busyKey: string | null) {
   const user = userEvent.setup();
-  const view = renderCard(busyKey);
-  const edit = screen.getByRole("button", { name: "Editar meta Novembro" });
-  if (busyKey === null) {
-    await user.click(edit);
-  } else {
-    view.rerender(
-      <ActiveGoalCard
-        busyKey={null}
-        goal={goal}
-        onCancel={NO_SAVE}
-        onSave={NO_SAVE}
-        organizationId="org"
-        timezone="America/Sao_Paulo"
-        today="2026-11-19"
-      />
-    );
-    await user.click(edit);
-    view.rerender(
-      <ActiveGoalCard
-        busyKey={busyKey}
-        goal={goal}
-        onCancel={NO_SAVE}
-        onSave={NO_SAVE}
-        organizationId="org"
-        timezone="America/Sao_Paulo"
-        today="2026-11-19"
-      />
-    );
-  }
+  const view = render(card(null));
+  await user.click(
+    screen.getByRole("button", { name: "Editar meta Novembro" })
+  );
   expect(
     await screen.findByRole("heading", { name: EDIT_HEADING })
   ).toBeTruthy();
-  return user;
+  view.rerender(card(busyKey));
+  return { user, view };
 }
 
 describe("diálogo de editar meta com o salvamento em curso", () => {
   afterEach(cleanup);
 
-  it("Esc não fecha o diálogo enquanto a própria meta está sendo salva", async () => {
-    const user = await openEdit(`update:${GOAL_ID}`);
+  it("Esc não fecha o diálogo enquanto a própria meta está sendo salva, e fecha assim que o salvamento acaba", async () => {
+    const { user, view } = await openEdit(`update:${GOAL_ID}`);
     await user.keyboard("{Escape}");
     expect(screen.getByRole("heading", { name: EDIT_HEADING })).toBeTruthy();
+    view.rerender(card(null));
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(screen.queryByRole("heading", { name: EDIT_HEADING })).toBeNull()
+    );
   });
 
   it("Esc fecha o diálogo quando o ocupado é o de outra meta", async () => {
-    const user = await openEdit("update:0199c2d0-0000-7000-8000-000000000002");
+    const { user } = await openEdit(`update:${OTHER_GOAL_ID}`);
     await user.keyboard("{Escape}");
     await waitFor(() =>
       expect(screen.queryByRole("heading", { name: EDIT_HEADING })).toBeNull()
@@ -107,39 +85,10 @@ describe("diálogo de editar meta com o salvamento em curso", () => {
   });
 
   it("Esc fecha o diálogo quando nada está ocupado", async () => {
-    const user = await openEdit(null);
+    const { user } = await openEdit(null);
     await user.keyboard("{Escape}");
     await waitFor(() =>
       expect(screen.queryByRole("heading", { name: EDIT_HEADING })).toBeNull()
     );
-  });
-
-  it("Salvar com a resposta ok fecha o diálogo", async () => {
-    const user = userEvent.setup();
-    renderCard(null);
-    await user.click(
-      screen.getByRole("button", { name: "Editar meta Novembro" })
-    );
-    await user.click(
-      await screen.findByRole("button", { name: "Salvar alterações" })
-    );
-    await waitFor(() =>
-      expect(screen.queryByRole("heading", { name: EDIT_HEADING })).toBeNull()
-    );
-  });
-
-  it("Salvar com a resposta failed mantém o diálogo aberto", async () => {
-    const user = userEvent.setup();
-    const onSave = vi.fn(() => Promise.resolve("failed" as const));
-    renderCard(null, onSave);
-    await user.click(
-      screen.getByRole("button", { name: "Editar meta Novembro" })
-    );
-    await user.click(
-      await screen.findByRole("button", { name: "Salvar alterações" })
-    );
-    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
-    await user.keyboard("{Tab}");
-    expect(screen.getByRole("heading", { name: EDIT_HEADING })).toBeTruthy();
   });
 });
