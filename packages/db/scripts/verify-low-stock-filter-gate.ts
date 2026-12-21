@@ -381,13 +381,14 @@ async function run() {
 
     assert.equal(tests.length, 8);
 
-    const ownerBypass = await admin.pool.query<{ bypass: boolean }>(
-      "SELECT rolbypassrls OR rolsuper AS bypass FROM pg_roles WHERE rolname = current_user"
+    const ownerSees = await admin.pool.query<{ count: string }>(
+      "SELECT count(*)::text AS count FROM public.organizations WHERE id = ANY($1::text[])",
+      [[tenantA.organizationId, tenantB.organizationId]]
     );
     assert.equal(
-      ownerBypass.rows[0]?.bypass,
-      true,
-      "the owner connection skips the row security, so only the WHERE of the subquery keeps the stores apart"
+      ownerSees.rows[0]?.count,
+      "2",
+      "the owner connection skips the row security and reads both stores with no store context, so only the WHERE of the subquery keeps them apart"
     );
     const listAsOwner = (
       tenant: TenantFixture,
