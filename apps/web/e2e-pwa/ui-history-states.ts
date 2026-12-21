@@ -9,7 +9,7 @@ import { serveLabWorker, WORKER_MARK } from "./worker-mark";
  * The states of the sales history the interface guardrails measure: the screen in the lab of the screens
  * (`/offline-screens-lab?screen=history`) over the real offline runtime, with the list answered by the test
  * (`page.route`) and synthetic data only. The lab's own controls are hidden at the end of each state, so what is
- * measured is the screen alone. Three states, for the reason the products screen gives (each one starts the
+ * measured is the screen alone. A few states, for the reason the products screen gives (each one starts the
  * runtime of the lab); the detail of a sale has its own states (`ui-sale-detail-states.ts`).
  */
 const id = (n: number) =>
@@ -181,7 +181,36 @@ async function openPeriodTotal(page: Page, hasMore: boolean) {
   await showScreenAlone(page);
 }
 
+const serverFailure = () => ({
+  body: JSON.stringify({
+    json: {
+      code: "INTERNAL_SERVER_ERROR",
+      data: undefined,
+      defined: false,
+      message: "Internal server error",
+      status: 500,
+    },
+    meta: [],
+  }),
+  contentType: "application/json",
+  headers: { ...WORKER_MARK },
+  status: 500,
+});
+
 export const historyStates = {
+  /** The read of the list failed: the message and the retry, never the empty list. */
+  async error(page: Page) {
+    await page.route("**/rpc/sale/list", (route: Route) =>
+      route.fulfill(serverFailure())
+    );
+    await openHistoryLab(page, false);
+    await page
+      .getByText("Não foi possível carregar as vendas.")
+      .waitFor({ timeout: 20_000 });
+    await page.getByRole("button", { name: "Tentar novamente" }).waitFor();
+    await showScreenAlone(page);
+  },
+
   /** The server's list: every badge, a long name, and "Carregar mais". */
   async list(page: Page) {
     await openHistoryLab(page, true);

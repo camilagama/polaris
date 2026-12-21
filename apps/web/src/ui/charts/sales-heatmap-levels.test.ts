@@ -1,9 +1,57 @@
-import { describe, expect, it } from "vitest";
+// @vitest-environment happy-dom
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildHeatmapFillScale,
   type HeatmapLevelStyles,
 } from "../bklit/charts/heatmap/heatmap-colors";
 import { getHeatmapContributionLevel } from "../bklit/charts/heatmap/heatmap-utils";
+import { type HeatmapDay, SalesHeatmap } from "./sales-heatmap";
+
+vi.mock("@visx/responsive", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useParentSize: () => ({
+    height: 120,
+    parentRef: { current: null },
+    resize: () => undefined,
+    width: 300,
+  }),
+}));
+
+const mounted: (() => void)[] = [];
+
+afterEach(() => {
+  for (const unmount of mounted.splice(0)) {
+    unmount();
+  }
+});
+
+function mount(days: HeatmapDay[]) {
+  Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  act(() => {
+    root.render(
+      createElement(SalesHeatmap, {
+        cell: 12,
+        days,
+        focus: null,
+        gap: 3,
+        onRead: () => undefined,
+        still: true,
+        tip: null,
+        today: 0,
+      })
+    );
+  });
+  mounted.push(() => {
+    act(() => root.unmount());
+    host.remove();
+  });
+  return host;
+}
 
 const LEVELS = [0, 1, 2, 3, 4] as const;
 
@@ -32,7 +80,18 @@ describe("the tone of each day of the rhythm map is the one of the level the Pol
     }
   );
 
-  it("the day with no sale or still to come, sent as 0, takes the style 0", () => {
-    expect(buildHeatmapFillScale(RAMP)(0)).toBe("nivel-0");
+  it("a day not known yet is drawn with the style 0 even when it carries a level, while a known day of that level keeps its own", () => {
+    const days: HeatmapDay[] = [
+      { date: "2026-11-01", known: true, level: 3 },
+      { date: "2026-11-02", known: false, level: 3 },
+    ];
+    const container = mount(days);
+    const fills = [
+      ...container.querySelectorAll<SVGRectElement>(
+        "rect[style*='cursor: pointer']"
+      ),
+    ].map((cell) => cell.getAttribute("fill"));
+    expect(fills).toHaveLength(2);
+    expect(fills).toEqual(["var(--heatmap-3)", "transparent"]);
   });
 });
