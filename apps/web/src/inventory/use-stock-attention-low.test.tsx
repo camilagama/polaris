@@ -90,7 +90,7 @@ describe("useStockAttention e a leitura do saldo baixo", () => {
   it("com o aviso ligado lê o filtro baixo e põe o link entre sem saldo e sem custo", async () => {
     answer(entries(2), entries(3), entries(1));
     const { result } = renderHook(() =>
-      useStockAttention(ORGANIZATION_ID, true, 0, true)
+      useStockAttention(ORGANIZATION_ID, true, 0, 5)
     );
     await waitFor(() => {
       expect(texts(result.current.links)).toEqual([
@@ -112,7 +112,7 @@ describe("useStockAttention e a leitura do saldo baixo", () => {
   it("a página cheia do baixo diz '100 ou mais'", async () => {
     answer(entries(0), entries(100, "next"), entries(0));
     const { result } = renderHook(() =>
-      useStockAttention(ORGANIZATION_ID, true, 0, true)
+      useStockAttention(ORGANIZATION_ID, true, 0, 5)
     );
     await waitFor(() => {
       expect(texts(result.current.links)).toEqual([
@@ -124,7 +124,7 @@ describe("useStockAttention e a leitura do saldo baixo", () => {
   it("sem variante baixa a faixa é a de hoje", async () => {
     answer(entries(1), entries(0), entries(0));
     const { result } = renderHook(() =>
-      useStockAttention(ORGANIZATION_ID, true, 0, true)
+      useStockAttention(ORGANIZATION_ID, true, 0, 5)
     );
     await waitFor(() => {
       expect(texts(result.current.links)).toEqual(["1 variante sem saldo"]);
@@ -134,7 +134,7 @@ describe("useStockAttention e a leitura do saldo baixo", () => {
   it("a leitura do baixo que falha diz 'indisponível', não que nada precisa de ação", async () => {
     answer(entries(0), new Error("falhou"), entries(0));
     const { result } = renderHook(() =>
-      useStockAttention(ORGANIZATION_ID, true, 0, true)
+      useStockAttention(ORGANIZATION_ID, true, 0, 5)
     );
     await waitFor(() => {
       expect(result.current.unavailable).toBe(true);
@@ -143,14 +143,14 @@ describe("useStockAttention e a leitura do saldo baixo", () => {
   });
 
   it("sem conexão não lê nada, com o aviso ligado ou não", () => {
-    renderHook(() => useStockAttention(ORGANIZATION_ID, false, 0, true));
+    renderHook(() => useStockAttention(ORGANIZATION_ID, false, 0, 5));
     expect(listBalances).not.toHaveBeenCalled();
   });
 
   it("o aviso que liga depois relê a faixa e passa a contar o baixo", async () => {
     answer(entries(1), entries(4), entries(0));
     const { rerender, result } = renderHook(
-      ({ low }) => useStockAttention(ORGANIZATION_ID, true, 0, low),
+      ({ low }) => useStockAttention(ORGANIZATION_ID, true, 0, low ? 5 : null),
       { initialProps: { low: false } }
     );
     await waitFor(() => {
@@ -168,7 +168,7 @@ describe("useStockAttention e a leitura do saldo baixo", () => {
   it("o aviso que desliga tira o link de baixo na hora, sem esperar a releitura", async () => {
     answer(entries(1), entries(4), entries(0));
     const { rerender, result } = renderHook(
-      ({ low }) => useStockAttention(ORGANIZATION_ID, true, 0, low),
+      ({ low }) => useStockAttention(ORGANIZATION_ID, true, 0, low ? 5 : null),
       { initialProps: { low: true } }
     );
     await waitFor(() => {

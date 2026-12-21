@@ -19,15 +19,16 @@ export interface StockAttentionView {
  * The links of "Precisa de ação" on the stock screen, from the store's counts (not the list's: its filters do not
  * change them). No links while unread and without a connection (the device does not hold the cost); a failed read
  * is `unavailable`, so the screen does not say nothing needs action without having read. `version` reads again after
- * a movement or a reload. The low balance is read only while the warning is on (`lowStockEnabled`): with it off, the
- * strip asks the server nothing it did not ask before.
+ * a movement or a reload. The low balance is read only while the warning is on (`lowStockThreshold` not null) and
+ * reads again when the limit changes: with it off, the strip asks the server nothing it did not ask before.
  */
 export function useStockAttention(
   organizationId: string,
   enabled: boolean,
   version: number,
-  lowStockEnabled = false
+  lowStockThreshold: number | null = null
 ): StockAttentionView {
+  const lowStockEnabled = lowStockThreshold !== null;
   const [attention, setAttention] = useState<StockAttention | "failed" | null>(
     null
   );
@@ -74,7 +75,7 @@ export function useStockAttention(
     return () => {
       latest.current += 1;
     };
-  }, [enabled, lowStockEnabled, organizationId, version]);
+  }, [enabled, lowStockThreshold, organizationId, version]);
   return useMemo(() => {
     if (attention === null || attention === "failed") {
       return { links: [], unavailable: attention === "failed" };
