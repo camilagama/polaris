@@ -17,6 +17,9 @@ vi.mock("../lib/orpc", () => ({
 /** How often a read in progress asks the screen whether it still wants the answer (lib/read-with-retry.ts). */
 const CURRENT_CHECK_MS = 250;
 
+/** Longer than every wait before a retry (1.5 s and 4 s, up to 20% more each), so a retry would have started by then. */
+const PAST_EVERY_RETRY_WAIT_MS = 7000;
+
 /** A read that never answers by itself: it only ends when the screen cancels it, as a call on the network would. */
 function pendingUntilCancelled(signal: AbortSignal): Promise<never> {
   return new Promise((_resolve, reject) => {
@@ -64,5 +67,12 @@ describe("useExpenseRules: a read that a newer reload overtook", () => {
 
     expect(signals[0]?.aborted).toBe(true);
     expect(signals[1]?.aborted).toBe(false);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(PAST_EVERY_RETRY_WAIT_MS);
+    });
+
+    expect(signals).toHaveLength(2);
+    expect(listRules).toHaveBeenCalledTimes(2);
   });
 });
