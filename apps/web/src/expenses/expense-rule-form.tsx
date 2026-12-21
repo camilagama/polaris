@@ -20,7 +20,7 @@ import { useConnectionOnline } from "../lib/browser-connection";
 import { focusLater } from "../lib/focus";
 import { formatCalendarDate } from "../lib/format";
 import { isOneOf } from "../lib/is-one-of";
-import { SAVE_CHANGES_TEXT, SAVING_TEXT } from "../lib/save-text";
+import { submitText } from "../lib/save-text";
 import { useKeptDraft } from "../lib/use-kept-draft";
 import { DateField, SelectField } from "../sales/sale-fields";
 import { ExpenseCategorySelect, ExpenseTextField } from "./expense-fields";
@@ -82,13 +82,6 @@ function draftFrom(
 
 function fieldId(field: RuleDraftField): string {
   return `expense-rule-${field}`;
-}
-
-function submitLabel(saving: boolean, editing: boolean): string {
-  if (saving) {
-    return SAVING_TEXT;
-  }
-  return editing ? SAVE_CHANGES_TEXT : "Criar despesa recorrente";
 }
 
 interface FixedScheduleProps {
@@ -309,7 +302,7 @@ export function ExpenseRuleForm({
         online={online}
         onCancel={onCancel}
       >
-        {submitLabel(saving, editing !== null)}
+        {submitText(saving, editing !== null, "Criar despesa recorrente")}
       </ExpenseFormFooter>
     </DialogForm>
   );
