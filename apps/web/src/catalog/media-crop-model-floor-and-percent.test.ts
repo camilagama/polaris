@@ -10,7 +10,7 @@ describe("the crop from the keyboard, height floor", () => {
       "ArrowUp",
       NO_MODIFIER
     );
-    expect(next.height).toBeCloseTo(0.01, 10);
+    expect(next.height).toBe(0.01);
   });
 });
 

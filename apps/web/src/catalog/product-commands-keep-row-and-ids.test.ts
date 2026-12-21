@@ -49,7 +49,7 @@ describe("the product the server just changed, kept on the device", () => {
 });
 
 describe("the names of a new product", () => {
-  it("are three different UUIDs v7, so a retry names the same command, product and variant", () => {
+  it("are three different UUIDs v7", () => {
     const ids = newProductIds();
     expect(ids.commandId).toMatch(UUID_V7);
     expect(ids.productId).toMatch(UUID_V7);
