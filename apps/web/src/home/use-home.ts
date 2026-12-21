@@ -417,28 +417,25 @@ async function readChecklist(
 const NO_RETRY = () => false;
 
 /**
- * Baixo: the store's limit of the stock warning is asked at once, beside the wide list and the figures, so it adds no
- * wait when it answers (off or unread: no line, and no list is read); with the limit the count is taken from the
- * whole catalog when the wide list is that, or from the filtered list the Estoque shows. Only a refusal of the session
- * leaves here: any other failure is a line that does not appear, never a made-up number.
+ * Baixo: the store's limit of the stock warning is asked once the wide list answered, so the opening never has more
+ * reads in flight than it had (off or unread: no line, and no list is read); with the limit the count is taken from
+ * the whole catalog when the wide list is that, or from the filtered list the Estoque shows. Only a refusal of the
+ * session leaves here: any other failure is a line that does not appear, never a made-up number.
  */
 async function readLowStock(
   organizationId: string,
   isCurrent: IsCurrent,
   catalog: Promise<WideCatalog>
 ): Promise<BalancesPage | null> {
-  const settings = readWithRetry(
-    (signal) => orpcClient.stockSettings.get({ organizationId }, { signal }),
-    { isCurrent, mayRetry: NO_RETRY }
-  );
-  // awaited below, after the wide list: a failure meanwhile is not an unhandled rejection
-  settings.catch(() => undefined);
   try {
-    const { lowStockThreshold } = await settings;
+    const wide = await catalog;
+    const { lowStockThreshold } = await readWithRetry(
+      (signal) => orpcClient.stockSettings.get({ organizationId }, { signal }),
+      { isCurrent, mayRetry: NO_RETRY }
+    );
     if (lowStockThreshold === null) {
       return null;
     }
-    const wide = await catalog;
     if (wide !== null) {
       return lowStockPage(wide, lowStockThreshold);
     }
