@@ -157,6 +157,9 @@ describe("o mês do Início segue o relógio do servidor, não o do aparelho", (
         today: "2026-11-02",
       },
     });
+    expect(calls.periodSummary.mock.calls[0]?.[0]).toMatchObject({
+      from: "2026-10-01",
+    });
     expect(monthReads("2026-11-01")).toHaveLength(1);
   });
 
@@ -172,5 +175,20 @@ describe("o mês do Início segue o relógio do servidor, não o do aparelho", (
       },
     });
     expect(monthReads("2026-10-01")).toHaveLength(1);
+  });
+
+  it("o servidor já no mês seguinte em UTC, mas ainda no último dia do mês em São Paulo: o mês é lido uma vez só", async () => {
+    serve("2026-11-01T01:00:00.000Z");
+
+    const figures = await figuresOnceReady();
+
+    expect(figures).toMatchObject({
+      data: {
+        month: { period: { from: "2026-10-01", to: "2026-10-31" } },
+        today: "2026-10-31",
+      },
+    });
+    expect(monthReads("2026-10-01")).toHaveLength(1);
+    expect(monthReads("2026-11-01")).toHaveLength(0);
   });
 });
