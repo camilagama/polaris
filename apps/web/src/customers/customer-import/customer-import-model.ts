@@ -16,6 +16,7 @@ import {
   IMPORT_MAX_ROWS,
   parseCsv,
 } from "../../catalog/product-import-csv";
+import { hasExtraCells, headerKey } from "../../catalog/product-import-rows";
 import { countText, pluralWord } from "../../lib/count-text";
 import { SERVER_EMAIL_PATTERN } from "../../lib/email-pattern";
 import { formatQuantity } from "../../lib/format";
@@ -47,21 +48,6 @@ const HEADER_ALIASES: Record<CustomerImportColumn, readonly string[]> = {
   notes: ["observacoes", "observacao", "obs"],
   phone: ["telefone", "celular", "whatsapp"],
 };
-
-const DIACRITICS = /\p{M}/gu;
-const SPACES = /\s+/g;
-const HEADER_DECORATION = /[*:]+$/;
-
-function headerKey(header: string): string {
-  return header
-    .normalize("NFD")
-    .replace(DIACRITICS, "")
-    .replace(SPACES, " ")
-    .trim()
-    .replace(HEADER_DECORATION, "")
-    .trim()
-    .toLowerCase();
-}
 
 const COLUMN_OF_HEADER = new Map<string, CustomerImportColumn>(
   CUSTOMER_IMPORT_COLUMNS.flatMap((column) =>
@@ -200,9 +186,7 @@ export function readCustomerFile(bytes: Uint8Array): CustomerFileRead {
     ignoredHeaders,
     kind: "ok",
     rows: parsed.records.map(({ cells, rowNumber }) => ({
-      extraCells: cells
-        .slice(parsed.header.length)
-        .some((extra) => extra.trim() !== ""),
+      extraCells: hasExtraCells(cells, parsed.header.length),
       rowNumber,
       source: {
         email: cell(cells, "email"),
