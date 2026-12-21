@@ -6,6 +6,7 @@ import {
   pendingLegalDocuments,
 } from "@polaris/domain/legal/legal-documents";
 import type { WorkerBindings } from "./environment";
+import { safeRequestId } from "./middleware/request-id";
 import type { PendingLegalAcceptance } from "./request-context-error";
 
 /**
@@ -16,7 +17,6 @@ import type { PendingLegalAcceptance } from "./request-context-error";
 
 /** The time a read or a record of the acceptance waits for the database, at most. */
 const LEGAL_ACCEPTANCE_QUERY_TIMEOUT_MS = 5000;
-const requestIdPattern = /^[A-Za-z0-9_-]{1,64}$/;
 
 /** The part of a `pg` pool (or client) this module uses. */
 export interface LegalAcceptanceQueryable {
@@ -180,9 +180,7 @@ export async function recordLegalAcceptance(
   }
 ): Promise<"already_accepted" | "recorded"> {
   const { sha256, version } = LEGAL_DOCUMENTS[entry.document];
-  const requestId = requestIdPattern.test(entry.requestId)
-    ? entry.requestId
-    : crypto.randomUUID();
+  const requestId = safeRequestId(entry.requestId);
   const { rows } = await connection.query({
     query_timeout: LEGAL_ACCEPTANCE_QUERY_TIMEOUT_MS,
     text: "SELECT public.record_legal_acceptance($1::text, $2::text, $3::integer, $4::text, $5::text, $6::text) AS result",

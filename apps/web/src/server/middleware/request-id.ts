@@ -5,6 +5,7 @@ import type { ServerEnv } from "../environment";
 const REQUEST_ID_HEADER = "X-Request-Id";
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const requestIdPattern = /^[A-Za-z0-9_-]{1,64}$/;
 
 /** The identifier of the running request, for code that has the `Request` but not the Hono context. */
 const runningRequestIds = new AsyncLocalStorage<string>();
@@ -12,6 +13,13 @@ const runningRequestIds = new AsyncLocalStorage<string>();
 /** The identifier `requestIdMiddleware` chose for the running request; none outside one. */
 export function runningRequestId(): string | undefined {
   return runningRequestIds.getStore();
+}
+
+/** The rule of Better Auth and of the legal acceptance, looser than the header's UUID rule above. */
+export function safeRequestId(requestId: string | undefined): string {
+  return requestId && requestIdPattern.test(requestId)
+    ? requestId
+    : crypto.randomUUID();
 }
 
 /**

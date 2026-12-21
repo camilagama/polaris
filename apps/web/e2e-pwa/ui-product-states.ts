@@ -57,7 +57,9 @@ const menuOf = (page: Page, name: string) =>
 
 /** Starts the lab's runtime and waits for the screen. */
 async function openProductsLab(page: Page, { seeded = true } = {}) {
-  await serveVariants(page, DEFAULT_CONFIGURATION);
+  if (seeded) {
+    await serveVariants(page, DEFAULT_CONFIGURATION);
+  }
   await serveLabWorker(page);
   await page.goto(
     `/offline-screens-lab?screen=products${seeded ? "&catalog=seeded" : ""}`
