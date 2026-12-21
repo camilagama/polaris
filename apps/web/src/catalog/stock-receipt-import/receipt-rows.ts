@@ -10,6 +10,7 @@ import {
   AMBIGUOUS_VALUE,
   columnOfHeader,
   EXTRA_CELLS,
+  hasExtraCells,
   IMPORT_FILE_PROBLEM_MESSAGES,
   type ImportColumn,
   type ImportFileProblem,
@@ -288,11 +289,6 @@ function readRow(
       variantId: match.balance.variantId,
     },
   };
-}
-
-/** Whether a record has text past the last column of the header. */
-function hasExtraCells(cells: readonly string[], columns: number): boolean {
-  return cells.slice(columns).some((cell) => cell.trim() !== "");
 }
 
 /**

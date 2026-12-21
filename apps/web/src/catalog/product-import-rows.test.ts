@@ -4,6 +4,7 @@ import {
   DESCRIPTION_TOO_LONG,
   EXTRA_CELLS,
   FORBIDDEN_CHARACTER,
+  hasExtraCells,
   IMPORT_FILE_PROBLEM_MESSAGES,
   type ImportPreview,
   NAME_LINE_BREAK,
@@ -353,5 +354,11 @@ describe("names and categories", () => {
     const { existing, fresh } = splitExisting(result.ready, ["camiseta  azul"]);
     expect(existing.map((row) => row.name)).toEqual(["Camiseta Azul"]);
     expect(fresh.map((row) => row.name)).toEqual(["Boné"]);
+  });
+
+  it("sees text past the last column of the header and ignores blank cells", () => {
+    expect(hasExtraCells(["a", "b", "  "], 2)).toBe(false);
+    expect(hasExtraCells(["a", "b", "", "x"], 2)).toBe(true);
+    expect(hasExtraCells(["a", "b"], 2)).toBe(false);
   });
 });
