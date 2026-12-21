@@ -76,7 +76,7 @@ const NAME_BREAKS = /[\t\n\r]/;
 const EDGE_SPACE = /^ | $/g;
 const HEADER_DECORATION = /[*:]+$/;
 
-function headerKey(header: string): string {
+export function headerKey(header: string): string {
   return header
     .normalize("NFD")
     .replace(DIACRITICS, "")

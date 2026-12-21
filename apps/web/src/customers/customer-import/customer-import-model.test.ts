@@ -150,6 +150,14 @@ describe("AC-CD1-1: each row passes through the rules of the form", () => {
     ]);
     expect(plan.toSend.map((row) => row.rowNumber)).toEqual([3]);
   });
+
+  it("does not refuse a cell of only spaces past the header, and ignores a decorated header", () => {
+    const blank = planOf(`${HEADER}\nAna;1;;;   \n`);
+    expect(blank.refused).toEqual([]);
+    expect(blank.toSend.map((row) => row.rowNumber)).toEqual([2]);
+    const decorated = planOf("Nome*: ;Telefone\nAna;1\n");
+    expect(decorated.toSend.map((row) => row.profile.name)).toEqual(["Ana"]);
+  });
 });
 
 describe("what the file must have", () => {
