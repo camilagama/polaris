@@ -78,6 +78,8 @@ const MUG = entry(
   }
 );
 const ROWS = [SHIRT, JEANS, CAP, MUG];
+// with the warning on at 3 the shirt (1) and the jeans (3) are Baixo, the cap (0) only "Sem saldo", the mug (12) neither
+const ROWS_LOW = [{ ...SHIRT, quantity: 1 }, JEANS, CAP, MUG];
 
 const balance = (quantity: number, cost: string | null) => ({
   movingAverageCost: cost,
@@ -309,6 +311,18 @@ export const stockStates = {
   /** The list: every tone of a row (no cost, out of stock, archived, a name too long for the line) and the next page. */
   async list(page: Page) {
     await openList(page);
+    await page.getByRole("button", { name: "Carregar mais" }).waitFor();
+    await showScreenAlone(page);
+  },
+
+  /** The warning on at 3: the Baixo seal beside the balance, on the line of the row, as "Sem saldo" is. */
+  async listLow(page: Page) {
+    await page.route("**/rpc/stockSettings/get", (route: Route) =>
+      route.fulfill(rpc({ lowStockThreshold: 3 }))
+    );
+    await openStockLab(page, served(ROWS_LOW, "cursor-2"));
+    await rowOf(page, SHIRT_ROW).waitFor();
+    await rowOf(page, SHIRT_ROW).getByText("Baixo", { exact: true }).waitFor();
     await page.getByRole("button", { name: "Carregar mais" }).waitFor();
     await showScreenAlone(page);
   },

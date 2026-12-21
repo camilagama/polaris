@@ -5,6 +5,7 @@ import type {
   LocalVariantReadModel,
 } from "@polaris/contracts";
 import { foldText } from "../lib/fold-text";
+import { isLowStock } from "../lib/low-stock";
 import type { LocalWriter } from "./bootstrap";
 import type { OutboxCommand } from "./outbox/command";
 import type { Outbox } from "./outbox/outbox";
@@ -78,10 +79,12 @@ const WHITESPACE = /\s+/;
 
 export interface LocalStockFilter {
   limit?: number;
+  /** The limit the device last read for "low"; without one nothing is low, as on the server with the warning off. */
+  lowStockThreshold?: number | null;
   productStatus: "active" | "all";
   /** Text matched against the product, the option values and the SKU. */
   query?: string;
-  stock?: "all" | "with_stock" | "without_stock";
+  stock?: "all" | "low" | "with_stock" | "without_stock";
   /** Only these variants (re-reading the lines already on a sale). */
   variantIds?: readonly string[];
 }
@@ -104,6 +107,12 @@ export function filterLocalStockEntries(
       return false;
     }
     if (filter.stock === "without_stock" && entry.quantity > 0) {
+      return false;
+    }
+    if (
+      filter.stock === "low" &&
+      !isLowStock(entry.quantity, filter.lowStockThreshold ?? null)
+    ) {
       return false;
     }
     if (query === "") {
