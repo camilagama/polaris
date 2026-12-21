@@ -148,9 +148,11 @@ describe("o foco dos avisos do topo do Estoque quando eles saem sozinhos", () =>
     focusing(link(WITHOUT_STOCK.text));
     stock.state = fullError();
     rerender(page());
-    expect(screen.queryByRole("link", {
-      name: attentionLinkName(WITHOUT_STOCK.text),
-    })).toBeNull();
+    expect(
+      screen.queryByRole("link", {
+        name: attentionLinkName(WITHOUT_STOCK.text),
+      })
+    ).toBeNull();
     expect(document.activeElement).toBe(title());
   });
 
@@ -168,9 +170,11 @@ describe("o foco dos avisos do topo do Estoque quando eles saem sozinhos", () =>
     focusing(link(WITHOUT_STOCK.text));
     stock.attention = { links: [UNKNOWN_COST], unavailable: false };
     rerender(page());
-    expect(screen.queryByRole("link", {
-      name: attentionLinkName(WITHOUT_STOCK.text),
-    })).toBeNull();
+    expect(
+      screen.queryByRole("link", {
+        name: attentionLinkName(WITHOUT_STOCK.text),
+      })
+    ).toBeNull();
     expect(document.activeElement).toBe(title());
   });
 

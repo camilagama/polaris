@@ -121,7 +121,9 @@ describe("o link de saldo baixo da faixa do Estoque", () => {
   it("tem o endereço da lista Baixo", () => {
     render(page());
     expect(
-      screen.getByRole("link", { name: attentionLinkName(LOW_STOCK.text) }).getAttribute("href")
+      screen
+        .getByRole("link", { name: attentionLinkName(LOW_STOCK.text) })
+        .getAttribute("href")
     ).toBe("/inventory?filtro=saldo-baixo");
   });
 
@@ -156,7 +158,9 @@ describe("o link de saldo baixo da faixa do Estoque", () => {
 
   it("o link de sem saldo segue aplicando o filtro dele", () => {
     render(page());
-    fireEvent.click(screen.getByRole("link", { name: attentionLinkName(WITHOUT_STOCK.text) }));
+    fireEvent.click(
+      screen.getByRole("link", { name: attentionLinkName(WITHOUT_STOCK.text) })
+    );
     expect(stock.setFilters).toHaveBeenCalledWith({
       includeArchived: false,
       query: "",
