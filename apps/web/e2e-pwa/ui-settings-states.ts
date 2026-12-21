@@ -6,7 +6,7 @@ import { PAYMENT_PROFILES } from "./ui-payment-states";
 import { serveHealth } from "./worker-mark";
 
 /**
- * Ajuda, Configurações and Seus dados as the visual regression draws them: the real routes of the shell
+ * Ajuda, Configurações, Estoque and Seus dados as the visual regression draws them: the real routes of the shell
  * (`/ajuda`, `/configuracoes`, `/configuracoes?aba=seus-dados`) with the session, the store and the lists answered by
  * the test (`page.route`), synthetic data and a fixed page clock only.
  */
@@ -72,6 +72,8 @@ async function serveShell(page: Page) {
         );
       case "paymentProfile/list":
         return route.fulfill(rpc({ profiles: PAYMENT_PROFILES }));
+      case "stockSettings/get":
+        return route.fulfill(rpc({ lowStockThreshold: 3 }));
       case "dataExport/list":
         return route.fulfill(rpc({ exports: DATA_COPIES }));
       case "account/emailPreference":
@@ -113,6 +115,11 @@ export const settingsStates = {
       if (!phone) {
         await current.getByText("Maquininha da loja").first().waitFor();
       }
+    }),
+  /** Estoque: the limit of the warning, saved as 3 (the field says "unidades"). */
+  stock: (page: Page) =>
+    open(page, "/configuracoes?aba=estoque", async (current) => {
+      await current.getByLabel("Avisar quando restarem até").waitFor();
     }),
   /** Seus dados with a copy ready and one expired. */
   yourData: (page: Page) =>

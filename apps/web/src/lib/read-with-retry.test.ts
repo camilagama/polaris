@@ -593,6 +593,7 @@ const READ_PROCEDURES = [
   "sale.get",
   "sale.getCustomerLink",
   "sale.list",
+  "stockSettings.get",
 ];
 const MODULE_IMPORT =
   /import\s+([^;]*?)\s+from\s+["'][^"']*read-with-retry(?:\.ts)?["'];?/g;

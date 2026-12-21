@@ -1837,6 +1837,9 @@ const lowStockThreshold = z.number().int().min(1).max(9999).nullable();
 
 const stockSettings = z.object({ lowStockThreshold });
 
+export const stockSettingsReadModelSchema = stockSettings;
+export type StockSettingsReadModel = z.infer<typeof stockSettings>;
+
 const emailPreference = z.object({
   sent: z.number().int().nonnegative(),
   tips: z.boolean(),
@@ -2519,7 +2522,10 @@ export const polarisContract = {
           organizationId: organizationIdInput,
           productStatus: z.enum(["active", "all"]).default("active"),
           query: z.string().trim().max(100).optional(),
-          stock: z.enum(["all", "with_stock", "without_stock"]).default("all"),
+          // "low": balance above zero and at most the store's own limit; off (no limit set) lists nothing.
+          stock: z
+            .enum(["all", "with_stock", "without_stock", "low"])
+            .default("all"),
           // Re-reads exactly these variants (e.g. the lines of a sale in
           // progress) in one call, regardless of the other filters.
           variantIds: z.array(z.string().uuid()).min(1).max(100).optional(),

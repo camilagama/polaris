@@ -570,6 +570,7 @@ test.describe("os 10 destinos e as abas (1280 px)", () => {
       tabs: [
         ["Formas de receber", "/configuracoes"],
         ["Catálogo público", "/configuracoes?aba=catalogo-publico"],
+        ["Estoque", "/configuracoes?aba=estoque"],
         ["Seus dados", "/configuracoes?aba=seus-dados"],
       ],
       title: "Configurações da loja",

@@ -1122,6 +1122,7 @@ export const SCREENS: UiScreen[] = [
   saleScreen("pagamento dividido", saleStates.split),
   settingsScreen("ajuda", settingsStates.help),
   settingsScreen("configurações lista", settingsStates.list),
+  settingsScreen("configurações estoque", settingsStates.stock),
   settingsScreen("seus dados com cópias", settingsStates.yourData),
   closedStoreScreen("recuperável sem cópias", closedStoreStates.recoverable),
   closedStoreScreen("recuperável com cópia", closedStoreStates.withCopy),

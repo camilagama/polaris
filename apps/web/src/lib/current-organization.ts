@@ -29,6 +29,7 @@ import {
 } from "./current-organization-model";
 import { orpcClient } from "./orpc";
 import { clearPaymentProfileCaches } from "./payment-profile-cache";
+import { clearStockSettingsCaches } from "./stock-settings-cache";
 import { clearPeriodSummaryCaches } from "./period-summary-cache";
 import { rpcErrorCode } from "./rpc-error";
 import { clearClosedStores } from "../organization/closed-stores-memory";
@@ -122,6 +123,7 @@ export function OrganizationProvider({ children }: OrganizationProviderProps) {
           clearOrganizationsCache(browserStorage());
           clearClosedStores(browserStorage());
           clearPaymentProfileCaches(browserStorage());
+          clearStockSettingsCaches(browserStorage());
           clearPeriodSummaryCaches(browserStorage());
           setMediaThumbs(false);
           clearSaleDrafts(sessionStorageOrNull());

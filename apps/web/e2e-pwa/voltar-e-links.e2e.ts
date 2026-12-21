@@ -336,6 +336,7 @@ const TITLE_SIZE = /\btext-title\b/;
 const SETTINGS_SCREENS = [
   ["formas-de-receber", "Formas de receber"],
   ["catalogo-publico", "Catálogo público"],
+  ["estoque", "Estoque"],
   ["assinatura", "Assinatura"],
   ["seus-dados", "Seus dados"],
 ] as const;

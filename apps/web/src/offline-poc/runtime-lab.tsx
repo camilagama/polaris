@@ -1,6 +1,4 @@
-import { buildOfflineLeaseClaims } from "@polaris/domain/offline/offline-lease";
 import { type ChangeEvent, useCallback, useMemo, useState } from "react";
-import { signOfflineLease } from "../lib/offline-lease-token";
 import {
   purgeNamespace,
   wipeNamespaceCollections,
@@ -13,6 +11,7 @@ import { RuntimeContext } from "../offline/runtime/runtime-context";
 import { openRuntimeStores } from "../offline/runtime/runtime-stores";
 import { SyncStatus } from "../offline/runtime/sync-status";
 import { FakeCatalogServer } from "../offline/test-support";
+import { HOUR, labUuid, signLabLease } from "./lab-lease";
 import "./lab-page.css";
 
 /**
@@ -21,13 +20,6 @@ import "./lab-page.css";
  * It shows what the app does on a second visit with no connection. Only built in
  * the offline-poc mode. Synthetic keys and data only.
  */
-const LAB_KEY = {
-  id: "lab",
-  secret: "lab-secret-lab-secret-lab-secret-0123456789",
-};
-const HOUR = 3_600_000;
-const uuid = (n: number) =>
-  `0199c2d0-0000-7000-8000-${n.toString(16).padStart(12, "0")}`;
 const DEVICE_STORAGE_PREFIX = "polaris.offline.";
 
 export function RuntimeLab() {
@@ -48,23 +40,18 @@ export function RuntimeLab() {
           issueLease: async (deviceId, organizationId) => {
             const issuedAt = new Date();
             const expiresAt = new Date(issuedAt.getTime() + 72 * HOUR);
-            const lease = await signOfflineLease(
-              buildOfflineLeaseClaims({
-                capabilities: ["product:create", "inventory:adjust"],
-                deviceId,
-                epoch: 0,
-                expiresAt,
-                grantId: uuid(9000),
-                issuedAt,
-                organizationId,
-                userId: window.localStorage.getItem("runtime-lab-user") ?? "u",
-              }),
-              LAB_KEY
-            );
+            const lease = await signLabLease({
+              capabilities: ["product:create", "inventory:adjust"],
+              deviceId,
+              expiresAt,
+              issuedAt,
+              organizationId,
+              userId: window.localStorage.getItem("runtime-lab-user") ?? "u",
+            });
             return { expiresAt: expiresAt.toISOString(), lease };
           },
           push: () => (input) => server.push(input),
-          registerDevice: () => Promise.resolve(uuid(7001)),
+          registerDevice: () => Promise.resolve(labUuid(7001)),
           sessionUserId: () =>
             Promise.resolve(
               window.localStorage.getItem("runtime-lab-user") ?? "u"

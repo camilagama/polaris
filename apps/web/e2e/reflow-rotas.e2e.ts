@@ -283,6 +283,7 @@ const COVERED: Readonly<Record<string, readonly Case[]>> = {
     "catálogo público no ar",
     "catálogo público endereço recusado"
   ),
+  "settings:estoque": states("configurações estoque"),
   "settings:formas-de-receber": states(
     "perfis de pagamento lista",
     "perfis de pagamento edição",

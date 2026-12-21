@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 // Only types from Playwright: `ui-screens.ts` is read under Vitest by the source rules.
 import type { Page, Route } from "@playwright/test";
+import { serverFailure } from "./server-failure";
 import { showScreenAlone } from "./show-screen-alone";
 import { serveLabWorker, WORKER_MARK } from "./worker-mark";
 
@@ -154,22 +155,6 @@ const byStatus = <T extends { status: string }>(
 
 /** How the read of the month's list is answered: with the rows, never, with a 500, or with no row at all. */
 type ListRead = "answered" | "empty" | "failing" | "held";
-
-const serverFailure = () => ({
-  body: JSON.stringify({
-    json: {
-      code: "INTERNAL_SERVER_ERROR",
-      data: undefined,
-      defined: false,
-      message: "Internal server error",
-      status: 500,
-    },
-    meta: [],
-  }),
-  contentType: "application/json",
-  headers: { ...WORKER_MARK },
-  status: 500,
-});
 
 function answerList(route: Route, read: ListRead, status: unknown) {
   if (read === "held") {
