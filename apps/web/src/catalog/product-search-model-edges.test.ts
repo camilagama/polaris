@@ -20,7 +20,7 @@ describe("searchKey with more than one accent in the word", () => {
 });
 
 describe("productInitials", () => {
-  it("uses the Portuguese rule of case, so an i stays an i", () => {
+  it("keeps an i as an i, not as the dotted İ of other locales", () => {
     expect(productInitials("item")).toBe("IT");
     expect(productInitials("ilha")).toBe("IL");
   });

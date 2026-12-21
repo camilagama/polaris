@@ -16,7 +16,8 @@ interface RunOptions {
 }
 
 const runtimeState: { current: OfflineRuntime | null } = { current: null };
-const runImport = vi.fn();
+const runImport =
+  vi.fn<(run: ImportRun, options: RunOptions) => Promise<ImportStop>>();
 
 vi.mock("../../app-shell/first-steps", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../app-shell/first-steps")>()),
@@ -44,12 +45,15 @@ vi.mock("../product-import-send", async (importOriginal) => ({
 }));
 
 const onEntered = vi.fn();
+const PRODUCT_ID = "0b6f4c1e-5d3a-4b7e-9a21-6c8d2f1e3a45";
+const unresolved: (() => void)[] = [];
 
 function deferred<T>() {
   let resolve: (value: T) => void = () => undefined;
   const promise = new Promise<T>((done) => {
     resolve = done;
   });
+  unresolved.push(() => resolve({ kind: "done" } as T));
   return { promise, resolve };
 }
 
@@ -84,6 +88,14 @@ async function readAndConfirm(view: Mounted) {
   await waitFor(() => expect(runImport).toHaveBeenCalledTimes(1));
 }
 
+function runOfCall(call: number): ImportRun {
+  const run = runImport.mock.calls[call]?.[0];
+  if (run === undefined) {
+    throw new Error(`runImport não foi chamado na volta ${call}`);
+  }
+  return run;
+}
+
 function optionsOfCall(call: number): RunOptions {
   const options = runImport.mock.calls[call]?.[1];
   if (options === undefined) {
@@ -99,7 +111,13 @@ beforeEach(() => {
   vi.mocked(firstProductRegistered).mockReset();
 });
 
-afterEach(() => {
+afterEach(async () => {
+  for (const release of unresolved.splice(0)) {
+    release();
+  }
+  await act(async () => {
+    await Promise.resolve();
+  });
   cleanup();
   vi.restoreAllMocks();
 });
@@ -147,12 +165,16 @@ describe("what the import hands to the run that sends the rows", () => {
     runImport.mockReturnValue(pending.promise);
     const { view } = mount();
     await readAndConfirm(view);
-    const run = runImport.mock.calls[0]?.[0] as ImportRun;
-    run.results.set(0, { productId: "product-1", status: "created" } as never);
+    const run = runOfCall(0);
+    run.results.set(1, {
+      productId: PRODUCT_ID,
+      rowNumber: 1,
+      status: "created",
+    });
 
     act(() => optionsOfCall(0).onProgress());
 
-    expect(firstProductRegistered).toHaveBeenCalledWith("org-a", "product-1");
+    expect(firstProductRegistered).toHaveBeenCalledWith("org-a", PRODUCT_ID);
     await act(async () => {
       pending.resolve({ kind: "done" });
       await pending.promise;
