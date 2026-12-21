@@ -69,6 +69,15 @@ const VISUAL_STATES = [
   ["produtos vazio", "produtos-vazio"],
   ["clientes lista", "clientes-lista"],
   ["clientes vazio", "clientes-vazio"],
+  ["produtos novo produto num passo só", "dialogo-produto-novo"],
+  ["produtos excluir arquivado", "dialogo-apagar-produto"],
+  ["peças do shell sair com trabalho a perder", "dialogo-sair"],
+  ["importar planilha passo do arquivo, sem arquivo", "importar-produtos"],
+  ["clientes importar planilha, passo do arquivo", "importar-clientes"],
+  [
+    "importar planilha entrada de estoque, passo do arquivo",
+    "importar-entrada-estoque",
+  ],
   ["catálogo público no ar", "catalogo-no-ar"],
   ["perfis de pagamento lista", "pagamento-lista"],
   [
@@ -230,7 +239,25 @@ const standardContextsOf = (file: string): readonly UiContext[] => [
 const PHONE_ONLY_FILES: readonly string[] = ["pagamento-descartar"];
 const PHONE_CONTEXTS = CONTEXTS.filter(({ viewport }) => viewport === "360");
 
+/** The dialogs and the importers are drawn over their screen on the phone (touch) and at 760 px, and nowhere else: the shape of the box changes between the two. */
+const DIALOG_FILES: readonly string[] = [
+  "dialogo-produto-novo",
+  "dialogo-apagar-produto",
+  "dialogo-sair",
+  "importar-produtos",
+  "importar-clientes",
+  "importar-entrada-estoque",
+];
+const DIALOG_CONTEXTS = [
+  ...PHONE_CONTEXTS,
+  { theme: "claro", touch: false, viewport: "760" },
+  { theme: "escuro", touch: false, viewport: "760" },
+] as const;
+
 const contextsOf = (file: string): readonly UiContext[] => {
+  if (DIALOG_FILES.includes(file)) {
+    return DIALOG_CONTEXTS;
+  }
   if (PHONE_ONLY_FILES.includes(file)) {
     return PHONE_CONTEXTS;
   }
@@ -268,6 +295,16 @@ const UNKNOWN_760_FILES = LIST_760_FILES.filter(
 if (UNKNOWN_760_FILES.length > 0) {
   throw new Error(
     `LIST_760_FILES names files that are no state of VISUAL_STATES: ${UNKNOWN_760_FILES.join(", ")}`
+  );
+}
+
+// a misspelled name in DIALOG_FILES would fall to the standard contexts, 1280 px included
+const UNKNOWN_DIALOG_FILES = DIALOG_FILES.filter(
+  (file) => !STATES.some((state) => state.file === file)
+);
+if (UNKNOWN_DIALOG_FILES.length > 0) {
+  throw new Error(
+    `DIALOG_FILES names files that are no state of VISUAL_STATES: ${UNKNOWN_DIALOG_FILES.join(", ")}`
   );
 }
 
