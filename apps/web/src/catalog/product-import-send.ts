@@ -192,7 +192,7 @@ export interface ImportSendDependencies<
   wait?: (ms: number, signal?: AbortSignal) => Promise<void>;
 }
 
-function waitFor(ms: number, signal?: AbortSignal): Promise<void> {
+export function waitFor(ms: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
     if (signal?.aborted) {
       resolve();
