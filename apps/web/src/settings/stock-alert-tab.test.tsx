@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -11,13 +12,16 @@ import { ACCESS_DENIED_TEXT } from "../lib/rpc-error";
 import { hasUnsentWork } from "../lib/unsent-work";
 
 const ORG = "0199c2d0-0000-7000-8000-00000000a001";
+const OTHER_ORG = "0199c2d0-0000-7000-8000-00000000a002";
 const KEY = `polaris.offline.stockSettings.${ORG}`;
+const OTHER_KEY = `polaris.offline.stockSettings.${OTHER_ORG}`;
 const ERROR_TEXT =
   "Informe um número inteiro de 1 a 9999, ou deixe vazio para não avisar.";
 
 const server = vi.hoisted(() => ({
   get: vi.fn(),
   online: true,
+  organizationId: "",
   save: vi.fn(),
   workerAnswers: vi.fn(),
 }));
@@ -30,7 +34,7 @@ vi.mock("../lib/browser-connection", async (importOriginal) => ({
 vi.mock("../lib/current-organization", () => ({
   useCurrentOrganization: () => ({
     organization: { role: "owner", timezone: "America/Sao_Paulo" },
-    organizationId: ORG,
+    organizationId: server.organizationId,
   }),
 }));
 vi.mock("../lib/orpc", () => ({
@@ -62,6 +66,7 @@ function type(input: HTMLInputElement, value: string) {
 beforeEach(() => {
   localStorage.clear();
   server.online = true;
+  server.organizationId = ORG;
   for (const mock of [server.get, server.save, server.workerAnswers]) {
     mock.mockReset();
   }
@@ -242,6 +247,71 @@ describe("o resultado de salvar", () => {
     type(input, "4");
 
     expect(screen.queryByRole("status")).toBeNull();
+  });
+});
+
+describe("enquanto salva", () => {
+  it("o campo fica só leitura até o servidor responder", async () => {
+    let finish: (value: unknown) => void = () => undefined;
+    server.save.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      })
+    );
+    const input = await openWith(3);
+    expect(input.readOnly).toBe(false);
+    type(input, "5");
+
+    fireEvent.click(screen.getByRole("button", SAVE));
+
+    await waitFor(() => expect(input.readOnly).toBe(true));
+    finish({ changed: true, lowStockThreshold: 5 });
+    await screen.findByRole("status");
+    expect(input.readOnly).toBe(false);
+  });
+});
+
+describe("a troca de loja desenha o formulário de novo", () => {
+  it("o digitado e o salvar em voo de uma loja não aparecem na outra", async () => {
+    let finish: (value: unknown) => void = () => undefined;
+    server.save.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      })
+    );
+    server.get.mockImplementation(
+      async ({ organizationId }: { organizationId: string }) => ({
+        lowStockThreshold: organizationId === ORG ? 3 : 8,
+      })
+    );
+    const view = render(<StockAlertTab />);
+    const first = (await screen.findByLabelText(FIELD)) as HTMLInputElement;
+    type(first, "5");
+    fireEvent.click(screen.getByRole("button", SAVE));
+    await waitFor(() => expect(first.readOnly).toBe(true));
+
+    server.organizationId = OTHER_ORG;
+    view.rerender(<StockAlertTab />);
+
+    const second = (await screen.findByLabelText(FIELD)) as HTMLInputElement;
+    expect(server.get).toHaveBeenLastCalledWith(
+      { organizationId: OTHER_ORG },
+      expect.anything()
+    );
+    expect(second.value).toBe("8");
+    expect(second.readOnly).toBe(false);
+    await act(() => {
+      finish({ changed: true, lowStockThreshold: 5 });
+      return Promise.resolve();
+    });
+    await waitFor(() =>
+      expect(localStorage.getItem(KEY)).toBe('{"lowStockThreshold":5}')
+    );
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(
+      ((await screen.findByLabelText(FIELD)) as HTMLInputElement).value
+    ).toBe("8");
+    expect(localStorage.getItem(OTHER_KEY)).toBe('{"lowStockThreshold":8}');
   });
 });
 
