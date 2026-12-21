@@ -18,11 +18,7 @@ describe("an integer in the body", () => {
   });
 
   it("is refused past it, where two instants share one number", () => {
-    for (const requestedAt of [
-      Number.MAX_SAFE_INTEGER + 1,
-      2 ** 60,
-      1e21,
-    ]) {
+    for (const requestedAt of [Number.MAX_SAFE_INTEGER + 1, 2 ** 60, 1e21]) {
       expect(() => outboxEvent({ ...base, event: { requestedAt } })).toThrow(
         InvalidOutboxEventError
       );
