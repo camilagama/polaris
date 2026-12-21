@@ -123,7 +123,7 @@ interface LineEnd {
   right: number;
 }
 
-/** Where each line of each link of the strip ends, the card's right edge and the window's width. */
+/** Where each line of each link of the strip ends, the card's inner right edge (padding and border out) and the window's width. */
 function readLines(page: Page) {
   return page.evaluate((selector) => {
     const card = document.querySelector(selector);
@@ -133,8 +133,12 @@ function readLines(page: Page) {
         lines.push({ name: anchor.textContent ?? "", right: rect.right });
       }
     }
+    const style = card ? getComputedStyle(card) : null;
+    const inset =
+      Number.parseFloat(style?.paddingRight ?? "0") +
+      Number.parseFloat(style?.borderRightWidth ?? "0");
     return {
-      cardRight: card?.getBoundingClientRect().right ?? 0,
+      cardRight: (card?.getBoundingClientRect().right ?? 0) - inset,
       lines,
       windowWidth: window.innerWidth,
     };
