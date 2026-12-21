@@ -243,7 +243,7 @@ function shortHeader(header: string): string {
  * Why "Importar" stays off: a file with no row under the header (the template as it was downloaded) is not a file
  * whose rows were refused.
  */
-export function nothingToImportText(plan: ImportPlan): string {
+export function nothingToImportText(plan: Pick<ImportPlan, "total">): string {
   return plan.total === 0
     ? "O arquivo não tem linhas abaixo do cabeçalho."
     : "Nenhuma linha do arquivo pode entrar.";
@@ -436,7 +436,10 @@ export function tillIsFailing(till: {
  * run was at the longest pause of the regime (a row the Worker cannot finish is cut every time, and the first row,
  * or one right after a row left out, is never left out by the run itself).
  */
-export function canSkipRow(pause: ImportPause, run: ImportRun): boolean {
+export function canSkipRow(
+  pause: ImportPause,
+  run: Pick<ImportRun, "regime">
+): boolean {
   return (
     pause.kind === "interrupted" ||
     (pause.kind === "stopped" && run.regime.lastPauseAtCeiling)

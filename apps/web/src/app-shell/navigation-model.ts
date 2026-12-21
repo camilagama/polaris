@@ -468,6 +468,8 @@ export function tabHref(screen: TabScreenId, value: string): string {
   return addressWithTab(path ?? "/", screen, value);
 }
 
+export const SUBSCRIPTION_HREF = tabHref("settings", "assinatura");
+
 /**
  * Screens that read and save on the server and have no copy on the device: offline they cannot work, so the
  * state chip says that instead of "tudo guardado neste aparelho" (U-54). The ones that work from the device

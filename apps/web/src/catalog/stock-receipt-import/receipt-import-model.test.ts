@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { busyPauseText, pauseText } from "../product-import/import-model";
+import {
+  busyPauseText,
+  nothingToImportText,
+  pauseText,
+} from "../product-import/import-model";
 import {
   canSkipReceipt,
   IMPORT_MODE_OPTIONS,
@@ -320,6 +324,25 @@ describe("the words", () => {
 });
 
 describe("leaving a row out", () => {
+  it("offers it after a stop only when the run was at the longest pause, and says why the import stays off", () => {
+    const run = runOf([]);
+    expect(canSkipReceipt({ kind: "stopped" }, run)).toBe(false);
+    expect(
+      canSkipReceipt(
+        { kind: "stopped" },
+        { ...run, regime: { ...run.regime, lastPauseAtCeiling: true } }
+      )
+    ).toBe(true);
+    const noRows: ReceiptPlan = { ...plan, ready: [], total: 0 };
+    const allRefused: ReceiptPlan = { ...plan, ready: [], total: 3 };
+    expect(nothingToImportText(noRows)).toBe(
+      "O arquivo não tem linhas abaixo do cabeçalho."
+    );
+    expect(nothingToImportText(allRefused)).toBe(
+      "Nenhuma linha do arquivo pode entrar."
+    );
+  });
+
   it("offers it after a row with no answer, and names the row to check in the Estoque", () => {
     const run = runOf([], { nextIndex: 1 });
     expect(canSkipReceipt({ kind: "interrupted" }, run)).toBe(true);

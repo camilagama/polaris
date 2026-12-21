@@ -40,6 +40,7 @@ import {
   FAILED_KIND_LABELS,
   failedCsvLabel,
   type ImportPause,
+  nothingToImportText,
 } from "../product-import/import-model";
 import {
   ImportRowsTable,
@@ -50,7 +51,6 @@ import {
   canSkipReceipt,
   IMPORT_MODE_OPTIONS,
   type ImportMode,
-  nothingToReceiveText,
   RECEIPT_INTRO,
   RECEIPT_RESEND_NOTE,
   RECEIPT_TEMPLATE_NAME,
@@ -242,7 +242,7 @@ function ReceiptPreviewStep({
       </div>
       {count === 0 ? (
         <StatusLine id={NOTHING_TO_RECEIVE_ID}>
-          {nothingToReceiveText(plan)}
+          {nothingToImportText(plan)}
         </StatusLine>
       ) : (
         <p className={SUPPORT_CLASS}>{receiptDurationText(count)}</p>

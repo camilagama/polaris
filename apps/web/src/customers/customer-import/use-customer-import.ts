@@ -8,6 +8,7 @@ import {
   IMPORT_CALL_INTERVAL_MS,
   isTransient,
   REGIME_PAUSE_STEPS_MS,
+  waitFor,
 } from "../../catalog/product-import-send";
 import { browserConnection } from "../../lib/browser-connection";
 import { useCurrentOrganization } from "../../lib/current-organization";
@@ -128,22 +129,6 @@ export interface CustomerImportDependencies {
 interface Clock {
   now: () => number;
   wait: (ms: number, signal?: AbortSignal) => Promise<void>;
-}
-
-function waitFor(ms: number, signal?: AbortSignal): Promise<void> {
-  return new Promise((resolve) => {
-    if (signal?.aborted) {
-      resolve();
-      return;
-    }
-    const timer = setTimeout(done, ms);
-    function done() {
-      clearTimeout(timer);
-      signal?.removeEventListener("abort", done);
-      resolve();
-    }
-    signal?.addEventListener("abort", done, { once: true });
-  });
 }
 
 async function keepPace(

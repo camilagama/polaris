@@ -25,7 +25,7 @@ import { RowInitials } from "@/ui/row-tile";
 import { Switch } from "@/ui/switch";
 import { TextLink } from "@/ui/text-link";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
-import { tabHref } from "../app-shell/navigation-model";
+import { SUBSCRIPTION_HREF } from "../app-shell/navigation-model";
 import { pluralWord, quantityText } from "../lib/count-text";
 import { formatQuantity } from "../lib/format";
 import { SAVE_CHANGES_TEXT, SAVING_TEXT } from "../lib/save-text";
@@ -54,8 +54,6 @@ const VISIBILITY_TEXT: Readonly<Record<CatalogVisibility, string>> = {
   off: "Fora do ar: ninguém vê o catálogo.",
   "waiting-plan": "Fora do ar. Seu plano não inclui o catálogo.",
 };
-
-const SUBSCRIPTION_HREF = tabHref("settings", "assinatura");
 
 const VISIBILITY_ICON = {
   live: GlobeIcon,
