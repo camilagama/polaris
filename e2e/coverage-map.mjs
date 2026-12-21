@@ -1046,6 +1046,7 @@ export const SPEC_SCREENS = {
   "apps/web/e2e/product-import.e2e.ts": ["products"],
   "apps/web/e2e/product-limit-plan.e2e.ts": ["products", "settings"],
   "apps/web/e2e/product-media-screen.e2e.ts": ["products"],
+  "apps/web/e2e/product-media-upload-width.e2e.ts": ["products"],
   "apps/web/e2e/product-opening-stock.e2e.ts": ["sale", "products"],
   "apps/web/e2e/product-thumbnails-screens.e2e.ts": [
     "sale",
