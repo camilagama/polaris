@@ -178,8 +178,19 @@ function toCore(
   };
 }
 
+type StockCoreKey =
+  | "entries"
+  | "error"
+  | "listKey"
+  | "loadingMore"
+  | "moreError"
+  | "nextCursor"
+  | "refresh"
+  | "status";
+
 function fromCore(
-  state: StockListState,
+  state: Omit<StockListState, StockCoreKey> &
+    Partial<Pick<StockListState, "entries">>,
   core: PagedListState<InventoryBalanceEntryReadModel, string>
 ): StockListState {
   return {
@@ -196,23 +207,7 @@ function fromCore(
 }
 
 export function initialStockListState(): StockListState {
-  return {
-    ...fromCore(
-      {
-        entries: [],
-        error: null,
-        listKey: null,
-        loadingMore: false,
-        moreError: null,
-        nextCursor: null,
-        readFilters: null,
-        refresh: "idle",
-        status: "loading",
-      },
-      initialPagedList()
-    ),
-    readFilters: null,
-  };
+  return fromCore({ readFilters: null }, initialPagedList());
 }
 
 /** Starts a (re)load of the first page; a showing list stays visible. */
