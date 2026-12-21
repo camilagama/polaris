@@ -10,6 +10,26 @@ export interface AttentionLinkFocus {
   onFocus: () => void;
 }
 
+const COUNT_AND_NEXT_WORD = /^([\d.,]+(?: ou mais)? \S+)( .*)?$/;
+
+/**
+ * The count sticks to the word after it ("3 com", "100 ou mais variantes") so it never ends a line alone, and the rest
+ * of the link breaks wherever it needs to: a nowrap on the whole link would push a long one out of the card at 320 px.
+ * A span, not a no-break space, keeps the text the model hands over and the screen reader reads the same.
+ */
+function LinkText({ text }: { text: string }) {
+  const parts = COUNT_AND_NEXT_WORD.exec(text);
+  if (parts === null) {
+    return text;
+  }
+  return (
+    <>
+      <span className="whitespace-nowrap">{parts[1]}</span>
+      {parts[2]}
+    </>
+  );
+}
+
 function AttentionLink({
   first,
   focus,
@@ -32,14 +52,13 @@ function AttentionLink({
     <>
       {first ? null : " · "}
       <TextLink
-        className="whitespace-nowrap"
         inline
         href={link.href}
         onBlur={focus?.onBlur}
         onClick={handleClick}
         onFocus={focus?.onFocus}
       >
-        {link.text}
+        <LinkText text={link.text} />
       </TextLink>
     </>
   );
