@@ -67,11 +67,10 @@ import {
   type LegalAcceptanceQueryable,
   recordLegalAcceptance,
 } from "./legal-acceptance";
+import { safeRequestId } from "./middleware/request-id";
 import { logServerError } from "./observability/server-log";
 
 type PolarisDatabase = ReturnType<typeof createDatabase>["db"];
-
-const requestIdPattern = /^[A-Za-z0-9_-]{1,64}$/;
 
 /**
  * The resend of the verification e-mail works only this long after the sign-up (`created_at`), so the purge of the
@@ -484,18 +483,10 @@ function requestIdResolver(
   requestId: string | (() => string | undefined) | undefined
 ): () => string {
   if (typeof requestId === "function") {
-    return () => normalizeRequestId(requestId());
+    return () => safeRequestId(requestId());
   }
-  const fixed = normalizeRequestId(requestId);
+  const fixed = safeRequestId(requestId);
   return () => fixed;
-}
-
-function normalizeRequestId(requestId: string | undefined): string {
-  if (requestId && requestIdPattern.test(requestId)) {
-    return requestId;
-  }
-
-  return crypto.randomUUID();
 }
 
 function isGoogleCallbackPath(path: string, params: unknown): boolean {

@@ -187,7 +187,7 @@ function isPeriod(value: unknown): boolean {
   return isRecord(value) && isDate(value.from) && isDate(value.to);
 }
 
-function isInstant(value: unknown): boolean {
+export function isInstant(value: unknown): value is string {
   return isText(value) && !Number.isNaN(Date.parse(value));
 }
 
