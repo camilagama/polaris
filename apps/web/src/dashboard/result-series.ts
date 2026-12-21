@@ -5,6 +5,7 @@ import {
   formatCalendarDate,
   formatQuantity,
 } from "../lib/format";
+import { MASKED_MONEY, MASKED_SPOKEN } from "../lib/hidden-values";
 import { monthAbbreviation, monthName } from "../lib/month-names";
 import {
   cogsCoverageOf,
@@ -78,6 +79,32 @@ export function axisMoney(value: number): string {
 /** The exact text of a value of the drawing, for the reading of the day. */
 export function moneyText(value: number): string {
   return formatBrlAmount((Math.round(value * 100) / 100).toFixed(2));
+}
+
+const maskedValue = (): string => MASKED_MONEY;
+const spokenMasked = (): string => MASKED_SPOKEN;
+const noAxis = (): string => "";
+
+/**
+ * The three formats a money chart takes. Hidden values draw no axis and say neither the amount nor the currency; the
+ * functions are module constants so the chart gets the same identities on every render.
+ */
+export function chartMoneyFormats(hidden: boolean): {
+  formatAxis: (value: number) => string;
+  formatSpoken: (value: number) => string;
+  formatValue: (value: number) => string;
+} {
+  return hidden
+    ? {
+        formatAxis: noAxis,
+        formatSpoken: spokenMasked,
+        formatValue: maskedValue,
+      }
+    : {
+        formatAxis: axisMoney,
+        formatSpoken: moneyText,
+        formatValue: moneyText,
+      };
 }
 
 /**

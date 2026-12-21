@@ -20,15 +20,14 @@ import {
 import { usePlotHeight } from "../dashboard/plot-height";
 import { addressWithPeriod, presetOfPeriod } from "../dashboard/result-period";
 import {
-  axisMoney,
   bestRowText,
+  chartMoneyFormats,
   moneyText,
   type ResultSeries,
   resultSeries,
 } from "../dashboard/result-series";
 import { formatBrlAmount } from "../lib/format";
 import {
-  MASKED_MONEY,
   MASKED_SPOKEN,
   maskMoney,
   useHiddenValues,
@@ -77,9 +76,6 @@ function useFilledHeight(least: number) {
   return { box, filled };
 }
 
-const maskedValue = () => MASKED_MONEY;
-const spokenMasked = () => MASKED_SPOKEN;
-const noAxis = () => "";
 const NO_SALE = <EmptyState afterRead bare title={`${NO_SALES_IN_PERIOD}.`} />;
 
 export function ChartFailed() {
@@ -134,9 +130,7 @@ function DayChart({
           failed={<ChartFailed />}
           {...(empty ? { empty: NO_SALE } : {})}
           axisBottom={false}
-          formatAxis={hidden ? noAxis : axisMoney}
-          formatSpoken={hidden ? spokenMasked : moneyText}
-          formatValue={hidden ? maskedValue : moneyText}
+          {...chartMoneyFormats(hidden)}
           height={height}
           label={hidden ? maskMoney(summary, MASKED_SPOKEN) : summary}
           markers="key"
