@@ -4,6 +4,7 @@ import {
   type EffectiveEntitlements,
   EntitlementDeniedError,
   INITIAL_PLAN_CATALOG,
+  LIMIT_KEYS,
   type PlanEntitlementRow,
   type PlanEntitlements,
   planCatalogFromRows,
@@ -13,17 +14,10 @@ import {
 const now = new Date("2026-10-14T12:00:00.000Z");
 const later = new Date("2026-10-21T12:00:00.000Z");
 
-const LIMITS: readonly string[] = [
-  "goals.active.max",
-  "images.active.max",
-  "images.per_product.max",
-  "variants.active.max",
-];
-
 const rowsOf = (overrides: Record<string, number> = {}): PlanEntitlementRow[] =>
   (["free", "pro"] as const).flatMap((planId) =>
     Object.entries(INITIAL_PLAN_CATALOG[planId]).map(([key, value]) => {
-      const isLimit = LIMITS.includes(key);
+      const isLimit = (LIMIT_KEYS as readonly string[]).includes(key);
       return {
         flagValue: isLimit ? null : (value as boolean),
         key,
