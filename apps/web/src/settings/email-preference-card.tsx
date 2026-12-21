@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { describedByIds } from "@/lib/described-by";
 import { withoutRetryAsk } from "@/lib/retry-notice";
 import { isConnectionFailure, isServerFault } from "@/lib/rpc-error";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
@@ -47,9 +48,10 @@ function describedBy(online: boolean) {
   const offline = connectionControlProps(online);
   return {
     ...offline,
-    "aria-describedby": [TIPS_HELP_ID, offline["aria-describedby"]]
-      .filter(Boolean)
-      .join(" "),
+    "aria-describedby": describedByIds(
+      TIPS_HELP_ID,
+      offline["aria-describedby"]
+    ),
   };
 }
 
