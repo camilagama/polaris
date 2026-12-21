@@ -124,6 +124,29 @@ describe("the fixed fields of the zip headers", () => {
     ]);
   });
 
+  it("points each central entry at its own local header and counts both entries in the closing record", () => {
+    const second = new TextEncoder().encode("b.txt");
+    const secondData = new TextEncoder().encode("xyz");
+    const zip = new ZipBuilder();
+    zip.add(NAME, DATA);
+    zip.add("b.txt", secondData);
+    const bytes = zip.finish();
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const firstLocalSize = 30 + NAME_BYTES.length + DATA.length;
+    const directoryStart =
+      firstLocalSize + 30 + second.length + secondData.length;
+    const secondCentral = directoryStart + 46 + NAME_BYTES.length;
+    const end = secondCentral + 46 + second.length;
+    expect(view.getUint32(directoryStart + 42, true)).toBe(0);
+    expect(view.getUint32(secondCentral + 42, true)).toBe(firstLocalSize);
+    expect(view.getUint16(end + 8, true)).toBe(2);
+    expect(view.getUint16(end + 10, true)).toBe(2);
+    expect(view.getUint32(end + 12, true)).toBe(
+      46 + NAME_BYTES.length + 46 + second.length
+    );
+    expect(view.getUint32(end + 16, true)).toBe(directoryStart);
+  });
+
   it("closes a single-disk archive without a comment, pointing at the directory", () => {
     const view = archive();
     expect(
