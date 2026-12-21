@@ -682,9 +682,9 @@ test("leituras da abertura: 3 listBalances (a lista e as duas contagens de Preci
     "total de inventory/listBalances na abertura"
   ).toHaveLength(3);
   expect(
-    procedures.filter((name) => name !== "inventory/listBalances"),
-    "as outras chamadas /rpc da abertura: só a sondagem do laboratório"
-  ).toEqual(["__screens-lab"]);
+    procedures.filter((name) => name !== "inventory/listBalances").sort(),
+    "as outras chamadas /rpc da abertura: a sondagem do laboratório e a leitura do limite do aviso de estoque baixo, uma vez cada"
+  ).toEqual(["__screens-lab", "stockSettings/get"]);
 });
 
 test("leituras de um movimento: registrar o recebimento relê as 2 contagens de Precisa de ação e não a lista", async ({
