@@ -188,6 +188,8 @@ export const productStates = {
   /** A new product in one step: name, price, stock and cost, with "Mais detalhes" closed (AC-24). */
   async create(page: Page) {
     await openProductsLab(page);
+    await page.getByRole("button", { name: "Novo produto" }).first().click();
+    await page.getByRole("dialog", { name: "Novo produto" }).waitFor();
     await showScreenAlone(page);
   },
 
