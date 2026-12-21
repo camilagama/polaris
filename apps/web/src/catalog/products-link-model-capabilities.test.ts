@@ -25,7 +25,6 @@ const {
   productStockHref,
   stockProductHref,
   stockProductLinks,
-  STOCK_QUERY_MAX,
 } = await import("./products-link-model");
 
 describe("stockProductLinks segue a capacidade de cada destino", () => {
@@ -78,11 +77,11 @@ describe("productStockHref dá o link do estoque só a quem lê o estoque", () =
 
 describe("stockProductHref corta o nome no que a busca do servidor aceita", () => {
   it("manda exatamente o máximo de caracteres de um nome maior", () => {
-    const href = stockProductHref("a".repeat(STOCK_QUERY_MAX + 50), false);
+    const href = stockProductHref("a".repeat(150), false);
     const busca = new URL(href, "https://exemplo.test").searchParams.get(
       "busca"
     );
 
-    expect(busca).toBe("a".repeat(STOCK_QUERY_MAX));
+    expect(busca).toBe("a".repeat(100));
   });
 });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CHANGE_FAILED_TEXT } from "../lib/rpc-error";
 import {
   isProductUnavailableRefusal,
   type ProfileField,
@@ -67,7 +68,7 @@ describe("publicCatalogErrorMessage só usa a frase de conflito quando o código
       "switch"
     );
 
-    expect(other).not.toBe(conflicting);
-    expect(other).not.toContain("já está em uso");
+    expect(conflicting).toContain("já está em uso");
+    expect(other).toBe(CHANGE_FAILED_TEXT);
   });
 });

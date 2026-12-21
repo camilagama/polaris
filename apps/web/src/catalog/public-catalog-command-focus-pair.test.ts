@@ -24,17 +24,17 @@ function title(): HTMLHeadingElement {
 
 afterEach(() => {
   document.body.replaceChildren();
+  document.body.focus();
 });
 
 describe("restoreCommandFocus escolhe entre o controle apertado e o par", () => {
   it("fica no controle apertado quando ele e o par estão ligados", () => {
-    const pair = control(HIDE_ALL_ID, "Tirar todos");
+    control(HIDE_ALL_ID, "Tirar todos");
     const pressed = control(SHOW_ALL_ID, "Mostrar todos");
 
     restoreCommandFocus(pressed, title());
 
     expect(document.activeElement).toBe(pressed);
-    expect(document.activeElement).not.toBe(pair);
   });
 
   it("passa ao par quando o controle apertado está só com data-disabled", () => {
