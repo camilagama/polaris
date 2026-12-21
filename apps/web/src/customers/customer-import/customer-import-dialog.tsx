@@ -12,6 +12,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { describedByIds } from "@/lib/described-by";
 import { cn } from "@/lib/utils";
 import { FILE_ROWS_LABEL, stopAfterRowText } from "@/lib/import-stop-text";
 import { Button } from "@/ui/button";
@@ -483,7 +484,7 @@ function RunFooter({
       </Button>
       {skip ? (
         <Button
-          aria-describedby={reason ? `${reason} ${SKIP_HELP_ID}` : SKIP_HELP_ID}
+          aria-describedby={describedByIds(reason, SKIP_HELP_ID)}
           aria-disabled={offline || undefined}
           onClick={offline ? undefined : onSkip}
           size="xl"
