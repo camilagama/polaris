@@ -108,6 +108,7 @@ describe("Seus dados for the owner", () => {
     const html = pageOf("owner");
     expect(html).toContain("Seus e-mails");
     expect(html).toContain("Avisos da conta e da cobrança");
+    expect(html).toContain("Suas cópias");
     expect(html.indexOf("Seus e-mails")).toBeGreaterThan(
       html.indexOf("Suas cópias")
     );
@@ -116,6 +117,7 @@ describe("Seus dados for the owner", () => {
   it("ends with Encerrar a loja, the closure's only way in (ADR 0081)", () => {
     const html = pageOf("owner");
     expect(html).toContain('aria-labelledby="close-store-title"');
+    expect(html).toContain("Suas cópias");
     expect(html.lastIndexOf("Encerrar a loja")).toBeGreaterThan(
       html.indexOf("Suas cópias")
     );
