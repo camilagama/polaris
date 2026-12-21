@@ -80,7 +80,7 @@ describe("useProductsData com a cópia do aparelho", () => {
     expect(hook.result.current.products).toHaveLength(1);
   });
 
-  it("refresh responde que leu, sem esperar o aparelho, para quem o chamou seguir", async () => {
+  it("refresh com a cópia do aparelho responde que leu (true), para quem o chamou seguir", async () => {
     const workspace = workspaceWith(vi.fn(() => Promise.resolve([])));
     const hook = renderHook(() =>
       useProductsData(workspace, ORGANIZATION_ID, "active")
