@@ -189,7 +189,7 @@ function FileStep({
       }
       offline={offline}
     >
-      <div className="grid gap-1">
+      <div className="grid gap-1 text-pretty">
         <p>
           Cria clientes novos a partir de um arquivo CSV. Não altera nem apaga
           os clientes que já existem.
