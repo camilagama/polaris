@@ -144,13 +144,13 @@ describe("o link de saldo baixo da faixa do Estoque", () => {
 
   it("a tela só pede a leitura do baixo com o aviso ligado", () => {
     render(page());
-    expect(stock.attentionArgs.at(-1)?.[3]).toBe(true);
+    expect(stock.attentionArgs.at(-1)?.[3]).toBe(3);
     cleanup();
     stock.attentionArgs = [];
     stock.threshold = { lowStockThreshold: null, read: true, settled: true };
     stock.links = [WITHOUT_STOCK];
     render(page());
-    expect(stock.attentionArgs.at(-1)?.[3]).toBe(false);
+    expect(stock.attentionArgs.at(-1)?.[3]).toBe(null);
   });
 
   it("o link de sem saldo segue aplicando o filtro dele", () => {

@@ -378,7 +378,7 @@ export function InventoryPage() {
     organizationId,
     !offline,
     attentionVersion,
-    lowStockThreshold !== null
+    lowStockThreshold
   );
   const applyBalance = useCallback(
     (balance: InventoryBalanceReadModel, updatedAt: string | null) => {
