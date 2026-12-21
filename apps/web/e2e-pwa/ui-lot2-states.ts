@@ -175,6 +175,15 @@ export const customerStates = {
     await showScreenAlone(page);
   },
 
+  /** The first step of the import of customers: the explanation, the choice of the file and the template, no file yet. */
+  async importFile(page: Page) {
+    await openCustomers(page);
+    await page.getByRole("button", { name: "Importar planilha" }).click();
+    const dialog = page.getByRole("dialog", { name: "Importar planilha" });
+    await dialog.getByText("Escolha um arquivo primeiro.").waitFor();
+    await showScreenAlone(page);
+  },
+
   /** A customer with the phone of another: the panel of the possible duplicates, with its two buttons (U-25). */
   async duplicate(page: Page) {
     await openCustomers(page);
