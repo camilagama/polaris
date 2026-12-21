@@ -7,6 +7,7 @@ import { isRecord } from "../lib/is-record";
 import {
   HOME_COPY_KEY_PREFIX,
   isDate,
+  isInstant,
   isMoney,
   isPercent,
   isPeriodSummary,
@@ -57,8 +58,6 @@ const GOAL_STATUSES: readonly unknown[] = [
 
 const isText = (value: unknown): value is string => typeof value === "string";
 const isNullableText = (value: unknown) => value === null || isText(value);
-const isInstant = (value: unknown) =>
-  isText(value) && !Number.isNaN(Date.parse(value));
 
 function isProgress(value: unknown): boolean {
   return (

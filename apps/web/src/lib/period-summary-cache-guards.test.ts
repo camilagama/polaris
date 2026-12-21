@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isDate, isMoney, isPercent } from "./period-summary-cache";
+import { isDate, isInstant, isMoney, isPercent } from "./period-summary-cache";
 
 describe("a date the Início cache accepts", () => {
   it.each(["0001-01-01", "2026-10-18", "2028-02-29", "2026-12-31"])(
@@ -63,5 +63,14 @@ describe("percent text the Início cache accepts", () => {
 
   it("refuses a number, even one that prints like a percent", () => {
     expect(isPercent(12.5)).toBe(false);
+  });
+});
+
+describe("an instant the Início cache accepts", () => {
+  it("accepts an ISO instant and refuses text that is not one, empty text and a number", () => {
+    expect(isInstant("2026-12-21T03:00:00.000Z")).toBe(true);
+    expect(isInstant("ontem")).toBe(false);
+    expect(isInstant("")).toBe(false);
+    expect(isInstant(1_798_000_000_000)).toBe(false);
   });
 });
