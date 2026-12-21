@@ -10,6 +10,7 @@ import {
 import CheckIcon from "lucide-react/dist/esm/icons/check";
 import XIcon from "lucide-react/dist/esm/icons/x";
 import { type ChangeEvent, type Ref, useCallback } from "react";
+import { describedByIds } from "@/lib/described-by";
 import { cn } from "@/lib/utils";
 import { Field, FieldError, FieldLabel } from "@/ui/field";
 import { InputGroup, InputGroupInput } from "@/ui/input-group";
@@ -169,13 +170,11 @@ export function NewPasswordField({
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <InputGroup>
         <InputGroupInput
-          aria-describedby={[
+          aria-describedby={describedByIds(
             requirementsId(id),
             `${id}-strength`,
-            error === null ? "" : `${id}-error`,
-          ]
-            .filter(Boolean)
-            .join(" ")}
+            error !== null && `${id}-error`
+          )}
           aria-invalid={invalid || undefined}
           autoCapitalize="none"
           autoComplete="new-password"
