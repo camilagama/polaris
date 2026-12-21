@@ -173,7 +173,7 @@ export function NewPasswordField({
           aria-describedby={describedByIds(
             requirementsId(id),
             `${id}-strength`,
-            error !== null && `${id}-error`
+            error ? `${id}-error` : false
           )}
           aria-invalid={invalid || undefined}
           autoCapitalize="none"

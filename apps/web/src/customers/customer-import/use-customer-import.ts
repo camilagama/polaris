@@ -8,6 +8,7 @@ import {
   IMPORT_CALL_INTERVAL_MS,
   isTransient,
   REGIME_PAUSE_STEPS_MS,
+  rateLimitedWaitMs,
   waitFor,
 } from "../../catalog/product-import-send";
 import { browserConnection } from "../../lib/browser-connection";
@@ -41,9 +42,6 @@ import {
 
 const MAX_ROW_RETRIES = 2;
 const MAX_RATE_LIMITED_IN_A_ROW = 3;
-const RATE_LIMITED_FALLBACK_MS = 60_000;
-const RATE_LIMITED_MIN_MS = 1000;
-const RATE_LIMITED_MAX_MS = 120_000;
 const AUTO_CONTINUES = 2;
 const PERMISSION_REJECTIONS: ReadonlySet<string> = new Set([
   "capability_not_in_lease",
@@ -184,13 +182,7 @@ async function afterFailure(
       return { kind: "rate_limited" };
     }
     await clock.wait(
-      Math.min(
-        Math.max(
-          dependencies.retryAfterMs() ?? RATE_LIMITED_FALLBACK_MS,
-          RATE_LIMITED_MIN_MS
-        ),
-        RATE_LIMITED_MAX_MS
-      ),
+      rateLimitedWaitMs(dependencies.retryAfterMs()),
       dependencies.signal
     );
     return null;
