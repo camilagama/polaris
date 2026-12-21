@@ -73,8 +73,8 @@ describe("a sale form with only the anticipation asked for", () => {
   });
 });
 
-describe("withdrawing a preset from a form whose profile asks for a review", () => {
-  it("keeps the review notice the profile reload left", () => {
+describe("withdrawing a preset from a form whose profile is not the preset's", () => {
+  it("leaves the form as it is, review notice included", () => {
     const form: SaleFormState = {
       ...blank(),
       profile: { choice: "", reviewNotice: NOTICE, seenVersion: null },

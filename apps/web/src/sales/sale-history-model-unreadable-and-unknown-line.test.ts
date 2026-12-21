@@ -37,7 +37,7 @@ describe("the footer of the history when an amount cannot be read", () => {
       sales: [entry("10.00"), entry(totalDue)],
     });
 
-  it("sums the amounts it can read", () => {
+  it("sums the amounts when every one can be read", () => {
     expect(footer("5.50").value).toBe("R$ 15,50");
   });
 
