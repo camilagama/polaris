@@ -97,13 +97,15 @@ describe("useSaleHistory: reading the list again on purpose", () => {
     act(() => {
       result.current.reload();
     });
-    await waitFor(() => expect(saleList).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(result.current.state.list).toBe("ready"));
+    expect(saleList).toHaveBeenCalledTimes(2);
     expect(result.current.reloadVersion).toBe(1);
 
     act(() => {
       result.current.reload();
     });
-    await waitFor(() => expect(saleList).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(result.current.state.list).toBe("ready"));
+    expect(saleList).toHaveBeenCalledTimes(3);
     expect(result.current.reloadVersion).toBe(2);
   });
 

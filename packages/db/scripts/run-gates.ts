@@ -114,6 +114,8 @@ const gates: Gate[] = [
   ["stock-settings", "verify-stock-settings-gate.ts"],
   // the limit's save locks the store FOR NO KEY UPDATE: an insert with a foreign key to the store does not wait for it
   ["stock-settings-lock", "verify-stock-settings-lock-gate.ts"],
+  // the "low" filter of the balance listing: above zero and at most the limit of the asking store, empty when off
+  ["low-stock-filter", "verify-low-stock-filter-gate.ts"],
   // opening the Início writes nothing but the settling of an ended goal (AC-23), measured by pg_stat_user_tables
   ["home-writes", "verify-home-writes-gate.ts"],
   // lives in apps/web: the Início's derivation from one wide stock list equals its four filtered reads (home-inventory.ts)
@@ -440,6 +442,7 @@ const suites: Record<string, string[]> = {
     "goals",
     "stock-settings",
     "stock-settings-lock",
+    "low-stock-filter",
     "home-writes",
     "home-inventory",
     "billing-catalog",

@@ -11,7 +11,7 @@ import { serveLabWorker, WORKER_MARK } from "./worker-mark";
  * (`/offline-screens-lab?screen=products`) over the real offline runtime, with the catalog the lab seeds
  * (`&catalog=seeded`: five active products, one archived, two categories), and the variants answered by the test
  * (`page.route`). Only a few states: each one starts the runtime of the lab (OPFS and SQLite) in every context of the
- * map, which costs more than a static page, and the CI job has a limit of 30 minutes; the other states (empty, the
+ * map, which costs more than a static page, and the CI job has a limit of 30 minutes; the other states (the
  * archived list, the search with no match, the variants already configured, no connection) are proved in `e2e/products-screen.e2e.ts`
  * and in the captures of the pull request. Synthetic data only. The lab's own controls are hidden at the end of each state, so what
  * is measured is the screen alone. The states that need the server mode (loading, the list failing to load) are in
@@ -155,6 +155,23 @@ async function openImportPreview(page: Page, lines: readonly string[]) {
 }
 
 export const productStates = {
+  /** The lab's catalog with no product: the empty sentence of the list. */
+  async empty(page: Page) {
+    await serveLabWorker(page);
+    await page.goto("/offline-screens-lab?screen=products");
+    await page.getByLabel("Usuário").fill(`guardrails-${crypto.randomUUID()}`);
+    await page.getByRole("button", { exact: true, name: "Iniciar" }).click();
+    await page
+      .getByTestId("message")
+      .filter({ hasText: "Iniciar: ok (ready)" })
+      .waitFor({ timeout: 20_000 });
+    await page
+      .getByRole("heading", { exact: true, name: "Produtos" })
+      .waitFor();
+    await page.getByText("Nenhum produto ainda.").waitFor();
+    await showScreenAlone(page);
+  },
+
   /** The edit of a product with the name cleared and saved: the form (name, category, description) and the message of the field. */
   async edit(page: Page) {
     await openProductsLab(page);

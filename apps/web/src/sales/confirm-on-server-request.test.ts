@@ -93,7 +93,13 @@ describe("confirmOnServer request and retry state", () => {
     confirm.mockResolvedValue(confirmedSale(false));
     const outcome = await confirmOnServer(prepared);
     expect(confirm).toHaveBeenCalledTimes(1);
-    expect(confirm).toHaveBeenCalledWith(prepared.request);
+    expect(confirm.mock.calls[0]?.[0]).toEqual({
+      ...prepared.request,
+      adjustments: [
+        { kind: "discount", value: { amount: "5.00", type: "amount" } },
+        { kind: "freight", value: { amount: "12.50", type: "amount" } },
+      ],
+    });
     expect(outcome.completed).toBe(true);
   });
 
@@ -107,7 +113,7 @@ describe("confirmOnServer request and retry state", () => {
     expect(outcome.submission).toMatchObject({ phase: "locked" });
   });
 
-  it("keeps the same attempt and shows no prices when the server refuses the parts of the payment", async () => {
+  it("keeps the same attempt and shows no prices when the server refuses the sale for going over the stock limit", async () => {
     confirm.mockRejectedValue({
       code: "BAD_REQUEST",
       data: { reason: "inventory_quantity_limit" },

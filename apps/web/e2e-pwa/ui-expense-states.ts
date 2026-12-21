@@ -8,8 +8,7 @@ import { serveLabWorker, WORKER_MARK } from "./worker-mark";
  * The states of the expenses screen the interface guardrails measure: the screen in the lab of the screens
  * (`/offline-screens-lab?screen=expenses`), with the categories, the expenses of the month and the recurring rules
  * answered by the test (`page.route`), synthetic data only. A few states, as for the other screens of the lab: each
- * one starts the runtime of the lab in every context of the map, and the CI job has a limit of 30 minutes (five since the forms became dialogs, UI-H: each dialog is measured open). The empty
- * list, the loading, the list that could not be read, the voided tab and the saves are proved in
+ * one starts the runtime of the lab in every context of the map, and the CI job has a limit of 30 minutes (five since the forms became dialogs, UI-H: each dialog is measured open). The voided tab and the saves are proved in
  * `e2e/expenses.e2e.ts` and in the captures of the pull request. The lab's own controls are hidden at the end of each
  * state, so what is measured is the screen alone.
  */
@@ -153,7 +152,45 @@ const byStatus = <T extends { status: string }>(
 ) =>
   rows.filter((row) => status === "all" || row.status === (status ?? "active"));
 
-async function serveExpenses(page: Page, held = false) {
+/** How the read of the month's list is answered: with the rows, never, with a 500, or with no row at all. */
+type ListRead = "answered" | "empty" | "failing" | "held";
+
+const serverFailure = () => ({
+  body: JSON.stringify({
+    json: {
+      code: "INTERNAL_SERVER_ERROR",
+      data: undefined,
+      defined: false,
+      message: "Internal server error",
+      status: 500,
+    },
+    meta: [],
+  }),
+  contentType: "application/json",
+  headers: { ...WORKER_MARK },
+  status: 500,
+});
+
+function answerList(route: Route, read: ListRead, status: unknown) {
+  if (read === "held") {
+    return new Promise<void>(() => undefined);
+  }
+  if (read === "failing") {
+    return route.fulfill(serverFailure());
+  }
+  const rows = status === "voided" || read === "empty" ? [] : EXPENSES;
+  return route.fulfill(
+    rpc({
+      count: rows.length,
+      expenses: rows,
+      nextCursor: null,
+      total: rows.length > 0 ? "2139.62" : "0.00",
+      totalsByCategory: rows.length > 0 ? TOTALS_BY_CATEGORY : [],
+    })
+  );
+}
+
+async function serveExpenses(page: Page, read: ListRead) {
   await page.route("**/rpc/expense/**", (route: Route) => {
     const procedure = new URL(route.request().url()).pathname.split("/").pop();
     const input =
@@ -167,30 +204,18 @@ async function serveExpenses(page: Page, held = false) {
     if (procedure === "listRules") {
       return route.fulfill(rpc({ rules: byStatus(RULES, input.status) }));
     }
-    if (procedure === "list" && held) {
-      return new Promise<void>(() => undefined);
-    }
     if (procedure === "list") {
-      const rows = input.status === "voided" ? [] : EXPENSES;
-      return route.fulfill(
-        rpc({
-          count: rows.length,
-          expenses: rows,
-          nextCursor: null,
-          total: rows.length > 0 ? "2139.62" : "0.00",
-          totalsByCategory: rows.length > 0 ? TOTALS_BY_CATEGORY : [],
-        })
-      );
+      return answerList(route, read, input.status);
     }
     return route.abort("internetdisconnected");
   });
 }
 
 /** Starts the lab's runtime and waits for the screen with the list read. */
-async function openExpensesLab(page: Page, held = false) {
+async function openExpensesLab(page: Page, read: ListRead = "answered") {
   // the month the screen opens on is the organization's today: keep it the month of the synthetic expenses
   await page.clock.setFixedTime(NOW);
-  await serveExpenses(page, held);
+  await serveExpenses(page, read);
   await serveLabWorker(page);
   await page.goto("/offline-screens-lab?screen=expenses");
   await page.getByLabel("Usuário").fill(`guardrails-${crypto.randomUUID()}`);
@@ -202,7 +227,7 @@ async function openExpensesLab(page: Page, held = false) {
   await page
     .getByRole("heading", { exact: true, level: 1, name: "Despesas" })
     .waitFor();
-  if (!held) {
+  if (read === "answered") {
     await page.getByText("DAS do Simples").waitFor();
   }
 }
@@ -210,11 +235,28 @@ async function openExpensesLab(page: Page, held = false) {
 export const expenseStates = {
   /** The list of the month never answers: the rows of skeleton in the frame of the list. */
   async loading(page: Page) {
-    await openExpensesLab(page, true);
+    await openExpensesLab(page, "held");
     await page
       .getByRole("status")
       .getByText("Carregando…")
       .waitFor({ state: "attached" });
+    await showScreenAlone(page);
+  },
+
+  /** The month has no expense: the empty sentence of the list, not the message of a failed read. */
+  async empty(page: Page) {
+    await openExpensesLab(page, "empty");
+    await page.getByText("Nenhuma despesa neste período.").waitFor();
+    await showScreenAlone(page);
+  },
+
+  /** The read of the month failed: the message and the retry, never the empty list. */
+  async error(page: Page) {
+    await openExpensesLab(page, "failing");
+    await page
+      .getByText("Não foi possível carregar as despesas.")
+      .waitFor({ timeout: 20_000 });
+    await page.getByRole("button", { name: "Tentar novamente" }).waitFor();
     await showScreenAlone(page);
   },
 

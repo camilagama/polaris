@@ -8,9 +8,9 @@ import { serveLabWorker, WORKER_MARK } from "./worker-mark";
  * The states of Categorias, Clientes and the public catalog of the ERP the interface guardrails measure (lot
  * 2): each screen in the lab of the screens (`/offline-screens-lab?screen=…`) over the real offline runtime, with the
  * server answered by the test (`page.route`; Clientes uses the lab's own simulated server) and synthetic data only.
- * The lab's own controls are hidden at the end of each state, so what is measured is the screen alone. Three states
+ * The lab's own controls are hidden at the end of each state, so what is measured is the screen alone. A few states
  * per screen, as the lab starts the runtime (OPFS and SQLite) in every context of the map and the CI job has a limit;
- * the others (the empty list, the load error, the archived tab, the plan, the rename form) are proved in
+ * the others (the load error, the archived tab, the plan, the rename form) are proved in
  * `e2e/lote-2-telas.e2e.ts` and `e2e/usabilidade-lote-1.e2e.ts`, and in the captures of the pull request.
  */
 const ORGANIZATION_ID = "0199c2d0-0000-7000-8000-00000000a001";
@@ -168,6 +168,13 @@ const noPendingRow = (page: Page) =>
   );
 
 export const customerStates = {
+  /** The lab's server with no customer: the empty sentence of the list. */
+  async empty(page: Page) {
+    await openCustomers(page);
+    await page.getByText("Nenhum cliente ainda.").waitFor();
+    await showScreenAlone(page);
+  },
+
   /** A customer with the phone of another: the panel of the possible duplicates, with its two buttons (U-25). */
   async duplicate(page: Page) {
     await openCustomers(page);
