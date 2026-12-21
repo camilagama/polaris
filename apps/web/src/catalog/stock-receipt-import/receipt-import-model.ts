@@ -3,7 +3,11 @@ import { countText, pluralWord } from "../../lib/count-text";
 import { stopAfterRowText } from "../../lib/import-stop-text";
 import { formatQuantity } from "../../lib/format";
 import { clockPartsInTimezone } from "../../lib/dates";
-import { type ImportPause, pauseLead } from "../product-import/import-model";
+import {
+  canSkipRow,
+  type ImportPause,
+  pauseLead,
+} from "../product-import/import-model";
 import { IMPORT_COLUMN_LABELS } from "../product-import-rows";
 import { IMPORT_CALL_INTERVAL_MS } from "../product-import-send";
 import type { ReceiptRefusedRow } from "./receipt-rows";
@@ -124,12 +128,6 @@ export function receiptCounts(plan: ReceiptPlan): string[] {
   return lines;
 }
 
-export function nothingToReceiveText(plan: ReceiptPlan): string {
-  return plan.total === 0
-    ? "O arquivo não tem linhas abaixo do cabeçalho."
-    : "Nenhuma linha do arquivo pode entrar.";
-}
-
 /** "Dar entrada em 46 produtos": the number is what will be sent. */
 export function receiptButtonLabel(count: number): string {
   return `Dar entrada em ${countText(count, "produto", "produtos")}`;
@@ -186,10 +184,7 @@ export function receiptStopLabel(
 
 /** Whether a paused run offers to leave the row out: as in the import of products. */
 export function canSkipReceipt(pause: ImportPause, run: ReceiptRun): boolean {
-  return (
-    pause.kind === "interrupted" ||
-    (pause.kind === "stopped" && run.regime.lastPauseAtCeiling)
-  );
+  return canSkipRow(pause, run);
 }
 
 /** "Pular a linha N" and what it says above the buttons: the row stays not confirmed, so the balance is checked first. */
