@@ -6,6 +6,7 @@ import type {
 import { productHref, STOCK_QUERY_MAX } from "../catalog/products-link-model";
 import { quantityText } from "../lib/count-text";
 import { formatQuantity } from "../lib/format";
+import { isLowStock, type LowStockThreshold } from "../lib/low-stock";
 import {
   canLoadMorePaged,
   initialPagedList,
@@ -28,13 +29,23 @@ import {
 
 export const STOCK_PAGE_SIZE = 50;
 
-export type StockFilter = "all" | "with_stock" | "without_stock";
+export type StockFilter = "all" | "low" | "with_stock" | "without_stock";
 
 export const STOCK_FILTERS: ReadonlyArray<readonly [StockFilter, string]> = [
   ["all", "Todas"],
   ["with_stock", "Com saldo"],
+  ["low", "Baixo"],
   ["without_stock", "Sem saldo"],
 ];
+
+/** The balance choices the list offers: "Baixo" only exists while the warning is on. */
+export function stockFilterChoices(
+  lowStockThreshold: LowStockThreshold
+): ReadonlyArray<readonly [StockFilter, string]> {
+  return lowStockThreshold === null
+    ? STOCK_FILTERS.filter(([value]) => value !== "low")
+    : STOCK_FILTERS;
+}
 
 export interface StockFilters {
   includeArchived: boolean;
@@ -52,17 +63,22 @@ export const defaultStockFilters: StockFilters = {
 };
 
 /**
- * `/inventory?filtro=…`: the two lists the Início links to. Any other value,
- * or none, is the screen without a filter, and the value is never shown.
+ * `/inventory?filtro=…`: the lists the Início links to. Any other value, or none, is the screen without a filter, and
+ * the value is never shown; `saldo-baixo` is a list only while the warning is on.
  */
 export function readStockLinkFilters(
-  search: string
+  search: string,
+  lowStockThreshold: LowStockThreshold = null
 ): Pick<StockFilters, "stock" | "unknownCost"> {
   switch (new URLSearchParams(search).get("filtro")) {
     case "sem-saldo":
       return { stock: "without_stock", unknownCost: false };
     case "sem-custo":
       return { stock: "all", unknownCost: true };
+    case "saldo-baixo":
+      return lowStockThreshold === null
+        ? { stock: "all", unknownCost: false }
+        : { stock: "low", unknownCost: false };
     default:
       return { stock: "all", unknownCost: false };
   }
@@ -380,13 +396,24 @@ export interface StockRow {
   quantityText: string;
   skuText: string | null;
   target: StockTarget;
-  tone: "empty" | "ok";
+  tone: "baixo" | "empty" | "ok";
   variantText: string;
+}
+
+function rowTone(
+  quantity: number,
+  lowStockThreshold: LowStockThreshold
+): StockRow["tone"] {
+  if (quantity === 0) {
+    return "empty";
+  }
+  return isLowStock(quantity, lowStockThreshold) ? "baixo" : "ok";
 }
 
 export function stockRows(
   entries: readonly InventoryBalanceEntryReadModel[],
-  costUnavailable = false
+  costUnavailable = false,
+  lowStockThreshold: LowStockThreshold = null
 ): StockRow[] {
   return entries.map((entry) => ({
     archived: entry.productStatus === "archived",
@@ -407,7 +434,7 @@ export function stockRows(
     quantityText: formatQuantity(entry.quantity),
     skuText: entry.sku,
     target: stockTarget(entry, { costUnavailable }),
-    tone: entry.quantity === 0 ? "empty" : "ok",
+    tone: rowTone(entry.quantity, lowStockThreshold),
     variantText: variantLabelText(entry),
   }));
 }
@@ -463,6 +490,9 @@ export function stockEmptyMessage(
   if (filters.stock === "with_stock") {
     return "Nenhuma variante com saldo. Use “Receber” para dar entrada no estoque.";
   }
+  if (filters.stock === "low") {
+    return "Nenhuma variante com saldo baixo.";
+  }
   if (filters.stock === "without_stock") {
     return "Todas as variantes têm saldo.";
   }
@@ -478,7 +508,8 @@ export type StockListView =
 export function stockListView(
   state: StockListState,
   filters: StockFilters,
-  costUnavailable = false
+  costUnavailable = false,
+  lowStockThreshold: LowStockThreshold = null
 ): StockListView {
   if (state.status === "loading") {
     return { kind: "loading" };
@@ -501,7 +532,10 @@ export function stockListView(
       showCatalogLink: unfiltered,
     };
   }
-  return { kind: "ready", rows: stockRows(state.entries, costUnavailable) };
+  return {
+    kind: "ready",
+    rows: stockRows(state.entries, costUnavailable, lowStockThreshold),
+  };
 }
 
 /**

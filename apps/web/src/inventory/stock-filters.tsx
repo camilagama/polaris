@@ -1,16 +1,24 @@
 import { type ReactNode, useCallback, useMemo } from "react";
 import { FilterBar, type FilterField, type FilterRule } from "@/ui/filter-bar";
 import { ruleText, TOGGLE_ON } from "@/ui/filter-bar-model";
+import type { LowStockThreshold } from "../lib/low-stock";
 import {
   STOCK_FILTERS,
   type StockFilter,
   type StockFilters,
+  stockFilterChoices,
 } from "./stock-list-model";
 
 /** "Todas" is no filter: the choice lists only what narrows the balance. */
-const BALANCE_OPTIONS = STOCK_FILTERS.filter(([value]) => value !== "all").map(
-  ([value, label]) => ({ label, value })
-);
+function balanceOptions(lowStockThreshold: LowStockThreshold) {
+  return stockFilterChoices(lowStockThreshold)
+    .filter(([value]) => value !== "all")
+    .map(([value, label]) => ({ label, value }));
+}
+
+const ALL_BALANCE_VALUES: readonly string[] = STOCK_FILTERS.filter(
+  ([value]) => value !== "all"
+).map(([value]) => value);
 
 const FIELD_BALANCE = "balance";
 const FIELD_UNKNOWN_COST = "unknown-cost";
@@ -22,7 +30,7 @@ type StockBarFilters = Pick<
 >;
 
 function isNarrowingBalance(value: string): value is StockFilter {
-  return BALANCE_OPTIONS.some((option) => option.value === value);
+  return ALL_BALANCE_VALUES.includes(value);
 }
 
 /** The filters of the list as the bar's rules, in the order the fields are listed; the search is not one of them. */
@@ -51,12 +59,15 @@ export function stockFilters(rules: readonly FilterRule[]): StockBarFilters {
 }
 
 /** The fields of the bar, in the order the "Filtrar" menu lists them. The average cost is only known with a connection. */
-export function stockFields(offline: boolean): FilterField[] {
+export function stockFields(
+  offline: boolean,
+  lowStockThreshold: LowStockThreshold = null
+): FilterField[] {
   return [
     {
       id: FIELD_BALANCE,
       label: "Saldo",
-      options: BALANCE_OPTIONS,
+      options: balanceOptions(lowStockThreshold),
       type: "select",
     },
     {
@@ -82,6 +93,8 @@ interface StockFiltersBarProps {
   filters: StockFilters;
   /** The search box of the list, on the line of "Filtrar". */
   leading: ReactNode;
+  /** The limit of Baixo while the warning is on; the choice "Baixo" is listed only then. */
+  lowStockThreshold?: LowStockThreshold;
   /** Without a connection the filter by cost is not available. */
   offline: boolean;
   onChange: (changes: Partial<StockFilters>) => void;
@@ -93,10 +106,14 @@ export function StockFiltersBar({
   disabledReasonId,
   filters,
   leading,
+  lowStockThreshold = null,
   offline,
   onChange,
 }: StockFiltersBarProps) {
-  const fields = useMemo(() => stockFields(offline), [offline]);
+  const fields = useMemo(
+    () => stockFields(offline, lowStockThreshold),
+    [lowStockThreshold, offline]
+  );
   const { includeArchived, stock, unknownCost } = filters;
   const rules = useMemo(
     () => stockRules({ includeArchived, stock, unknownCost }),

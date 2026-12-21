@@ -950,6 +950,7 @@ export const SCREENS: UiScreen[] = [
   saleScreen("confirmada", saleStates.confirmed),
   saleScreen("sem conexão", saleStates.offline),
   stockScreen("lista", stockStates.list),
+  stockScreen("lista com saldo baixo", stockStates.listLow),
   stockScreen("carregando", stockStates.loading),
   stockScreen("avisos indisponíveis", stockStates.attentionUnavailable),
   stockScreen("vazio", stockStates.empty),

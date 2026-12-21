@@ -40,6 +40,7 @@ import {
 } from "../catalog/products-link-model";
 import { REGISTRY_LIST_WIDTH } from "../catalog/screen-parts";
 import { useCurrentOrganization } from "../lib/current-organization";
+import type { LowStockThreshold } from "../lib/low-stock";
 import { focusLater } from "../lib/focus";
 import {
   LIST_REFRESH_FAILED_TEXT,
@@ -77,6 +78,10 @@ import { type StockTarget, stockTarget } from "./stock-target";
 import { useStockAttention } from "./use-stock-attention";
 import { useStockEntryLink } from "./use-stock-entry-link";
 import { useStockList } from "./use-stock-list";
+import {
+  useLowFilterFollowsLimit,
+  useStockThreshold,
+} from "./use-stock-threshold";
 
 interface OpenCommand {
   action: StockAction;
@@ -219,6 +224,9 @@ function StockItem({
               {row.tone === "empty" ? (
                 <Badge variant="warning">Sem saldo</Badge>
               ) : null}
+              {row.tone === "baixo" ? (
+                <Badge variant="warning">Baixo</Badge>
+              ) : null}
             </span>
           </LabeledValue>
           <LabeledValue label="Custo médio">
@@ -250,6 +258,7 @@ interface StockSearchBarProps {
   filters: StockFilters;
   /** With no variant at all there is nothing to search or filter: the screen is the title and the empty state. */
   hidden: boolean;
+  lowStockThreshold: LowStockThreshold;
   offline: boolean;
   onChange: (changes: Partial<StockFilters>) => void;
   onQuery: (query: string) => void;
@@ -259,6 +268,7 @@ function StockSearchBar({
   disabled,
   filters,
   hidden,
+  lowStockThreshold,
   offline,
   onChange,
   onQuery,
@@ -285,6 +295,7 @@ function StockSearchBar({
           value={filters.query}
         />
       }
+      lowStockThreshold={lowStockThreshold}
       offline={offline}
       onChange={onChange}
     />
@@ -333,10 +344,12 @@ export function InventoryPage() {
   const offlineWorkspace =
     workspace !== null && !workspace.online ? workspace : null;
   const offline = offlineWorkspace !== null;
-  // `?filtro=sem-saldo` / `?filtro=sem-custo` open the list already filtered
+  const threshold = useStockThreshold(organizationId, !offline);
+  const { lowStockThreshold } = threshold;
+  // `?filtro=sem-saldo` / `?filtro=sem-custo` / `?filtro=saldo-baixo` open the list already filtered
   // `?busca=` and `?arquivados=1` come from "Ver estoque" of a product: the search box opens with the name
   const [linkFilters] = useState(() => ({
-    ...readStockLinkFilters(window.location.search),
+    ...readStockLinkFilters(window.location.search, lowStockThreshold),
     ...readStockLinkSearch(window.location.search),
   }));
   const canOpenProduct = stockProductLinks(organization.role).toProduct;
@@ -348,7 +361,18 @@ export function InventoryPage() {
     reload: reloadList,
     setFilters,
     state,
-  } = useStockList(organizationId, offlineWorkspace, linkFilters);
+  } = useStockList(
+    organizationId,
+    offlineWorkspace,
+    linkFilters,
+    offline ? lowStockThreshold : null
+  );
+  useLowFilterFollowsLimit({
+    filters,
+    openedLow: linkFilters.stock === "low",
+    setFilters,
+    threshold,
+  });
   const [attentionVersion, setAttentionVersion] = useState(0);
   const attention = useStockAttention(
     organizationId,
@@ -384,7 +408,7 @@ export function InventoryPage() {
     }
   }, [entryLink]);
   const today = useStoreToday(organization.timezone);
-  const view = stockListView(state, filters, offline);
+  const view = stockListView(state, filters, offline, lowStockThreshold);
   const more = stockMoreView(state, listKey);
   const listFailed = view.kind === "error";
   const focus = useFocusTitleWhenGone<HTMLHeadingElement>(
@@ -480,13 +504,14 @@ export function InventoryPage() {
       // the number counts active products with no search: the list opens on the same ground
       setFilters({
         ...readStockLinkFilters(
-          new URL(link.href, window.location.origin).search
+          new URL(link.href, window.location.origin).search,
+          lowStockThreshold
         ),
         includeArchived: false,
         query: "",
       });
     },
-    [setFilters]
+    [lowStockThreshold, setFilters]
   );
 
   const framedState = framedListState(view);
@@ -558,6 +583,7 @@ export function InventoryPage() {
         disabled={listFailed}
         filters={filters}
         hidden={noVariantsAtAll}
+        lowStockThreshold={lowStockThreshold}
         offline={offline}
         onChange={setFilters}
         onQuery={handleQuery}

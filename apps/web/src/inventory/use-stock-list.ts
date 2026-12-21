@@ -1,5 +1,6 @@
 import type { InventoryBalanceReadModel } from "@polaris/contracts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { LowStockThreshold } from "../lib/low-stock";
 import { useMediaThumbsEnabled } from "../lib/media-thumbs-flag";
 import { useDebouncedValue } from "../lib/use-debounced-value";
 import { orpcClient } from "../lib/orpc";
@@ -64,7 +65,8 @@ interface StockList {
 export function useStockList(
   organizationId: string,
   local: LocalWorkspace | null = null,
-  initialFilters: Partial<StockFilters> = {}
+  initialFilters: Partial<StockFilters> = {},
+  localLowStockThreshold: LowStockThreshold = null
 ): StockList {
   const [filters, setFiltersState] = useState<StockFilters>(() => ({
     ...defaultStockFilters,
@@ -120,6 +122,7 @@ export function useStockList(
           const { entries } = effective.unknownCost
             ? { entries: [] }
             : filterLocalStockEntries(localStockEntries(rows), {
+                lowStockThreshold: localLowStockThreshold,
                 productStatus: effective.includeArchived ? "all" : "active",
                 query: stockSearchText(effective.query),
                 stock: effective.stock,
@@ -170,6 +173,7 @@ export function useStockList(
   }, [
     effective,
     listKey,
+    localLowStockThreshold,
     localOutbox,
     localVersion,
     localWriter,
