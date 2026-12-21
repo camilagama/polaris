@@ -149,9 +149,9 @@ export function receiptProgressTitle(count: number): string {
   return `Dando entrada em ${countText(count, "produto", "produtos")}…`;
 }
 
-/** "1 linha entrou; 2 faltam.": the rows of an entry, never "produtos", which reads as products created. */
+/** "1 produto já teve entrada; 2 faltam.": counts products, like the progress bar; "entrou" is left out because it reads as a product created. */
 function receiptEnteredAndLeft(entered: number, left: number): string {
-  return `${countText(entered, "linha entrou", "linhas entraram")}; ${countText(left, "falta", "faltam")}.`;
+  return `${countText(entered, "produto já teve entrada", "produtos já tiveram entrada")}; ${countText(left, "falta", "faltam")}.`;
 }
 
 /** What a paused entry says: the lead of the import of products, except for the stop, which is of the entry. */
