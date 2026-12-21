@@ -39,6 +39,7 @@ export const LAB_ROUTES = [
 /** The file names of the labs, as a chunk, a stylesheet or a source path carries them (the bundler names a chunk after its module). */
 export const LAB_MODULES = [
   "attention-lab",
+  "lab-lease",
   "lab-page",
   "local-collections-lab",
   "local-lab-server",
