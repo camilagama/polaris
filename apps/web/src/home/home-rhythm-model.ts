@@ -12,6 +12,7 @@ import {
   type Period,
   salesCountText,
   shortDate,
+  utcDate,
 } from "./home-model";
 
 /**
@@ -46,11 +47,9 @@ const WEEKDAYS = [
   "Sábado",
 ] as const;
 
-const time = (day: string) => Date.parse(`${day}T00:00:00.000Z`);
-
 /** 0 for Sunday to 6 for Saturday. */
 export function weekdayOf(day: string): number {
-  return new Date(time(day)).getUTCDay();
+  return utcDate(day).getUTCDay();
 }
 
 /** The Sunday that opens the first of the `weeks` weeks that end with the week of `today`. */
