@@ -241,7 +241,7 @@ const standardContextsOf = (file: string): readonly UiContext[] => [
 const PHONE_ONLY_FILES: readonly string[] = ["pagamento-descartar"];
 const PHONE_CONTEXTS = CONTEXTS.filter(({ viewport }) => viewport === "360");
 
-/** The dialogs and the importers are drawn over their screen on the phone (touch) and at 760 px, and nowhere else: the shape of the box changes between the two. */
+/** The dialogs and the importers are drawn over their screen on the phone (touch) and at 760 px, and nowhere else: the shape of the box changes between the two. The exception is `dialogo-sair`: it is the panel of the shell pieces gallery (`/ui-pecas-do-shell?estado=sair`), on an empty background. */
 const DIALOG_FILES: readonly string[] = [
   "dialogo-produto-novo",
   "dialogo-apagar-produto",
