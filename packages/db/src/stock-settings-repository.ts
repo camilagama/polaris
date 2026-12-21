@@ -1,9 +1,10 @@
 import { eq } from "drizzle-orm";
 import { organizations } from "./schema/organization";
 import { recordTenantAuditEvent } from "./tenant-audit";
-import type {
-  TenantRequestIdentity,
-  TenantRequestTransaction,
+import {
+  TenantAuthorizationError,
+  type TenantRequestIdentity,
+  type TenantRequestTransaction,
 } from "./tenant-transaction";
 
 export const LOW_STOCK_THRESHOLD_MIN = 1;
@@ -27,15 +28,6 @@ export class InvalidStockSettingsError extends Error {
   }
 }
 
-export class StockSettingsOrganizationNotFoundError extends Error {
-  readonly code = "stock_settings_organization_not_found";
-
-  constructor() {
-    super("stock_settings_organization_not_found");
-    this.name = "StockSettingsOrganizationNotFoundError";
-  }
-}
-
 function isValidThreshold(value: unknown): value is number | null {
   return (
     value === null ||
@@ -56,12 +48,16 @@ export async function readStockSettings(
     .from(organizations)
     .where(eq(organizations.id, identity.organizationId));
   if (!row) {
-    throw new StockSettingsOrganizationNotFoundError();
+    throw new TenantAuthorizationError("tenant_access_denied");
   }
   return { lowStockThreshold: row.lowStockThreshold };
 }
 
-/** The row stays locked until the commit, so "nothing changed" is judged against what no other save can change. */
+/**
+ * The row stays locked until the commit, so "nothing changed" is judged against what no other save can change. NO KEY
+ * UPDATE serializes saves the same way but, unlike UPDATE, does not conflict with the KEY SHARE that every insert with a
+ * foreign key to the store takes, so a sale or movement of the same store does not wait for the save.
+ */
 async function readStockSettingsForUpdate(
   transaction: TenantRequestTransaction,
   identity: TenantRequestIdentity
@@ -70,9 +66,9 @@ async function readStockSettingsForUpdate(
     .select({ lowStockThreshold: organizations.lowStockThreshold })
     .from(organizations)
     .where(eq(organizations.id, identity.organizationId))
-    .for("update");
+    .for("no key update");
   if (!row) {
-    throw new StockSettingsOrganizationNotFoundError();
+    throw new TenantAuthorizationError("tenant_access_denied");
   }
   return { lowStockThreshold: row.lowStockThreshold };
 }
@@ -99,7 +95,7 @@ export async function saveStockSettings(
     .where(eq(organizations.id, identity.organizationId))
     .returning({ lowStockThreshold: organizations.lowStockThreshold });
   if (!updated) {
-    throw new StockSettingsOrganizationNotFoundError();
+    throw new TenantAuthorizationError("tenant_access_denied");
   }
   await recordTenantAuditEvent(transaction, identity, {
     entityId: identity.organizationId,
