@@ -127,7 +127,7 @@ const oneVariant = {
 };
 
 function serve({
-  generatedAt = () => new Date().toISOString(),
+  generatedAt = () => FIRST_OPENING.toISOString(),
   sold = true,
 }: {
   generatedAt?: () => string;

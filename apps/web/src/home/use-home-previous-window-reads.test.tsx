@@ -24,6 +24,12 @@ const calls = {
   saleList: vi.fn(),
 };
 let workerUp = true;
+let serverNow = FIRST_OPENING;
+
+function moveClock(to: Date) {
+  serverNow = to;
+  vi.setSystemTime(to);
+}
 
 vi.mock("../offline/runtime/enabled", () => ({
   OFFLINE_RUNTIME_ENABLED: false,
@@ -117,7 +123,7 @@ const serverFault = () =>
 
 function serve() {
   calls.periodSummary.mockImplementation((input: Input) =>
-    Promise.resolve(summary(input, new Date().toISOString()))
+    Promise.resolve(summary(input, serverNow.toISOString()))
   );
   calls.goals.mockResolvedValue({ goals: [] });
   calls.dailySales.mockRejectedValue(new Error("series not under test"));
@@ -162,6 +168,7 @@ beforeEach(() => {
     call.mockReset();
   }
   workerUp = true;
+  serverNow = FIRST_OPENING;
   forgetLargeCatalog();
   window.sessionStorage.clear();
   clearPeriodSummaryCaches(window.localStorage);
@@ -196,7 +203,7 @@ describe("o Início lê o mês com o ranking e a janela anterior sem ele", () =>
 describe("a janela anterior do dia da loja não é lida de novo", () => {
   it("aberto de novo no mesmo dia, só o mês é lido e a janela guarda o carimbo da primeira leitura", async () => {
     const first = figuresOf(await opened());
-    vi.setSystemTime(SAME_DAY_LATER);
+    moveClock(SAME_DAY_LATER);
 
     const second = figuresOf(await opened());
 
@@ -223,7 +230,7 @@ describe("a janela anterior do dia da loja não é lida de novo", () => {
     await opened();
     const home = await opened();
     expect(beforeReads()).toHaveLength(1);
-    vi.setSystemTime(SAME_DAY_LATER);
+    moveClock(SAME_DAY_LATER);
 
     act(() => home.reload());
 
@@ -237,7 +244,7 @@ describe("a janela anterior do dia da loja não é lida de novo", () => {
     await opened();
     calls.periodSummary.mockImplementation((input: Input) =>
       input.topProducts === undefined
-        ? Promise.resolve(summary(input, new Date().toISOString()))
+        ? Promise.resolve(summary(input, serverNow.toISOString()))
         : Promise.reject(serverFault())
     );
     const home = await opened();
