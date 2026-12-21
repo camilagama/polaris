@@ -491,7 +491,7 @@ function variantsText(page: BalancesPage): string {
 
 export interface AttentionLine {
   href: string;
-  id: "device" | "unknown-cost" | "without-stock";
+  id: "device" | "low-stock" | "unknown-cost" | "without-stock";
   /** The next step, written under the line: only the cost one has it ("Informe para as próximas vendas."), the screen of the others says what to do. */
   next: string | null;
   /** What needs attention, with its number: "1 variante sem custo". */
@@ -499,6 +499,8 @@ export interface AttentionLine {
 }
 
 export interface AttentionInput {
+  /** Variants of active products with a balance above zero and at most the store's limit (Baixo), null when the warning is off or not read. */
+  lowStock?: BalancesPage | null | undefined;
   /** Operations of this device that the server refused (the local summary, ADR 0038). */
   refused: number;
   /** The month's item lines sold with an unknown cost (`quality.itemLinesWithUnknownCost`), null when not read. */
@@ -550,6 +552,14 @@ export function attentionLines(input: AttentionInput): AttentionLine[] {
       id: "without-stock",
       next: null,
       text: `${variantsText(input.withoutStock)} sem saldo`,
+    });
+  }
+  if (input.lowStock && input.lowStock.count > 0) {
+    lines.push({
+      href: "/inventory?filtro=saldo-baixo",
+      id: "low-stock",
+      next: null,
+      text: `${variantsText(input.lowStock)} com saldo baixo`,
     });
   }
   return lines.slice(0, MAX_ATTENTION_LINES);

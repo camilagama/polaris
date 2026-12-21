@@ -29,6 +29,7 @@ import { type HomeCopy, writeHomeCopy } from "./home-copy";
 import {
   checklistOf,
   knowsLargeCatalog,
+  lowStockPage,
   rememberLargeCatalog,
   stockOf,
   WIDE_LIMIT,
@@ -106,6 +107,7 @@ export interface HomeState {
   sessionRefused: boolean;
   /** S and C together: the lines of the stock in "Precisa de atenção". */
   stock: Block<{
+    lowStock?: BalancesPage | null | undefined;
     unknownCost: BalancesPage | null;
     withoutStock: BalancesPage;
   }>;
@@ -411,19 +413,80 @@ async function readChecklist(
   };
 }
 
+/** One try: a line that is a nicety never holds the lines of the stock for the ~6 s of the retries. */
+const NO_RETRY = () => false;
+
+/**
+ * Baixo: the store's limit of the stock warning is read first (off or unread: no line, and no list is read); with it
+ * the count is taken from the whole catalog when the wide list is that, or from the filtered list the Estoque shows.
+ * Only a refusal of the session leaves here: any other failure is a line that does not appear, never a made-up number.
+ */
+async function readLowStock(
+  organizationId: string,
+  isCurrent: IsCurrent,
+  wide: WideCatalog
+): Promise<BalancesPage | null> {
+  try {
+    const { lowStockThreshold } = await readWithRetry(
+      (signal) => orpcClient.stockSettings.get({ organizationId }, { signal }),
+      { isCurrent, mayRetry: NO_RETRY }
+    );
+    if (lowStockThreshold === null) {
+      return null;
+    }
+    if (wide !== null) {
+      return lowStockPage(wide, lowStockThreshold);
+    }
+    const list = await readWithRetry(
+      (signal) =>
+        orpcClient.inventory.listBalances(
+          {
+            limit: PAGE,
+            organizationId,
+            productStatus: "active",
+            stock: "low",
+          },
+          { signal }
+        ),
+      { isCurrent, mayRetry: NO_RETRY }
+    );
+    return { count: list.entries.length, more: list.nextCursor !== null };
+  } catch (error) {
+    if (refusesSession(error)) {
+      throw error;
+    }
+    return null;
+  }
+}
+
+/** The key exists only with a line to show: a store with the warning off reads exactly what it read before. */
+function lowStockPart(page: BalancesPage | null): { lowStock?: BalancesPage } {
+  return page === null ? {} : { lowStock: page };
+}
+
 /**
  * S, and C only when the month sold an item without a known cost (§ 2.4): derived from the wide list when it is the
- * whole catalog, read filtered (as before) when it is not.
+ * whole catalog, read filtered (as before) when it is not. Baixo goes with them.
  */
 async function readStock(
   organizationId: string,
   isCurrent: IsCurrent,
   catalog: Promise<WideCatalog>,
   withUnknownCost: Promise<boolean>
-): Promise<{ unknownCost: BalancesPage | null; withoutStock: BalancesPage }> {
+): Promise<{
+  lowStock?: BalancesPage;
+  unknownCost: BalancesPage | null;
+  withoutStock: BalancesPage;
+}> {
   const wide = await catalog;
+  const lowStock = readLowStock(organizationId, isCurrent, wide);
+  // awaited below: a failure of S or C meanwhile is not an unhandled rejection
+  lowStock.catch(() => undefined);
   if (wide !== null) {
-    return stockOf(wide, await withUnknownCost);
+    return {
+      ...stockOf(wide, await withUnknownCost),
+      ...lowStockPart(await lowStock),
+    };
   }
   const page = (list: { entries: unknown[]; nextCursor: string | null }) => ({
     count: list.entries.length,
@@ -442,7 +505,6 @@ async function readStock(
       ),
     { isCurrent }
   );
-  // awaited below, after C: a failure of S meanwhile is not an unhandled rejection
   withoutStock.catch(() => undefined);
   const unknownCost = (await withUnknownCost)
     ? await readWithRetry(
@@ -460,6 +522,7 @@ async function readStock(
       )
     : null;
   return {
+    ...lowStockPart(await lowStock),
     unknownCost: unknownCost && page(unknownCost),
     withoutStock: page(await withoutStock),
   };

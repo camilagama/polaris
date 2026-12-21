@@ -993,6 +993,7 @@ export const SCREENS: UiScreen[] = [
   resultScreen("sem custo conhecido", resultStates.noCost),
   homeScreen("com vendas", homeStates.sold, exerciseHomePanels),
   homeScreen("com vendas e sem meta", homeStates.soldNoGoal),
+  homeScreen("com saldo baixo", homeStates.soldLowStock),
   homeScreen("com a meta batida", homeStates.soldGoalReached),
   homeScreen("carregando", homeStates.loading),
   homeScreen("loja nova", homeStates.fresh),

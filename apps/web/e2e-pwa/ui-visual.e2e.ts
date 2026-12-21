@@ -54,6 +54,7 @@ const VISUAL_STATES = [
   ["resultado erro ao ler", "resultado-erro"],
   ["início com vendas", "inicio-com-vendas"],
   ["início com vendas e sem meta", "inicio-sem-meta"],
+  ["início com saldo baixo", "inicio-saldo-baixo"],
   ["início com a meta batida", "inicio-meta-batida"],
   ["início erro nos números", "inicio-erro"],
   ["início carregando", "inicio-carregando"],

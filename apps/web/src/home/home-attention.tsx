@@ -20,6 +20,7 @@ const LINE_ICON: Record<
   { icon: typeof TagIcon; tone: "neutral" | "warning" }
 > = {
   device: { icon: SmartphoneIcon, tone: "warning" },
+  "low-stock": { icon: PackageIcon, tone: "neutral" },
   "unknown-cost": { icon: TagIcon, tone: "warning" },
   "without-stock": { icon: PackageIcon, tone: "neutral" },
 };
@@ -114,6 +115,7 @@ function AttentionLinkRow({
 }
 
 type AttentionStock = Block<{
+  lowStock?: BalancesPage | null | undefined;
   unknownCost: BalancesPage | null;
   withoutStock: BalancesPage;
 }>;
@@ -130,6 +132,7 @@ export function attentionLinesOf({
 }): AttentionLine[] {
   const read = stock.status === "ready" ? stock.data : null;
   return attentionLines({
+    lowStock: read?.lowStock ?? null,
     refused,
     soldWithoutCost,
     unknownCost: read?.unknownCost ?? null,
