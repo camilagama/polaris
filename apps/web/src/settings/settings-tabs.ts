@@ -18,13 +18,14 @@ export interface AccountTabConditions {
   passwordOn: boolean;
 }
 
-/** Which tab of Configurações da loja this person has: Formas de receber and Catálogo público always, the rest by condition. */
+/** Which tab of Configurações da loja this person has: Formas de receber, Catálogo público and Estoque always, the rest by condition. */
 export function settingsTabsShown(
   conditions: SettingsTabConditions
 ): Record<string, boolean> {
   return {
     assinatura: conditions.billing,
     "catalogo-publico": true,
+    estoque: true,
     "formas-de-receber": true,
     "seus-dados": conditions.dataExport,
   };

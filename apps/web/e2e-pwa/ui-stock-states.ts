@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 // Only types from Playwright: `ui-screens.ts` is read under Vitest by the source rules.
 import type { Locator, Page, Route } from "@playwright/test";
+import { serverFailure } from "./server-failure";
 import { showScreenAlone } from "./show-screen-alone";
 import { serveLabWorker, WORKER_MARK } from "./worker-mark";
 
@@ -163,18 +164,6 @@ async function serveList(page: Page, list: ServedList) {
     list.answer(route.request().postData() ?? "", route)
   );
 }
-
-const serverFailure = () =>
-  rpc(
-    {
-      code: "INTERNAL_SERVER_ERROR",
-      data: undefined,
-      defined: false,
-      message: "Internal server error",
-      status: 500,
-    },
-    500
-  );
 
 /** The list of the stock screen answered with the synthetic rows: for the screen opened in the real shell. */
 export async function serveStockRows(page: Page) {

@@ -1,4 +1,3 @@
-import { buildOfflineLeaseClaims } from "@polaris/domain/offline/offline-lease";
 import {
   type ChangeEvent,
   type ComponentType,
@@ -24,7 +23,6 @@ import { InventoryPage } from "../inventory/inventory-page";
 import { addConnectionTry, browserConnection } from "../lib/browser-connection";
 import { StaticOrganizationProvider } from "../lib/current-organization";
 import { useIsMobile } from "../lib/use-mobile";
-import { signOfflineLease } from "../lib/offline-lease-token";
 import {
   purgeNamespace,
   wipeNamespaceCollections,
@@ -48,6 +46,7 @@ import { SaleHistoryPage } from "../sales/sale-history-page";
 import { SalePage } from "../sales/sale-page";
 import { ChangePasswordPage } from "../sign-in/change-password-page";
 import { AttentionLabPage } from "./notice-lab-pages";
+import { HOUR, labUuid, signLabLease } from "./lab-lease";
 import { ProductsLabServer } from "./products-lab-server";
 import { SaleLabServer } from "./sale-lab-server";
 import "./lab-page.css";
@@ -58,19 +57,12 @@ import "./lab-page.css";
  * with a simulated server and network. Only built in the offline-poc mode.
  * Synthetic keys and data only.
  */
-const LAB_KEY = {
-  id: "lab",
-  secret: "lab-secret-lab-secret-lab-secret-0123456789",
-};
-const HOUR = 3_600_000;
 const ORGANIZATION = {
   id: "0199c2d0-0000-7000-8000-00000000a001",
   name: "Loja do laboratório",
   role: "owner",
   timezone: "America/Sao_Paulo",
 };
-const uuid = (n: number) =>
-  `0199c2d0-0000-7000-8000-${n.toString(16).padStart(12, "0")}`;
 
 const labUser = () => window.localStorage.getItem("screens-lab-user") ?? "u";
 const deviceOwnerKey = (deviceId: string) =>
@@ -280,25 +272,20 @@ export function ScreensLab() {
           issueLease: async (deviceId, organizationId) => {
             const issuedAt = new Date();
             const expiresAt = new Date(issuedAt.getTime() + 72 * HOUR);
-            const lease = await signOfflineLease(
-              buildOfflineLeaseClaims({
-                capabilities: [
-                  "customer:create",
-                  "customer:update",
-                  "product:create",
-                  "sale:create",
-                  "inventory:adjust",
-                ],
-                deviceId,
-                epoch: 0,
-                expiresAt,
-                grantId: uuid(9000),
-                issuedAt,
-                organizationId,
-                userId: labUser(),
-              }),
-              LAB_KEY
-            );
+            const lease = await signLabLease({
+              capabilities: [
+                "customer:create",
+                "customer:update",
+                "product:create",
+                "sale:create",
+                "inventory:adjust",
+              ],
+              deviceId,
+              expiresAt,
+              issuedAt,
+              organizationId,
+              userId: labUser(),
+            });
             return { expiresAt: expiresAt.toISOString(), lease };
           },
           push: () => async (input) => {
@@ -308,7 +295,7 @@ export function ScreensLab() {
               : server.push(input);
           },
           registerDevice: () => {
-            const deviceId = uuid(7001);
+            const deviceId = labUuid(7001);
             window.localStorage.setItem(deviceOwnerKey(deviceId), labUser());
             return Promise.resolve(deviceId);
           },

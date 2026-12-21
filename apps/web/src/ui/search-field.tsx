@@ -12,6 +12,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { describedByIds } from "@/lib/described-by";
 import { cn } from "@/lib/utils";
 import { SUPPORT_CLASS } from "./title-class";
 import { Button } from "@/ui/button";
@@ -98,10 +99,10 @@ function SearchField({
     ref.current?.focus();
   }, [onValueChange]);
 
-  const describedBy =
-    [props["aria-describedby"], hinted ? hintId : undefined]
-      .filter(Boolean)
-      .join(" ") || undefined;
+  const describedBy = describedByIds(
+    props["aria-describedby"],
+    hinted ? hintId : undefined
+  );
 
   return (
     <>

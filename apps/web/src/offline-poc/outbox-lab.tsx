@@ -1,6 +1,4 @@
-import { buildOfflineLeaseClaims } from "@polaris/domain/offline/offline-lease";
 import { type ChangeEvent, useCallback, useRef, useState } from "react";
-import { signOfflineLease } from "../lib/offline-lease-token";
 import { localNamespace } from "../offline/namespace";
 import type { OutboxCommand } from "../offline/outbox/command";
 import {
@@ -14,17 +12,10 @@ import {
   wipeOutboxStore,
 } from "../offline/outbox/outbox-store";
 import { requestPersistentStorage } from "../offline/persistence";
+import { HOUR, LAB_DEVICE_ID, labUuid, signLabLease } from "./lab-lease";
 import "./lab-page.css";
 
 /** Browser lab for the durable outbox (PR52). Synthetic keys and data only. */
-const DEVICE_ID = "0199c2d0-0000-7000-8000-0000000000d1";
-const LAB_KEY = {
-  id: "lab",
-  secret: "lab-secret-lab-secret-lab-secret-0123456789",
-};
-const HOUR = 3_600_000;
-const uuid = (n: number) =>
-  `0199c2d0-0000-7000-8000-${n.toString(16).padStart(12, "0")}`;
 
 async function leaseFor(
   userId: string,
@@ -34,19 +25,14 @@ async function leaseFor(
   const now = Date.now();
   const issuedAt = new Date(expired ? now - 80 * HOUR : now - HOUR);
   const expiresAt = new Date(expired ? now - 10 * HOUR : now + 24 * HOUR);
-  return await signOfflineLease(
-    buildOfflineLeaseClaims({
-      capabilities: ["sale:create"],
-      deviceId: DEVICE_ID,
-      epoch: 0,
-      expiresAt,
-      grantId: uuid(9000),
-      issuedAt,
-      organizationId,
-      userId,
-    }),
-    LAB_KEY
-  );
+  return await signLabLease({
+    capabilities: ["sale:create"],
+    deviceId: LAB_DEVICE_ID,
+    expiresAt,
+    issuedAt,
+    organizationId,
+    userId,
+  });
 }
 
 const RACE_ORDERS = [
@@ -145,7 +131,7 @@ export function OutboxLab() {
   const open = useCallback(async () => {
     storeRef.current?.close();
     const namespace = await localNamespace(userId, organizationId);
-    storeRef.current = await openOutboxStore(namespace, DEVICE_ID);
+    storeRef.current = await openOutboxStore(namespace, LAB_DEVICE_ID);
     return storeRef.current;
   }, [organizationId, userId]);
 
@@ -164,8 +150,8 @@ export function OutboxLab() {
         }
         const command = await store.outbox.enqueue({
           baseVersion: n,
-          commandId: uuid(100 + n),
-          deviceId: DEVICE_ID,
+          commandId: labUuid(100 + n),
+          deviceId: LAB_DEVICE_ID,
           lease: await leaseFor(userId, organizationId, expiredLease),
           organizationId,
           payload: { n, note: "venda sintética" },
@@ -263,11 +249,11 @@ export function OutboxLab() {
           const raceOrganization = `${organizationId}-${order}-${round}`;
           // biome-ignore lint/performance/noAwaitInLoops: each order on its own namespace, one after the other
           const namespace = await localNamespace(userId, raceOrganization);
-          const seller = await openOutboxStore(namespace, DEVICE_ID);
+          const seller = await openOutboxStore(namespace, LAB_DEVICE_ID);
           const sale = {
             baseVersion: 1,
-            commandId: uuid(5000),
-            deviceId: DEVICE_ID,
+            commandId: labUuid(5000),
+            deviceId: LAB_DEVICE_ID,
             lease: await leaseFor(userId, raceOrganization, false),
             organizationId: raceOrganization,
             payload: { n: 1, note: "venda sintética" },
@@ -295,7 +281,7 @@ export function OutboxLab() {
             ]);
           }
           seller.close();
-          const fresh = await openOutboxStore(namespace, DEVICE_ID);
+          const fresh = await openOutboxStore(namespace, LAB_DEVICE_ID);
           const left = (await fresh.outbox.snapshot()).commands.length;
           fresh.close();
           lines.push(`${order}=${wiped}/${left}`);

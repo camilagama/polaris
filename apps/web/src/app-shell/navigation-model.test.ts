@@ -195,6 +195,7 @@ describe("tabs", () => {
       settings: [
         "Formas de receber",
         "Catálogo público",
+        "Estoque",
         "Assinatura",
         "Seus dados",
       ],

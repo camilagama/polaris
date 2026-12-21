@@ -10,7 +10,6 @@ import { readErrorMessage } from "../../lib/rpc-error";
 import { useHoldSwap } from "../../lib/unsent-work";
 import type { OfflineRuntime } from "../../offline/runtime/offline-runtime";
 import { useOfflineRuntime } from "../../offline/runtime/runtime-context";
-import { waitingChanges } from "../../offline/runtime/sync-status";
 import {
   type LimitHelpView,
   limitHelpFor,
@@ -33,8 +32,8 @@ import {
   planImport,
   readImportFile,
   stepAfter,
-  tillIsFailing,
 } from "./import-model";
+import { tillFailing } from "./till-failing";
 
 /**
  * The state of one import in the dialog: the file chosen, its plan (read and checked here, nothing sent), and the run
@@ -82,16 +81,6 @@ export interface ProductImportActions {
   /** "Pular a linha N": leaves out the row the server never answered (not confirmed) and goes on from the next. */
   skip: () => void;
   stop: () => void;
-}
-
-function tillFailing(runtime: OfflineRuntime | null): boolean {
-  const snapshot = runtime?.getSnapshot() ?? null;
-  return tillIsFailing({
-    quietRetries: runtime?.retriesQuietly() ?? false,
-    reason: snapshot?.reason ?? null,
-    serverFailing: browserConnection.isServerFailing(),
-    waiting: snapshot ? waitingChanges(snapshot) : 0,
-  });
 }
 
 interface Options {

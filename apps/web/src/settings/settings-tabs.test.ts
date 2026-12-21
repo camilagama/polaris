@@ -5,16 +5,18 @@ import { accountTabsShown, settingsTabsShown } from "./settings-tabs";
 const NONE = { billing: false, dataExport: false };
 
 describe("the tabs of Configurações da loja a person has", () => {
-  it("always has Formas de receber and Catálogo público, and the others by condition", () => {
+  it("always has Formas de receber, Catálogo público and Estoque, and the others by condition", () => {
     expect(settingsTabsShown(NONE)).toEqual({
       assinatura: false,
       "catalogo-publico": true,
+      estoque: true,
       "formas-de-receber": true,
       "seus-dados": false,
     });
     expect(settingsTabsShown({ billing: true, dataExport: true })).toEqual({
       assinatura: true,
       "catalogo-publico": true,
+      estoque: true,
       "formas-de-receber": true,
       "seus-dados": true,
     });
@@ -31,10 +33,11 @@ describe("the tabs of Configurações da loja a person has", () => {
     });
   });
 
-  it("has the four tabs of the store, in order, and neither Senha nor Aparelhos", () => {
+  it("has the five tabs of the store, in order, and neither Senha nor Aparelhos", () => {
     expect(SCREEN_TABS.settings.map((tab) => tab.value)).toEqual([
       "formas-de-receber",
       "catalogo-publico",
+      "estoque",
       "assinatura",
       "seus-dados",
     ]);
@@ -61,7 +64,7 @@ describe("the tabs of Minha conta a person has", () => {
     });
   });
 
-  it("lists Senha first, then Aparelhos, and together with Configurações they are the six tabs of before", () => {
+  it("lists Senha first, then Aparelhos, and together with Configurações they are the six tabs of before and Estoque", () => {
     expect(SCREEN_TABS.account.map((tab) => tab.value)).toEqual([
       "senha",
       "aparelhos",
@@ -75,6 +78,7 @@ describe("the tabs of Minha conta a person has", () => {
         "aparelhos",
         "assinatura",
         "catalogo-publico",
+        "estoque",
         "formas-de-receber",
         "senha",
         "seus-dados",
