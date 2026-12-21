@@ -285,6 +285,21 @@ export const productStates = {
     await showScreenAlone(page);
   },
 
+  /** The first step of the entry of stock by spreadsheet: the dialog of the import with "Dar entrada em produtos que já existem" chosen, no file yet. */
+  async importReceiptFile(page: Page) {
+    await openProductsLab(page);
+    await page.getByRole("button", { name: "Importar planilha" }).click();
+    const dialog = page.getByRole("dialog", { name: "Importar planilha" });
+    await dialog
+      .getByText("Dar entrada em produtos que já existem", { exact: true })
+      .click();
+    await dialog.getByText("Escolha um arquivo primeiro.").waitFor();
+    await dialog
+      .getByText("Soma ao estoque de produtos que já existem")
+      .waitFor();
+    await showScreenAlone(page);
+  },
+
   /** An image picked: the crop area drawn with the area adjusted, the variants to tie it to, and the send button on. */
   async mediaCrop(page: Page) {
     await openMediaPanel(page);

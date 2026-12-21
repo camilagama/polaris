@@ -242,6 +242,7 @@ function StockAlertForm({ organizationId }: { organizationId: string }) {
               </Field>
               <div>
                 <Button
+                  className="max-md:w-full"
                   size="xl"
                   aria-busy={pending || undefined}
                   type="submit"

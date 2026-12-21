@@ -26,6 +26,7 @@ import {
   shouldRefreshOnReturn,
   storeToday,
   sumNetSales,
+  utcDate,
 } from "./home-model";
 
 const UPDATED_LINE_SHAPE =
@@ -1105,5 +1106,14 @@ describe("a goal of a month already over (the Início of the next month)", () =>
     expect(
       offlineGoal({ goal: thisMonth, kind: "settled" }, "2026-11-02", zone)
     ).toEqual({ goal: thisMonth, kind: "settled" });
+  });
+});
+
+describe("utcDate", () => {
+  it("is midnight UTC of the calendar day", () => {
+    expect(utcDate("2026-12-20").toISOString()).toBe(
+      "2026-12-20T00:00:00.000Z"
+    );
+    expect(utcDate("2026-03-01").getUTCDay()).toBe(0);
   });
 });

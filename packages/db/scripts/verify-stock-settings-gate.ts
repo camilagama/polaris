@@ -299,6 +299,44 @@ async function run() {
       "with row security out of the way the save still changes only the store of the identity"
     );
 
+    const readerDatabase = createDatabase(adminUrl, { maxConnections: 1 });
+    try {
+      const identityOf = (tenant: TenantFixture) =>
+        ({
+          capability: MANAGE,
+          organizationId: tenant.organizationId,
+          role: "owner",
+          userId: tenant.userId,
+        }) as TenantRequestIdentity;
+      const limitA = await stored(tenantA);
+      const limitB = await stored(tenantB);
+      assert.notEqual(limitA, null);
+      assert.notEqual(limitB, null);
+      assert.notEqual(limitA, limitB, "the two stores need different limits");
+      const readAsOwner = (tenant: TenantFixture) =>
+        readerDatabase.db.transaction((tx) =>
+          readStockSettings(
+            tx as unknown as TenantRequestTransaction,
+            identityOf(tenant)
+          )
+        );
+      assert.deepEqual(
+        await readAsOwner(tenantA),
+        { lowStockThreshold: limitA },
+        "the read filters by the identity's store (A)"
+      );
+      assert.deepEqual(
+        await readAsOwner(tenantB),
+        { lowStockThreshold: limitB },
+        "the read filters by the identity's store (B)"
+      );
+    } finally {
+      await readerDatabase.pool.end();
+    }
+    tests.push(
+      "with row security out of the way the read still answers the limit of the store of the identity"
+    );
+
     const privileges = await admin.pool.query<{
       name_update: boolean;
       table_update: boolean;

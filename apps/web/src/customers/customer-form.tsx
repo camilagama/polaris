@@ -17,7 +17,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { SAVE_CHANGES_TEXT, SAVING_TEXT } from "@/lib/save-text";
+import { submitText } from "@/lib/save-text";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
@@ -295,16 +295,6 @@ interface CustomerFormProps {
   open: boolean;
 }
 
-function submitLabelFor(
-  isPending: boolean,
-  editingCustomer: CustomerReadModel | null
-): string {
-  if (isPending) {
-    return SAVING_TEXT;
-  }
-  return editingCustomer ? SAVE_CHANGES_TEXT : "Cadastrar cliente";
-}
-
 /**
  * The form of a new customer, or of the edit of one, in a dialog (the whole screen on a phone): the name, a phone or
  * an e-mail, and notes. Esc and "Fechar" close it and keep what was typed (in memory only: the next opening of the
@@ -466,7 +456,11 @@ export function CustomerForm({
               Cancelar
             </Button>
             <Button disabled={isPending} size="xl" type="submit">
-              {submitLabelFor(isPending, editingCustomer)}
+              {submitText(
+                isPending,
+                editingCustomer !== null,
+                "Cadastrar cliente"
+              )}
             </Button>
           </DialogFooter>
         </DialogForm>

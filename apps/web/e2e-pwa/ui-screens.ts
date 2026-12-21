@@ -1079,6 +1079,10 @@ export const SCREENS: UiScreen[] = [
   ),
   importScreen("passo do arquivo, sem arquivo", productStates.importFile),
   importScreen(
+    "entrada de estoque, passo do arquivo",
+    productStates.importReceiptFile
+  ),
+  importScreen(
     "prévia com erro, já existe e sem categoria",
     productStates.importPreview
   ),
@@ -1091,6 +1095,12 @@ export const SCREENS: UiScreen[] = [
   categoryScreen("sem conexão", categoryStates.offline),
   customerScreen("lista", customerStates.list, exerciseRowMenu("Ana Lima")),
   customerScreen("vazio", customerStates.empty),
+  lot2Screen(
+    "clientes",
+    [...CUSTOMER_SOURCES, "src/customers/customer-import"],
+    "importar planilha, passo do arquivo",
+    customerStates.importFile
+  ),
   customerScreen("cliente parecido", customerStates.duplicate),
   customerScreen("sem conexão, cliente guardado", customerStates.offline),
   catalogScreen("no ar", catalogStates.live),
