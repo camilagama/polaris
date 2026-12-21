@@ -11,23 +11,20 @@ export interface AttentionLinkFocus {
 }
 
 const COUNT_AND_NEXT_WORD = /^([\d.,]+(?: ou mais)? \S+)( .*)?$/;
+const NO_BREAK_SPACE = "\u00a0";
 
 /**
- * The count sticks to the word after it ("3 com", "100 ou mais variantes") so it never ends a line alone, and the rest
- * of the link breaks wherever it needs to: a nowrap on the whole link would push a long one out of the card at 320 px.
- * A span, not a no-break space, keeps the text the model hands over and the screen reader reads the same.
+ * The count sticks to the word after it ("3 com", "100 ou mais variantes") with no-break spaces so it never ends a line
+ * alone, and the rest of the link breaks wherever it needs to: a nowrap on the whole link would push a long one out of
+ * the card at 320 px. A wrapper element would also be a second node with the same text for `getByText`.
  */
-function LinkText({ text }: { text: string }) {
+function glueCountToNextWord(text: string) {
   const parts = COUNT_AND_NEXT_WORD.exec(text);
   if (parts === null) {
     return text;
   }
-  return (
-    <>
-      <span className="whitespace-nowrap">{parts[1]}</span>
-      {parts[2]}
-    </>
-  );
+  const [, count = "", rest = ""] = parts;
+  return count.replaceAll(" ", NO_BREAK_SPACE) + rest;
 }
 
 function AttentionLink({
@@ -58,7 +55,7 @@ function AttentionLink({
         onClick={handleClick}
         onFocus={focus?.onFocus}
       >
-        <LinkText text={link.text} />
+        {glueCountToNextWord(link.text)}
       </TextLink>
     </>
   );

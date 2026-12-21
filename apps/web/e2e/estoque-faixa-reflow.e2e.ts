@@ -47,7 +47,7 @@ const LOW_FIRST = {
 const STORES = [ALL_THREE, LOW_FIRST];
 type Store = (typeof STORES)[number];
 const STRIP = '[data-slot="action-strip"]';
-const COUNT_AND_WORD = String.raw`^[\d.,]+(?: ou mais)? \S+`;
+const COUNT_AND_WORD = String.raw`^[\d.,]+(?:\sou\smais)?\s\S+`;
 
 const rpc = (json: unknown) => ({
   body: JSON.stringify({ json, meta: [] }),
