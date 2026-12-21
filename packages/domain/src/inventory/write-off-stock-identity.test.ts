@@ -29,14 +29,15 @@ describe("writeOffStock command identity", () => {
     }
   );
 
-  it("returns the command id and the variant id in lower case", () => {
-    const normalized = normalizeWriteOffStockInput({
-      ...validInput,
-      commandId: commandId.toUpperCase(),
-      variantId: variantId.toUpperCase(),
-    });
+  it.each(["commandId", "variantId"] as const)(
+    "returns the %s in lower case",
+    (field) => {
+      const normalized = normalizeWriteOffStockInput({
+        ...validInput,
+        [field]: validInput[field].toUpperCase(),
+      });
 
-    expect(normalized.commandId).toBe(commandId);
-    expect(normalized.variantId).toBe(variantId);
-  });
+      expect(normalized[field]).toBe(validInput[field]);
+    }
+  );
 });
