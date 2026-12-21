@@ -18,6 +18,7 @@ describe("useRefusalNoticeFocus com o aviso que não chegou a ser desenhado", ()
       useRefusalNoticeFocus({ kind: "error", text: "Recusou." })
     );
 
+    expect(vi.getTimerCount()).toBe(1);
     expect(() => vi.runAllTimers()).not.toThrow();
   });
 });
