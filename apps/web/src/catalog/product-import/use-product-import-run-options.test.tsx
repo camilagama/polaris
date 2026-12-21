@@ -45,6 +45,14 @@ vi.mock("../product-import-send", async (importOriginal) => ({
 
 const onEntered = vi.fn();
 
+function deferred<T>() {
+  let resolve: (value: T) => void = () => undefined;
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
 function mount() {
   let renders = 0;
   const view = renderHook(() => {
@@ -135,7 +143,7 @@ describe("what the import hands to the run that sends the rows", () => {
   });
 
   it("tells the first steps of the store when a product of the run is created", async () => {
-    const pending = Promise.withResolvers<ImportStop>();
+    const pending = deferred<ImportStop>();
     runImport.mockReturnValue(pending.promise);
     const { view } = mount();
     await readAndConfirm(view);
@@ -152,7 +160,7 @@ describe("what the import hands to the run that sends the rows", () => {
   });
 
   it("draws the screen again at each progress of the run", async () => {
-    const pending = Promise.withResolvers<ImportStop>();
+    const pending = deferred<ImportStop>();
     runImport.mockReturnValue(pending.promise);
     const { renders, view } = mount();
     await readAndConfirm(view);
@@ -172,7 +180,7 @@ describe("what the import hands to the run that sends the rows", () => {
       run.nextIndex = 1;
       return Promise.resolve({ kind: "aborted" } satisfies ImportStop);
     });
-    const second = Promise.withResolvers<ImportStop>();
+    const second = deferred<ImportStop>();
     runImport.mockReturnValueOnce(second.promise);
     const { view } = mount();
     await readAndConfirm(view);
