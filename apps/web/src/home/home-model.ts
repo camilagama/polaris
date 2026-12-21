@@ -518,7 +518,8 @@ const MAX_ATTENTION_LINES = 3;
  * The lines of "Precisa de ação", in the order of AC-12, at most three, each with a real number and the link
  * that resolves it. The payment line (2) waits for the reading of the plan (corte assinatura-e-cancelar). The
  * unknown cost line exists only when the month sold something without a cost **and** the list filtered by it has a
- * variant (AC-14 emendado); its number is the list's.
+ * variant (AC-14 emendado); its number is the list's. The low stock line comes last, after "sem saldo", and only with the
+ * warning on and a variant to show: it is the first to fall to the cap.
  */
 export function attentionLines(input: AttentionInput): AttentionLine[] {
   const lines: AttentionLine[] = [];

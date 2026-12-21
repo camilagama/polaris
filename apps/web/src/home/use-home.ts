@@ -105,7 +105,7 @@ export interface HomeState {
   rhythm: Block<DailySeries>;
   /** The server refused the session or waits for the legal acceptance: the shell says so, the blocks say nothing. */
   sessionRefused: boolean;
-  /** S and C together: the lines of the stock in "Precisa de atenção". */
+  /** S, C and Baixo together: the lines of the stock in "Precisa de ação"; `lowStock` is there only with the warning on and read. */
   stock: Block<{
     lowStock?: BalancesPage | null | undefined;
     unknownCost: BalancesPage | null;
@@ -413,27 +413,32 @@ async function readChecklist(
   };
 }
 
-/** One try: a line that is a nicety never holds the lines of the stock for the ~6 s of the retries. */
+/** One try: a line that comes after the others is not worth the ~6 s of the retries. */
 const NO_RETRY = () => false;
 
 /**
- * Baixo: the store's limit of the stock warning is read first (off or unread: no line, and no list is read); with it
- * the count is taken from the whole catalog when the wide list is that, or from the filtered list the Estoque shows.
- * Only a refusal of the session leaves here: any other failure is a line that does not appear, never a made-up number.
+ * Baixo: the store's limit of the stock warning is asked at once, beside the wide list and the figures, so it adds no
+ * wait when it answers (off or unread: no line, and no list is read); with the limit the count is taken from the
+ * whole catalog when the wide list is that, or from the filtered list the Estoque shows. Only a refusal of the session
+ * leaves here: any other failure is a line that does not appear, never a made-up number.
  */
 async function readLowStock(
   organizationId: string,
   isCurrent: IsCurrent,
-  wide: WideCatalog
+  catalog: Promise<WideCatalog>
 ): Promise<BalancesPage | null> {
+  const settings = readWithRetry(
+    (signal) => orpcClient.stockSettings.get({ organizationId }, { signal }),
+    { isCurrent, mayRetry: NO_RETRY }
+  );
+  // awaited below, after the wide list: a failure meanwhile is not an unhandled rejection
+  settings.catch(() => undefined);
   try {
-    const { lowStockThreshold } = await readWithRetry(
-      (signal) => orpcClient.stockSettings.get({ organizationId }, { signal }),
-      { isCurrent, mayRetry: NO_RETRY }
-    );
+    const { lowStockThreshold } = await settings;
     if (lowStockThreshold === null) {
       return null;
     }
+    const wide = await catalog;
     if (wide !== null) {
       return lowStockPage(wide, lowStockThreshold);
     }
@@ -478,10 +483,10 @@ async function readStock(
   unknownCost: BalancesPage | null;
   withoutStock: BalancesPage;
 }> {
-  const wide = await catalog;
-  const lowStock = readLowStock(organizationId, isCurrent, wide);
+  const lowStock = readLowStock(organizationId, isCurrent, catalog);
   // awaited below: a failure of S or C meanwhile is not an unhandled rejection
   lowStock.catch(() => undefined);
+  const wide = await catalog;
   if (wide !== null) {
     return {
       ...stockOf(wide, await withUnknownCost),
