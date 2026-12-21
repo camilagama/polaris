@@ -14,6 +14,7 @@ import {
   useState,
 } from "react";
 import { flushSync } from "react-dom";
+import { describedByIds } from "@/lib/described-by";
 import { focusIsLost } from "@/lib/focus";
 import { useFocusTitleWhenGone } from "@/lib/use-focus-title-when-gone";
 import { useMinWidth } from "@/lib/use-min-width";
@@ -515,11 +516,6 @@ export function OrSeparator() {
   );
 }
 
-function describedBy(...ids: (string | false | undefined)[]) {
-  const list = ids.filter(Boolean).join(" ");
-  return list.length > 0 ? list : undefined;
-}
-
 interface FieldProps {
   autoComplete: string;
   /** The id of an alert of the form that is about this field too (the wrong credentials name both fields). */
@@ -559,7 +555,7 @@ export function EmailInput({
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <InputGroup>
         <InputGroupInput
-          aria-describedby={describedBy(
+          aria-describedby={describedByIds(
             error !== null && `${id}-error`,
             describedById
           )}
@@ -625,7 +621,7 @@ export function PasswordInput({
       </FieldLabel>
       <InputGroup>
         <InputGroupInput
-          aria-describedby={describedBy(
+          aria-describedby={describedByIds(
             error !== null && `${id}-error`,
             describedById
           )}
@@ -829,11 +825,11 @@ export function SubmitButton({
   return (
     <Button
       aria-busy={pending || undefined}
-      aria-describedby={
-        [blocked ? alertId : undefined, offBy, heldBy]
-          .filter(Boolean)
-          .join(" ") || undefined
-      }
+      aria-describedby={describedByIds(
+        blocked ? alertId : undefined,
+        offBy,
+        heldBy
+      )}
       aria-disabled={off || heldBy !== undefined || undefined}
       className={cn("w-full", className)}
       disabled={disabled || pending}
