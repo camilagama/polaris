@@ -3,6 +3,7 @@ import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
 import {
   type StockAttention,
+  type StockAttentionKind,
   type StockAttentionLink,
   stockAttentionLinks,
   stockAttentionRequest,
@@ -18,12 +19,14 @@ export interface StockAttentionView {
  * The links of "Precisa de ação" on the stock screen, from the store's counts (not the list's: its filters do not
  * change them). No links while unread and without a connection (the device does not hold the cost); a failed read
  * is `unavailable`, so the screen does not say nothing needs action without having read. `version` reads again after
- * a movement or a reload.
+ * a movement or a reload. The low balance is read only while the warning is on (`lowStockEnabled`): with it off, the
+ * strip asks the server nothing it did not ask before.
  */
 export function useStockAttention(
   organizationId: string,
   enabled: boolean,
-  version: number
+  version: number,
+  lowStockEnabled = false
 ): StockAttentionView {
   const [attention, setAttention] = useState<StockAttention | "failed" | null>(
     null
@@ -39,7 +42,7 @@ export function useStockAttention(
     // a new read drops the failure line: it must not stay over a screen that is reading again
     setAttention((previous) => (previous === "failed" ? null : previous));
     const isCurrent = () => request === latest.current;
-    const read = (kind: "unknown-cost" | "without-stock") =>
+    const read = (kind: StockAttentionKind) =>
       readWithRetry(
         (signal) =>
           orpcClient.inventory.listBalances(
@@ -48,17 +51,19 @@ export function useStockAttention(
           ),
         { isCurrent }
       );
-    const withoutStock = read("without-stock");
-    // awaited below: a failure meanwhile is not an unhandled rejection
-    withoutStock.catch(() => undefined);
-    read("unknown-cost")
-      .then(async (unknownCost) => ({
-        unknownCost: variantCount(unknownCost),
-        withoutStock: variantCount(await withoutStock),
-      }))
-      .then((next) => {
+    // Promise.all handles each rejection, so a failure meanwhile is not an unhandled rejection
+    Promise.all([
+      read("without-stock"),
+      read("unknown-cost"),
+      lowStockEnabled ? read("low-stock") : null,
+    ])
+      .then(([withoutStock, unknownCost, lowStock]) => {
         if (isCurrent()) {
-          setAttention(next);
+          setAttention({
+            ...(lowStock === null ? {} : { lowStock: variantCount(lowStock) }),
+            unknownCost: variantCount(unknownCost),
+            withoutStock: variantCount(withoutStock),
+          });
         }
       })
       .catch(() => {
@@ -69,15 +74,17 @@ export function useStockAttention(
     return () => {
       latest.current += 1;
     };
-  }, [enabled, organizationId, version]);
-  return useMemo(
-    () => ({
-      links:
-        attention === null || attention === "failed"
-          ? []
-          : stockAttentionLinks(attention),
-      unavailable: attention === "failed",
-    }),
-    [attention]
-  );
+  }, [enabled, lowStockEnabled, organizationId, version]);
+  return useMemo(() => {
+    if (attention === null || attention === "failed") {
+      return { links: [], unavailable: attention === "failed" };
+    }
+    const { lowStock, ...rest } = attention;
+    return {
+      links: stockAttentionLinks(
+        lowStockEnabled && lowStock ? { ...rest, lowStock } : rest
+      ),
+      unavailable: false,
+    };
+  }, [attention, lowStockEnabled]);
 }

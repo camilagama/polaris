@@ -32,6 +32,7 @@ function AttentionLink({
     <>
       {first ? null : " · "}
       <TextLink
+        className="whitespace-nowrap"
         inline
         href={link.href}
         onBlur={focus?.onBlur}
