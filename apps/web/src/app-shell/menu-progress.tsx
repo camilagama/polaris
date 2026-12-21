@@ -24,11 +24,9 @@ import {
   rememberedFirstSteps,
   subscribeFirstSteps,
 } from "./first-steps";
-import { tabHref } from "./navigation-model";
+import { SUBSCRIPTION_HREF } from "./navigation-model";
 
 const FIRST_STEPS_HREF = `/#${FIRST_STEPS_ANCHOR}`;
-const SUBSCRIPTION_HREF = tabHref("settings", "assinatura");
-
 /** The steps done that the Início read in this tab for this store; null for none to show. */
 export function useFirstSteps(organizationId: string | null): number | null {
   const done = useSyncExternalStore(

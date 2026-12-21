@@ -16,7 +16,7 @@ import { SUPPORT_CLASS } from "@/ui/title-class";
 import { useFeedbackFocus } from "@/ui/use-feedback-focus";
 import { useLeavingClick } from "@/ui/use-leaving-click";
 import { navigateInApp } from "../app-shell/address";
-import { tabHref } from "../app-shell/navigation-model";
+import { SUBSCRIPTION_HREF } from "../app-shell/navigation-model";
 import { ARCHIVED_PRODUCTS_HREF } from "../catalog/products-link-model";
 import { canManageBilling } from "../lib/billing-access";
 import { useConnectionOnline } from "../lib/browser-connection";
@@ -42,8 +42,6 @@ import {
   nearLimitText,
 } from "./limit-help-model";
 import { rememberPlanNotice } from "./plan-notice";
-
-const SUBSCRIPTION_HREF = tabHref("settings", "assinatura");
 
 /**
  * What the screen does before "Conhecer o Pro" takes the person to the Assinatura: a dialog closes and keeps its draft,

@@ -26,7 +26,7 @@ import { InlineConfirm } from "@/ui/inline-confirm";
 import { LinkButton } from "@/ui/link-button";
 import { ResultAlert } from "@/ui/result-notice";
 import { ActionStrip } from "@/ui/action-strip";
-import { tabHref } from "../app-shell/navigation-model";
+import { SUBSCRIPTION_HREF } from "../app-shell/navigation-model";
 import { countText, pluralWord } from "../lib/count-text";
 import { focusIsLost } from "../lib/focus";
 import { RETRY_TEXT } from "../lib/retry-text";
@@ -109,8 +109,6 @@ const ACTION_LABEL: Record<AttentionAction, string> = {
   open_subscription: "Ver Assinatura",
   sign_in_again: "Sair e entrar de novo",
 };
-
-const SUBSCRIPTION_HREF = tabHref("settings", "assinatura");
 
 /** The causes about the account or the plan, not about the data: they are said in the error tone. */
 const ACCOUNT_CAUSES: ReadonlySet<AttentionItem["cause"]> = new Set([

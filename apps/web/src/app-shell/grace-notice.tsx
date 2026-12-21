@@ -36,9 +36,7 @@ import {
   rememberPlanNotice,
   subscribePlanNotice,
 } from "../subscription/plan-notice";
-import { tabHref } from "./navigation-model";
-
-const SUBSCRIPTION_HREF = tabHref("settings", "assinatura");
+import { SUBSCRIPTION_HREF } from "./navigation-model";
 
 export interface PlanNoticeState {
   facts: PlanNoticeFacts | null;

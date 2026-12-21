@@ -23,6 +23,7 @@ import {
   requestedTab,
   resolveRoute,
   SCREEN_TABS,
+  SUBSCRIPTION_HREF,
   screenKeyOf,
   screenKeys,
   tabHref,
@@ -289,6 +290,10 @@ describe("tabs", () => {
     );
     expect(tabHref("settings", "formas-de-receber")).toBe("/configuracoes");
     expect(tabHref("products", "categorias")).toBe("/products?aba=categorias");
+  });
+
+  it("has one address for the Assinatura tab", () => {
+    expect(SUBSCRIPTION_HREF).toBe("/configuracoes?aba=assinatura");
   });
 
   it("writes the first tab too when asked: on a phone, Configurações with no `aba` is the list", () => {
