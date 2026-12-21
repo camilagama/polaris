@@ -1,7 +1,11 @@
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
 import type { ServerEnv } from "../environment";
-import { requestIdMiddleware, runningRequestId } from "./request-id";
+import {
+  requestIdMiddleware,
+  runningRequestId,
+  safeRequestId,
+} from "./request-id";
 
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -81,5 +85,14 @@ describe("request id middleware", () => {
     expect(body.running).toMatch(uuidPattern);
     expect(body.running).toBe(response.headers.get("X-Request-Id"));
     expect(runningRequestId()).toBeUndefined();
+  });
+
+  it("keeps a Better Auth request id of up to 64 safe characters and replaces anything else by a UUID", () => {
+    expect(safeRequestId("a".repeat(64))).toBe("a".repeat(64));
+    expect(safeRequestId("abc_DEF-1")).toBe("abc_DEF-1");
+
+    for (const unsafe of ["a".repeat(65), "", "a b", undefined]) {
+      expect(safeRequestId(unsafe)).toMatch(uuidPattern);
+    }
   });
 });
