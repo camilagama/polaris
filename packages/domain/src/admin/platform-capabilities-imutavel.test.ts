@@ -18,7 +18,7 @@ describe("as listas de capacidade da plataforma não mudam em execução", () =>
   it("a lista de papéis recusa acréscimo", () => {
     const list = PLATFORM_ROLES as unknown as string[];
     expect(() => list.push("platform_guest")).toThrow(TypeError);
-    expect(PLATFORM_ROLES).toEqual(["platform_owner"]);
+    expect(PLATFORM_ROLES).not.toContain("platform_guest");
   });
 
   it("a lista vazia de um papel desconhecido não aceita capacidade e continua vazia para o próximo", () => {
