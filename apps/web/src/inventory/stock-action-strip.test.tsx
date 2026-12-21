@@ -9,6 +9,7 @@ const link: StockAttentionLink = {
   text: "1 variante sem saldo",
 };
 const noop = () => undefined;
+const MARKUP_TAG = /<[^>]+>/;
 
 describe("StockActionStrip", () => {
   it("draws the links inside the strip", () => {
@@ -16,7 +17,7 @@ describe("StockActionStrip", () => {
       <StockActionStrip links={[link]} onApply={noop} unavailable={false} />
     );
     expect(html).toContain('data-slot="action-strip"');
-    expect(html.replace(/<[^>]+>/g, "")).toContain("1 variante sem saldo");
+    expect(html.split(MARKUP_TAG).join("")).toContain("1 variante sem saldo");
     expect(html).not.toContain("indisponíveis");
   });
 
