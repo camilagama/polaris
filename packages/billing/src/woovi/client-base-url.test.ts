@@ -5,13 +5,14 @@ import { createWooviClient } from "./client";
 import { SUBSCRIPTION_ID } from "./test-fixtures";
 
 const APP_ID = "fake-app-id-0123";
+const subscriptionsUrl = /^https:\/\/api\.woovi\.com\/api\/v1\/subscriptions\//;
+
+const unreachableFetch: FetchLike = () =>
+  Promise.reject(new Error("no_request_expected"));
 
 function clientAt(baseUrl: string, fetch: FetchLike = unreachableFetch) {
   return createWooviClient({ appId: APP_ID, baseUrl, fetch, timeoutMs: 5000 });
 }
-
-const unreachableFetch: FetchLike = () =>
-  Promise.reject(new Error("no_request_expected"));
 
 describe("createWooviClient: the base URL", () => {
   it.each([
@@ -36,8 +37,6 @@ describe("createWooviClient: the base URL", () => {
       SUBSCRIPTION_ID
     );
 
-    expect(
-      urls[0]?.startsWith("https://api.woovi.com/api/v1/subscriptions/")
-    ).toBe(true);
+    expect(urls[0]).toMatch(subscriptionsUrl);
   });
 });

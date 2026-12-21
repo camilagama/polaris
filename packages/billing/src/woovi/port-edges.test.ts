@@ -163,8 +163,13 @@ describe("refundCurrentPeriod: the hook before the refund", () => {
       },
       "POST /api/v1/refund": { refund: {} },
     });
+    const order: string[] = [];
     const beforeRefund = vi.fn(() => {
-      expect(calls.some((call) => call.url === "/api/v1/refund")).toBe(false);
+      order.push(
+        calls.some((call) => call.url === "/api/v1/refund")
+          ? "refund asked first"
+          : "hook first"
+      );
       return Promise.resolve();
     });
 
@@ -176,6 +181,7 @@ describe("refundCurrentPeriod: the hook before the refund", () => {
       { beforeRefund }
     );
 
+    expect(order).toEqual(["hook first"]);
     expect(beforeRefund).toHaveBeenCalledExactlyOnceWith({ amount: "24.90" });
     expect(calls.some((call) => call.url === "/api/v1/refund")).toBe(true);
   });
