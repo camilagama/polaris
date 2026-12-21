@@ -2,6 +2,7 @@
 // Only types from Playwright: `ui-screens.ts` is read under Vitest by the source rules.
 import type { Page, Route } from "@playwright/test";
 import { applyEditor, onPhone } from "../e2e/filter-bar-editor";
+import { serverFailure } from "./server-failure";
 import { showScreenAlone } from "./show-screen-alone";
 import { serveLabWorker, WORKER_MARK } from "./worker-mark";
 
@@ -180,22 +181,6 @@ async function openPeriodTotal(page: Page, hasMore: boolean) {
   });
   await showScreenAlone(page);
 }
-
-const serverFailure = () => ({
-  body: JSON.stringify({
-    json: {
-      code: "INTERNAL_SERVER_ERROR",
-      data: undefined,
-      defined: false,
-      message: "Internal server error",
-      status: 500,
-    },
-    meta: [],
-  }),
-  contentType: "application/json",
-  headers: { ...WORKER_MARK },
-  status: 500,
-});
 
 export const historyStates = {
   /** The read of the list failed: the message and the retry, never the empty list. */

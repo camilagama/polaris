@@ -56,10 +56,12 @@ const menuOf = (page: Page, name: string) =>
   page.getByRole("button", { name: `Mais ações para ${name}` });
 
 /** Starts the lab's runtime and waits for the screen. */
-async function openProductsLab(page: Page) {
+async function openProductsLab(page: Page, { seeded = true } = {}) {
   await serveVariants(page, DEFAULT_CONFIGURATION);
   await serveLabWorker(page);
-  await page.goto("/offline-screens-lab?screen=products&catalog=seeded");
+  await page.goto(
+    `/offline-screens-lab?screen=products${seeded ? "&catalog=seeded" : ""}`
+  );
   await page.getByLabel("Usuário").fill(`guardrails-${crypto.randomUUID()}`);
   await page.getByRole("button", { exact: true, name: "Iniciar" }).click();
   await page
@@ -67,7 +69,9 @@ async function openProductsLab(page: Page) {
     .filter({ hasText: "Iniciar: ok (ready)" })
     .waitFor({ timeout: 20_000 });
   await page.getByRole("heading", { exact: true, name: "Produtos" }).waitFor();
-  await page.getByText("Calça jeans").waitFor();
+  await page
+    .getByText(seeded ? "Calça jeans" : "Nenhum produto ainda.")
+    .waitFor();
 }
 
 async function openVariants(page: Page, name = "Camiseta do teste") {
@@ -157,18 +161,7 @@ async function openImportPreview(page: Page, lines: readonly string[]) {
 export const productStates = {
   /** The lab's catalog with no product: the empty sentence of the list. */
   async empty(page: Page) {
-    await serveLabWorker(page);
-    await page.goto("/offline-screens-lab?screen=products");
-    await page.getByLabel("Usuário").fill(`guardrails-${crypto.randomUUID()}`);
-    await page.getByRole("button", { exact: true, name: "Iniciar" }).click();
-    await page
-      .getByTestId("message")
-      .filter({ hasText: "Iniciar: ok (ready)" })
-      .waitFor({ timeout: 20_000 });
-    await page
-      .getByRole("heading", { exact: true, name: "Produtos" })
-      .waitFor();
-    await page.getByText("Nenhum produto ainda.").waitFor();
+    await openProductsLab(page, { seeded: false });
     await showScreenAlone(page);
   },
 
