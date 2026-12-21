@@ -16,7 +16,7 @@ import {
 } from "../app-shell/connection-required-notice";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { focusLater } from "../lib/focus";
-import { SAVE_CHANGES_TEXT, SAVING_TEXT } from "../lib/save-text";
+import { submitText } from "../lib/save-text";
 import { useKeptDraft } from "../lib/use-kept-draft";
 import { SelectField } from "../sales/sale-fields";
 import { ExpenseTextField } from "./expense-fields";
@@ -52,13 +52,6 @@ const GROUP_OPTIONS = EXPENSE_GROUP_ORDER.map((item) => ({
 }));
 
 const NAME_FIELD_ID = "expense-category-name";
-
-function submitLabel(saving: boolean, editing: boolean): string {
-  if (saving) {
-    return SAVING_TEXT;
-  }
-  return editing ? SAVE_CHANGES_TEXT : "Adicionar categoria";
-}
 
 function draftFrom(editing: ExpenseCategoryReadModel | null): CategoryDraft {
   return editing
@@ -167,7 +160,7 @@ export function ExpenseCategoryForm({
           size="xl"
           type="submit"
         >
-          {submitLabel(saving, editing !== null)}
+          {submitText(saving, editing !== null, "Adicionar categoria")}
         </Button>
       </DialogFooter>
     </DialogForm>

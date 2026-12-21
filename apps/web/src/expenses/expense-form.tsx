@@ -18,7 +18,7 @@ import { DialogBody, DialogForm, DialogHeader, DialogTitle } from "@/ui/dialog";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { focusLater } from "../lib/focus";
 import { isOneOf } from "../lib/is-one-of";
-import { SAVE_CHANGES_TEXT, SAVING_TEXT } from "../lib/save-text";
+import { submitText } from "../lib/save-text";
 import { useKeptDraft } from "../lib/use-kept-draft";
 import { DateField } from "../sales/sale-fields";
 import { ExpenseCategorySelect, ExpenseTextField } from "./expense-fields";
@@ -82,13 +82,6 @@ function draftFrom(
 
 function fieldId(field: ExpenseDraftField): string {
   return `expense-${field}`;
-}
-
-function submitLabel(saving: boolean, editing: boolean): string {
-  if (saving) {
-    return SAVING_TEXT;
-  }
-  return editing ? SAVE_CHANGES_TEXT : "Registrar despesa";
 }
 
 /**
@@ -241,7 +234,7 @@ export function ExpenseForm({
         online={online}
         onCancel={onCancel}
       >
-        {submitLabel(saving, editing !== null)}
+        {submitText(saving, editing !== null, "Registrar despesa")}
       </ExpenseFormFooter>
     </DialogForm>
   );
