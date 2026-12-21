@@ -1,5 +1,6 @@
 import CalendarDaysIcon from "lucide-react/dist/esm/icons/calendar-days";
 import { useCallback, useId, useState } from "react";
+import { describedByIds } from "@/lib/described-by";
 import { cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
 import { OnDemandCalendar, warmCalendar } from "@/ui/calendar-on-demand";
@@ -129,11 +130,10 @@ export function DatePicker({
         <PopoverTrigger
           render={
             <Button
-              aria-describedby={
-                [errorText ? errorId : null, describedBy]
-                  .filter(Boolean)
-                  .join(" ") || undefined
-              }
+              aria-describedby={describedByIds(
+                errorText ? errorId : null,
+                describedBy
+              )}
               aria-invalid={errorText ? true : undefined}
               aria-label={`${label}, ${text}`}
               className={cn(

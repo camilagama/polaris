@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { describedByIds } from "@/lib/described-by";
 import { cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
 import { OnDemandCalendar, warmCalendar } from "@/ui/calendar-on-demand";
@@ -436,11 +437,10 @@ export function DateRangePicker({
         <PopoverTrigger
           render={
             <Button
-              aria-describedby={
-                [error ? errorId : null, describedBy]
-                  .filter(Boolean)
-                  .join(" ") || undefined
-              }
+              aria-describedby={describedByIds(
+                error ? errorId : null,
+                describedBy
+              )}
               aria-invalid={error ? true : undefined}
               aria-label={
                 action ? `${label}: ${text}, ${action}` : `${label}, ${text}`
