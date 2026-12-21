@@ -491,7 +491,7 @@ function variantsText(page: BalancesPage): string {
 
 export interface AttentionLine {
   href: string;
-  id: "device" | "unknown-cost" | "without-stock";
+  id: "device" | "low-stock" | "unknown-cost" | "without-stock";
   /** The next step, written under the line: only the cost one has it ("Informe para as próximas vendas."), the screen of the others says what to do. */
   next: string | null;
   /** What needs attention, with its number: "1 variante sem custo". */
@@ -499,6 +499,8 @@ export interface AttentionLine {
 }
 
 export interface AttentionInput {
+  /** Variants of active products with a balance above zero and at most the store's limit (Baixo), null when the warning is off or not read. */
+  lowStock?: BalancesPage | null | undefined;
   /** Operations of this device that the server refused (the local summary, ADR 0038). */
   refused: number;
   /** The month's item lines sold with an unknown cost (`quality.itemLinesWithUnknownCost`), null when not read. */
@@ -516,7 +518,8 @@ const MAX_ATTENTION_LINES = 3;
  * The lines of "Precisa de ação", in the order of AC-12, at most three, each with a real number and the link
  * that resolves it. The payment line (2) waits for the reading of the plan (corte assinatura-e-cancelar). The
  * unknown cost line exists only when the month sold something without a cost **and** the list filtered by it has a
- * variant (AC-14 emendado); its number is the list's.
+ * variant (AC-14 emendado); its number is the list's. The low stock line comes last, after "sem saldo", and only with the
+ * warning on and a variant to show: it is the first to fall to the cap.
  */
 export function attentionLines(input: AttentionInput): AttentionLine[] {
   const lines: AttentionLine[] = [];
@@ -550,6 +553,14 @@ export function attentionLines(input: AttentionInput): AttentionLine[] {
       id: "without-stock",
       next: null,
       text: `${variantsText(input.withoutStock)} sem saldo`,
+    });
+  }
+  if (input.lowStock && input.lowStock.count > 0) {
+    lines.push({
+      href: "/inventory?filtro=saldo-baixo",
+      id: "low-stock",
+      next: null,
+      text: `${variantsText(input.lowStock)} com saldo baixo`,
     });
   }
   return lines.slice(0, MAX_ATTENTION_LINES);

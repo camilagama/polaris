@@ -1026,9 +1026,10 @@ const OPENING_WITH_SALES: Record<string, number> = {
   "organization/listMine": 1,
   "report/dailySales": 1,
   "report/periodSummary": 2,
+  "stockSettings/get": 1,
 };
 
-const OPENING_WITH_SALES_TOTAL = 8;
+const OPENING_WITH_SALES_TOTAL = 9;
 
 const OPENING_WITHOUT_SALES: Record<string, number> = {
   "device/register": 1,
@@ -1039,9 +1040,10 @@ const OPENING_WITHOUT_SALES: Record<string, number> = {
   "report/dailySales": 1,
   "report/periodSummary": 2,
   "sale/list": 1,
+  "stockSettings/get": 1,
 };
 
-const OPENING_WITHOUT_SALES_TOTAL = 9;
+const OPENING_WITHOUT_SALES_TOTAL = 10;
 
 const HEATMAP_CHUNK = "**/assets/heatmap-*.js";
 

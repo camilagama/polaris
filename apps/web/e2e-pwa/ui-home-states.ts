@@ -194,18 +194,25 @@ function isWideRead(input: Record<string, unknown>) {
   );
 }
 
-function balances(input: Record<string, unknown>) {
+/** With the warning on at 3 the two variants after the three with no stock are Baixo (1 and 3 units). */
+const LOW_QUANTITIES = [1, 3];
+
+function balances(input: Record<string, unknown>, low = false) {
   const wide = isWideRead(input);
   const count = input.stock === "without_stock" || wide ? 3 : 0;
+  const quantities = [
+    ...Array.from({ length: count }, () => 0),
+    ...(wide && low ? LOW_QUANTITIES : []),
+  ];
   return {
-    entries: Array.from({ length: count }, (_, index) => ({
+    entries: quantities.map((quantity, index) => ({
       isDefaultVariant: true,
       listPrice: "10.00",
       movingAverageCost: wide ? "5.00" : null,
       productId: `0199c2d0-0000-7000-8000-0000000001${index}0`,
       productName: `Produto ${index + 1}`,
       productStatus: "active",
-      quantity: 0,
+      quantity,
       sku: null,
       updatedAt: null,
       values: [],
@@ -216,6 +223,20 @@ function balances(input: Record<string, unknown>) {
   };
 }
 
+/** The answers of the stock reads: the lists of balances and the limit of the warning (3 when on, none when off). */
+function stockAnswer(
+  asked: string,
+  input: Record<string, unknown>,
+  { fresh, lowStock }: { fresh: boolean; lowStock: boolean }
+) {
+  if (asked === "stockSettings/get") {
+    return rpc({ lowStockThreshold: lowStock ? 3 : null });
+  }
+  return rpc(
+    fresh ? { entries: [], nextCursor: null } : balances(input, lowStock)
+  );
+}
+
 /** The answer of one read of the Início in the scenario served. */
 export function answer(
   asked: string,
@@ -223,11 +244,13 @@ export function answer(
   {
     failing,
     fresh,
+    lowStock = false,
     noGoal = false,
     reached = false,
   }: {
     failing: boolean;
     fresh: boolean;
+    lowStock?: boolean;
     noGoal?: boolean;
     reached?: boolean;
   }
@@ -254,8 +277,8 @@ export function answer(
       goals: fresh || noGoal ? [] : [reached ? REACHED_GOAL : GOAL],
     });
   }
-  if (asked === "inventory/listBalances") {
-    return rpc(fresh ? { entries: [], nextCursor: null } : balances(input));
+  if (asked === "inventory/listBalances" || asked === "stockSettings/get") {
+    return stockAnswer(asked, input, { fresh, lowStock });
   }
   return rpc({ hasMore: false, sales: [] });
 }
@@ -267,6 +290,8 @@ interface HomeServed {
   fresh?: boolean;
   /** The reads of the Início are held and never answered: the figures stay at their skeleton. */
   held?: boolean;
+  /** The warning on at 3: "Precisa de ação" gets "sem saldo" and, after it, "com saldo baixo". */
+  lowStock?: boolean;
   /** A store with sales and no goal: the card of the Meta beside the map (a thin strip under 960 px of content). */
   noGoal?: boolean;
   /** The goal's target is passed: the ring above 100 %, "Meta atingida" and the projection "batida". */
@@ -284,6 +309,7 @@ export async function serveHome(
     failing = false,
     fresh = false,
     held = false,
+    lowStock = false,
     noGoal = false,
     reached = false,
     signedIn = false,
@@ -312,6 +338,7 @@ export async function serveHome(
     "report/dailySales",
     "report/periodSummary",
     "sale/list",
+    "stockSettings/get",
   ]) {
     // biome-ignore lint/performance/noAwaitInLoops: one route at a time, in order
     await page.route(`**/rpc/${procedure}`, (route: Route) =>
@@ -325,7 +352,7 @@ export async function serveHome(
                   json?: Record<string, unknown>;
                 }
               ).json ?? {},
-              { failing, fresh, noGoal, reached }
+              { failing, fresh, lowStock, noGoal, reached }
             )
           )
     );
@@ -532,6 +559,8 @@ export const homeStates = {
   sold: (page: Page) => openSold(page, {}),
   /** The same store with the goal reached: the happiest state of the block. */
   soldGoalReached: (page: Page) => openSold(page, { reached: true }),
+  /** The same store with the warning of low stock on: the line "2 variantes com saldo baixo" under "3 variantes sem saldo". */
+  soldLowStock: (page: Page) => openSold(page, { lowStock: true }),
   /** The same store with no goal: the card of the Meta beside the map. */
   soldNoGoal: (page: Page) => openSold(page, { noGoal: true }),
 };

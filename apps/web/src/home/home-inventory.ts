@@ -1,4 +1,5 @@
 import type { InventoryBalanceEntryReadModel } from "@polaris/contracts";
+import { isLowStock, type LowStockThreshold } from "../lib/low-stock";
 import { type SessionStore, sessionStore } from "../lib/session-store";
 import { createTabMemory } from "../lib/tab-memory";
 
@@ -50,6 +51,20 @@ export function withoutStockPage(entries: readonly WideEntry[]): CountedPage {
   return {
     count: entries.filter((entry) => isActive(entry) && entry.quantity === 0)
       .length,
+    more: false,
+  };
+}
+
+/** The variants of active products with a balance above zero and at most the limit (Baixo): the Estoque's list of the same name. */
+export function lowStockPage(
+  entries: readonly WideEntry[],
+  lowStockThreshold: LowStockThreshold
+): CountedPage {
+  return {
+    count: entries.filter(
+      (entry) =>
+        isActive(entry) && isLowStock(entry.quantity, lowStockThreshold)
+    ).length,
     more: false,
   };
 }
