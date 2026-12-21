@@ -380,6 +380,46 @@ async function run() {
     );
 
     assert.equal(tests.length, 8);
+
+    const ownerBypass = await admin.pool.query<{ bypass: boolean }>(
+      "SELECT rolbypassrls OR rolsuper AS bypass FROM pg_roles WHERE rolname = current_user"
+    );
+    assert.equal(
+      ownerBypass.rows[0]?.bypass,
+      true,
+      "the owner connection skips the row security, so only the WHERE of the subquery keeps the stores apart"
+    );
+    const listAsOwner = (
+      tenant: TenantFixture,
+      options: ListInventoryBalancesOptions
+    ) =>
+      withTenantAs(
+        admin.db,
+        tenant,
+        READ,
+        (
+          transaction: TenantRequestTransaction,
+          identity: TenantRequestIdentity
+        ) => listInventoryBalances(transaction, identity, options)
+      );
+    const [ownerLowA, ownerLowB] = [
+      await listAsOwner(tenantA, { limit: 100, stock: "low" }),
+      await listAsOwner(tenantB, { limit: 100, stock: "low" }),
+    ];
+    assert.deepEqual(
+      names(ownerLowA.entries),
+      names(low.entries),
+      "on the owner connection, which skips the row security, store A still reads only its own limit of 3"
+    );
+    assert.deepEqual(
+      names(ownerLowB.entries),
+      ["Produto B1 cinco", "Produto B3 dez"],
+      "on the owner connection store B still reads only its own limit of 10"
+    );
+    tests.push(
+      "the owner connection (no row security) with two stores of different limits gives each store only its own: the subquery filters the store by id"
+    );
+    assert.equal(tests.length, 9);
     console.log(`gate-note: low-stock-filter: ${tests.length} cases passed`);
     console.log(
       JSON.stringify(
