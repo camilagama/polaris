@@ -23,6 +23,7 @@ import {
   runImport,
   skipStuckRow,
   summarizeImport,
+  waitFor,
 } from "./product-import-send";
 
 const organizationId = "7b9c212a-f90b-4e05-9e9a-0c0eb1c9c9b0";
@@ -899,5 +900,18 @@ describe("the regime of the Free plan", () => {
     expect((await runImport(run, dependencies)).kind).toBe("interrupted");
     expect(send).toHaveBeenCalledTimes(3);
     expect(time.waits.every((ms) => ms < 60_000)).toBe(true);
+  });
+
+  it("waitFor resolves at once when the signal arrived already aborted, without moving the clock", async () => {
+    vi.useFakeTimers();
+    try {
+      const controller = new AbortController();
+      controller.abort();
+      const waiting = waitFor(60_000, controller.signal);
+      expect(vi.getTimerCount()).toBe(0);
+      await waiting;
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
