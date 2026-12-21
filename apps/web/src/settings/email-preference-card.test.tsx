@@ -72,7 +72,7 @@ describe("the card of the e-mails the person receives", () => {
         "Até 3 e-mails nos primeiros 14 dias de uma loja nova, para ajudar a fazer a primeira venda. Vale para todas as suas lojas."
       )
     ).toBeTruthy();
-    expect(off.toggle.getAttribute("aria-describedby")).toContain(
+    expect(off.toggle.getAttribute("aria-describedby")).toBe(
       "email-preference-tips-help"
     );
     cleanup();
@@ -179,8 +179,8 @@ describe("the card of the e-mails the person receives", () => {
       false
     );
     expect(toggle.getAttribute("aria-disabled")).toBe("true");
-    expect(toggle.getAttribute("aria-describedby")).toContain(
-      "connection-required-text"
+    expect(toggle.getAttribute("aria-describedby")).toBe(
+      "email-preference-tips-help connection-required-text"
     );
     await user.click(toggle);
     expect(setTips).not.toHaveBeenCalled();
@@ -567,7 +567,7 @@ describe("the retry of a failed read", () => {
     await screen.findByRole("alert");
     const retry = screen.getByRole("button", { name: "Tentar novamente" });
     expect(retry.getAttribute("aria-disabled")).toBe("true");
-    expect(retry.getAttribute("aria-describedby")).toContain(
+    expect(retry.getAttribute("aria-describedby")).toBe(
       "connection-required-text"
     );
     await user.click(retry);
