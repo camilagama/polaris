@@ -3,7 +3,7 @@ import type { ScreenTools } from "../app";
 import { tableRow } from "../blocks";
 import { hasControlCharacter, labelName, storeNameInList } from "../dom";
 import { focusAdded } from "../focus-added";
-import { brasiliaMomentText, caseKindText } from "../format";
+import { brasiliaMomentText, caseCountText, caseKindText } from "../format";
 import { createNotice } from "../notice";
 import { readStoreById } from "../store-by-id";
 import type {
@@ -43,14 +43,6 @@ const STATES = {
     value: "closed",
   },
 } as const;
-
-function countText(count: number, more: boolean, empty: string): string {
-  if (count === 0) {
-    return empty;
-  }
-  const found = count === 1 ? "1 atendimento." : `${count} atendimentos.`;
-  return more ? `${found} Há mais: use Carregar mais.` : found;
-}
 
 function stateText(item: SupportCaseSummary): string {
   if (item.status === "open") {
@@ -218,7 +210,7 @@ export function casesView(tools: ScreenTools): HTMLElement {
     } else {
       moreButton.removeAttribute("hidden");
     }
-    const count = countText(shown, next !== null, state.empty);
+    const count = caseCountText(shown, next !== null, state.empty);
     if (after !== null) {
       focusAdded({ added, moreButton, notice, text: count });
       return;
