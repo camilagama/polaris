@@ -25,6 +25,7 @@ import {
   salesCountText,
   shortDate,
   TODAY_LINE_DAYS,
+  utcDate,
 } from "./home-model";
 
 /**
@@ -210,7 +211,7 @@ const WEEKDAYS = [
 ] as const;
 
 function weekdayOf(day: string) {
-  return WEEKDAYS[new Date(`${day}T00:00:00.000Z`).getUTCDay()] ?? WEEKDAYS[0];
+  return WEEKDAYS[utcDate(day).getUTCDay()] ?? WEEKDAYS[0];
 }
 
 /** "qui, 22/10": the date of the card of a day other than today. */

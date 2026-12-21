@@ -45,7 +45,7 @@ const DAY = 86_400_000;
 /** How many days the "Vendas hoje" sparkline draws and the Início reads before the month, counting today. */
 export const TODAY_LINE_DAYS = 30;
 
-function utcDate(day: string): Date {
+export function utcDate(day: string): Date {
   return new Date(`${day}T00:00:00.000Z`);
 }
 
