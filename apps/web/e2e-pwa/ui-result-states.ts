@@ -263,7 +263,25 @@ interface Served {
   offline?: boolean;
   /** The reads of the period never answer: the screen stays at its skeleton. */
   held?: boolean;
+  /** The server answers the reads of the period with a 500: the screen says it could not load the result. */
+  failing?: boolean;
 }
+
+const serverFailure = () => ({
+  body: JSON.stringify({
+    json: {
+      code: "INTERNAL_SERVER_ERROR",
+      data: undefined,
+      defined: false,
+      message: "Internal server error",
+      status: 500,
+    },
+    meta: [],
+  }),
+  contentType: "application/json",
+  headers: { ...WORKER_MARK },
+  status: 500,
+});
 
 /** The summary of the period for what is served: the partial month unless another state is asked for. */
 function summaryFor(served: Served, from: string, to: string): unknown {
@@ -292,6 +310,9 @@ async function serveResult(page: Page, served: Served) {
         .json ?? {};
     if (served.held && procedure.startsWith("report/")) {
       return new Promise<void>(() => undefined);
+    }
+    if (served.failing && procedure.startsWith("report/")) {
+      return route.fulfill(serverFailure());
     }
     if (procedure === "report/periodSummary") {
       const from = String(input.from);
@@ -377,6 +398,17 @@ export const resultStates = {
     await page
       .getByText("Sem vendas nem despesas em 1 a 31 de outubro")
       .waitFor();
+    await showScreenAlone(page);
+  },
+
+  /** The read of the period failed: the message and the retry, with no cards, chart or empty text. */
+  async error(page: Page) {
+    await openResultLab(page, { failing: true });
+    await page
+      .getByRole("alert")
+      .getByText("Não foi possível carregar o resultado.")
+      .waitFor({ timeout: 20_000 });
+    await page.getByRole("button", { name: "Tentar novamente" }).waitFor();
     await showScreenAlone(page);
   },
 
