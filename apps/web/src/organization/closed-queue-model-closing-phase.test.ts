@@ -30,7 +30,11 @@ describe("fase encerrando com o desfazer já encerrado pelo servidor", () => {
       },
       STORE
     );
-    expect(view).toMatchObject({ kind: "after", total: 2 });
+    expect(view).toMatchObject({
+      kind: "after",
+      text: expect.stringContaining("esta loja não volta"),
+      total: 2,
+    });
   });
 });
 

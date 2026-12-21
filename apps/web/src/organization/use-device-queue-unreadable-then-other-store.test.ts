@@ -29,7 +29,7 @@ describe("useDeviceQueue", () => {
     });
     const logoutWorkspaces = vi
       .fn()
-      .mockReturnValueOnce(Promise.reject(new Error("indexeddb fechado")))
+      .mockRejectedValueOnce(new Error("indexeddb fechado"))
       .mockReturnValueOnce(second);
     device.state.runtime = { logoutWorkspaces };
     device.state.snapshot = {
