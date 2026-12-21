@@ -15,6 +15,7 @@ import {
   incidentCauseText,
   incidentKindText,
   minutesText,
+  moreToLoadText,
 } from "../format";
 import { createNotice } from "../notice";
 import { writeMayHaveHappened } from "../refusal";
@@ -102,7 +103,7 @@ function countText(count: number, more: boolean): string {
     return NO_EVENTS;
   }
   const found = count === 1 ? "1 evento." : `${count} eventos.`;
-  return more ? `${found} Há mais: use Carregar mais.` : found;
+  return moreToLoadText(found, more);
 }
 
 function isDetail(data: unknown): data is OperationalIncidentDetail {

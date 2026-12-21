@@ -10,6 +10,7 @@ import {
 import {
   billingStateText,
   brasiliaDay,
+  moreToLoadText,
   planText,
   storeStatusText,
 } from "../format";
@@ -40,7 +41,7 @@ function countText(count: number, more: boolean): string {
   }
   const found =
     count === 1 ? "1 loja encontrada." : `${count} lojas encontradas.`;
-  return more ? `${found} Há mais: use Carregar mais.` : found;
+  return moreToLoadText(found, more);
 }
 
 /**

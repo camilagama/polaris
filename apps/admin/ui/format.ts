@@ -221,6 +221,22 @@ function funnelReasonText(reason: string | null): string {
   );
 }
 
+export function moreToLoadText(found: string, more: boolean): string {
+  return more ? `${found} Há mais: use Carregar mais.` : found;
+}
+
+export function caseCountText(
+  count: number,
+  more: boolean,
+  empty: string
+): string {
+  if (count === 0) {
+    return empty;
+  }
+  const found = count === 1 ? "1 atendimento." : `${count} atendimentos.`;
+  return moreToLoadText(found, more);
+}
+
 export function funnelCountText(cell: {
   reason: string | null;
   value: number | null;

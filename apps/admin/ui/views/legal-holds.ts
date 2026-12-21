@@ -2,7 +2,7 @@ import { NOT_FIXED_BY_READING, PROBLEM_TEXT, type Problem } from "../api";
 import type { ScreenTools } from "../app";
 import { tableRow } from "../blocks";
 import { focusAdded } from "../focus-added";
-import { brasiliaDay } from "../format";
+import { brasiliaDay, moreToLoadText } from "../format";
 import { createNotice } from "../notice";
 import { HOLD_STOPS_PURGE, REVIEW_DUE } from "../purge-words";
 import type { LegalHoldPage, LegalHoldSummary } from "../types";
@@ -20,7 +20,7 @@ const HEADERS = ["Loja", "Desde", "Revisão em", "Situação"] as const;
 
 function countText(count: number, more: boolean): string {
   const found = count === 1 ? "1 trava legal." : `${count} travas legais.`;
-  return more ? `${found} Há mais: use Carregar mais.` : found;
+  return moreToLoadText(found, more);
 }
 
 function dueText(due: number): string {

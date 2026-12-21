@@ -4,7 +4,7 @@ import { tableRow } from "../blocks";
 import type { Dom } from "../dom";
 import { storeNameInList } from "../dom";
 import { focusAdded } from "../focus-added";
-import { brasiliaMomentText } from "../format";
+import { brasiliaMomentText, caseCountText } from "../format";
 import { createNotice } from "../notice";
 import {
   dueText,
@@ -62,14 +62,6 @@ function emptyNextStep(
     ),
     ".",
   ];
-}
-
-function countText(count: number, more: boolean, empty: string): string {
-  if (count === 0) {
-    return empty;
-  }
-  const found = count === 1 ? "1 atendimento." : `${count} atendimentos.`;
-  return more ? `${found} Há mais: use Carregar mais.` : found;
 }
 
 export interface DueView {
@@ -273,7 +265,7 @@ export function privacyCasesView(tools: ScreenTools): HTMLElement {
     } else {
       moreButton.removeAttribute("hidden");
     }
-    const count = countText(shown, next !== null, state.empty);
+    const count = caseCountText(shown, next !== null, state.empty);
     if (after !== null) {
       focusAdded({ added, moreButton, notice, text: count });
     } else if (asked) {

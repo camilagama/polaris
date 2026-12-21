@@ -7,6 +7,7 @@ import {
   brasiliaMomentText,
   incidentCauseText,
   incidentKindText,
+  moreToLoadText,
 } from "../format";
 import { createNotice } from "../notice";
 import type {
@@ -31,7 +32,7 @@ const HEADERS = [
 
 function countText(count: number, more: boolean): string {
   const found = count === 1 ? "1 falha de envio." : `${count} falhas de envio.`;
-  return more ? `${found} Há mais: use Carregar mais.` : found;
+  return moreToLoadText(found, more);
 }
 
 /** The count of occurrences only grows, so the column that tells what is left to do is the dead events still to send again. */
