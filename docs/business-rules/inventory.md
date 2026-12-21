@@ -63,6 +63,7 @@ Este arquivo é a fonte de verdade para as invariantes de estoque. Os efeitos de
 - O banco recusa fora da faixa (`CHECK`) e o servidor também, antes de gravar: 0, 10000, negativo, fracionário e texto.
 - Ler exige `inventory:read` e gravar exige `organization:manage`; o servidor grava só na loja do contexto autorizado, nunca na que o pedido do cliente nomeia. A última gravação vale (sem versão).
 - Gravar um valor diferente do guardado deixa o evento de auditoria `stock_alert.threshold_changed` (classe operacional, sem o valor nem dado pessoal); gravar o mesmo valor não muda nada nem audita. A cópia "Seus dados" traz o limite junto com os outros campos da loja.
+- A leitura de saldos aceita o filtro "baixo": saldo maior que zero e menor ou igual ao limite da loja do pedido (inclusive). Sem limite definido a lista vem vazia, nunca inteira. Ordem e cursor são os mesmos dos demais filtros, e produto arquivado só entra quando a leitura pede os arquivados.
 
 ## Remoção de produto
 
