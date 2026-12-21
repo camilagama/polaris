@@ -5,7 +5,6 @@ import type { AsaasClient } from "./client";
 import {
   CHECKOUT_ID,
   EVENT_ID,
-  PAYMENT_ID,
   paymentJson,
   SUBSCRIPTION_ID,
   subscriptionJson,
@@ -76,7 +75,7 @@ async function resolveCheckout(api: ReturnType<typeof checkoutApi>) {
   return await resolveAsaasWebhook(api.client, envelope, clock);
 }
 
-describe("asaasTokenMatches: a match on the first accepted token survives a later one that does not match", () => {
+describe("asaasTokenMatches: two accepted tokens", () => {
   it("accepts the current token while a different next token is also accepted", async () => {
     expect(
       await asaasTokenMatches("current-token-0001", [
@@ -124,7 +123,14 @@ describe("readAsaasWebhook: the shape of the time and of the event name is exact
 
     const over = read("2026-10-26 09:05:01");
     const within = read("2026-10-26 09:05:00");
+    const exactly = readAsaasWebhook(
+      JSON.stringify(
+        webhookBody("PAYMENT_CONFIRMED", { dateCreated: "2026-10-26 09:05:00" })
+      ),
+      new Date("2026-10-26T12:00:00.000Z")
+    );
 
+    expect(exactly?.dateClamped).toBe(false);
     expect(over?.dateClamped).toBe(true);
     expect(over?.occurredAt).toEqual(now);
     expect(within?.dateClamped).toBe(false);
@@ -137,7 +143,7 @@ describe("resolveAsaasWebhook: CHECKOUT_PAID picks the live subscription and nam
     const api = checkoutApi({
       payments: [trialCharge(OTHER_SUBSCRIPTION_ID)],
       subscriptions: [
-        subscriptionJson({ deleted: true }),
+        subscriptionJson({ deleted: true, status: "INACTIVE" }),
         subscriptionJson({ id: OTHER_SUBSCRIPTION_ID }),
       ],
     });
@@ -145,24 +151,26 @@ describe("resolveAsaasWebhook: CHECKOUT_PAID picks the live subscription and nam
     const result = await resolveCheckout(api);
 
     expect(api.calls).toEqual([`payments-of:${OTHER_SUBSCRIPTION_ID}`]);
-    expect(Array.isArray(result)).toBe(true);
+    expect(result).toMatchObject([
+      { providerSubscriptionId: OTHER_SUBSCRIPTION_ID },
+    ]);
   });
 
   it("falls back to the first subscription when every one of them is deleted", async () => {
     const api = checkoutApi({
       payments: [trialCharge(SUBSCRIPTION_ID)],
-      subscriptions: [subscriptionJson({ deleted: true })],
+      subscriptions: [subscriptionJson({ deleted: true, status: "INACTIVE" })],
     });
 
     const result = await resolveCheckout(api);
 
     expect(api.calls).toEqual([`payments-of:${SUBSCRIPTION_ID}`]);
-    expect(Array.isArray(result)).toBe(true);
+    expect(result).toMatchObject([{ providerSubscriptionId: SUBSCRIPTION_ID }]);
   });
 
   it("names the subscription as the missing resource when its charges are not found", async () => {
     const api = checkoutApi({
-      payments: [{ ...paymentJson({ id: PAYMENT_ID }) }],
+      payments: [],
       paymentsNotFound: true,
       subscriptions: [subscriptionJson()],
     });
