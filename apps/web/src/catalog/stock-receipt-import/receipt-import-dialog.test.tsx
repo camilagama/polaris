@@ -340,7 +340,7 @@ describe("the words of a run in the entry", () => {
     gate.release?.();
 
     expect(
-      await screen.findByText("Entrada parada. 1 linha entrou; 1 falta.")
+      await screen.findByText("Entrada parada. 1 produto já teve entrada; 1 falta.")
     ).toBeTruthy();
     expect(document.body.textContent).not.toMatch(STOPPED_AS_PRODUCTS);
 

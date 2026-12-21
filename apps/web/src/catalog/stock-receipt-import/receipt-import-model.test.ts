@@ -273,18 +273,18 @@ describe("the words", () => {
     );
   });
 
-  it("says the pause of an entry in rows of an entry, one and many, never products that entered", () => {
+  it("says the pause of an entry in products, one and many, never products that entered", () => {
     expect(receiptPauseText({ kind: "stopped" }, 1, 1)).toBe(
-      "Entrada parada. 1 linha entrou; 1 falta."
+      "Entrada parada. 1 produto já teve entrada; 1 falta."
     );
     expect(receiptPauseText({ kind: "stopped" }, 23, 177)).toBe(
-      "Entrada parada. 23 linhas entraram; 177 faltam."
+      "Entrada parada. 23 produtos já tiveram entrada; 177 faltam."
     );
     expect(receiptPauseText({ kind: "offline" }, 2, 3)).toBe(
-      "Sem conexão. 2 linhas entraram; 3 faltam."
+      "Sem conexão. 2 produtos já tiveram entrada; 3 faltam."
     );
     expect(receiptPauseText({ kind: "interrupted" }, 0, 4)).toBe(
-      "O Polaris não respondeu a esta linha. 0 linhas entraram; 4 faltam."
+      "O Polaris não respondeu a esta linha. 0 produtos já tiveram entrada; 4 faltam."
     );
     const everything = [
       receiptPauseText({ kind: "stopped" }, 1, 1),
