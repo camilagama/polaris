@@ -1,3 +1,4 @@
+import type { CategoryReadModel } from "@polaris/contracts";
 import { describe, expect, it } from "vitest";
 import {
   NAME_LINE_BREAK,
@@ -15,7 +16,10 @@ const categories = [
   },
 ] as const;
 
-function okPreview(text: string, store: typeof categories | readonly never[]) {
+function okPreview(
+  text: string,
+  store: readonly Pick<CategoryReadModel, "id" | "name" | "status">[]
+) {
   const result = previewImport(file(text), store);
   if (result.kind !== "ok") {
     throw new Error(result.problem);
