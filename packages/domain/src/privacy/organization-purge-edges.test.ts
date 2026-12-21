@@ -9,7 +9,7 @@ const SCOPE =
   "organization_profile, customers, sales, inventory_catalog, media";
 
 describe("the stalled purge thresholds", () => {
-  it("calls a purge stalled at the third attempt with no step in 24 hours", () => {
+  it("pins the stalled thresholds the job and the database share: 3 attempts, 24 hours", () => {
     expect(ORGANIZATION_PURGE_STALLED_ATTEMPTS).toBe(3);
     expect(ORGANIZATION_PURGE_STALLED_WINDOW_HOURS).toBe(24);
   });
