@@ -1,5 +1,6 @@
 import { Money } from "@polaris/domain/money/money";
 import { describe, expect, it } from "vitest";
+import { MASKED_MONEY, MASKED_SPOKEN } from "../lib/hidden-values";
 import type { StoredDay } from "../lib/period-summary-cache";
 import type { PeriodChain, PeriodQuality } from "./dashboard-model";
 import {
@@ -7,6 +8,7 @@ import {
   bestMark,
   bestRow,
   bestRowText,
+  chartMoneyFormats,
   costParts,
   costSeries,
   costsKnown,
@@ -913,6 +915,19 @@ describe("the text of a value in the drawing", () => {
   it("writes a value of the reading as exact BRL", () => {
     expect(moneyText(2050)).toBe("R$ 2.050,00");
     expect(moneyText(0.1 + 0.2)).toBe("R$ 0,30");
+  });
+
+  it("hides the axis, the reading and the value when the values are hidden", () => {
+    const hidden = chartMoneyFormats(true);
+    expect(hidden.formatValue(1234)).toBe(MASKED_MONEY);
+    expect(hidden.formatSpoken(1234)).toBe(MASKED_SPOKEN);
+    expect(hidden.formatAxis(1234)).toBe("");
+    expect(chartMoneyFormats(true).formatValue).toBe(hidden.formatValue);
+
+    const shown = chartMoneyFormats(false);
+    expect(shown.formatValue(1234)).toBe(moneyText(1234));
+    expect(shown.formatSpoken(1234)).toBe(moneyText(1234));
+    expect(shown.formatAxis(1234)).toBe(axisMoney(1234));
   });
 });
 

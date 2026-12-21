@@ -18,7 +18,6 @@ import { SlowReadNote } from "@/ui/slow-read-note";
 import { calendarDayInTimezone } from "../lib/dates";
 import { formatBrlAmount } from "../lib/format";
 import {
-  MASKED_MONEY,
   MASKED_SPOKEN,
   maskMoney,
   useHiddenValues,
@@ -29,16 +28,15 @@ import { missingInformed, missingInputOf } from "./missing-input";
 import { usePlotHeight } from "./plot-height";
 import { periodText } from "./result-period";
 import {
-  axisMoney,
   bestMark,
   bestRowText,
+  chartMoneyFormats,
   chartNumber,
   costParts,
   costSeries,
   costsKnown,
   costText,
   hasAnyValue,
-  moneyText,
   type ResultRow,
   type ResultSeries,
   readingNote,
@@ -338,10 +336,6 @@ function useDrawingData(series: ResultSeries, thisYear: string) {
   return { data, note, secondary, spoken };
 }
 
-const maskedValue = () => MASKED_MONEY;
-const spokenMasked = () => MASKED_SPOKEN;
-const noAxis = () => "";
-
 /**
  * The area chart of the charts chunk, with the sales and the dashed cost line, broken on a hatched day whose cost is
  * unknown (AC-9).
@@ -369,9 +363,7 @@ function Drawing({
       details={details}
       failed={<ChartFailed />}
       {...(empty ? { empty: `${NO_SALES_IN_PERIOD}.` } : {})}
-      formatAxis={hidden ? noAxis : axisMoney}
-      formatSpoken={hidden ? spokenMasked : moneyText}
-      formatValue={hidden ? maskedValue : moneyText}
+      {...chartMoneyFormats(hidden)}
       {...(hidden ? {} : { axisUnit: "R$" })}
       axisBottom={!still}
       height={height}
