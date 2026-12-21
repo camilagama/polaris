@@ -40,6 +40,7 @@ const VISUAL_STATES = [
   ["venda com itens", "venda-com-itens"],
   ["venda erro nos campos", "venda-erro-nos-campos"],
   ["estoque lista", "estoque-lista"],
+  ["estoque lista com saldo baixo", "estoque-lista-com-saldo-baixo"],
   ["estoque vazio", "estoque-vazio"],
   ["estoque erro ao ler", "estoque-erro"],
   ["estoque carregando", "estoque-carregando"],
