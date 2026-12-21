@@ -1,6 +1,4 @@
-import { buildOfflineLeaseClaims } from "@polaris/domain/offline/offline-lease";
 import { type ChangeEvent, useCallback, useRef, useState } from "react";
-import { signOfflineLease } from "../lib/offline-lease-token";
 import { LogoutDialog } from "../offline/logout-dialog";
 import {
   attemptLogout,
@@ -14,6 +12,7 @@ import {
   type OutboxStore,
   openOutboxStore,
 } from "../offline/outbox/outbox-store";
+import { HOUR, LAB_DEVICE_ID, labUuid, signLabLease } from "./lab-lease";
 import "./lab-page.css";
 
 /**
@@ -21,30 +20,17 @@ import "./lab-page.css";
  * purge over the real IndexedDB outbox and OPFS database, with a simulated
  * network and server. Only built in the offline-poc mode. Synthetic data only.
  */
-const DEVICE_ID = "0199c2d0-0000-7000-8000-0000000000d1";
-const LAB_KEY = {
-  id: "lab",
-  secret: "lab-secret-lab-secret-lab-secret-0123456789",
-};
-const HOUR = 3_600_000;
-const uuid = (n: number) =>
-  `0199c2d0-0000-7000-8000-${n.toString(16).padStart(12, "0")}`;
 
 async function leaseFor(userId: string, organizationId: string) {
   const now = Date.now();
-  return await signOfflineLease(
-    buildOfflineLeaseClaims({
-      capabilities: ["sale:create"],
-      deviceId: DEVICE_ID,
-      epoch: 0,
-      expiresAt: new Date(now + 24 * HOUR),
-      grantId: uuid(9000),
-      issuedAt: new Date(now - HOUR),
-      organizationId,
-      userId,
-    }),
-    LAB_KEY
-  );
+  return await signLabLease({
+    capabilities: ["sale:create"],
+    deviceId: LAB_DEVICE_ID,
+    expiresAt: new Date(now + 24 * HOUR),
+    issuedAt: new Date(now - HOUR),
+    organizationId,
+    userId,
+  });
 }
 
 export function LogoutLab() {
@@ -67,7 +53,7 @@ export function LogoutLab() {
       return storeRef.current;
     }
     const namespace = await localNamespace(userId, organizationId);
-    storeRef.current = await openOutboxStore(namespace, DEVICE_ID);
+    storeRef.current = await openOutboxStore(namespace, LAB_DEVICE_ID);
     return storeRef.current;
   }, [organizationId, userId]);
 
@@ -132,13 +118,13 @@ export function LogoutLab() {
         const n = counterRef.current;
         await store.outbox.enqueue({
           baseVersion: null,
-          commandId: uuid(100 + n),
-          deviceId: DEVICE_ID,
+          commandId: labUuid(100 + n),
+          deviceId: LAB_DEVICE_ID,
           lease: await leaseFor(userId, organizationId),
           organizationId,
           payload: {
             adjustments: [],
-            items: [{ quantity: 1, variantId: uuid(7000 + n) }],
+            items: [{ quantity: 1, variantId: labUuid(7000 + n) }],
             occurredAt: new Date().toISOString(),
           },
           type: "sale.confirm",

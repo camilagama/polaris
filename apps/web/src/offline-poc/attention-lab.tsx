@@ -1,6 +1,4 @@
-import { buildOfflineLeaseClaims } from "@polaris/domain/offline/offline-lease";
 import { type ChangeEvent, useCallback, useRef, useState } from "react";
-import { signOfflineLease } from "../lib/offline-lease-token";
 import {
   type AttentionItem,
   type AttentionSummary,
@@ -15,6 +13,7 @@ import {
   type OutboxStore,
   openOutboxStore,
 } from "../offline/outbox/outbox-store";
+import { HOUR, LAB_DEVICE_ID, labUuid, signLabLease } from "./lab-lease";
 import "./lab-page.css";
 
 /**
@@ -22,14 +21,6 @@ import "./lab-page.css";
  * IndexedDB outbox, with synthetic refused commands. Only built in the
  * offline-poc mode. Synthetic keys and data only.
  */
-const DEVICE_ID = "0199c2d0-0000-7000-8000-0000000000d1";
-const LAB_KEY = {
-  id: "lab",
-  secret: "lab-secret-lab-secret-lab-secret-0123456789",
-};
-const HOUR = 3_600_000;
-const uuid = (n: number) =>
-  `0199c2d0-0000-7000-8000-${n.toString(16).padStart(12, "0")}`;
 const EMPTY: AttentionSummary = { items: [], waitingBehind: 0 };
 
 /** The lab holds no local collections; discarding only has to reach the outbox. */
@@ -47,19 +38,14 @@ const noCollections: LocalWriter = {
 
 async function leaseFor(userId: string, organizationId: string) {
   const now = Date.now();
-  return await signOfflineLease(
-    buildOfflineLeaseClaims({
-      capabilities: ["sale:create", "product:create"],
-      deviceId: DEVICE_ID,
-      epoch: 0,
-      expiresAt: new Date(now + 24 * HOUR),
-      grantId: uuid(9000),
-      issuedAt: new Date(now - HOUR),
-      organizationId,
-      userId,
-    }),
-    LAB_KEY
-  );
+  return await signLabLease({
+    capabilities: ["sale:create", "product:create"],
+    deviceId: LAB_DEVICE_ID,
+    expiresAt: new Date(now + 24 * HOUR),
+    issuedAt: new Date(now - HOUR),
+    organizationId,
+    userId,
+  });
 }
 
 const salePayload = (n: number) => ({
@@ -69,7 +55,7 @@ const salePayload = (n: number) => ({
       chargedUnitPrice: "10.00",
       listedUnitPrice: "10.00",
       quantity: 1,
-      variantId: uuid(7000 + n),
+      variantId: labUuid(7000 + n),
     },
   ],
   occurredAt: new Date().toISOString(),
@@ -88,9 +74,9 @@ const productPayload = (n: number) => ({
   initialStock: null,
   listPrice: null,
   name: "Camiseta do laboratório",
-  productId: uuid(8000 + n),
+  productId: labUuid(8000 + n),
   sku: "CAM-LAB",
-  variantId: uuid(9100 + n),
+  variantId: labUuid(9100 + n),
 });
 
 const SUBSCRIPTION_OFF =
@@ -121,7 +107,7 @@ export function AttentionLab() {
       return storeRef.current;
     }
     const namespace = await localNamespace(userId, organizationId);
-    storeRef.current = await openOutboxStore(namespace, DEVICE_ID);
+    storeRef.current = await openOutboxStore(namespace, LAB_DEVICE_ID);
     return storeRef.current;
   }, [organizationId, userId]);
 
@@ -149,8 +135,8 @@ export function AttentionLab() {
       const n = counterRef.current;
       const command = await store.outbox.enqueue({
         baseVersion: null,
-        commandId: uuid(100 + n),
-        deviceId: DEVICE_ID,
+        commandId: labUuid(100 + n),
+        deviceId: LAB_DEVICE_ID,
         lease: await leaseFor(userId, organizationId),
         organizationId,
         payload: payload as never,
