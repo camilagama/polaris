@@ -10,6 +10,7 @@ import {
   summarizeReceipts,
   withCommandIds,
 } from "./receipt-send";
+import { ready, rpcError } from "./receipt-send-test-helpers";
 
 vi.mock("../../lib/orpc", () => ({
   orpcClient: { inventory: { receiveStock: vi.fn() } },
@@ -19,25 +20,6 @@ const ORGANIZATION = "7b9c212a-f90b-4e05-9e9a-0c0eb1c9c9b0";
 const TODAY = "2026-12-19";
 const FILE_HASH = "a".repeat(64);
 
-function ready(index: number, quantity = 3): ReceiptReadyRow {
-  const id = String(index).padStart(12, "0");
-  return {
-    balanceAfter: 5 + quantity,
-    balanceBefore: 5,
-    productId: `0199c2d0-0000-7000-8000-${id}`,
-    productName: `Produto ${index}`,
-    quantity,
-    rowNumber: index + 1,
-    source: {
-      name: `Produto ${index}`,
-      quantity: String(quantity),
-      unitCost: "10,00",
-    },
-    unitCost: "10.00",
-    variantId: `0199c2d0-0000-7000-9000-${id}`,
-  };
-}
-
 function plan(rows: readonly ReceiptReadyRow[], fileHash = FILE_HASH) {
   return withCommandIds({
     fileHash,
@@ -46,16 +28,6 @@ function plan(rows: readonly ReceiptReadyRow[], fileHash = FILE_HASH) {
     today: TODAY,
   });
 }
-
-const rpcError = (
-  code: string,
-  data?: { reason: string }
-): Error & { code: string } =>
-  Object.assign(new Error(code), {
-    code,
-    defined: false,
-    ...(data ? { data } : {}),
-  });
 
 type ReceiveInput = Parameters<
   NonNullable<NonNullable<Parameters<typeof sendReceipts>[1]>["receive"]>

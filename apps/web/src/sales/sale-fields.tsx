@@ -6,6 +6,7 @@ import {
   type ReactNode,
   useCallback,
 } from "react";
+import { describedByIds } from "@/lib/described-by";
 import { cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
 import { ButtonGroup } from "@/ui/button-group";
@@ -48,10 +49,10 @@ export function describedBy(
   error: string | undefined,
   hint: string | undefined
 ): string | undefined {
-  const ids = [error ? `${id}-error` : null, hint ? `${id}-hint` : null].filter(
-    (value): value is string => value !== null
+  return describedByIds(
+    error ? `${id}-error` : null,
+    hint ? `${id}-hint` : null
   );
-  return ids.length > 0 ? ids.join(" ") : undefined;
 }
 
 interface FieldTextsProps {
@@ -129,11 +130,10 @@ export function TextField({
       <InputGroup>
         {addon ? <InputGroupAddon>{addon}</InputGroupAddon> : null}
         <InputGroupInput
-          aria-describedby={
-            [describedBy(id, error, hint), describedById]
-              .filter(Boolean)
-              .join(" ") || undefined
-          }
+          aria-describedby={describedByIds(
+            describedBy(id, error, hint),
+            describedById
+          )}
           aria-invalid={error ? true : undefined}
           autoComplete="off"
           disabled={disabled}
@@ -455,11 +455,10 @@ export function SelectField({
         value={value === "" ? null : value}
       >
         <SelectTrigger
-          aria-describedby={
-            [describedBy(id, error, hint), describedById]
-              .filter(Boolean)
-              .join(" ") || undefined
-          }
+          aria-describedby={describedByIds(
+            describedBy(id, error, hint),
+            describedById
+          )}
           aria-invalid={error ? true : undefined}
           aria-labelledby={labelId}
           className="w-full min-w-0"

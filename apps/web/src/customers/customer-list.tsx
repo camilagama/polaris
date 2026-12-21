@@ -1,6 +1,7 @@
 import type { CustomerReadModel } from "@polaris/contracts";
 import UsersIcon from "lucide-react/dist/esm/icons/users";
 import { type ReactNode, useCallback, useState } from "react";
+import { describedByIds } from "@/lib/described-by";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/ui/dropdown-menu";
@@ -334,17 +335,13 @@ function CustomerMain({
   }
   return (
     <RowOpenButton
-      describedBy={
-        [
-          hasContacts ? supportId : undefined,
-          hasStateBadge ? stateId : undefined,
-          purchaseText ? purchaseId : undefined,
-          lockedReasonId,
-          pendingLabelId,
-        ]
-          .filter(Boolean)
-          .join(" ") || undefined
-      }
+      describedBy={describedByIds(
+        hasContacts ? supportId : undefined,
+        hasStateBadge ? stateId : undefined,
+        purchaseText ? purchaseId : undefined,
+        lockedReasonId,
+        pendingLabelId
+      )}
       locked={locked}
       onOpen={handleOpen}
     >
