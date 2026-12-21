@@ -15,6 +15,7 @@ import {
   validateNewPassword,
 } from "../auth/password-policy";
 import type { WorkerBindings } from "../environment";
+import { safeRequestId } from "../middleware/request-id";
 import { logServerError } from "../observability/server-log";
 import {
   createDatabaseAccessLogWriter,
@@ -59,7 +60,6 @@ import {
 } from "./session-policy";
 
 type BetterAuthInstance = ReturnType<typeof createBetterAuth>;
-const requestIdPattern = /^[A-Za-z0-9_-]{1,64}$/;
 
 function isEmailPasswordAuthRoute(request: Request): boolean {
   const url = new URL(request.url);
@@ -265,12 +265,6 @@ function isClosedPasswordRoute(request: Request): boolean {
     request.method === "POST" &&
     lowercaseDecoded(new URL(request.url).pathname).includes("/verify-password")
   );
-}
-
-function safeRequestIdOf(requestId: string | undefined): string {
-  return requestId && requestIdPattern.test(requestId)
-    ? requestId
-    : crypto.randomUUID();
 }
 
 async function jsonBody(
@@ -771,7 +765,7 @@ async function withAuthRuntime(
   });
   const { auth } = entry;
 
-  const safeRequestId = safeRequestIdOf(requestId);
+  const loggedRequestId = safeRequestId(requestId);
   const { db, pool } = createAuthDatabase(authConnectionString, {
     maxConnections: 1,
   });
@@ -781,7 +775,7 @@ async function withAuthRuntime(
       logServerError({
         error,
         method: "POST",
-        requestId: safeRequestId,
+        requestId: loggedRequestId,
         route: "/api/auth/background",
       });
     });
@@ -815,13 +809,13 @@ async function withAuthRuntime(
           sendLoginUnlock(unlockSenderOf(runtime), email, key),
         store,
       },
-      requestId: safeRequestId,
+      requestId: loggedRequestId,
       runInBackground: background,
       ...(delivery ? { sendPasswordNotice: delivery.sendPasswordNotice } : {}),
       writeAuditEvent,
     },
     pool: pool as unknown as LoginLockQueryable,
-    requestId: safeRequestId,
+    requestId: loggedRequestId,
     runInBackground: background,
     store,
   };
@@ -831,7 +825,7 @@ async function withAuthRuntime(
       {
         database: db,
         ...(delivery ? { emailDelivery: delivery } : {}),
-        requestId: safeRequestId,
+        requestId: loggedRequestId,
         runInBackground: background,
       },
       () => use(runtime)
