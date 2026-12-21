@@ -12,6 +12,7 @@ import {
 const stock = vi.hoisted(() => ({
   filters: {} as Record<string, unknown>,
   initial: undefined as unknown as Record<string, unknown>,
+  localLimit: undefined as unknown,
   setFilters: vi.fn(),
   state: undefined as unknown as StockListState,
   threshold: { lowStockThreshold: null, read: false, settled: true } as {
@@ -19,11 +20,12 @@ const stock = vi.hoisted(() => ({
     read: boolean;
     settled: boolean;
   },
+  workspace: null as { online: boolean } | null,
 }));
 
 vi.mock("../lib/orpc", () => ({ orpcClient: {} }));
 vi.mock("../offline/runtime/use-local-workspace", () => ({
-  useLocalWorkspace: () => null,
+  useLocalWorkspace: () => stock.workspace,
 }));
 vi.mock("./use-stock-attention", () => ({
   useStockAttention: () => ({ links: [], unavailable: false }),
@@ -39,9 +41,11 @@ vi.mock("./use-stock-list", () => ({
   useStockList: (
     _organizationId: string,
     _local: unknown,
-    initialFilters: Record<string, unknown>
+    initialFilters: Record<string, unknown>,
+    localLowStockThreshold: unknown
   ) => {
     stock.initial = initialFilters;
+    stock.localLimit = localLowStockThreshold;
     return {
       applyBalance: () => undefined,
       filters: {
@@ -110,6 +114,8 @@ const setSearch = (search: string) =>
 
 beforeEach(() => {
   stock.filters = {};
+  stock.localLimit = undefined;
+  stock.workspace = null;
   stock.setFilters.mockReset();
   stock.threshold = { lowStockThreshold: null, read: false, settled: true };
   setSearch("");
@@ -176,6 +182,24 @@ describe("o filtro Baixo na barra do Estoque", () => {
     stock.state = ready([]);
     render(page());
     expect(screen.getByText("Nenhuma variante com saldo baixo.")).toBeTruthy();
+  });
+});
+
+describe("o limite que a lista do aparelho recebe", () => {
+  it("sem conexão, a lista local recebe o limite lido no aparelho (AC-CF4-4)", () => {
+    stock.workspace = { online: false };
+    stock.threshold = { lowStockThreshold: 3, read: true, settled: true };
+    stock.state = ready([1]);
+    render(page());
+    expect(stock.localLimit).toBe(3);
+  });
+
+  it("com conexão, a lista vem do servidor e não recebe limite local", () => {
+    stock.workspace = { online: true };
+    stock.threshold = { lowStockThreshold: 3, read: true, settled: true };
+    stock.state = ready([1]);
+    render(page());
+    expect(stock.localLimit).toBeNull();
   });
 });
 
