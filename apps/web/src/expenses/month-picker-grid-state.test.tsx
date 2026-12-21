@@ -12,8 +12,8 @@ import { MonthPicker } from "./month-picker";
 /**
  * The grid of the month picker of Despesas as a person with a keyboard or a screen reader meets it: closed until the
  * button is pressed, the month on screen pressed and the only one in the tab order, the focus on that month as the
- * grid opens, the arrow keys carrying the focus, the arrows of the year leaving it where it is, and a choice closing
- * the grid.
+ * grid opens, the arrow keys carrying the focus, the arrows of the year leaving it where it is, a choice closing
+ * the grid, and a grid closed without a choice reopening on the month on screen.
  */
 const MONTH_BUTTON = /Mês de competência/;
 const MONTH = "2026-03";
