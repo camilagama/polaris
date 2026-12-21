@@ -63,6 +63,15 @@ const PANELS: Readonly<Record<string, TabPanel>> = {
     ),
     value: "catalogo-publico",
   },
+  estoque: {
+    className: READING_WIDTH,
+    Screen: lazyScreen(() =>
+      import("./stock-alert-tab").then((module) => ({
+        default: module.StockAlertTab,
+      }))
+    ),
+    value: "estoque",
+  },
   "formas-de-receber": {
     Screen: lazyScreen(() =>
       import("../payment-profiles/payment-profiles-page").then((module) => ({

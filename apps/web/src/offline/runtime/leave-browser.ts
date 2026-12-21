@@ -7,6 +7,7 @@ import {
 import { clearOrganizationsClosedHere } from "../../lib/organization-closed";
 import { clearPaymentProfileCaches } from "../../lib/payment-profile-cache";
 import { clearPeriodSummaryCaches } from "../../lib/period-summary-cache";
+import { clearStockSettingsCaches } from "../../lib/stock-settings-cache";
 import { forgetSessionLookups } from "../../lib/session-lookup";
 import { notifyPlanUsageChanged } from "../../lib/plan-usage-changes";
 import { writeSessionMarker } from "../../lib/session-marker";
@@ -42,6 +43,7 @@ export function clearSessionCaches(): void {
   clearClosedStores(browserStorage());
   clearOrganizationsClosedHere();
   clearPaymentProfileCaches(browserStorage());
+  clearStockSettingsCaches(browserStorage());
   clearPeriodSummaryCaches(browserStorage());
   clearPlanNotice();
   // the plan's reading of the session that ended (`planRead` listens; the module is not imported here: it needs the client)

@@ -91,6 +91,7 @@ const FORM_BUTTONS: readonly Expected[] = [
     submit: 0,
   },
   { file: "src/sales/sale-summary-panel.tsx", other: 0, submit: 2 },
+  { file: "src/settings/stock-alert-tab.tsx", other: 0, submit: 1 },
   { file: "src/sign-in/entry-ui.tsx", other: 1, submit: 1 },
   { file: "src/subscription/subscription-offer.tsx", other: 0, submit: 1 },
   { file: "src/ui/filter-bar.tsx", other: 1, submit: 1 },

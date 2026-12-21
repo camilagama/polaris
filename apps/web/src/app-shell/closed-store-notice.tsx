@@ -13,6 +13,7 @@ import {
 } from "../lib/organization-closed";
 import { orpcClient } from "../lib/orpc";
 import { clearPaymentProfileCaches } from "../lib/payment-profile-cache";
+import { clearStockSettingsCaches } from "../lib/stock-settings-cache";
 import { clearPeriodSummaryCaches } from "../lib/period-summary-cache";
 import { readWithRetry } from "../lib/read-with-retry";
 import {
@@ -73,6 +74,7 @@ export function ClosedStoreNotice({
     const storage = browserStorage();
     clearOrganizationsCache(storage);
     clearPaymentProfileCaches(storage);
+    clearStockSettingsCaches(storage);
     clearPeriodSummaryCaches(storage);
     readWithRetry(
       (signal) =>
