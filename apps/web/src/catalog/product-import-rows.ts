@@ -400,7 +400,10 @@ function readRow(
 }
 
 /** Whether a record has text past the last column of the header. */
-function hasExtraCells(cells: readonly string[], columns: number): boolean {
+export function hasExtraCells(
+  cells: readonly string[],
+  columns: number
+): boolean {
   return cells.slice(columns).some((cell) => cell.trim() !== "");
 }
 
