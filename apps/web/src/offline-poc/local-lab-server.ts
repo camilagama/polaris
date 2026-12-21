@@ -9,10 +9,9 @@ import {
   type LocalRows,
   localRowKey,
 } from "../offline/bootstrap";
+import { labUuid } from "./lab-lease";
 
 const AT = "2026-10-14T12:00:00.000Z";
-const uuid = (n: number) =>
-  `0199c2d0-0000-7000-8000-${n.toString(16).padStart(12, "0")}`;
 
 type AnyRow = LocalRows[BootstrapCollectionName];
 
@@ -43,7 +42,7 @@ export class LabServer implements BootstrapSource {
       this.put("categories", {
         archivedAt: null,
         deletedAt: null,
-        id: uuid(n),
+        id: labUuid(n),
         name: `Categoria ${n}`,
         updatedAt: AT,
       });
@@ -54,25 +53,25 @@ export class LabServer implements BootstrapSource {
         categoryId: null,
         deletedAt: null,
         description: null,
-        id: uuid(1000 + n),
+        id: labUuid(1000 + n),
         name: `Produto ${n}`,
         updatedAt: AT,
         version: 1,
       });
       this.put("variants", {
-        id: uuid(2000 + n),
+        id: labUuid(2000 + n),
         isDefault: true,
         listPrice: n % 2 === 0 ? "59.90" : null,
         position: null,
-        productId: uuid(1000 + n),
+        productId: labUuid(1000 + n),
         sku: `SKU-${n}`,
         values: [],
       });
       this.put("inventory", {
-        productId: uuid(1000 + n),
+        productId: labUuid(1000 + n),
         quantity: n * 3,
         updatedAt: AT,
-        variantId: uuid(2000 + n),
+        variantId: labUuid(2000 + n),
         version: 1,
       });
     }
@@ -80,7 +79,7 @@ export class LabServer implements BootstrapSource {
       this.put("customers", {
         archivedAt: null,
         email: null,
-        id: uuid(3000 + n),
+        id: labUuid(3000 + n),
         name: `Cliente ${n}`,
         notes: null,
         phone: "+55 11 90000-0000",
@@ -95,7 +94,7 @@ export class LabServer implements BootstrapSource {
         customerId: null,
         customerName: null,
         hasReturns: false,
-        id: uuid(4000 + n),
+        id: labUuid(4000 + n),
         itemCount: 1,
         occurredAt: AT,
         occurredOn: "2026-10-14",
@@ -118,14 +117,14 @@ export class LabServer implements BootstrapSource {
   }
 
   renameFirstProduct(name: string) {
-    const id = uuid(1001);
+    const id = labUuid(1001);
     const row = this.rows.products.get(id) as LocalRows["products"];
     this.put("products", { ...row, name, version: row.version + 1 });
     this.log("product", id);
   }
 
   addCategory(name: string) {
-    const id = uuid(500 + this.rows.categories.size);
+    const id = labUuid(500 + this.rows.categories.size);
     this.put("categories", {
       archivedAt: null,
       deletedAt: null,
@@ -137,7 +136,7 @@ export class LabServer implements BootstrapSource {
   }
 
   removeFirstCustomer() {
-    const id = uuid(3001);
+    const id = labUuid(3001);
     this.rows.customers.delete(id);
     this.log("customer", id);
   }

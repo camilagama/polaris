@@ -82,6 +82,7 @@ export const CLIENT_ERROR_ROUTE_IDS = [
   "sale-history",
   "settings:assinatura",
   "settings:catalogo-publico",
+  "settings:estoque",
   "settings:formas-de-receber",
   "settings:lista",
   "settings:seus-dados",

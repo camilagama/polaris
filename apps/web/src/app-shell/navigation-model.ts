@@ -50,6 +50,7 @@ export type RouteId =
   | "sale-detail"
   | "sale-history"
   | "settings"
+  | "stock-settings"
   | "subscription";
 
 /** The group of the sidebar an item is in: Início and Configurações stand alone, with no label. */
@@ -232,6 +233,7 @@ export const SCREEN_TABS: Readonly<Record<TabScreenId, readonly ScreenTab[]>> =
         route: "public-catalog",
         value: "catalogo-publico",
       },
+      { label: "Estoque", route: "stock-settings", value: "estoque" },
       { label: "Assinatura", route: "subscription", value: "assinatura" },
       { label: "Seus dados", route: "data-export", value: "seus-dados" },
     ],
@@ -480,6 +482,7 @@ const ONLINE_ONLY_ROUTES: readonly RouteId[] = [
   "payment-profiles",
   "public-catalog",
   "sale-detail",
+  "stock-settings",
   "subscription",
 ];
 
@@ -492,6 +495,7 @@ const ONLINE_ONLY_WITHOUT_FORM: readonly RouteId[] = [
   "payment-profiles",
   "public-catalog",
   "sale-detail",
+  "stock-settings",
   // never a plan of before (AS-8): offline it shows nothing, and loads by itself on the return
   "subscription",
 ];

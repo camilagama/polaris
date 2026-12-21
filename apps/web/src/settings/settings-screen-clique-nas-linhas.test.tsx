@@ -168,19 +168,24 @@ describe("a seta Voltar de uma aba no celular", () => {
 });
 
 describe("as linhas da lista de Configurações no celular", () => {
-  it("o dono com a assinatura ligada vê as quatro abas", () => {
+  it("o dono com a assinatura ligada vê as cinco abas", () => {
     render(<SettingsScreen />);
     expect(rowValues()).toEqual([
       "assinatura",
       "catalogo-publico",
+      "estoque",
       "formas-de-receber",
       "seus-dados",
     ]);
   });
 
-  it("quem não é dono vê só Catálogo público e Formas de receber", () => {
+  it("quem não é dono vê só Catálogo público, Estoque e Formas de receber", () => {
     world.role = "member";
     render(<SettingsScreen />);
-    expect(rowValues()).toEqual(["catalogo-publico", "formas-de-receber"]);
+    expect(rowValues()).toEqual([
+      "catalogo-publico",
+      "estoque",
+      "formas-de-receber",
+    ]);
   });
 });

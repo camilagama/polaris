@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 // Only types from Playwright: `ui-screens.ts` is read under Vitest by the source rules.
 import type { Page, Route } from "@playwright/test";
+import { serverFailure } from "./server-failure";
 import { showScreenAlone } from "./show-screen-alone";
 import { serveLabWorker, WORKER_MARK } from "./worker-mark";
 
@@ -266,22 +267,6 @@ interface Served {
   /** The server answers the reads of the period with a 500: the screen says it could not load the result. */
   failing?: boolean;
 }
-
-const serverFailure = () => ({
-  body: JSON.stringify({
-    json: {
-      code: "INTERNAL_SERVER_ERROR",
-      data: undefined,
-      defined: false,
-      message: "Internal server error",
-      status: 500,
-    },
-    meta: [],
-  }),
-  contentType: "application/json",
-  headers: { ...WORKER_MARK },
-  status: 500,
-});
 
 /** The summary of the period for what is served: the partial month unless another state is asked for. */
 function summaryFor(served: Served, from: string, to: string): unknown {

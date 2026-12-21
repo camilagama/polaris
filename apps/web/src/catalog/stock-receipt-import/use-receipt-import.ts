@@ -9,13 +9,12 @@ import { readErrorMessage } from "../../lib/rpc-error";
 import { useHoldSwap } from "../../lib/unsent-work";
 import type { OfflineRuntime } from "../../offline/runtime/offline-runtime";
 import { useOfflineRuntime } from "../../offline/runtime/runtime-context";
-import { waitingChanges } from "../../offline/runtime/sync-status";
 import {
   type ImportStep,
   readImportFile,
   stepAfter,
-  tillIsFailing,
 } from "../product-import/import-model";
+import { tillFailing } from "../product-import/till-failing";
 import { runImport, skipStuckRow } from "../product-import-send";
 import { receiptFileHash } from "./receipt-command-id";
 import type { ReceiptPlan } from "./receipt-import-model";
@@ -70,16 +69,6 @@ export interface ReceiptImportActions {
   reset: () => void;
   skip: () => void;
   stop: () => void;
-}
-
-function tillFailing(runtime: OfflineRuntime | null): boolean {
-  const snapshot = runtime?.getSnapshot() ?? null;
-  return tillIsFailing({
-    quietRetries: runtime?.retriesQuietly() ?? false,
-    reason: snapshot?.reason ?? null,
-    serverFailing: browserConnection.isServerFailing(),
-    waiting: snapshot ? waitingChanges(snapshot) : 0,
-  });
 }
 
 const IDLE: ReceiptImportState = {
