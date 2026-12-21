@@ -16,7 +16,7 @@ describe("StockActionStrip", () => {
       <StockActionStrip links={[link]} onApply={noop} unavailable={false} />
     );
     expect(html).toContain('data-slot="action-strip"');
-    expect(html).toContain("1 variante sem saldo");
+    expect(html.replaceAll("\u00a0", " ")).toContain("1 variante sem saldo");
     expect(html).not.toContain("indisponíveis");
   });
 

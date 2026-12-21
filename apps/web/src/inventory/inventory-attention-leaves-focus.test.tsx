@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StaticOrganizationProvider } from "../lib/current-organization";
+import { attentionLinkName } from "./attention-link-name";
 import { InventoryPage } from "./inventory-page";
 import {
   initialStockListState,
@@ -101,7 +102,8 @@ const fullError = () =>
   stockLoadFailed(initialStockListState(), new Error("x"), "k");
 
 const title = () => screen.getByRole("heading", { name: "Estoque" });
-const link = (name: string) => screen.getByRole("link", { name });
+const link = (name: string) =>
+  screen.getByRole("link", { name: attentionLinkName(name) });
 
 function focusing(element: HTMLElement) {
   element.focus();
@@ -146,7 +148,11 @@ describe("o foco dos avisos do topo do Estoque quando eles saem sozinhos", () =>
     focusing(link(WITHOUT_STOCK.text));
     stock.state = fullError();
     rerender(page());
-    expect(screen.queryByRole("link", { name: WITHOUT_STOCK.text })).toBeNull();
+    expect(
+      screen.queryByRole("link", {
+        name: attentionLinkName(WITHOUT_STOCK.text),
+      })
+    ).toBeNull();
     expect(document.activeElement).toBe(title());
   });
 
@@ -164,7 +170,11 @@ describe("o foco dos avisos do topo do Estoque quando eles saem sozinhos", () =>
     focusing(link(WITHOUT_STOCK.text));
     stock.attention = { links: [UNKNOWN_COST], unavailable: false };
     rerender(page());
-    expect(screen.queryByRole("link", { name: WITHOUT_STOCK.text })).toBeNull();
+    expect(
+      screen.queryByRole("link", {
+        name: attentionLinkName(WITHOUT_STOCK.text),
+      })
+    ).toBeNull();
     expect(document.activeElement).toBe(title());
   });
 

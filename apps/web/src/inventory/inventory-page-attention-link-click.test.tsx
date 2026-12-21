@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StaticOrganizationProvider } from "../lib/current-organization";
+import { attentionLinkName } from "./attention-link-name";
 import { InventoryPage } from "./inventory-page";
 import {
   initialStockListState,
@@ -78,8 +79,10 @@ const ENTRY = {
   version: 3,
 };
 
-const WITHOUT_STOCK_LINK = { name: "1 variante sem saldo" };
-const UNKNOWN_COST_LINK = { name: "2 sem custo" };
+const WITHOUT_STOCK_LINK = {
+  name: attentionLinkName("1 variante sem saldo"),
+};
+const UNKNOWN_COST_LINK = { name: attentionLinkName("2 sem custo") };
 
 beforeEach(() => {
   stock.setFilters.mockReset();

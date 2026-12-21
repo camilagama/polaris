@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StaticOrganizationProvider } from "../lib/current-organization";
+import { attentionLinkName } from "./attention-link-name";
 import { InventoryPage } from "./inventory-page";
 import {
   initialStockListState,
@@ -120,14 +121,16 @@ describe("o link de saldo baixo da faixa do Estoque", () => {
   it("tem o endereço da lista Baixo", () => {
     render(page());
     expect(
-      screen.getByRole("link", { name: LOW_STOCK.text }).getAttribute("href")
+      screen
+        .getByRole("link", { name: attentionLinkName(LOW_STOCK.text) })
+        .getAttribute("href")
     ).toBe("/inventory?filtro=saldo-baixo");
   });
 
   it("o toque aplica o filtro Baixo sem sair da tela, sobre produtos ativos e sem busca", () => {
     render(page());
     const click = fireEvent.click(
-      screen.getByRole("link", { name: LOW_STOCK.text })
+      screen.getByRole("link", { name: attentionLinkName(LOW_STOCK.text) })
     );
     expect(click).toBe(false);
     expect(stock.setFilters).toHaveBeenCalledTimes(1);
@@ -155,7 +158,9 @@ describe("o link de saldo baixo da faixa do Estoque", () => {
 
   it("o link de sem saldo segue aplicando o filtro dele", () => {
     render(page());
-    fireEvent.click(screen.getByRole("link", { name: WITHOUT_STOCK.text }));
+    fireEvent.click(
+      screen.getByRole("link", { name: attentionLinkName(WITHOUT_STOCK.text) })
+    );
     expect(stock.setFilters).toHaveBeenCalledWith({
       includeArchived: false,
       query: "",
