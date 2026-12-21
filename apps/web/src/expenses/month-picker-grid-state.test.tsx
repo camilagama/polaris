@@ -99,6 +99,26 @@ describe("MonthPicker: the grid", () => {
     expect(cell("2027-03").getAttribute("tabindex")).toBe("0");
   });
 
+  it("brings the cursor back to the month on screen when the grid is closed without a choice and opened again", () => {
+    const onChange = vi.fn();
+    const trigger = openGrid(onChange);
+
+    fireEvent.keyDown(cell(MONTH), { key: "ArrowRight" });
+    fireEvent.keyDown(cell("2026-04"), { key: "ArrowRight" });
+    expect(cell("2026-05").getAttribute("tabindex")).toBe("0");
+    expect(cell(MONTH).getAttribute("tabindex")).toBe("-1");
+
+    fireEvent.click(trigger);
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(trigger);
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(cell(MONTH).getAttribute("tabindex")).toBe("0");
+    expect(cell("2026-05").getAttribute("tabindex")).toBe("-1");
+    expect(document.activeElement).toBe(cell(MONTH));
+  });
+
   it("closes on a choice and tells the screen only when the month is another one", async () => {
     const onChange = vi.fn();
     const trigger = openGrid(onChange);
