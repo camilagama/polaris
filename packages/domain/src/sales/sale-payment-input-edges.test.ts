@@ -15,6 +15,20 @@ describe("the input of a sale payment", () => {
     ).toThrow(InvalidSalePaymentError);
   });
 
+  it("takes the same credit card payment when the anticipation request is true", () => {
+    expect(
+      normalizeSalePayment(
+        {
+          anticipationRequested: true,
+          installmentPlan: "issuer",
+          installments: 3,
+          method: "credit_card",
+        },
+        "10"
+      ).anticipationRequested
+    ).toBe(true);
+  });
+
   it.each([
     ["text", "yes"],
     ["a number", 1],
