@@ -828,6 +828,7 @@ describe("the charts line (ADR 0103, amendment Gráficos, t285)", () => {
       "src/catalog/product-import/import-rows-table.tsx",
       "src/catalog/product-import/import-run-step.tsx",
       "src/catalog/product-import/product-import-dialog.tsx",
+      "src/catalog/product-import/till-failing.ts",
       "src/catalog/product-import/use-product-import.ts",
     ]);
     const misplaced = onlineOnlyPlacementProblems([
