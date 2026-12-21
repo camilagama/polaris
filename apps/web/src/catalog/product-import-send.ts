@@ -57,6 +57,13 @@ const RATE_LIMITED_FALLBACK_MS = 60_000;
 /** The bounds of the wait after a 429: never right away, never longer than the window of the bucket twice. */
 const RATE_LIMITED_MIN_MS = 1000;
 const RATE_LIMITED_MAX_MS = 120_000;
+
+export function rateLimitedWaitMs(asked: number | null): number {
+  return Math.min(
+    Math.max(asked ?? RATE_LIMITED_FALLBACK_MS, RATE_LIMITED_MIN_MS),
+    RATE_LIMITED_MAX_MS
+  );
+}
 /** The 429s in a row before the run stops (another tab is importing too). */
 const MAX_RATE_LIMITED_IN_A_ROW = 3;
 /** The tries again, at the pace, of a row whose answer did not come. */
@@ -296,13 +303,7 @@ async function sendSlice<
         }
         // the refused call ran nothing: the same slice goes again, only after the time the server asked
         await wait(
-          Math.min(
-            Math.max(
-              dependencies.retryAfterMs() ?? RATE_LIMITED_FALLBACK_MS,
-              RATE_LIMITED_MIN_MS
-            ),
-            RATE_LIMITED_MAX_MS
-          ),
+          rateLimitedWaitMs(dependencies.retryAfterMs()),
           dependencies.signal
         );
         continue;
