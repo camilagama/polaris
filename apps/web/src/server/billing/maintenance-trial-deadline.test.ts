@@ -91,11 +91,11 @@ function trialStore(...subscriptionIds: string[]) {
         }))
       ),
     settleUnclaimedTrial: async (eventId, cancel) => {
-      const startedAt = Date.now();
+      const startedAt = performance.now();
       const subscriptionId = eventId.replace("event-", "");
       const measured = (result: string) =>
         held.push({
-          milliseconds: Date.now() - startedAt,
+          milliseconds: performance.now() - startedAt,
           result,
           store: subscriptionId,
         });
@@ -131,7 +131,7 @@ async function pass(store: ReturnType<typeof trialStore>["store"]) {
 beforeEach(() => {
   vi.useFakeTimers({
     now,
-    toFake: ["Date", "setTimeout", "clearTimeout"],
+    toFake: ["Date", "setTimeout", "clearTimeout", "performance"],
   });
   // the native timer of `AbortSignal.timeout` does not follow the fake clock
   vi.spyOn(AbortSignal, "timeout").mockImplementation((milliseconds) => {
