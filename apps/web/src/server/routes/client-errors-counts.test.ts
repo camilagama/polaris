@@ -112,6 +112,8 @@ describe("POST /api/client-errors: what each refusal is counted as", () => {
     );
 
     expect(response.status).toBe(400);
+    const [refused] = await lineOf("client_error_refused");
+    expect(refused).toMatchObject({ bad_request: 1 });
     expect(await lineOf("client_error_pii_suspected")).toEqual([]);
   });
 
