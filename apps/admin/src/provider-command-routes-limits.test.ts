@@ -1,4 +1,7 @@
-import { InvalidSupportRequestError } from "@polaris/domain/admin/support-access";
+import {
+  InvalidSupportRequestError,
+  type SupportRefusalCode,
+} from "@polaris/domain/admin/support-access";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import type { AdminEnv } from "./app";
@@ -58,12 +61,12 @@ describe("the amount of a refund", () => {
 });
 
 describe("what the database refuses about the case", () => {
-  it.each([
+  it.each<[SupportRefusalCode, number, string]>([
     ["unknown_case", 404, "not_found"],
-    ["invalid_case_id", 400, "invalid_request"],
+    ["invalid_request", 400, "invalid_request"],
   ])("answers %s with %i", async (code, status, error) => {
     const { send } = setup(() =>
-      Promise.reject(new InvalidSupportRequestError(code as never))
+      Promise.reject(new InvalidSupportRequestError(code))
     );
     const response = await send();
     expect(response.status).toBe(status);

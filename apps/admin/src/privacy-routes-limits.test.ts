@@ -120,9 +120,7 @@ describe("opening a case", () => {
   it("answers not found for a store that does not exist", async () => {
     const { post } = setup({
       open: () =>
-        Promise.reject(
-          new InvalidSupportRequestError("unknown_organization" as never)
-        ),
+        Promise.reject(new InvalidSupportRequestError("unknown_organization")),
     });
     const response = await post("/privacy-cases", openBody);
     expect(response.status).toBe(404);
