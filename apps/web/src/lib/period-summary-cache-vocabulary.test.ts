@@ -96,13 +96,13 @@ describe("a monthly series with no months", () => {
     period,
   });
 
-  it("refuses an empty series when the period has dates to cover", () => {
+  it("refuses an empty series for an ordinary period", () => {
     expect(
       isPeriodSummary(monthly({ from: "2026-10-01", to: "2026-10-28" }))
     ).toBe(false);
   });
 
-  it("refuses an empty series even when the period ends the day before it starts", () => {
+  it("refuses an empty series for a period that ends the day before it starts (the length guard alone)", () => {
     expect(
       isPeriodSummary(monthly({ from: "2026-10-26", to: "2026-10-25" }))
     ).toBe(false);
