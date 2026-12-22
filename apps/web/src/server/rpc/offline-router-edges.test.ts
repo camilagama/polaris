@@ -1,6 +1,7 @@
 import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import { DeviceLimitError } from "@polaris/db/device-repository";
+import { isUuid } from "@polaris/domain/ids/uuid";
 import { logger } from "@polaris/observability/logger";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createServerApp } from "../app";
@@ -34,13 +35,16 @@ const bindings = {
 
 type Overrides = NonNullable<Parameters<typeof createRpcRouter>[0]>;
 
-function createClient(overrides: Record<string, unknown>) {
+function createClient(
+  overrides: Record<string, unknown>,
+  headers: Record<string, string> = {}
+) {
   const app = createServerApp({
     rpcRouter: createRpcRouter(overrides as unknown as Overrides),
   });
   const link = new RPCLink({
     fetch: (request) => Promise.resolve(app.fetch(request, bindings)),
-    headers: { origin: "https://polaris.example.invalid" },
+    headers: { ...headers, origin: "https://polaris.example.invalid" },
     method: "POST",
     url: new URL("/rpc", "https://polaris.example.invalid"),
   });
@@ -53,6 +57,7 @@ function createClient(overrides: Record<string, unknown>) {
           revokedAt: string | null;
         }[];
       }>;
+      revokeCurrent: (input: unknown) => Promise<unknown>;
     };
     offline: {
       issueLease: (input: unknown) => Promise<unknown>;
@@ -92,6 +97,42 @@ describe("device.list read model", () => {
         revokedAt: "2026-10-15T09:45:00.000Z",
       }),
     ]);
+  });
+});
+
+describe("device.revokeCurrent request id", () => {
+  it("gives the revocation and the logout record one new UUID when the header's is not an audit ID", async () => {
+    // the middleware keeps this header for its shape; the audit refuses its version and variant
+    const headerRequestId = "00000000-0000-0000-0000-000000000000";
+    const revokeOwnDevice = vi.fn(
+      (..._call: [unknown, string, string, { requestId: string }]) =>
+        Promise.resolve({
+          alreadyRevoked: false,
+          endedCurrentSession: true,
+          revokedGrantCount: 0,
+        })
+    );
+    const recordAccess = vi.fn((_entry: { requestId: string }) =>
+      Promise.resolve(true)
+    );
+    const client = createClient(
+      {
+        accessLogWriter: () => recordAccess,
+        revokeOwnDevice,
+        withAuthenticatedRequestContext: (input: {
+          operation: (database: unknown, current: typeof session) => unknown;
+        }) => Promise.resolve(input.operation({}, session)),
+      },
+      { "x-request-id": headerRequestId }
+    );
+
+    await client.device.revokeCurrent({ deviceId });
+
+    const revocationId = revokeOwnDevice.mock.calls[0]?.[3].requestId;
+    expect(isUuid(revocationId)).toBe(true);
+    expect(recordAccess).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ requestId: revocationId })
+    );
   });
 });
 
