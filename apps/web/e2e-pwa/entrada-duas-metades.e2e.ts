@@ -661,6 +661,19 @@ test("com imagem: a do dia entra sobre o painel sem mover nada, sem a frase, dec
     x: 640 + 12,
     y: 12,
   });
+  // the picture is square: its corners are the panel's, which clips it
+  const panel = await art(page).evaluate((element) => {
+    const probe = document.createElement("span");
+    probe.className = "rounded-xl";
+    element.append(probe);
+    const rounded = getComputedStyle(probe).borderRadius;
+    probe.remove();
+    const { borderRadius, overflow } = getComputedStyle(element);
+    return { borderRadius, overflow, rounded };
+  });
+  expect(panel.rounded).not.toBe("0px");
+  expect(panel.borderRadius).toBe(panel.rounded);
+  expect(panel.overflow).toBe("hidden");
   await expect(art(page).getByText(PHRASE)).toHaveCount(0);
   await expect(image).toHaveAttribute("alt", "");
   await expect(art(page)).toHaveAttribute("aria-hidden", "true");

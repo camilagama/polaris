@@ -166,10 +166,9 @@ const ART_FOCUS: Record<EntryArtFocus, string> = {
  * The right half from 1024 px (S-50): a rounded panel 12 px inside its half, with a 1 px ring of `--border`. With a
  * picture of the Admin, the picture of the day fills it, with no phrase on it; without one, or with any failure, the
  * drawing of the Início and one line about the product, in its middle. Until that is decided the panel is empty: it
- * has its whole size from the start, so
- * nothing moves when either comes in, by opacity (at once with reduced motion). Decoration only: out of the
- * accessibility tree and of the tab order, no link. Under 1024 px it is `display: none`, asks for nothing and the
- * page is a single column.
+ * has its whole size from the start, so nothing moves when either comes in, by opacity (at once with reduced
+ * motion). Decoration only: out of the accessibility tree and of the tab order, no link. Under 1024 px it is
+ * `display: none`, asks for nothing and the page is a single column.
  */
 function EntryArt() {
   const wide = useMinWidth(ENTRY_ART_MIN_WIDTH);
