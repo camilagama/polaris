@@ -13,7 +13,7 @@ describe("clientIp, double colon", () => {
     expect(identityOf("1:2:3:4::5:6:7:8::")).toBeUndefined();
   });
 
-  it("still reads the address with one double colon whose groups are the same", () => {
+  it("still reads the address with a single double colon", () => {
     expect(identityOf("1:2:3:4::5:6:7")).toBe("1:2:3:4::/64");
   });
 });
