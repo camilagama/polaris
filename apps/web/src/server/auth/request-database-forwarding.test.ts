@@ -49,7 +49,9 @@ describe("the e-mail delivery of the running request", () => {
 
     await runWithRequestScope(
       { database: asDatabase({}), emailDelivery, requestId: "r" },
-      () => requestScopedEmailDelivery().sendExistingAccount?.(input) ?? null
+      () =>
+        requestScopedEmailDelivery().sendExistingAccount?.(input) ??
+        Promise.resolve()
     );
 
     expect(sendExistingAccount).toHaveBeenCalledExactlyOnceWith(input);
@@ -64,7 +66,9 @@ describe("the e-mail delivery of the running request", () => {
     await expect(
       runWithRequestScope(
         { database: asDatabase({}), emailDelivery, requestId: "r" },
-        () => requestScopedEmailDelivery().sendExistingAccount?.(input) ?? null
+        () =>
+          requestScopedEmailDelivery().sendExistingAccount?.(input) ??
+          Promise.resolve()
       )
     ).resolves.toBeUndefined();
   });
