@@ -42,6 +42,9 @@ describe("which stored hashes reach the database", () => {
     ["cost 15", `$2a$15$${DIGEST}`],
     ["a prefix before the bcrypt", `x$2a$11$${DIGEST}`],
     ["a suffix after the bcrypt", `$2a$11$${DIGEST}x`],
+    ["a body of 52 characters", `$2a$11$${DIGEST.slice(1)}`],
+    ["a character outside the bcrypt alphabet", `$2a$11$${DIGEST.slice(1)}+`],
+    ["the 2b variant", `$2b$11$${DIGEST}`],
   ])("never asks the database about %s", async (_name, stored) => {
     const { matches, store } = await verifyStored(stored);
     expect(matches).toBe(false);

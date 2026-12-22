@@ -47,7 +47,7 @@ async function attemptWith(email: string) {
 }
 
 describe("how long the lock lasts", () => {
-  it("is the 15 minutes of auth_login_lock_begin, the number the unlock e-mail tells the user", () => {
+  it("pins the number of minutes the unlock e-mail tells the user at 15", () => {
     expect(LOGIN_LOCK_MINUTES).toBe(15);
   });
 });
@@ -58,7 +58,8 @@ describe("the shape of the e-mail the lock reserves an attempt for", () => {
     ["no domain", "ana@"],
     ["only the at sign", "@"],
     ["no at sign", "ana.example.invalid"],
-    ["a space inside", "a na@example.invalid"],
+    ["a space in the local part", "a na@example.invalid"],
+    ["a space in the domain", "ana@exa mple.invalid"],
     ["two at signs", "ana@@example.invalid"],
   ])(
     "leaves an e-mail with %s to Better Auth, with no attempt reserved",
