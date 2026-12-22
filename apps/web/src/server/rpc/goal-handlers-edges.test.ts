@@ -137,18 +137,13 @@ describe("goal RPCs: what the handlers pass on and what they answer", () => {
                 Promise.resolve({
                   goals: [],
                   paused: [],
-                  progress: [
-                    {
-                      ...reached,
-                      evaluation: { ...reached.evaluation, periodEnded: false },
-                    },
-                  ],
+                  progress: [reached],
                 }),
               settleGoals: () => Promise.resolve([goalId]),
               updateGoal: () => Promise.resolve({ changed: true, goal: row }),
             },
             withTenantRequestContext: tenantStub((level) => levels.push(level)),
-          } as never)
+          })
         )
       );
       expect(levels).toEqual(["repeatable read", undefined, undefined]);
@@ -165,7 +160,7 @@ describe("goal RPCs: what the handlers pass on and what they answer", () => {
           updateGoal,
         },
         withTenantRequestContext: tenantStub(() => undefined),
-      } as never)
+      })
     );
     await api.goal.update({
       expectedVersion: 2,
@@ -210,7 +205,7 @@ describe("goal RPCs: what the handlers pass on and what they answer", () => {
           updateGoal,
         },
         withTenantRequestContext: tenantStub(() => undefined),
-      } as never)
+      })
     ).goal.update({
       expectedVersion: 2,
       id: goalId,
@@ -226,31 +221,62 @@ describe("goal RPCs: what the handlers pass on and what they answer", () => {
       createRpcRouter({
         goalRepository: { listGoalTargetChanges },
         withTenantRequestContext: tenantStub(() => undefined),
-      } as never)
+      })
     ).goal.targetChanges({ id: goalId, organizationId });
     expect(listGoalTargetChanges).toHaveBeenCalledWith({}, identity, goalId);
   });
 
-  it("listing shows a goal whose period ended and that reached its target as such", async () => {
+  it("listing shows apart a goal whose period ended and one that reached its target", async () => {
+    const endedId = "0199c2d0-0000-7000-8000-0000000000b1";
+    const reachedId = "0199c2d0-0000-7000-8000-0000000000b2";
     const answer = await client(
       createRpcRouter({
         goalRepository: {
           evaluateActiveGoals: () =>
             Promise.resolve({
-              goals: [row],
+              goals: [
+                { ...row, id: endedId },
+                { ...row, id: reachedId },
+              ],
               paused: [],
-              progress: [{ ...reached, settlement: null }],
+              progress: [
+                {
+                  ...reached,
+                  evaluation: {
+                    percent: "40.0",
+                    periodEnded: true,
+                    progress: "400.00",
+                    reached: false,
+                  },
+                  goalId: endedId,
+                  settlement: null,
+                },
+                {
+                  ...reached,
+                  evaluation: {
+                    percent: "112.5",
+                    periodEnded: false,
+                    progress: "1125.00",
+                    reached: true,
+                  },
+                  goalId: reachedId,
+                  settlement: null,
+                },
+              ],
             }),
           settleGoals: () => Promise.resolve([]),
         },
         withTenantRequestContext: tenantStub(() => undefined),
-      } as never)
+      })
     ).goal.list({ organizationId });
-    expect(answer.goals[0]?.progress).toEqual({
-      percent: "112.5",
-      periodEnded: true,
-      reached: true,
-      value: "1125.00",
-    });
+    expect(answer.goals.map((goal) => goal.progress)).toEqual([
+      { percent: "40.0", periodEnded: true, reached: false, value: "400.00" },
+      {
+        percent: "112.5",
+        periodEnded: false,
+        reached: true,
+        value: "1125.00",
+      },
+    ]);
   });
 });

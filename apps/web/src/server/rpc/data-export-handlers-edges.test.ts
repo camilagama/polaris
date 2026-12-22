@@ -1,6 +1,6 @@
 import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createServerApp } from "../app";
 import type { WorkerBindings } from "../environment";
 import type { TenantRequestContextInput } from "../tenant-request-context";
@@ -10,6 +10,15 @@ const organizationId = "org_7b9c212a";
 const userId = "session-user-17";
 const requestIdPattern = /^[0-9a-f-]{36}$/i;
 const failedAt = new Date("2026-10-17T12:00:00.000Z");
+const NOW = new Date("2026-11-19T02:50:00.000Z");
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const testBindings = {
   BETTER_AUTH_BASE_URL: "https://polaris.example.invalid",
@@ -61,7 +70,7 @@ function authenticated() {
   }) =>
     input.operation(
       {},
-      { session: { createdAt: new Date() }, user: { id: userId } }
+      { session: { createdAt: new Date(NOW) }, user: { id: userId } }
     );
 }
 
