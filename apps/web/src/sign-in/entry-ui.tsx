@@ -141,6 +141,11 @@ function HelpLine() {
 /** The width of the card: the entry (380 px), the wide one (420 px, the acceptance) and the reading column of a legal text. */
 export type EntryWidth = "narrow" | "reading" | "wide";
 
+/* The two-half screens sit in the middle of the window from 760 px. 27.25rem is the height of the first state of
+   `/entrar` (card, help line and legal links), one for all of them and not the live height of the card: the top is
+   known at the first paint and a card that grows, grows down only. */
+const SPLIT_TOP = "md:pt-[max(2rem,(100dvh-27.25rem)/2)]";
+
 const ENTRY_WIDTH: Record<EntryWidth, string> = {
   narrow: "max-w-[23.75rem]",
   // 68 characters of the body text (14 px) and the two paddings of the card
@@ -158,9 +163,10 @@ const ART_FOCUS: Record<EntryArtFocus, string> = {
 };
 
 /**
- * The right half from 1024 px (S-50). With a picture of the Admin, the picture of the day, 12 px inside the panel,
- * with a 1 px ring of `--border` and no phrase on it; without one, or with any failure, the drawing of the Início and
- * one line about the product. Until that is decided the panel is empty: it has its whole size from the start, so
+ * The right half from 1024 px (S-50): a rounded panel 12 px inside its half, with a 1 px ring of `--border`. With a
+ * picture of the Admin, the picture of the day fills it, with no phrase on it; without one, or with any failure, the
+ * drawing of the Início and one line about the product, in its middle. Until that is decided the panel is empty: it
+ * has its whole size from the start, so
  * nothing moves when either comes in, by opacity (at once with reduced motion). Decoration only: out of the
  * accessibility tree and of the tab order, no link. Under 1024 px it is `display: none`, asks for nothing and the
  * page is a single column.
@@ -174,18 +180,14 @@ function EntryArt() {
   return (
     <div
       aria-hidden="true"
-      className={cn(
-        "hidden bg-sidebar lg:sticky lg:top-0 lg:flex lg:h-dvh",
-        reserve &&
-          "lg:flex-col lg:items-center lg:justify-start lg:gap-6 lg:px-12 lg:pt-24"
-      )}
+      className="hidden overflow-hidden rounded-xl bg-sidebar lg:sticky lg:top-3 lg:m-3 lg:flex lg:h-[calc(100dvh-1.5rem)] lg:flex-col lg:items-center lg:justify-center lg:gap-6 lg:px-12 lg:py-6"
       data-art-state={state.kind}
       data-entry-art=""
     >
       {picture ? (
         <div
           className={cn(
-            "absolute inset-3 overflow-hidden rounded-xl motion-full:transition-opacity motion-full:duration-(--duration-panel) ease-(--ease-soft)",
+            "absolute inset-0 motion-full:transition-opacity motion-full:duration-(--duration-panel) ease-(--ease-soft)",
             state.kind === "shown" ? "opacity-100" : "opacity-0"
           )}
         >
@@ -199,13 +201,12 @@ function EntryArt() {
             width={picture.large.width}
             {...pictureSources(picture)}
           />
-          <span className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-border ring-inset" />
         </div>
       ) : null}
       {reserve ? (
         <>
           <SkeletonArt
-            className="max-w-md motion-full:animate-rise"
+            className="min-h-0 max-w-md motion-full:animate-rise"
             kind="home"
           />
           <p className="max-w-sm motion-full:animate-rise text-balance text-center text-foreground text-section">
@@ -213,16 +214,18 @@ function EntryArt() {
           </p>
         </>
       ) : null}
+      {/* after the picture, so it is drawn over it */}
+      <span className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-border ring-inset" />
     </div>
   );
 }
 
 /**
  * The page of `/entrar` and `/criar-conta`, and of the screens that stand outside the app shell like them (the
- * first access, the acceptance, the legal texts): one card at the top, the brand and the title; under the card,
- * the two legal links. Its columns are flex and not grid: an empty part that stays in the tree (a live region,
+ * first access, the acceptance, the legal texts): one card with the brand and the title; under the card, the two
+ * legal links. Its columns are flex and not grid: an empty part that stays in the tree (a live region,
  * the closed password) gives back the gap with `-mb-4`, which a grid track ignores. From 1024 px the entry card
- * (`narrow`) is the left half, at the same distance from the top, and the right half is the drawing of the product.
+ * (`narrow`) is the left half and the right half is the drawing of the product.
  */
 export function EntryScreen({
   brandHref,
@@ -266,12 +269,13 @@ export function EntryScreen({
         split && "lg:grid lg:grid-cols-2"
       )}
     >
-      {/* at the top, at a fixed distance, and never centered: a card that grows while it reads (the check of the
-          session, the text of the terms) grows down only, and what is in it stays where it was */}
+      {/* the top comes from the window alone, never from the content: a card that grows while it reads (the check of
+          the session, the text of the terms) grows down only, and what is in it stays where it was */}
       <main
         className={cn(
           "flex min-h-dvh flex-col px-(--gutter) py-8",
-          !reading && "md:pt-24"
+          split && SPLIT_TOP,
+          !(split || reading) && "md:pt-24"
         )}
         id="conteudo"
       >
@@ -283,7 +287,11 @@ export function EntryScreen({
         >
           <Block className="motion-full:animate-rise" variant="plain">
             <div className="flex flex-col gap-4 py-1">
-              <Brand href={brandHref} variant="large" />
+              <Brand
+                className={cn(split && "self-center")}
+                href={brandHref}
+                variant="large"
+              />
               <div className="mt-2 grid gap-1">
                 <h1
                   className={cn("text-balance", H1_CLASS)}
