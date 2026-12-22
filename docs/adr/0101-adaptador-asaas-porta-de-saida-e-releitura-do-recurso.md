@@ -315,3 +315,16 @@ A migration entra antes do Worker; o Worker anterior não usa a tabela.
 - Durante a troca de versão, o Worker anterior usa a trava do banco e o novo usa a reserva, e um não vê o outro. Só importa para dois pedidos do mesmo pagador nessa janela.
 - A trava de comando da organização (`withOrganizationLock`) tem o mesmo desenho de conexão presa e não muda nesta emenda.
 
+
+## Emenda de 22/12/2026: prazo por loja na liquidação dos trials sem reserva
+
+**Contexto.** A liquidação de `trial_claim_missing` chama o provedor com a transação aberta e as linhas da loja travadas. São 4 a 5 pedidos, cada um com o limite de 8 s do cliente: cerca de 40 s no pior caso (estimativa), prendendo a conexão de billing e o webhook da mesma loja.
+
+**Decisão.** Na manutenção horária, cada evento recebe uma porta com um prazo próprio de 10 s para a soma dos seus pedidos, além do limite de cada um. Cortado o prazo, a transação desfaz, o evento continua pendente, a loja conta como falha e a seguinte é tentada com prazo novo. A passada seguinte relê; a assinatura que o provedor já tiver cancelado conta como cancelada.
+
+**Alternativa descartada.** Chamar o provedor fora da transação: uma reentrega do evento poderia começar o teste grátis enquanto a assinatura é cancelada.
+
+### Limites
+
+- Loja que não couber nos 10 s em nenhuma passada continua pendente, com `billing_unclaimed_trial_settle_failed` a cada hora; o tratamento é o do [runbook](../runbooks/billing-providers.md).
+- O prazo não cobre o banco, nem o comando `settle-unclaimed` do script do Gate 7, que só tem o limite de cada pedido.
