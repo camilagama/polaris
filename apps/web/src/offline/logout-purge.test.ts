@@ -44,7 +44,7 @@ describe("purging one namespace", () => {
     }
   );
 
-  it("wipes the collections and the thumbnails after the outbox", async () => {
+  it("wipes the collections and the thumbnails once the outbox is wiped", async () => {
     await purgeNamespace(NAMESPACE, { discardPending: false });
 
     expect(wipeLocalStore).toHaveBeenCalledWith(NAMESPACE);
@@ -106,9 +106,7 @@ describe("dropping the copy without its queue", () => {
     const run = wipeNamespaceCollections(NAMESPACE).catch(() => {
       outcome = "rejected";
     });
-    await Promise.resolve();
-    await Promise.resolve();
-    await Promise.resolve();
+    await new Promise((resolve) => setTimeout(resolve, 0));
     expect(outcome).toBe("pending");
 
     slowThumbnails.settle();

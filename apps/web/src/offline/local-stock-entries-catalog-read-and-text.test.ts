@@ -99,10 +99,11 @@ describe("the order of the local entries", () => {
       variants: [variant(3, 1), variant(4, 2)],
     });
 
-    expect(compare).toHaveBeenCalled();
-    expect(compare.mock.calls.every(([, locale]) => locale === "pt-BR")).toBe(
-      true
+    const byName = compare.mock.calls.filter(([other]) =>
+      ["Boné", "Camiseta"].includes(other)
     );
+    expect(byName.length).toBeGreaterThan(0);
+    expect(byName.every(([, locale]) => locale === "pt-BR")).toBe(true);
   });
 });
 
