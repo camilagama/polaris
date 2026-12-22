@@ -57,7 +57,8 @@ describe("the words of a refusal of a row", () => {
     const [only] = results;
     expect(only?.status).toBe("refused");
     expect(only?.code).toBe("inventory_version_conflict");
-    expect(only?.message).not.toContain("confirme o custo");
-    expect(only?.message).toBeTruthy();
+    expect(only?.message).toBe(
+      "O saldo mudou depois que você abriu a contagem. Atualizamos o saldo: revise a quantidade contada e confirme de novo."
+    );
   });
 });

@@ -92,7 +92,7 @@ describe("a disk that never answers", () => {
   });
 });
 
-describe("the disk learns of a use at most once a minute", () => {
+describe("the marks of use and the questions to the disk", () => {
   it("does not mark again a thumbnail that the same lookup just took from the disk", async () => {
     const { calls, disk } = fakeDisk();
     const cache = new ThumbnailCache({

@@ -81,7 +81,8 @@ async function startRun(hook: Hook) {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
-  vi.clearAllMocks();
+  listBalances.mockReset();
+  runImport.mockReset();
 });
 
 describe("the entry on its way, as the screen reads it", () => {
@@ -101,7 +102,7 @@ describe("the entry on its way, as the screen reads it", () => {
     });
   });
 
-  it("sends again twice by itself when a run stops with no answer and the connection holds, then waits for the person", async () => {
+  it("sends again twice by itself when a run stops with no answer, then waits for the person", async () => {
     runImport.mockResolvedValue({
       error: new Error("network"),
       kind: "interrupted",
