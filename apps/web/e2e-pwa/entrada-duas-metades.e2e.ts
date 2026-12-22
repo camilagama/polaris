@@ -661,7 +661,7 @@ test("com imagem: a do dia entra sobre o painel sem mover nada, sem a frase, dec
     x: 640 + 12,
     y: 12,
   });
-  // the picture is square: its corners are the panel's, which clips it
+  // the picture has straight corners: the panel rounds them by clipping it
   const panel = await art(page).evaluate((element) => {
     const probe = document.createElement("span");
     probe.className = "rounded-xl";
