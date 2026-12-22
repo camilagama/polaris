@@ -89,7 +89,7 @@ describe("the hourly limit of reads", () => {
     let at = 0;
     const limiter = createReadLimiter(1, () => at);
     limiter.take("operator-1");
-    at = HOUR_MS - 1500;
+    at = HOUR_MS - 1400;
 
     expect(limiter.take("operator-1")).toEqual({
       allowed: false,
