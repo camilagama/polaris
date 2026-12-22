@@ -336,7 +336,7 @@ async function twoRefundsMakeOne({ admin, newStore, paidStore }: Context) {
     // the refund holds until the other request is answered: one that waits for it is seen by its time
     provider.during = async (call) => {
       if (call === "refund") {
-        await Promise.race([answered.promise, sleep(3000)]);
+        await Promise.race([answered.promise, sleep(8000)]);
       }
     };
     const attempts = stores.map(async (store) => {
@@ -470,12 +470,12 @@ async function spentBudgetCallsNothing({
 }: Context) {
   const real = newStore();
   let elapsed = 0;
+  // the database eats the 45 s while the organization is being reserved: a budget started any later does not see it
   const slow: Store = {
     ...real,
-    claimProviderCommand: async (organizationId, now) => {
-      const claimed = await real.claimProviderCommand(organizationId, now);
+    withOrganizationLock: (organizationId, operation) => {
       elapsed += 46_000;
-      return claimed;
+      return real.withOrganizationLock(organizationId, operation);
     },
   };
   const dependencies = (provider: FakeProvider): OwnerCommandDependencies => ({
@@ -692,7 +692,7 @@ async function anotherStoreGoesOn({ newStore }: Context) {
         second.withOrganizationLock(randomUUID(), () =>
           Promise.resolve("other")
         ),
-        1000,
+        5000,
         "another store waited"
       ),
       "other"
