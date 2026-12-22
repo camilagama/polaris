@@ -229,6 +229,8 @@ function readHuffman(segment: Uint8Array, tables: Tables): void {
     if (
       total === 0 ||
       symbols.length !== total ||
+      // each symbol once, which also keeps a table within the 256 a byte can name
+      new Set(symbols).size !== total ||
       !symbols.every((symbol) => isBaselineSymbol(symbol, table))
     ) {
       refuse("malformed");
@@ -422,7 +424,7 @@ function concat(parts: readonly Uint8Array[]): Uint8Array<ArrayBuffer> {
   return joined;
 }
 
-/** The new file without its digest: the whole of the synchronous work, which is what the CPU measure times. */
+/** The new file without its digest: the whole of the synchronous work. */
 export function rebuildJpeg(
   bytes: Uint8Array,
   size: EntryArtSize

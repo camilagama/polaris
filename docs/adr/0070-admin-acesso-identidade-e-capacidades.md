@@ -75,11 +75,13 @@ Registro datado; o resto do ADR vale no que esta emenda não muda. A decisão in
     | --- | --- | --- |
     | `GET /api/entry-art` | `platform:read` | `{version, published, limit, images}`; também republica o manifesto atrasado e faz a limpeza |
     | `GET /api/entry-art/:id/image` | `platform:read` | o JPEG pequeno de uma imagem ativa; 404 igual para inexistente e removida |
-    | `POST /api/entry-art` | `platform_content:manage` | `multipart/form-data` com `large`, `small` e `focus`, e o id em `X-Entry-Art-Id`; 201 `{id, version, published}` (a repetição do mesmo envio responde igual); 400, 409 (`entry_art_limit`, `entry_art_conflict`), 413, 422 |
-    | `POST /api/entry-art/order` | `platform_content:manage` | `{ids, expectedVersion}`; 200 `{version, published}`; 409 `entry_art_stale`, 422 `entry_art_invalid_order` |
-    | `DELETE /api/entry-art/:id?expectedVersion=N` | `platform_content:manage` | 200 `{version, published}`; 404, 409 `entry_art_stale` |
+    | `POST /api/entry-art` | `platform_content:manage` | `multipart/form-data` com `large`, `small` e `focus`, e o id em `X-Entry-Art-Id`; 201 `{id, version, published}` (a repetição de um envio aceito também é 201, com a versão em vigor); 400, 409 (`entry_art_limit`, `entry_art_conflict`), 413, 422 |
+    | `POST /api/entry-art/order` | `platform_content:manage` | `{ids, expectedVersion}`; 200 `{version, published}`; 400, 409 `entry_art_stale`, 422 `entry_art_invalid_order` |
+    | `DELETE /api/entry-art/:id?expectedVersion=N` | `platform_content:manage` | 200 `{version, published}`; 400, 404, 409 `entry_art_stale` |
 
-- **Origem.** As três escritas seguem a regra de 28/10/2026 (`Origin` igual e `Sec-Fetch-Site`), conferida, como a capacidade, antes de ler o corpo.
+    Um id serve a uma imagem só: depois de recusado pelo limite ou removido, o envio seguinte leva um id novo (o antigo responde `entry_art_conflict`). Falha do bucket no envio ou na prévia é 503 `unavailable`.
+
+- **Origem.** As três escritas seguem a regra de 28/10/2026 (`Origin` igual e `Sec-Fetch-Site`), conferida, como a capacidade, antes de ler o corpo. O `GET` da lista, que atualiza o bucket, também recusa `Sec-Fetch-Site` de outro site.
 - **Corpo.** O envio é a única rota que não é JSON: o Worker conta os bytes enquanto lê e para em 2 MiB (1 MiB por arquivo), diga o `Content-Length` o que disser.
 - **Cabeçalhos.** A prévia responde `private, no-store`, `image/jpeg` fixo e a CSP inerte com `sandbox`; o resto da API fica como estava.
 - **Bucket.** O Admin ganha o binding `PLATFORM_ASSETS` (o bucket da plataforma, só conteúdo público de `entry-art/`; nunca o de mídia das lojas). Sem o binding, estas rotas respondem 503 e nada é gravado.

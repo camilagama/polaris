@@ -369,6 +369,22 @@ describe("what is refused", () => {
       "malformed",
     ],
     [
+      "more symbols than a byte can name, under lengths a code can have",
+      largeJpeg(
+        dht([
+          0x10,
+          ...counts(0, 0, 0, 0, 0, 0, 0, 0, 255, 255),
+          ...new Array(510).fill(0x01),
+        ])
+      ),
+      "malformed",
+    ],
+    [
+      "a Huffman symbol twice",
+      largeJpeg(dht([0, ...counts(0, 2), 1, 1])),
+      "malformed",
+    ],
+    [
       "a DC category past 8 bits",
       largeJpeg(dht([0, ...counts(1), 12])),
       "malformed",

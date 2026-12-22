@@ -41,7 +41,8 @@ let now = NOW;
 let bucket: MemoryBucket;
 const markDeleted = vi.fn((_id: string) => Promise.resolve());
 const report = vi.fn();
-const options = { markDeleted, now: NOW, report };
+const readAgain = vi.fn<() => Promise<EntryArtSet>>();
+const options = { markDeleted, now: NOW, readAgain, report };
 const published = () =>
   JSON.parse(String(bucket.objects.get(MANIFEST_KEY)?.value ?? "null"));
 
@@ -49,6 +50,7 @@ beforeEach(() => {
   now = NOW;
   bucket = new MemoryBucket(() => now);
   markDeleted.mockReset().mockResolvedValue(undefined);
+  readAgain.mockReset().mockRejectedValue(new Error("not expected"));
   report.mockReset();
 });
 
@@ -79,10 +81,23 @@ describe("the manifest", () => {
     expect(put).toHaveBeenCalledTimes(1);
   });
 
-  it("of an older set does not replace a newer one", async () => {
+  it("of an older set does not replace a newer one, which already has the change", async () => {
     await reconcile(bucket, set(5, [image(5, 0)]), options);
+    readAgain.mockResolvedValue(set(5, [image(5, 0)]));
     expect(await reconcile(bucket, set(4), options)).toBe(true);
     expect(published().version).toBe(5);
+  });
+
+  it("ahead of the database itself (a restore) is not said published, and nothing is deleted", async () => {
+    await reconcile(bucket, set(9, [image(5, 0)]), options);
+    const removed = [{ id: uuid(5), ...keys(5) }];
+    readAgain.mockResolvedValue(set(4, [], removed));
+    expect(await reconcile(bucket, set(4, [], removed), options)).toBe(false);
+    expect(published().version).toBe(9);
+    expect(bucket.deleted).toEqual([]);
+    expect(report).toHaveBeenCalledWith("entry_art_manifest_not_published", {
+      reason: "ahead",
+    });
   });
 
   it("of an older set loses even when the newer one lands between its read and its write", async () => {
@@ -95,6 +110,7 @@ describe("the manifest", () => {
         await reconcile(bucket, set(3, [image(3, 0)]), options);
         return before;
       });
+    readAgain.mockResolvedValue(set(3, [image(3, 0)]));
     expect(await reconcile(bucket, set(2), options)).toBe(true);
     expect(raced.mock.calls.length).toBeGreaterThan(2);
     expect(published().version).toBe(3);
@@ -107,6 +123,7 @@ describe("the manifest", () => {
       await reconcile(bucket, set(2), options);
       return before;
     });
+    readAgain.mockResolvedValue(set(2));
     expect(await reconcile(bucket, set(1), options)).toBe(true);
     expect(published().version).toBe(2);
   });

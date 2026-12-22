@@ -308,7 +308,8 @@ Se o ambiente de origem não puder mais ser lido (perda total), os tombstones po
       ```
 
    Se qualquer uma divergir da referência (itens 1 e 2), não voltar vazia (item 3) ou não der zero (item 4), **o passo 5 não fecha**: não abra o ambiente, não corrija à mão com outro valor, refaça o restore ou pare e acione o responsável, e trate como incidente de isolamento entre lojas. Registre os resultados (só números, hash e a lista vazia, sem IDs) e o instante.
-6. **Só então** reabrir o ambiente (Workers, cron, sincronização). Aparelhos que sincronizaram com o ambiente anterior podem estar à frente do restaurado: é um limite geral do restore, tratado na Fase 16.
+6. **Imagens da tela de entrada.** Se o bucket da plataforma não voltou junto com o banco, apague dele `entry-art/v1/manifest.json` e abra a lista das imagens no Admin (`GET /api/entry-art`), que refaz o manifesto. Sem isso, um manifesto de versão maior que a do banco restaurado continua público e a lista responde `published: false` ([ADR 0108](../adr/0108-imagens-da-tela-de-entrada.md)). Uma imagem que estava ativa no backup e já teve os arquivos apagados do bucket precisa ser removida e enviada de novo.
+7. **Só então** reabrir o ambiente (Workers, cron, sincronização). Aparelhos que sincronizaram com o ambiente anterior podem estar à frente do restaurado: é um limite geral do restore, tratado na Fase 16.
 
 ### Reaplicar um purge de organização
 

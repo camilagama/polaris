@@ -6,7 +6,10 @@ import {
   type EntryArtSet,
   type NewEntryArt,
 } from "@polaris/db/admin-entry-art-repository";
-import type { PlatformCapability } from "@polaris/domain/admin/platform-capabilities";
+import {
+  hasPlatformCapability,
+  type PlatformCapability,
+} from "@polaris/domain/admin/platform-capabilities";
 import { describeError } from "@polaris/observability/wide-event";
 import { type Context, Hono, type MiddlewareHandler } from "hono";
 import type { AdminBindings, AdminEnv } from "./app";
@@ -21,7 +24,7 @@ import {
   type PlatformAssetsBucket,
   reconcile,
 } from "./entry-art-manifest";
-import { readBody, sameOrigin, UUID } from "./route-guards";
+import { fromThisSite, readBody, sameOrigin, UUID } from "./route-guards";
 
 /**
  * The pictures of the entry screen, for the operator (ADR 0108, ADR 0070 amended): list, preview, send, order and
@@ -62,6 +65,8 @@ type Report = (event: string, fields?: Record<string, string>) => void;
 /** One request at work: its store, its bucket and its operator. */
 interface Work {
   bucket: PlatformAssetsBucket;
+  /** Whether the operator may change the set: a read by one who may not never removes anything. */
+  manages: boolean;
   principalId: string;
   report: Report;
   store: EntryArtStore;
@@ -81,6 +86,8 @@ const VERSION = /^\d{1,15}$/;
 const MAX_ORDER_IDS = 20;
 /** How often the removal over the limit is tried again when other commands change the set in between. */
 const COMPENSATION_ATTEMPTS = 10;
+/** A picture over the limit for longer than this was left by a send that died before taking it out. */
+const ABANDONED_AFTER_MS = 60_000;
 const IMAGE_PATH = /^\/api\/entry-art\/[^/]+\/image$/;
 
 const REFUSAL_STATUS = {
@@ -206,15 +213,52 @@ function reconcileWith(
   return reconcile(bucket, set, {
     markDeleted: (id) => store.markObjectDeleted(principalId, id),
     now: Date.now(),
+    readAgain: () => store.list(principalId),
     report,
   });
+}
+
+/** The picture that entered last, by the clock of the database: an order moves the positions, never this. */
+function newestOf({
+  images,
+}: EntryArtSet): EntryArtSet["images"][number] | null {
+  return images.reduce<EntryArtSet["images"][number] | null>(
+    (newest, image) =>
+      newest && Date.parse(newest.createdAt) >= Date.parse(image.createdAt)
+        ? newest
+        : image,
+    null
+  );
+}
+
+/**
+ * Finishes the compensation of a send that died in the middle (`keepLimit`): the newest picture over the limit leaves.
+ * One still on its way is left to its own request. What fails is reported and tried again by the next request.
+ */
+async function withinLimit(work: Work, set: EntryArtSet): Promise<EntryArtSet> {
+  const newest = newestOf(set);
+  if (
+    !work.manages ||
+    newest === null ||
+    set.images.length <= MAX_ENTRY_ART ||
+    Date.now() - Date.parse(newest.createdAt) < ABANDONED_AFTER_MS
+  ) {
+    return set;
+  }
+  try {
+    await work.store.remove(work.principalId, newest.id, set.version);
+    return await withinLimit(work, await work.store.list(work.principalId));
+  } catch (error: unknown) {
+    work.report("entry_art_limit_not_restored", describeError(error));
+    return set;
+  }
 }
 
 /** Brings the bucket to what the database has now. After a commit, so it never fails the request. */
 async function settle(work: Work): Promise<boolean> {
   let set: EntryArtSet;
   try {
-    set = await work.store.list(work.principalId);
+    set = await withinLimit(work, await work.store.list(work.principalId));
   } catch (error: unknown) {
     work.report("entry_art_manifest_not_published", describeError(error));
     return false;
@@ -258,10 +302,9 @@ async function putFiles(
 async function keepLimit(
   { principalId, store }: Work,
   id: string,
-  added: { position: number; version: number }
+  added: { over: boolean; version: number }
 ): Promise<number | null> {
-  let { version } = added;
-  let over = added.position >= MAX_ENTRY_ART;
+  let { over, version } = added;
   for (let attempt = 0; attempt < COMPENSATION_ATTEMPTS; attempt += 1) {
     if (!over) {
       return version;
@@ -296,7 +339,7 @@ async function addPicture(
   id: string,
   focus: EntryArtFocus,
   files: { large: SanitizedJpeg; small: SanitizedJpeg }
-): Promise<{ position: number; version: number }> {
+): Promise<{ over: boolean; version: number }> {
   const before = await work.store.list(work.principalId);
   const existing = before.images.find((image) => image.id === id);
   if (existing) {
@@ -306,7 +349,11 @@ async function addPicture(
     ) {
       throw new EntryArtRefusedError("entry_art_conflict");
     }
-    return { position: existing.position, version: before.version };
+    // repeated after the first answer was lost: over the limit only if this is the one that took the set there
+    return {
+      over: before.images.length > MAX_ENTRY_ART && newestOf(before)?.id === id,
+      version: before.version,
+    };
   }
   if (before.images.length >= MAX_ENTRY_ART) {
     throw new EntryArtRefusedError("entry_art_limit");
@@ -345,7 +392,7 @@ async function addPicture(
   if (added.position === null) {
     throw new EntryArtRefusedError("entry_art_conflict");
   }
-  return { position: added.position, version: added.version };
+  return { over: added.position >= MAX_ENTRY_ART, version: added.version };
 }
 
 function parseVersion(value: unknown): number | null {
@@ -370,9 +417,10 @@ export function entryArtRoutes(
     operation: (request: Work) => Promise<T>
   ): Promise<T> {
     const bucket = bucketOf(context);
-    const principalId = context.get("principal").id;
+    const { id: principalId, role } = context.get("principal");
+    const manages = hasPlatformCapability(role, "platform_content:manage");
     return dependencies.run(context.env, (database) =>
-      operation({ bucket, principalId, report, store: database })
+      operation({ bucket, manages, principalId, report, store: database })
     );
   }
 
@@ -403,33 +451,44 @@ export function entryArtRoutes(
     return context.json({ error: "internal_error" }, 500);
   });
 
-  routes.get("/entry-art", requireCapability("platform:read"), (context) =>
-    work(context, async (request) => {
-      const set = await request.store.list(request.principalId);
-      const published = await reconcileWith(request, set);
-      const sizeOf = (file: {
-        bytes: number;
-        height: number;
-        width: number;
-      }) => ({
-        bytes: file.bytes,
-        height: file.height,
-        width: file.width,
+  routes.get(
+    "/entry-art",
+    requireCapability("platform:read"),
+    async (context) => {
+      // this read brings the bucket up to date: another origin, even of the same site, must not set it off
+      if (!fromThisSite(context)) {
+        return context.json({ error: "forbidden" }, 403);
+      }
+      return await work(context, async (request) => {
+        const set = await withinLimit(
+          request,
+          await request.store.list(request.principalId)
+        );
+        const published = await reconcileWith(request, set);
+        const sizeOf = (file: {
+          bytes: number;
+          height: number;
+          width: number;
+        }) => ({
+          bytes: file.bytes,
+          height: file.height,
+          width: file.width,
+        });
+        return context.json({
+          images: set.images.map((image) => ({
+            createdAt: image.createdAt,
+            focus: image.focus,
+            id: image.id,
+            large: sizeOf(image.large),
+            position: image.position,
+            small: sizeOf(image.small),
+          })),
+          limit: MAX_ENTRY_ART,
+          published,
+          version: set.version,
+        });
       });
-      return context.json({
-        images: set.images.map((image) => ({
-          createdAt: image.createdAt,
-          focus: image.focus,
-          id: image.id,
-          large: sizeOf(image.large),
-          position: image.position,
-          small: sizeOf(image.small),
-        })),
-        limit: MAX_ENTRY_ART,
-        published,
-        version: set.version,
-      });
-    })
+    }
   );
 
   // the small file: it is a preview in a list, and the browser of the operator made it from the same picture

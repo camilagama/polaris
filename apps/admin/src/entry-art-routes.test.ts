@@ -70,7 +70,10 @@ class MemoryStore implements EntryArtStore {
     if (this.active.length >= 5) {
       throw new EntryArtRefusedError("entry_art_limit");
     }
-    this.active.push({ ...picture, createdAt: "2026-12-22T15:00:00+00:00" });
+    this.active.push({
+      ...picture,
+      createdAt: new Date(Date.now() + this.version).toISOString(),
+    });
     this.version += 1;
     return {
       position: this.active.length - 1,
@@ -137,6 +140,9 @@ class MemoryStore implements EntryArtStore {
       ids.length !== this.active.length
     ) {
       throw new EntryArtRefusedError("entry_art_invalid_order");
+    }
+    if (ordered.every((image, index) => image === this.active[index])) {
+      return this.version;
     }
     this.active = ordered;
     this.version += 1;
@@ -404,6 +410,64 @@ describe("sending a picture", () => {
       status: 201,
     });
     expect(activeIds()).toEqual([B, C, D]);
+  });
+
+  describe("when a send dies between its record and its compensation", () => {
+    beforeEach(async () => {
+      await add(A, 1);
+      await add(B, 2);
+      const { list: read } = database;
+      await add(C, 3);
+      vi.spyOn(database, "list").mockImplementationOnce(async (principal) => {
+        const set = await read(principal);
+        return { ...set, images: set.images.slice(0, 2) };
+      });
+      vi.spyOn(database, "remove").mockRejectedValueOnce(
+        new Error("connection lost")
+      );
+      expect((await add(D, 4)).status).toBe(500);
+      expect(activeIds()).toEqual([A, B, C, D]);
+    });
+
+    it("its repetition takes it out, even after an order moved it to the first place", async () => {
+      await order({ expectedVersion: 4, ids: [D, A, B, C] });
+      expect(await add(D, 4)).toEqual({
+        body: { error: "entry_art_limit" },
+        status: 409,
+      });
+      expect(activeIds()).toEqual([A, B, C]);
+    });
+
+    it("the repetition of an accepted send does not take that picture out", async () => {
+      await order({ expectedVersion: 4, ids: [D, A, B, C] });
+      expect((await add(C, 3)).status).toBe(201);
+      expect(activeIds()).toContain(C);
+    });
+
+    it("the next read a minute later takes it out, and never one still on its way", async () => {
+      expect((await list()).body.images).toHaveLength(4);
+      expect(manifest()?.images.map(({ id }) => id)).toEqual([A, B, C]);
+      vi.setSystemTime(NOW + 61_000);
+      const { body } = await list();
+      expect(body).toMatchObject({ published: true, version: 5 });
+      expect(activeIds()).toEqual([A, B, C]);
+      expect(pictures()).toEqual(usedKeys());
+    });
+
+    it("the next change takes it out too, and a failure of that is left for later", async () => {
+      vi.setSystemTime(NOW + 61_000);
+      vi.spyOn(database, "remove").mockRejectedValueOnce(
+        new Error("connection lost")
+      );
+      expect((await list()).status).toBe(200);
+      expect(report).toHaveBeenCalledWith("entry_art_limit_not_restored", {
+        errorClass: "Error",
+      });
+      expect(
+        (await order({ expectedVersion: 4, ids: [B, A, C, D] })).status
+      ).toBe(200);
+      expect(activeIds()).toEqual([B, A, C]);
+    });
   });
 
   it("answers a repeated send as the first time, without another object or version", async () => {
@@ -674,7 +738,7 @@ describe("the list and the preview", () => {
     expect(body).toEqual({
       images: [
         {
-          createdAt: "2026-12-22T15:00:00+00:00",
+          createdAt: "2026-12-22T15:00:00.000Z",
           focus: "top",
           id: A,
           large: {
@@ -854,7 +918,7 @@ describe("who may do it, and from where", () => {
   it.each(writes)(
     "refuses to %s from another origin, before the database",
     async (_name, call) => {
-      const run = vi.spyOn(database, "list");
+      const run = vi.spyOn(entryArt, "run");
       for (const headers of [
         { origin: "https://dash.example.invalid" },
         { origin: "" },
@@ -889,13 +953,29 @@ describe("who may do it, and from where", () => {
     await writes[2]?.[1]({});
     await list();
     await send("GET", `/entry-art/${A}/image`);
+    // asked again inside each request that opens the store, to know whether it may finish a compensation
     expect(asked.mock.calls.map(([, capability]) => capability)).toEqual([
       "platform_content:manage",
       "platform_content:manage",
       "platform_content:manage",
+      "platform_content:manage",
+      "platform_content:manage",
+      "platform_content:manage",
       "platform:read",
+      "platform_content:manage",
       "platform:read",
     ]);
+  });
+
+  it("refuses the list, which updates the bucket, to another site", async () => {
+    const run = vi.spyOn(entryArt, "run");
+    const answers = await Promise.all(
+      ["same-site", "cross-site"].map((site) =>
+        send("GET", "/entry-art", { headers: { "sec-fetch-site": site } })
+      )
+    );
+    expect(answers.map(({ status }) => status)).toEqual([403, 403]);
+    expect(run).not.toHaveBeenCalled();
   });
 
   it("refuses to read without platform:read", async () => {

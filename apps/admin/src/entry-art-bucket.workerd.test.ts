@@ -10,10 +10,13 @@ import {
 /** The manifest's conditional write on the R2 of workerd: what the bucket in memory of the other tests imitates. */
 
 const bucket: PlatformAssetsBucket = env.PLATFORM_ASSETS;
+let newest = 0;
 const reports: unknown[][] = [];
 const options = {
   markDeleted: () => Promise.resolve(),
   now: 0,
+  // the database is always at the newest version of the test
+  readAgain: () => Promise.resolve(set(newest)),
   report: (...entry: unknown[]) => {
     reports.push(entry);
   },
@@ -31,11 +34,13 @@ const publishedVersion = async () => {
 describe("the public manifest in R2", () => {
   beforeEach(async () => {
     reports.length = 0;
+    newest = 0;
     await env.PLATFORM_ASSETS.delete(MANIFEST_KEY);
   });
 
   it("is written when there is none, moves forward and never back", async () => {
     for (const version of [1, 3, 2, 3, 4]) {
+      newest = Math.max(newest, version);
       // biome-ignore lint/performance/noAwaitInLoops: the order is the case
       expect(await reconcile(bucket, set(version), options)).toBe(true);
     }
@@ -62,6 +67,7 @@ describe("the public manifest in R2", () => {
           const found = await bucket.head(key);
           if (!raced) {
             raced = true;
+            newest = 9;
             await reconcile(bucket, set(9), options);
           }
           return found;

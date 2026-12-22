@@ -54,6 +54,8 @@ export interface PlatformAssetsBucket {
 export interface ReconcileOptions {
   markDeleted: (id: string) => Promise<void>;
   now: number;
+  /** The set the database has now. */
+  readAgain: () => Promise<EntryArtSet>;
   report: (event: string, fields?: Record<string, string>) => void;
 }
 
@@ -79,19 +81,31 @@ export function manifestOf({ images, version }: EntryArtSet) {
 }
 
 /**
- * Publishes the set unless the bucket already has this version or a newer one. The write holds only over the manifest
- * just read (its etag, or none), so of two requests the older set never lands on top of the newer.
+ * Publishes the set and returns the one that is public, or null when it could not. The write holds only over the
+ * manifest just read (its etag, or none), so of two requests the older set never lands on top of the newer. A manifest
+ * ahead of the set means another command finished meanwhile, and the database is read again; one ahead of the database
+ * itself was left by a restore: it is reported, and stays until someone deletes it from the bucket.
  */
 async function publish(
   bucket: PlatformAssetsBucket,
-  set: EntryArtSet
-): Promise<boolean> {
+  first: EntryArtSet,
+  { readAgain, report }: ReconcileOptions
+): Promise<EntryArtSet | null> {
+  let set = first;
   for (let attempt = 0; attempt < PUBLISH_ATTEMPTS; attempt += 1) {
     // biome-ignore lint/performance/noAwaitInLoops: an attempt starts from the manifest that beat the one before
     const current = await bucket.head(MANIFEST_KEY);
-    const published = current?.customMetadata?.version ?? "";
-    if (VERSION.test(published) && Number(published) >= set.version) {
-      return true;
+    const text = current?.customMetadata?.version ?? "";
+    const published = VERSION.test(text) ? Number(text) : -1;
+    if (published > set.version) {
+      set = await readAgain();
+    }
+    if (published > set.version) {
+      report("entry_art_manifest_not_published", { reason: "ahead" });
+      return null;
+    }
+    if (published === set.version) {
+      return set;
     }
     const written = await bucket.put(
       MANIFEST_KEY,
@@ -106,10 +120,11 @@ async function publish(
       }
     );
     if (written !== null) {
-      return true;
+      return set;
     }
   }
-  return false;
+  report("entry_art_manifest_not_published", { reason: "contended" });
+  return null;
 }
 
 async function cleanUp(
@@ -158,19 +173,18 @@ export async function reconcile(
   set: EntryArtSet,
   options: ReconcileOptions
 ): Promise<boolean> {
+  let published: EntryArtSet | null;
   try {
-    if (!(await publish(bucket, set))) {
-      options.report("entry_art_manifest_not_published", {
-        reason: "contended",
-      });
-      return false;
-    }
+    published = await publish(bucket, set, options);
   } catch (error: unknown) {
     options.report("entry_art_manifest_not_published", describeError(error));
     return false;
   }
+  if (published === null) {
+    return false;
+  }
   try {
-    await cleanUp(bucket, set, options);
+    await cleanUp(bucket, published, options);
   } catch (error: unknown) {
     options.report("entry_art_cleanup_failed", describeError(error));
   }
