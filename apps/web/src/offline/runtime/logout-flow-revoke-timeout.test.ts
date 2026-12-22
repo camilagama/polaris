@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type LogoutFlowDependencies, startLogout } from "./logout-flow";
 
 const DEVICE_ID = "0199c2d0-0000-7000-8000-0000000000d1";
-const NOW = Date.parse("2026-10-22T12:00:00.000Z");
 
 function slowRevocation(
   answerAfterMs: number,
@@ -29,7 +28,7 @@ function slowRevocation(
 
 describe("the time the revocation of the device is given", () => {
   beforeEach(() => {
-    vi.useFakeTimers({ now: NOW, toFake: ["setTimeout", "clearTimeout"] });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   });
 
   afterEach(() => {

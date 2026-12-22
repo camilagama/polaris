@@ -2,11 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 async function flagWith(value: string | undefined): Promise<boolean> {
   vi.resetModules();
-  if (value === undefined) {
-    vi.stubEnv("VITE_OFFLINE_RUNTIME_ENABLED", undefined as unknown as string);
-  } else {
-    vi.stubEnv("VITE_OFFLINE_RUNTIME_ENABLED", value);
-  }
+  vi.stubEnv("VITE_OFFLINE_RUNTIME_ENABLED", value);
   return (await import("./enabled")).OFFLINE_RUNTIME_ENABLED;
 }
 

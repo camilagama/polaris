@@ -172,4 +172,21 @@ describe("the refusal of the plan, remembered between page loads", () => {
     expect(w.calls.issueLease).toBe(1);
     expect(later.getSnapshot().reason).toBe(PLAN_REFUSED_REASON);
   });
+
+  it("is over 5 minutes and a half later: the lease is asked again", async () => {
+    const w = lite();
+    w.failures.issueLease.push(
+      Object.assign(new Error("conflict"), {
+        data: { reason: "entitlement_denied" },
+      })
+    );
+    await w.make().start(ORG);
+    expect(w.calls.issueLease).toBe(1);
+
+    w.advanceMs(5.5 * 60_000);
+    const later = w.make();
+    await later.start(ORG);
+    expect(w.calls.issueLease).toBe(2);
+    expect(later.getSnapshot().reason).toBeNull();
+  });
 });

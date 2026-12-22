@@ -36,10 +36,10 @@ describe("the device of the logout that went through the runtime", () => {
     online(true);
     const given = effects(false);
     const deps = await logoutDependencies(runtime(), given);
-    expect(deps?.device.id).toBe(DEVICE_ID);
     if (!deps) {
-      return;
+      throw new Error("no dependencies");
     }
+    expect(deps.device.id).toBe(DEVICE_ID);
     await startLogout(deps);
     expect(given.revoke).toHaveBeenCalledWith(DEVICE_ID);
   });
