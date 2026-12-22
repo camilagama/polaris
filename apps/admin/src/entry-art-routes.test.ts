@@ -72,7 +72,7 @@ class MemoryStore implements EntryArtStore {
     }
     this.active.push({
       ...picture,
-      createdAt: new Date(Date.now() + this.version).toISOString(),
+      createdAt: new Date(NOW + this.version).toISOString(),
     });
     this.version += 1;
     return {
