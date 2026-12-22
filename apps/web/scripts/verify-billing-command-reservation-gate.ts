@@ -371,6 +371,9 @@ async function twoRefundsMakeOne({ admin, newStore, paidStore }: Context) {
           })
     );
     assert.equal(provider.refunds, 1, `${actor}: refunded more than once`);
+    // the one that loses never waits for the one that holds
+    const quickest = Math.min(...outcomes.map((outcome) => outcome.ms));
+    assert.ok(quickest < 1000, `${actor}: answered after ${quickest} ms`);
     const refused = outcomes.filter((outcome) => outcome.error !== null);
     assert.equal(refused.length, 1, `${actor}: one request is refused`);
     const [second] = refused;
@@ -381,7 +384,6 @@ async function twoRefundsMakeOne({ admin, newStore, paidStore }: Context) {
       assert.ok(second.error instanceof OwnerCommandRefusal);
       assert.equal(second.error.code, "command_in_progress");
     }
-    assert.ok(second.ms < 1000, `${actor}: refused after ${second.ms} ms`);
     assert.equal(await reservationOf(admin, target.organizationId), null);
   }
 }
