@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { logServerError, type ServerErrorLogInput } from "./server-log";
 
-function logged(error: unknown, extra?: ServerErrorLogInput["extra"]) {
+function logged(error: unknown, extra: ServerErrorLogInput["extra"] = {}) {
   const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
   logServerError({
     error,
