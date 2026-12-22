@@ -74,7 +74,7 @@ describe("a disk that never answers", () => {
     const { calls, disk } = fakeDisk({ silent: true });
     const cache = new ThumbnailCache({
       disk: Promise.resolve(disk),
-      now: () => Date.now(),
+      now: () => START,
     });
     let settled: string | null | undefined;
     cache
