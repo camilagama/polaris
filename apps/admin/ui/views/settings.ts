@@ -25,6 +25,8 @@ const PERMISSION_TEXT: Readonly<Record<string, string>> = {
   "pii:reveal": "Revelar um dado pessoal de um cliente",
   "platform:read":
     "Ver o Início, o Funil de ativação e esta tela, Minha conta e permissões",
+  "platform_content:manage":
+    "Pôr, ordenar e tirar as imagens da tela de entrada",
   "privacy_case:manage": "Tratar atendimentos de privacidade",
   "support_case:manage": "Abrir, ver e fechar atendimentos de suporte",
   "tenant_access:grant":

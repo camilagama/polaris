@@ -308,6 +308,7 @@
                       "!@polaris/db/platform-principal-repository",
                       "!@polaris/db/admin-diagnostics-repository",
                       "!@polaris/db/admin-support-repository",
+                      "!@polaris/db/admin-entry-art-repository",
                       "!@polaris/db/admin-incident-repository",
                       "!@polaris/db/admin-access-log-repository",
                       "!@polaris/db/admin-refund-window-repository",

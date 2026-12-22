@@ -5,6 +5,13 @@ import {
 } from "@polaris/observability/logger";
 import { readAuthAccessLog } from "@polaris/db/admin-access-log-repository";
 import {
+  addEntryArt,
+  listEntryArt,
+  markEntryArtObjectDeleted,
+  removeEntryArt,
+  reorderEntryArt,
+} from "@polaris/db/admin-entry-art-repository";
+import {
   listOperationalIncidents,
   readOperationalIncident,
   retryDeadLetter,
@@ -226,6 +233,22 @@ const dependencies: AdminDependencies = {
       keys,
       new Date()
     );
+  },
+  entryArt: {
+    run: (bindings, operation) =>
+      withAdminDatabase(connectionOf(bindings), (client) =>
+        operation({
+          add: (principalId, picture) =>
+            addEntryArt(client, principalId, picture),
+          list: (principalId) => listEntryArt(client, principalId),
+          markObjectDeleted: (principalId, id) =>
+            markEntryArtObjectDeleted(client, principalId, id),
+          remove: (principalId, id, expectedVersion) =>
+            removeEntryArt(client, principalId, id, expectedVersion),
+          reorder: (principalId, ids, expectedVersion) =>
+            reorderEntryArt(client, principalId, ids, expectedVersion),
+        })
+      ),
   },
   organizations: {
     diagnostics: (organizationId, bindings) =>
