@@ -42,6 +42,7 @@ import {
 import { readRefundWindow } from "@polaris/db/admin-refund-window-repository";
 import { createBillingStore } from "@polaris/db/billing-store";
 import {
+  OPERATOR_COMMAND_DEADLINE_MS,
   operatorCancelRenewal,
   refundCurrentPeriod,
 } from "@polaris/billing/operator-commands";
@@ -152,9 +153,6 @@ async function withBillingPorts<T>(
   }
 }
 
-/** The whole of one provider command, from the lock to the last write: past it, the outcome is unknown (503). */
-const PROVIDER_COMMAND_DEADLINE_MS = 45_000;
-
 /**
  * The ports of the operator's provider commands (ADR 0105): the audit through the Admin role, the command through the
  * billing role, and the provider's port built here and only here, from the Worker's secret and the environment's base
@@ -166,7 +164,8 @@ async function withProviderPorts<T>(
   operation: (ports: ProviderCommandPorts) => Promise<T>
 ): Promise<T> {
   const store = createBillingStore(billingConnectionOf(bindings));
-  const signal = AbortSignal.timeout(PROVIDER_COMMAND_DEADLINE_MS);
+  // from before the lock to the last call to the provider: past it, the outcome is unknown (503)
+  const signal = AbortSignal.timeout(OPERATOR_COMMAND_DEADLINE_MS);
   const portFor = (provider: string): BillingProviderPort =>
     operatorProviderPortOf(bindings, provider, { signal });
   try {
