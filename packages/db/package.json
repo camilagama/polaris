@@ -19,6 +19,7 @@
     "./admin-diagnostics-repository": "./src/admin-diagnostics-repository.ts",
     "./admin-access-log-repository": "./src/admin-access-log-repository.ts",
     "./admin-refund-window-repository": "./src/admin-refund-window-repository.ts",
+    "./admin-entry-art-repository": "./src/admin-entry-art-repository.ts",
     "./admin-incident-repository": "./src/admin-incident-repository.ts",
     "./platform-principal-repository": "./src/platform-principal-repository.ts",
     "./public-catalog-reader": "./src/public-catalog-reader.ts",

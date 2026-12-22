@@ -61,6 +61,7 @@ function setup(role = "platform_owner") {
     })
   );
   const dependencies: AdminDependencies = {
+    entryArt: { run: vi.fn() },
     accessLog: { read: vi.fn() },
     activationFunnel: { read: vi.fn() },
     authenticate: vi.fn(() =>
