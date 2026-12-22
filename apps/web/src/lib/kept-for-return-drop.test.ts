@@ -41,16 +41,19 @@ describe("o rascunho guardado que a tela larga ao sair", () => {
     const stop = subscribeKept(() => {
       heard += 1;
     });
-    expect(takeKept("products:d2")).toBeUndefined();
-    expect(heard).toBe(0);
+    try {
+      expect(takeKept("products:d2")).toBeUndefined();
+      expect(heard).toBe(0);
 
-    leaveForReturn();
-    keepForReturn("products:d2", { name: "Carteira" });
-    expect(heard).toBe(1);
-    expect(takeKept("products:d2")).toEqual({ name: "Carteira" });
-    expect(heard).toBe(2);
-    expect(takeKept("products:d2")).toBeUndefined();
-    expect(heard).toBe(2);
-    stop();
+      leaveForReturn();
+      keepForReturn("products:d2", { name: "Carteira" });
+      expect(heard).toBe(1);
+      expect(takeKept("products:d2")).toEqual({ name: "Carteira" });
+      expect(heard).toBe(2);
+      expect(takeKept("products:d2")).toBeUndefined();
+      expect(heard).toBe(2);
+    } finally {
+      stop();
+    }
   });
 });
