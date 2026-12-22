@@ -40,6 +40,7 @@ const ALLOWED_KEYS = {
     "name",
     "observability",
     "preview_urls",
+    "r2_buckets",
     "vars",
     "workers_dev",
   ],
@@ -49,6 +50,7 @@ const ALLOWED_KEYS = {
     "name",
     "observability",
     "preview_urls",
+    "r2_buckets",
     "vars",
     "workers_dev",
   ],
@@ -62,6 +64,7 @@ const ALLOWED_KEYS = {
     "name",
     "observability",
     "preview_urls",
+    "r2_buckets",
     "rules",
     "workers_dev",
   ],
@@ -73,6 +76,16 @@ const ALLOWED_KEYS = {
 const PAGE_TEXT_RULES = [
   { fallthrough: false, globs: ["**/ui/generated/*.txt"], type: "Text" },
 ];
+
+/**
+ * The one bucket of each block (ADR 0108): the platform's, with the public pictures of the entry screen. Checked whole,
+ * so the Admin never gets the bucket of the stores' media or the one of another environment.
+ */
+const PLATFORM_BUCKETS = {
+  "env.production": "polaris-platform-assets",
+  "env.staging": "polaris-platform-assets-staging",
+  "top level": "polaris-platform-assets-local",
+};
 
 /** JSON with the keys of every object sorted, so the order a file writes them in does not matter. */
 function sortedJson(value) {
@@ -108,6 +121,14 @@ function problemsOf(label, block, allowedKeys) {
     problems.push(
       `${label}: the module rules must be only the page's text rule`
     );
+  }
+  if (
+    sortedJson(block.r2_buckets) !==
+    sortedJson([
+      { binding: "PLATFORM_ASSETS", bucket_name: PLATFORM_BUCKETS[label] },
+    ])
+  ) {
+    problems.push(`${label}: the only bucket must be the platform's`);
   }
   if (block.main !== undefined && block.main !== WORKER_ENTRY) {
     problems.push(`${label}: main must be ${WORKER_ENTRY}`);
@@ -183,6 +204,34 @@ describe("admin Worker production guard (wrangler file)", () => {
 
     it("accepts the file as it is", () => {
       expect(allProblems(withProduction({}))).toEqual([]);
+    });
+
+    it.each([
+      ["none", undefined],
+      [
+        "the bucket of the stores' media",
+        [{ binding: "PLATFORM_ASSETS", bucket_name: "polaris-media" }],
+      ],
+      [
+        "the bucket of staging",
+        [
+          {
+            binding: "PLATFORM_ASSETS",
+            bucket_name: "polaris-platform-assets-staging",
+          },
+        ],
+      ],
+      [
+        "a second bucket",
+        [
+          ...config.env.production.r2_buckets,
+          { binding: "MEDIA_BUCKET", bucket_name: "polaris-media" },
+        ],
+      ],
+    ])("refuses in production, as its buckets, %s", (_name, buckets) => {
+      expect(allProblems(withProduction({ r2_buckets: buckets }))).toEqual([
+        "env.production: the only bucket must be the platform's",
+      ]);
     });
 
     it.each([

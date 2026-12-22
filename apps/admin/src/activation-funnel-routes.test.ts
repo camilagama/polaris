@@ -206,6 +206,7 @@ function setup(
 ) {
   const report = vi.fn();
   const dependencies: AdminDependencies = {
+    entryArt: { run: vi.fn() },
     accessLog: { read: vi.fn() },
     activationFunnel: { read },
     authenticate: vi.fn(() =>

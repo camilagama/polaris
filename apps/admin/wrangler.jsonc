@@ -50,6 +50,14 @@
       "localConnectionString": "postgresql://postgres:postgres@127.0.0.1:5432/polaris"
     }
   ],
+  // The bucket of the platform (ADR 0108): the Admin writes the pictures of the entry screen and their public manifest,
+  // and the web reads them. Public content of `entry-art/` only.
+  "r2_buckets": [
+    {
+      "binding": "PLATFORM_ASSETS",
+      "bucket_name": "polaris-platform-assets-local"
+    }
+  ],
   "env": {
     // Exposed only behind the Access application of the staging team (amendments to ADR 0097 and ADR 0070):
     // no route is declared here. The hostname admin.araute.app is attached by hand as a Custom Domain, because
@@ -83,6 +91,12 @@
         },
         "traces": { "enabled": true, "head_sampling_rate": 0.1 }
       },
+      "r2_buckets": [
+        {
+          "binding": "PLATFORM_ASSETS",
+          "bucket_name": "polaris-platform-assets-staging"
+        }
+      ],
       "hyperdrive": [
         {
           "binding": "ADMIN_HYPERDRIVE",
@@ -118,6 +132,12 @@
         },
         "traces": { "enabled": true, "head_sampling_rate": 0.05 }
       },
+      "r2_buckets": [
+        {
+          "binding": "PLATFORM_ASSETS",
+          "bucket_name": "polaris-platform-assets"
+        }
+      ],
       "hyperdrive": [
         {
           "binding": "ADMIN_HYPERDRIVE",

@@ -51,6 +51,7 @@ function setup(
 ) {
   const privacyDependencies = privacy(overrides);
   const dependencies: AdminDependencies = {
+    entryArt: { run: vi.fn() },
     authenticate: vi.fn(() =>
       Promise.resolve({
         email: null,
