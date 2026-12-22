@@ -228,8 +228,7 @@ function readHuffman(segment: Uint8Array, tables: Tables): void {
     const symbols = segment.subarray(symbolsStart, symbolsStart + total);
     if (
       total === 0 ||
-      symbols.length !== total ||
-      // each symbol once, which also keeps a table within the 256 a byte can name
+      // each symbol once and inside the segment, which also keeps a table within the 256 a byte can name
       new Set(symbols).size !== total ||
       !symbols.every((symbol) => isBaselineSymbol(symbol, table))
     ) {

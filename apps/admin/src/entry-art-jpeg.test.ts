@@ -56,13 +56,17 @@ function reasonOf(
 const dqt = (content: readonly number[]) => ({
   quantization: segment(0xdb, content),
 });
-const dht = (content: readonly number[]) => ({
-  huffman: segment(0xc4, content),
-});
 const counts = (...first: number[]) => [
   ...first,
   ...new Array(16 - first.length).fill(0),
 ];
+/** The table under test and the good one of the other class, so that only the first can be refused. */
+const dht = (content: readonly number[]) => ({
+  huffman: [
+    ...segment(0xc4, [content[0] === 0x10 ? 0 : 0x10, ...counts(1), 0]),
+    ...segment(0xc4, content),
+  ],
+});
 
 describe("a picture the operator's browser prepared", () => {
   it("keeps a plain file as it is, with the size and the digest of the new file", async () => {
@@ -76,6 +80,7 @@ describe("a picture the operator's browser prepared", () => {
 
   it.each<[string, JpegParts]>([
     ["one component", { components: 1 }],
+    ["Huffman tables in segments of their own", dht([0, ...counts(1), 0])],
     ["4:4:4", { sampling: 0x11 }],
     ["4:2:2", { sampling: 0x21 }],
     ["4:4:0", { sampling: 0x12 }],
@@ -357,10 +362,16 @@ describe("what is refused", () => {
       largeJpeg(dht([0, 1, 0])),
       "malformed",
     ],
-    ["an empty Huffman segment", largeJpeg(dht([])), "malformed"],
+    [
+      "an empty Huffman segment",
+      largeJpeg({
+        huffman: [...dht([0, ...counts(1), 0]).huffman, ...segment(0xc4, [])],
+      }),
+      "malformed",
+    ],
     [
       "a third Huffman table",
-      largeJpeg(dht([0x02, ...counts(1), 0])),
+      largeJpeg(dht([0, ...counts(1), 0, 0x02, ...counts(1), 0])),
       "malformed",
     ],
     [
@@ -400,7 +411,11 @@ describe("what is refused", () => {
       "malformed",
     ],
     ["no Huffman table", largeJpeg({ huffman: [] }), "malformed"],
-    ["a DC table and no AC", largeJpeg(dht([0, ...counts(1), 0])), "malformed"],
+    [
+      "a DC table and no AC",
+      largeJpeg({ huffman: segment(0xc4, [0, ...counts(1), 0]) }),
+      "malformed",
+    ],
     [
       "two restart intervals",
       largeJpeg({
