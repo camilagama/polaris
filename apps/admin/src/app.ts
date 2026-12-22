@@ -28,6 +28,12 @@ import {
   type AccessLogDependencies,
   accessLogRoutes,
 } from "./access-log-routes";
+import type { PlatformAssetsBucket } from "./entry-art-manifest";
+import {
+  type EntryArtDependencies,
+  entryArtRoutes,
+  isEntryArtImagePath,
+} from "./entry-art-routes";
 import { type IncidentDependencies, incidentRoutes } from "./incident-routes";
 import { type PrivacyDependencies, privacyRoutes } from "./privacy-routes";
 import {
@@ -64,6 +70,8 @@ export interface AdminBindings {
   ADMIN_HYPERDRIVE?: { connectionString: string };
   /** The billing role's login: the only writer of billing, used only for the billing commands (ADR 0073). */
   ADMIN_BILLING_HYPERDRIVE?: { connectionString: string };
+  /** The bucket of the platform, for the pictures of the entry screen only (ADR 0108): public content, never a store's. */
+  PLATFORM_ASSETS?: PlatformAssetsBucket;
   /**
    * The providers, read only inside the operator's two provider commands (ADR 0105). `ASAAS_API_KEY` and
    * `WOOVI_APP_ID` are secrets of the Worker; the base URLs and the refund switch are variables of each environment
@@ -102,6 +110,8 @@ export interface AdminDependencies {
   accessLog: AccessLogDependencies;
   /** The activation funnel of the stores, aggregate and audited (corte 2.4, ADR 0071 amended). */
   activationFunnel: ActivationFunnelDependencies;
+  /** The pictures of the entry screen: content of the platform, read by every visitor (ADR 0108). */
+  entryArt: EntryArtDependencies;
   /** Operational incidents (dead letters, outbox events past the attempt cap) and the retry of a dead event (ADR 0085). */
   incidents: IncidentDependencies;
   /** The workflow of a privacy request (ADR 0077). */
@@ -145,6 +155,8 @@ const PROFILE_HEADERS = {
   admin: Object.entries(securityHeaders("admin")),
   "admin-document": Object.entries(securityHeaders("admin-document")),
 } as const;
+/** The inert policy with `sandbox`, for the answer that carries image bytes. */
+const IMAGE_POLICY = securityHeaders("public-media")["Content-Security-Policy"];
 
 /**
  * The headers of every answer of the Admin come from the shared module (ADR 0090), and nothing here is cacheable.
@@ -167,6 +179,10 @@ function securityHeadersMiddleware(
     const cacheControl = defaultCacheControl(profile);
     if (cacheControl !== null) {
       context.header("Cache-Control", cacheControl);
+    }
+    if (isEntryArtImagePath(context.req.path)) {
+      context.header("Content-Security-Policy", IMAGE_POLICY);
+      context.header("Cache-Control", "private, no-store");
     }
   };
 }
@@ -443,6 +459,14 @@ export function createAdminApp(
     "/",
     accessLogRoutes(
       dependencies.accessLog,
+      requireCapability,
+      dependencies.report
+    )
+  );
+  api.route(
+    "/",
+    entryArtRoutes(
+      dependencies.entryArt,
       requireCapability,
       dependencies.report
     )

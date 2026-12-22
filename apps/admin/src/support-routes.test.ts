@@ -143,6 +143,7 @@ function setup(
 ) {
   const supportDependencies = support(overrides);
   const dependencies: AdminDependencies = {
+    entryArt: { run: vi.fn() },
     accessLog: { read: vi.fn() },
     activationFunnel: { read: vi.fn() },
     authenticate: vi.fn(() =>

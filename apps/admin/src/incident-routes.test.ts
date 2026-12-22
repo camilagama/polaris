@@ -56,6 +56,7 @@ function setup(
   const incidentDependencies = incidents(overrides);
   const report = vi.fn();
   const dependencies: AdminDependencies = {
+    entryArt: { run: vi.fn() },
     accessLog: { read: vi.fn() },
     activationFunnel: { read: vi.fn() },
     providerCommands: { cancelRenewal: vi.fn(), refund: vi.fn() },

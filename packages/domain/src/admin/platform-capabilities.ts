@@ -25,6 +25,9 @@ export const PLATFORM_CAPABILITIES = Object.freeze([
   "access_log:read",
   // marks or unmarks a store of Polaris itself (QA, the team's), kept out of the activation funnel (ADR 0071 amended)
   "organization:classify",
+  // changes what every visitor of the entry screen sees (ADR 0108): apart from platform:read, so a role that only reads
+  // never changes it
+  "platform_content:manage",
 ] as const);
 
 export type PlatformCapability = (typeof PLATFORM_CAPABILITIES)[number];

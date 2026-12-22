@@ -88,6 +88,7 @@ function noPrivacy() {
 
 function setup(overrides: Partial<AdminDependencies> = {}) {
   const dependencies: AdminDependencies = {
+    entryArt: { run: vi.fn() },
     authenticate: vi.fn(() => Promise.resolve(claims)),
     report: vi.fn(),
     accessLog: { read: vi.fn() },
