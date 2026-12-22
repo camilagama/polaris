@@ -21,7 +21,7 @@ describe("the e-mail of the end of the Pro access, in the store's calendar", () 
     );
   });
 
-  it("writes the heading with the store's whole name and says Free, never Pro", () => {
+  it("writes the heading with the store's whole name and the Free plan", () => {
     const content = accessEndedContent({
       endedAt: new Date("2026-10-29T15:00:00.000Z"),
       overLimit: null,

@@ -32,20 +32,23 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function fakePort(cancelled: "cancelled" | "nothing_to_cancel") {
+function fakePort(
+  cancelled: "cancelled" | "nothing_to_cancel",
+  provider: "asaas" | "woovi" = "asaas"
+) {
   return {
     cancelRenewal: vi.fn(() => Promise.resolve(cancelled)),
     discardCheckout: vi.fn(() => Promise.resolve("discarded" as const)),
     hasSubscription: vi.fn(() => Promise.resolve(false)),
     prepareSubscription: vi.fn(() => Promise.resolve(prepared)),
-    provider: "asaas" as const,
+    provider,
   } as unknown as BillingProviderPort;
 }
 
-function fakeStore(record: unknown) {
+function fakeStore(record: unknown, oldLink: typeof link = link) {
   return {
     attachProvider: vi.fn(() => Promise.resolve(null)),
-    readProviderLink: vi.fn(() => Promise.resolve(link)),
+    readProviderLink: vi.fn(() => Promise.resolve(oldLink)),
     readRecord: vi.fn(() => Promise.resolve(record)),
     startTrial: vi.fn(() => Promise.resolve({})),
   } as unknown as BillingStore;
@@ -85,23 +88,26 @@ describe("the refusal of a checkout for a store that already has Pro", () => {
 });
 
 describe("the operator's log of the old renewal that was still alive", () => {
-  it("is written when the provider cancelled it just now, with the old provider", async () => {
+  it("is written when the provider cancelled it just now, naming the old link's provider apart from the checkout's", async () => {
     const warn = vi.spyOn(logger, "warn").mockImplementation(() => undefined);
     vi.spyOn(logger, "info").mockImplementation(() => undefined);
+    const oldPort = fakePort("cancelled", "woovi");
 
     await startCardCheckout(
       {
         now: () => now,
-        port: fakePort("cancelled"),
-        store: fakeStore({ state: "free" }),
+        port: fakePort("nothing_to_cancel"),
+        portFor: () => oldPort,
+        store: fakeStore({ state: "free" }, { ...link, provider: "woovi" }),
       },
       input
     );
 
+    expect(oldPort.cancelRenewal).toHaveBeenCalledOnce();
     expect(warn).toHaveBeenCalledExactlyOnceWith(
       "billing_checkout_old_renewal_cancelled",
       {
-        oldProvider: "asaas",
+        oldProvider: "woovi",
         organizationId: opaqueId(organizationId),
         provider: "asaas",
       }
