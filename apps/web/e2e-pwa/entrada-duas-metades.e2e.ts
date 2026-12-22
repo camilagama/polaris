@@ -5,10 +5,12 @@ import {
   EMAIL,
   emailField,
   entryStates,
+  hold,
   json,
   serveEntry,
   settle,
 } from "./ui-entry-states";
+import { acceptanceStates, firstAccessStates } from "./ui-account-states";
 import { passwordStates } from "./ui-password-states";
 import { axeFaults } from "./ui-guardrails/measures";
 
@@ -21,6 +23,8 @@ const BLOCK = 436;
 const MIN_TOP = 32;
 /** Below 760 px the card stays where it always was. */
 const PHONE_TOP = 32;
+/** The screens of one column (acceptance, "Abra a sua loja") from 760 px. */
+const ONE_COLUMN_TOP = 96;
 const PANEL_GAP = 12;
 const TOLERANCE = 1;
 const CENTER_TOLERANCE = 16;
@@ -211,25 +215,38 @@ test("a 1280 × 500 o topo fica em 32 px ou mais e tudo se alcança rolando", as
   await expect(privacy).toBeInViewport({ ratio: 1 });
 });
 
-test("com a letra do navegador em 200%, o topo cai no mínimo e a página rola", async ({
+test("numa janela mais baixa que o bloco, o topo para em 32 px", async ({
   page,
 }) => {
-  await page.setViewportSize({ height: 800, width: 1280 });
-  const session = await page.context().newCDPSession(page);
-  await session.send("Page.setFontSizes", {
-    fontSizes: { fixed: 32, standard: 32 },
-  });
+  await page.setViewportSize({ height: 400, width: 1280 });
   await entryStates.signIn(page);
-  // 2rem, which is 64 px with this letter; `md:` is in rem too, so the page is the phone's
-  expect(Math.abs((await cardTop(page)) - 2 * 32)).toBeLessThanOrEqual(
+  expect(Math.abs((await cardTop(page)) - MIN_TOP)).toBeLessThanOrEqual(
     TOLERANCE
   );
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollHeight - window.innerHeight
-    )
-  ).toBeGreaterThan(0);
 });
+
+// `md:` is in rem too: at 1280 px this letter gives the page of the phone, at 1600 px the centered one at its floor
+for (const width of [1280, 1600]) {
+  test(`a ${width} × 800 com a letra do navegador em 200%, o topo cai no mínimo e a página rola`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ height: 800, width });
+    const session = await page.context().newCDPSession(page);
+    await session.send("Page.setFontSizes", {
+      fontSizes: { fixed: 32, standard: 32 },
+    });
+    await entryStates.signIn(page);
+    // 2rem, which is 64 px with this letter
+    expect(Math.abs((await cardTop(page)) - 2 * 32)).toBeLessThanOrEqual(
+      TOLERANCE
+    );
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollHeight - window.innerHeight
+      )
+    ).toBeGreaterThan(0);
+  });
+}
 
 for (const [name, state] of [
   ["a senha aberta", entryStates.signInEmailComplete],
@@ -299,48 +316,84 @@ test("numa janela baixa, o desenho e a frase não saem do painel", async ({
 test("o painel tem o mesmo lugar e o mesmo raio na espera e na reserva", async ({
   page,
 }) => {
-  let release: () => void = () => undefined;
-  const answered = new Promise<void>((resolve) => {
-    release = resolve;
+  // read in the page, one frame at a time: the wait ends by itself after 3 s, so it is not measured from outside
+  await page.addInitScript(() => {
+    const seen: Record<string, unknown> = {};
+    Object.assign(window, { artSeen: seen });
+    const read = () => {
+      const element = document.querySelector<HTMLElement>("[data-entry-art]");
+      const state = element?.dataset.artState;
+      if (element && state) {
+        const { height, width, x, y } = element.getBoundingClientRect();
+        seen[state] = {
+          box: { height, width, x, y },
+          radius: getComputedStyle(element).borderRadius,
+        };
+      }
+      requestAnimationFrame(read);
+    };
+    requestAnimationFrame(read);
   });
-  await page.route("**/api/public/entry-art", async (route) => {
-    await answered;
-    await route.fulfill(json(200, { images: [], version: 1 }));
-  });
+  await page.route("**/api/public/entry-art", hold);
   await page.setViewportSize({ height: 800, width: 1280 });
   await serveEntry(page);
   await page.goto("/entrar");
   const panel = page.locator(ART);
-  const look = () =>
-    panel.evaluate((element) => {
-      const { height, width, x, y } = element.getBoundingClientRect();
-      // the radius of `rounded-xl`, read from a probe of the same theme
-      const probe = document.createElement("span");
-      probe.className = "rounded-xl";
-      element.append(probe);
-      const expected = getComputedStyle(probe).borderRadius;
-      probe.remove();
-      return {
-        box: { height, width, x, y },
-        expected,
-        radius: getComputedStyle(element).borderRadius,
-      };
-    });
-  await expect(panel).toHaveAttribute("data-art-state", "waiting");
-  const waiting = await look();
-  release();
-  await expect(panel).toHaveAttribute("data-art-state", "reserve");
-  const reserve = await look();
-  expect(waiting.box).toEqual({
-    height: 800 - 2 * PANEL_GAP,
-    width: 640 - 2 * PANEL_GAP,
-    x: 640 + PANEL_GAP,
-    y: PANEL_GAP,
+  await expect(panel).toHaveAttribute("data-art-state", "reserve", {
+    timeout: 6000,
   });
-  expect(waiting.radius).toBe(waiting.expected);
-  expect(waiting.radius).not.toBe("0px");
-  expect(reserve).toEqual(waiting);
+  await settle(page);
+  // the radius of `rounded-xl`, read from a probe of the same theme
+  const radius = await panel.evaluate((element) => {
+    const probe = document.createElement("span");
+    probe.className = "rounded-xl";
+    element.append(probe);
+    const value = getComputedStyle(probe).borderRadius;
+    probe.remove();
+    return value;
+  });
+  expect(radius).not.toBe("0px");
+  const expected = {
+    box: {
+      height: 800 - 2 * PANEL_GAP,
+      width: 640 - 2 * PANEL_GAP,
+      x: 640 + PANEL_GAP,
+      y: PANEL_GAP,
+    },
+    radius,
+  };
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { artSeen: unknown }).artSeen
+    )
+  ).toEqual({ reserve: expected, waiting: expected });
 });
+
+const ONE_COLUMN = [
+  ["o aceite", acceptanceStates.first, ONE_COLUMN_TOP],
+  ['"Abra a sua loja"', firstAccessStates.empty, ONE_COLUMN_TOP],
+] as const;
+
+for (const [name, state, top] of ONE_COLUMN) {
+  test(`a tela de uma coluna fica como antes, com a marca à esquerda: ${name}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ height: 800, width: 1280 });
+    await state(page);
+    await expect(page.locator(ART)).toHaveCount(0);
+    expect(Math.abs((await cardTop(page)) - top)).toBeLessThanOrEqual(
+      TOLERANCE
+    );
+    const brand = await page
+      .locator("main p", { hasText: "Polaris" })
+      .first()
+      .boundingBox();
+    const title = await page.getByRole("heading", { level: 1 }).boundingBox();
+    expect(Math.abs((brand?.x ?? 0) - (title?.x ?? 0))).toBeLessThanOrEqual(
+      TOLERANCE
+    );
+  });
+}
 
 test("o texto legal, de uma coluna, continua a 32 px do alto", async ({
   page,
