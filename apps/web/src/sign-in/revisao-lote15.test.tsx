@@ -65,13 +65,20 @@ describe("a moldura da entrada (ENT-02, ENT-04, ENT-05, ENT-08)", () => {
       </EntryScreen>
     );
 
-  it("o painel da arte é mais fundo que a página e começa na altura do cartão", () => {
+  it("o painel da arte é mais fundo que a página, arredondado, a 12 px, com o desenho no centro", () => {
     const markup = screen();
     const art = markup.slice(markup.indexOf("data-entry-art") - 400);
     expect(art).toContain("bg-sidebar");
-    expect(art).toContain("lg:justify-start");
-    expect(art).toContain("lg:pt-24");
-    expect(art).not.toContain("lg:justify-center");
+    expect(art).toContain("lg:justify-center");
+    expect(art).not.toContain("lg:justify-start");
+    expect(art).not.toContain("lg:pt-24");
+    const at = markup.indexOf("data-entry-art");
+    const panel = markup.slice(
+      markup.lastIndexOf("<", at),
+      markup.indexOf(">", at) + 1
+    );
+    expect(panel).toContain("rounded-xl");
+    expect(panel).toContain("lg:m-3");
   });
 
   it("a ajuda e os links legais ficam 24 px sob o cartão, a ajuda 16 px acima dos legais, e não presos ao pé da janela", () => {
