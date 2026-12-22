@@ -84,7 +84,7 @@ async function push(overrides: Record<string, unknown>) {
       {
         baseVersion: null,
         commandId,
-        createdAt: NOW.toISOString(),
+        createdAt: new Date(NOW.getTime() - 1_800_000).toISOString(),
         deviceId,
         lease,
         payload: { name: "Cliente" },

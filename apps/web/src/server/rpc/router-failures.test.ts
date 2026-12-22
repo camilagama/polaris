@@ -76,40 +76,41 @@ describe("the refusals the caller can correct", () => {
 
 describe("organization.createInitial", () => {
   it.each([
-    ["created", () => Promise.resolve(undefined)],
-    ["refused", () => Promise.reject(new Error("database_down"))],
+    ["created", () => Promise.resolve(), "fulfilled"],
+    ["refused", () => Promise.reject(new Error("database_down")), "rejected"],
   ])(
     "closes its onboarding connection when the store is %s",
-    async (_label, outcome) => {
+    async (_label, outcome, settled) => {
       const end = vi.fn(() => Promise.resolve());
 
-      await client({
-        createInitialOrganization: async () => {
-          await outcome();
-          return {
-            created: true,
-            organization: {
-              id: organizationId,
-              name: "Polaris",
-              status: "active",
-              timezone: "America/Sao_Paulo",
-            },
-          };
-        },
-        createOnboardingDatabase: () => ({ db: {}, pool: { end } }),
-        withAuthenticatedRequestContext: (input: {
-          operation: (
-            database: unknown,
-            current: typeof session
-          ) => Promise<unknown>;
-        }) => input.operation({}, session),
-      })
-        .organization.createInitial({
+      const [answer] = await Promise.allSettled([
+        client({
+          createInitialOrganization: async () => {
+            await outcome();
+            return {
+              created: true,
+              organization: {
+                id: organizationId,
+                name: "Polaris",
+                status: "active",
+                timezone: "America/Sao_Paulo",
+              },
+            };
+          },
+          createOnboardingDatabase: () => ({ db: {}, pool: { end } }),
+          withAuthenticatedRequestContext: (input: {
+            operation: (
+              database: unknown,
+              current: typeof session
+            ) => Promise<unknown>;
+          }) => input.operation({}, session),
+        }).organization.createInitial({
           name: "Polaris",
           timezone: "America/Sao_Paulo",
-        })
-        .catch(() => undefined);
+        }),
+      ]);
 
+      expect(answer.status).toBe(settled);
       expect(end).toHaveBeenCalledOnce();
     }
   );

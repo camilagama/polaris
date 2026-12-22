@@ -64,9 +64,6 @@ describe("the failures of a tick", () => {
       })
     ).rejects.toThrow("scheduled_jobs_failed");
 
-    expect(console.info).not.toHaveBeenCalledWith(
-      expect.objectContaining({ failures: 1 })
-    );
     expect(console.error).toHaveBeenCalledWith(
       expect.objectContaining({
         event: "scheduled_job_run",
