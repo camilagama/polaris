@@ -65,5 +65,5 @@ O plano (PR84) pede: reembolso integral remove o Pro; chargeback remove o Pro im
 
 **Limites aceitos.**
 - O reembolso depois do cancelamento na Woovi não foi provado (S3.2); por isso o comando segue desligado nela.
-- A trava segura uma conexão do papel de billing (pool de 3) enquanto o provedor responde, como a do pagador (ADR 0101). Com o comando só no Gate 7, há um por vez; antes de o dono chamar o reembolso, limitar quantas travas ficam abertas por pool.
+- A trava segura uma conexão do papel de billing (pool de 3) enquanto o provedor responde. Com o comando só no Gate 7, há um por vez; antes de o dono chamar o reembolso, limitar quantas travas ficam abertas por pool.
 - A transação da trava termina se ficar 60 s ociosa. Cancelar e reembolsar no Asaas faz até 6 a 8 chamadas de até 8 s: num provedor lento, a trava cai no meio do comando e o `COMMIT` falha com o trabalho feito. Os fatos são idempotentes pelo ID e repetir é seguro.

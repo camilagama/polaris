@@ -981,6 +981,13 @@
       "when": 1797795223112,
       "tag": "0142_limite_de_estoque_baixo",
       "breakpoints": true
+    },
+    {
+      "idx": 141,
+      "version": "7",
+      "when": 1797946714903,
+      "tag": "0143_reserva_do_pagador",
+      "breakpoints": true
     }
   ]
 }

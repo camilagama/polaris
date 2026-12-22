@@ -124,6 +124,8 @@ const gates: Gate[] = [
   ["entitlements", "verify-entitlements-gate.ts"],
   ["billing-lifecycle", "verify-billing-lifecycle-gate.ts"],
   ["billing-trial-claims", "verify-billing-trial-claims-gate.ts"],
+  // the payer's reservation (ADR 0101): one connection is enough, two checkouts of one payer never overlap
+  ["billing-payer-reservation", "verify-billing-payer-reservation-gate.ts"],
   // the owner's billing self-service (ADR 0104, 0100): the new columns, the first charge, the limit, the safety net,
   // the reason of a cancellation, the audit of the requests and its cap, the operator's read of the window
   ["billing-self-service", "verify-billing-self-service-gate.ts"],
@@ -449,6 +451,7 @@ const suites: Record<string, string[]> = {
     "entitlements",
     "billing-lifecycle",
     "billing-trial-claims",
+    "billing-payer-reservation",
     "billing-self-service",
     "billing-read-plan",
     "billing-owner-commands",
