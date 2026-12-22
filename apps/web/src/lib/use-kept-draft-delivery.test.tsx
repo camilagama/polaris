@@ -10,7 +10,7 @@ interface Draft {
 afterEach(cleanup);
 
 describe("useKeptDraft entrega cada digitação ao pai", () => {
-  it("depois da primeira letra, cada letra nova chega a onDraftChange: o que volta ao reabrir é o texto inteiro", () => {
+  it("depois da primeira letra, cada letra nova chega a onDraftChange, e o rascunho guardado é o texto inteiro", () => {
     const onDraftChange = vi.fn();
     const { result } = renderHook(() =>
       useKeptDraft<Draft>({

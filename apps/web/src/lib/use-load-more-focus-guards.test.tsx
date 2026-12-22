@@ -5,7 +5,7 @@ import { useLoadMoreFocus } from "./use-load-more-focus";
 
 interface ListProps {
   disabled?: boolean;
-  firstDisabled?: boolean;
+  newRowsDisabled?: boolean;
   loading: boolean;
   pageFocus?: { onBlur: () => void; onFocus: () => void };
   rows: number;
@@ -13,7 +13,7 @@ interface ListProps {
 
 function List({
   disabled = false,
-  firstDisabled = false,
+  newRowsDisabled = false,
   loading,
   pageFocus,
   rows,
@@ -31,7 +31,7 @@ function List({
       <div ref={focus.root}>
         {Array.from({ length: rows }, (_, index) => (
           <div data-row key={index}>
-            <button disabled={firstDisabled && index >= 2} type="button">
+            <button disabled={newRowsDisabled && index >= 2} type="button">
               {`Ação A${index + 1}`}
             </button>
             <button type="button">{`Ação B${index + 1}`}</button>
@@ -57,14 +57,17 @@ function focusMore() {
   return button;
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  (document.activeElement as HTMLElement | null)?.blur();
+});
 
 describe("useLoadMoreFocus: o que a pessoa vê quando o foco anda", () => {
   it("a primeira linha nova que tem um botão desligado primeiro leva o foco ao primeiro controle que o aceita", () => {
     const { rerender } = render(<List loading={false} rows={2} />);
     focusMore();
-    rerender(<List firstDisabled loading rows={2} />);
-    rerender(<List firstDisabled loading={false} rows={4} />);
+    rerender(<List newRowsDisabled loading rows={2} />);
+    rerender(<List newRowsDisabled loading={false} rows={4} />);
 
     expect(document.activeElement).toBe(
       screen.getByRole("button", { name: "Ação B3" })
@@ -80,7 +83,7 @@ describe("useLoadMoreFocus: o que a pessoa vê quando o foco anda", () => {
     expect(document.activeElement).toBe(more);
   });
 
-  it("o foco no botão avisa o título da página, para ele levar o foco quando o botão sumir", () => {
+  it("o foco no botão é repassado ao gancho do título da página", () => {
     const pageFocus = { onBlur: vi.fn(), onFocus: vi.fn() };
     render(<List loading={false} pageFocus={pageFocus} rows={2} />);
 

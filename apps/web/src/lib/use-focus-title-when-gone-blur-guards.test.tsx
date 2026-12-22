@@ -49,6 +49,7 @@ function List({
 
 afterEach(() => {
   cleanup();
+  (document.activeElement as HTMLElement | null)?.blur();
   vi.restoreAllMocks();
   handles = null;
 });
