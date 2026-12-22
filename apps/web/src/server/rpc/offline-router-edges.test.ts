@@ -37,13 +37,18 @@ type Overrides = NonNullable<Parameters<typeof createRpcRouter>[0]>;
 
 function createClient(
   overrides: Record<string, unknown>,
-  headers: Record<string, string> = {}
+  headers: Record<string, string> = {},
+  onResponse: (response: Response) => void = () => undefined
 ) {
   const app = createServerApp({
     rpcRouter: createRpcRouter(overrides as unknown as Overrides),
   });
   const link = new RPCLink({
-    fetch: (request) => Promise.resolve(app.fetch(request, bindings)),
+    fetch: async (request) => {
+      const response = await app.fetch(request, bindings);
+      onResponse(response);
+      return response;
+    },
     headers: { ...headers, origin: "https://polaris.example.invalid" },
     method: "POST",
     url: new URL("/rpc", "https://polaris.example.invalid"),
@@ -115,6 +120,7 @@ describe("device.revokeCurrent request id", () => {
     const recordAccess = vi.fn((_entry: { requestId: string }) =>
       Promise.resolve(true)
     );
+    let keptRequestId: string | null = null;
     const client = createClient(
       {
         accessLogWriter: () => recordAccess,
@@ -123,11 +129,15 @@ describe("device.revokeCurrent request id", () => {
           operation: (database: unknown, current: typeof session) => unknown;
         }) => Promise.resolve(input.operation({}, session)),
       },
-      { "x-request-id": headerRequestId }
+      { "x-request-id": headerRequestId },
+      (response) => {
+        keptRequestId = response.headers.get("x-request-id");
+      }
     );
 
     await client.device.revokeCurrent({ deviceId });
 
+    expect(keptRequestId).toBe(headerRequestId);
     const revocationId = revokeOwnDevice.mock.calls[0]?.[3].requestId;
     expect(isUuid(revocationId)).toBe(true);
     expect(recordAccess).toHaveBeenCalledExactlyOnceWith(
