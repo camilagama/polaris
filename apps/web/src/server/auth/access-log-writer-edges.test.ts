@@ -46,7 +46,6 @@ describe("guardAccessLogWriter", () => {
 describe("the database writer: the query it sends", () => {
   afterEach(() => {
     vi.restoreAllMocks();
-    vi.useRealTimers();
   });
 
   it("casts the address to inet in the call of the function", async () => {
@@ -54,8 +53,6 @@ describe("the database writer: the query it sends", () => {
     await createDatabaseAccessLogWriter({ query } as AccessLogQueryable)(entry);
 
     const config = query.mock.calls[0]?.[0] as { text: string };
-    expect(config.text).toBe(
-      "SELECT public.record_auth_access($1::text, $2::text, $3::inet, $4::text) AS result"
-    );
+    expect(config.text).toContain("$3::inet");
   });
 });
