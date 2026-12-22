@@ -64,6 +64,26 @@ Registro datado; o resto do ADR vale no que esta emenda não muda. O usuário ac
 - **Minha conta e permissões** sai do pé do menu e vai para o menu da conta no cabeçalho, com o e-mail do operador que o script escreve depois do `/api/whoami` (sai do topo do conteúdo). "Sair" entra no mesmo menu e em "Sessão" de Configurações como `<a href="/cdn-cgi/access/logout">` (caminho relativo da borda; sem script, rota nem chamada do Admin; CSP e guarda de `href` não mudam). Ele encerra a sessão do Access; não há sessão do Admin no banco (o Admin identifica o operador pelo token do Access e por `platform_principals`), então não há nada a revogar. O teste real no staging (voltar ao Admin depois de cerca de 30 s e ver se a passkey é pedida de novo) é do aceite do usuário.
 - **O que não muda.** Rotas, capacidades, contratos, a CSP do `admin-document` (inclusive `font-src 'none'`), os Trusted Types e o teto de 100 KB gzip do script com a folha (a folha nova tem cerca de 9 KB gzip). A fonte Geist do dash fica de fora: pede `font-src 'self'` e o arquivo na lista de caminhos, numa emenda própria com revisão de segurança; até lá vale a pilha de fontes do dash sem a face. Também fica de fora seguir a escolha de tema ("Aparência") do dash: o dash a guarda no `localStorage` da própria origem, que o Admin, em outro hostname, não lê, e o guarda do Admin proíbe armazenamento no script.
 
+### Emenda de 22/12/2026: imagens da tela de entrada (capacidade e rotas)
+
+Registro datado; o resto do ADR vale no que esta emenda não muda. A decisão inteira está no [ADR 0108](0108-imagens-da-tela-de-entrada.md); a tela do Admin e a mudança da CSP do documento vêm depois.
+
+- **Capacidade.** `platform_content:manage` muda o que todo visitante da tela de entrada vê. É separada de `platform:read` para que um papel só de leitura não altere a vitrine pública; hoje só o `platform_owner` a tem. Dar essa capacidade a outro papel pede rever a higiene do JPEG com a segurança (ADR 0108).
+- **Rotas**, todas atrás do mesmo middleware de autenticação:
+
+    | Rota | Capacidade | Resposta |
+    | --- | --- | --- |
+    | `GET /api/entry-art` | `platform:read` | `{version, published, limit, images}`; também republica o manifesto atrasado e faz a limpeza |
+    | `GET /api/entry-art/:id/image` | `platform:read` | o JPEG pequeno de uma imagem ativa; 404 igual para inexistente e removida |
+    | `POST /api/entry-art` | `platform_content:manage` | `multipart/form-data` com `large`, `small` e `focus`, e o id em `X-Entry-Art-Id`; 201 `{id, version, published}` (a repetição do mesmo envio responde igual); 400, 409 (`entry_art_limit`, `entry_art_conflict`), 413, 422 |
+    | `POST /api/entry-art/order` | `platform_content:manage` | `{ids, expectedVersion}`; 200 `{version, published}`; 409 `entry_art_stale`, 422 `entry_art_invalid_order` |
+    | `DELETE /api/entry-art/:id?expectedVersion=N` | `platform_content:manage` | 200 `{version, published}`; 404, 409 `entry_art_stale` |
+
+- **Origem.** As três escritas seguem a regra de 28/10/2026 (`Origin` igual e `Sec-Fetch-Site`), conferida, como a capacidade, antes de ler o corpo.
+- **Corpo.** O envio é a única rota que não é JSON: o Worker conta os bytes enquanto lê e para em 2 MiB (1 MiB por arquivo), diga o `Content-Length` o que disser.
+- **Cabeçalhos.** A prévia responde `private, no-store`, `image/jpeg` fixo e a CSP inerte com `sandbox`; o resto da API fica como estava.
+- **Bucket.** O Admin ganha o binding `PLATFORM_ASSETS` (o bucket da plataforma, só conteúdo público de `entry-art/`; nunca o de mídia das lojas). Sem o binding, estas rotas respondem 503 e nada é gravado.
+
 ## Consequências
 
 - Roubar o acesso ao Admin exige um login do Access válido **e** uma linha em `platform_principals` para aquele subject; trocar o e-mail no provedor de identidade não leva a nada.

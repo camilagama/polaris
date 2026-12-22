@@ -5,6 +5,7 @@ declare namespace Cloudflare {
     ACCESS_AUDIENCE: string;
     ACCESS_TEAM_DOMAIN: string;
     ADMIN_HYPERDRIVE: Hyperdrive;
+    PLATFORM_ASSETS: R2Bucket;
     /** Test only: a team whose key endpoint answers 500. */
     TEST_ACCESS_DOWN_TEAM_DOMAIN: string;
     TEST_ACCESS_KEY_ID: string;
