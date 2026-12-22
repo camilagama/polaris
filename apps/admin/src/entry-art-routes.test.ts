@@ -152,7 +152,7 @@ const report = vi.fn();
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
   database = new MemoryStore();
-  bucket = new MemoryBucket(Date.now);
+  bucket = new MemoryBucket(() => NOW);
   role = "platform_owner";
   report.mockReset();
   return () => {
