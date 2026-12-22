@@ -559,6 +559,49 @@ export const billingTrialClaims = pgTable(
 ).enableRLS();
 
 /**
+ * The payer's reservation (ADR 0101): while a Pix checkout of a CPF or CNPJ
+ * runs, no other one of the same document does. One row per held reservation, keyed by 8 hex digits of a keyed digest of the document,
+ * with the token of who took it and the instant it stops counting (the
+ * database's clock). It names no organization, user or payer. Only the billing
+ * role reaches it, and its row goes away when the checkout ends.
+ */
+export const billingPayerReservations = pgTable(
+  "billing_payer_reservations",
+  {
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    payerLockKey: text("payer_lock_key").primaryKey(),
+    token: uuid("token").notNull(),
+  },
+  (table) => [
+    check(
+      "billing_payer_reservations_key_shape",
+      sql`${table.payerLockKey} ~ '^[0-9a-f]{8}$'`
+    ),
+    pgPolicy("billing_payer_reservations_billing_runtime_select", {
+      for: "select",
+      to: billingRuntimeRole,
+      using: sql`true`,
+    }),
+    pgPolicy("billing_payer_reservations_billing_runtime_insert", {
+      for: "insert",
+      to: billingRuntimeRole,
+      withCheck: sql`true`,
+    }),
+    pgPolicy("billing_payer_reservations_billing_runtime_update", {
+      for: "update",
+      to: billingRuntimeRole,
+      using: sql`true`,
+      withCheck: sql`true`,
+    }),
+    pgPolicy("billing_payer_reservations_billing_runtime_delete", {
+      for: "delete",
+      to: billingRuntimeRole,
+      using: sql`true`,
+    }),
+  ]
+).enableRLS();
+
+/**
  * The variants that stay operational while an organization is over the Free
  * limit (plan PR82, ADR 0064): the choice is a record of its own, never a
  * property of the variant. Each row belongs to one "left Pro" episode
