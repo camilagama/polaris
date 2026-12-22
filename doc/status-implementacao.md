@@ -3829,3 +3829,10 @@ O comportamento está no `DESIGN.md` ("Peças de padrão"); aqui fica o estado d
 | Base de dados e contrato (CF1) | Em revisão (PR 3889) | Coluna `organizations.low_stock_threshold` (1 a 9999, vazio = desligado), `stockSettings.get` (`inventory:read`) e `stockSettings.save` (`organization:manage`), auditoria `stock_alert.threshold_changed` e gate `stock-settings`. O save trava a linha da loja com FOR NO KEY UPDATE (não segura os inserts com FK da mesma loja; gate `stock-settings-lock`) e loja não encontrada sai como `tenant_access_denied`. Sem tela. O número 0142 é provisório. |
 | Filtro "baixo" na leitura de saldos (CF3) | Em revisão | `inventory.listBalances` aceita `stock: "low"` (saldo acima de zero e até o limite da loja do pedido; limite vazio dá lista vazia). Sem migration e sem tela; gate `low-stock-filter`. |
 | Telas, cópia offline, filtro do Estoque e Início (CF2, CF4 a CF6) | Pendente | Dependem do CF1. |
+
+### Trava do pagador do Pix sem conexão presa (migration 0143)
+
+| Item | Estado | Nota |
+| --- | --- | --- |
+| Reserva do pagador (`withPayerLock`) | Em revisão | A trava de transação virou uma linha com validade de 120 s em `billing_payer_reservations` (emenda de 22/12/2026 do ADR 0101), e o checkout usa uma conexão de cobrança por vez; gate `billing-payer-reservation`. Falta a prova no staging: um clique no Pix com o código na tela. |
+| Trava de comando da organização (`withOrganizationLock`) | Pendente | Segura uma conexão e a operação pede outra, o mesmo desenho; fora deste item. |

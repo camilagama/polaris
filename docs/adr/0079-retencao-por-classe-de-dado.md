@@ -130,6 +130,10 @@ O usuário pediu: "10 anos é muita coisa, diminua se possível dentro da lei". 
 
 `platform_internal_organizations` (o funil de ativação, [ADR 0071](0071-admin-diagnostico-sem-acesso-ao-tenant.md) emendado em 27/10/2026) guarda só a loja, o instante e o operador que a marcou: um dado operacional da plataforma, sem dado pessoal nem texto livre. Não tem prazo próprio nem job: vive com a linha da organização e sai com ela (chave estrangeira em cascata). O purge mantém a linha da organização, então o marcador sobrevive ao purge (está na lista do que sobrevive, `PURGE_SURVIVING_TABLES`), e a loja purgada já fica fora do funil. Fica fora da exportação do tenant.
 
+### Nota de 22/12/2026: a reserva do pagador não é classe nova
+
+`billing_payer_reservations` (a trava do checkout por Pix, [ADR 0101](0101-adaptador-asaas-porta-de-saida-e-releitura-do-recurso.md), emenda de 22/12/2026) guarda uma chave de 8 dígitos hexadecimais derivada do documento do pagador por HMAC, um token e o fim da validade, sem loja, usuário, documento, nome nem e-mail. A linha é do tempo do checkout: sai quando ele termina. A que sobrar (Worker interrompido ou falha ao soltar) vale por no máximo 120 s e é apagada pelo primeiro checkout por Pix feito mais de 1 dia depois do fim da validade. Não há job: sem outro checkout por Pix, ela fica até o próximo. A tabela não tem organização, então não entra na exportação nem no purge.
+
 ## Consequências
 
 - Um prazo novo ou um job novo começa por mudar a política no registro (de `proposta` para `aprovada`, com a fonte) e por um ADR ou regra que a aprove. É uma convenção: o job deve ler o prazo por `approvedRetention` (ou `retentionExpiry`, para meses corridos), que recusa classe não aprovada, e se declarar em `RETENTION_PURGE_JOBS`, cuja coerência com o registro um teste confere; o teste não enxerga um job que ignore o registro.
