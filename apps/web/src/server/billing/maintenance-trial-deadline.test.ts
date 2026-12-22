@@ -213,9 +213,10 @@ describe("o prazo de 10 s por loja na liquidação dos testes sem reserva", () =
 
     expect(first).toBe("billing_unclaimed_trials_incomplete");
     expect(second).toBeNull();
-    expect(trials.held.map((entry) => entry.result)).toEqual([
-      "cut",
-      "cancelled",
+    // cut by the store's deadline at 10 s, before the DELETE's own 8 s would end at 11 s
+    expect(trials.held).toEqual([
+      { milliseconds: 10_000, result: "cut", store: "sub_first" },
+      { milliseconds: 3000, result: "cancelled", store: "sub_first" },
     ]);
   });
 });

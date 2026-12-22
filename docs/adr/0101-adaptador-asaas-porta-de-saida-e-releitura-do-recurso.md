@@ -318,7 +318,7 @@ A migration entra antes do Worker; o Worker anterior não usa a tabela.
 
 ## Emenda de 22/12/2026: prazo por loja na liquidação dos trials sem reserva
 
-**Contexto.** A liquidação de `trial_claim_missing` chama o provedor com a transação aberta e as linhas da loja travadas. São 4 a 5 pedidos, cada um com o limite de 8 s do cliente: cerca de 40 s no pior caso (estimativa), prendendo a conexão de billing e o webhook da mesma loja.
+**Contexto.** A liquidação de `trial_claim_missing` chama o provedor com a transação aberta e as linhas da loja travadas. São 4 pedidos no caso comum, e mais quando há paginação, cada um com o limite de 8 s do cliente: 32 s ou mais no pior caso, prendendo a conexão de billing e o webhook da mesma loja.
 
 **Decisão.** Na manutenção horária, cada evento recebe uma porta com um prazo próprio de 10 s para a soma dos seus pedidos, além do limite de cada um. Cortado o prazo, a transação desfaz, o evento continua pendente, a loja conta como falha e a seguinte é tentada com prazo novo. A passada seguinte relê; a assinatura que o provedor já tiver cancelado conta como cancelada.
 
