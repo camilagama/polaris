@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
-import { type LogFields, logger } from "@polaris/observability/logger";
 import { Pool } from "pg";
 import { createBillingStore } from "../src/billing-store";
 import { createDatabase } from "../src/client";
@@ -131,6 +130,28 @@ async function newStoreOrganization(admin: Admin, label: string) {
   return tenant.organizationId;
 }
 
+/** Runs `work` with every take of a reservation passing through `answered`; the stores' own pools are `pg`'s. */
+async function watchingTakes<T>(
+  answered: (result: { rows: unknown[] }) => { rows: unknown[] },
+  work: () => Promise<T>
+): Promise<T> {
+  const original = Pool.prototype.query;
+  Pool.prototype.query = function (this: Pool, ...args: unknown[]) {
+    const answer = Reflect.apply(original, this, args) as Promise<{
+      rows: unknown[];
+    }>;
+    const [text] = args;
+    return typeof text === "string" && text.includes(TAKE)
+      ? answer.then(answered)
+      : answer;
+  } as typeof original;
+  try {
+    return await work();
+  } finally {
+    Pool.prototype.query = original;
+  }
+}
+
 async function oneConnectionOnly({ admin, oneConnectionUrl }: Context) {
   const organizationId = await newStoreOrganization(admin, "one connection");
   const providerRef = `res_one_${run}`;
@@ -188,11 +209,21 @@ async function twoCheckoutsOfOnePayer({ admin, stores }: Context) {
       }
     });
   };
-  const both = Promise.all(stores.map(checkout));
-  start.resolve();
-  const answers = await within(both, 20_000, "the two checkouts never ended");
+  let refused = 0;
+  const answers = await watchingTakes(
+    (result) => {
+      refused += result.rows.length === 0 ? 1 : 0;
+      return result;
+    },
+    () => {
+      const both = Promise.all(stores.map(checkout));
+      start.resolve();
+      return within(both, 20_000, "the two checkouts never ended");
+    }
+  );
   assert.equal(peak, 1, "the operations of one payer overlapped");
   assert.equal(created.length, 1, "a second subscription was created");
+  assert.ok(refused > 0, "the two checkouts never met: nothing was proven");
   assert.deepEqual(answers, [created[0], created[0]]);
   assert.equal(await reservationOf(admin, key), null);
 }
@@ -294,34 +325,25 @@ async function thrownReleases({ admin, stores: [store] }: Context) {
 /** A take that wrote its row and whose answer never arrived: the release still removes it. */
 async function lostTakeReleases({ admin, stores: [store] }: Context) {
   const key = newKey();
-  const original = Pool.prototype.query;
   const lost = new Error("payer reservation gate lost answer");
-  let pending = true;
+  let taken = 0;
   let ran = false;
-  Pool.prototype.query = function (this: Pool, ...args: unknown[]) {
-    const answer = Reflect.apply(original, this, args) as Promise<unknown>;
-    const [text] = args;
-    if (pending && typeof text === "string" && text.includes(TAKE)) {
-      pending = false;
-      return answer.then(() => {
-        throw lost;
-      });
-    }
-    return answer;
-  } as typeof original;
-  try {
-    await assert.rejects(
-      () =>
-        store.withPayerLock(key, () => {
-          ran = true;
-          return Promise.resolve();
-        }),
-      (error: unknown) => error === lost
-    );
-  } finally {
-    Pool.prototype.query = original;
-  }
-  assert.equal(pending, false, "the take never went through the pool");
+  await watchingTakes(
+    (result) => {
+      taken += result.rows.length;
+      throw lost;
+    },
+    () =>
+      assert.rejects(
+        () =>
+          store.withPayerLock(key, () => {
+            ran = true;
+            return Promise.resolve();
+          }),
+        (error: unknown) => error === lost
+      )
+  );
+  assert.equal(taken, 1, "the take never wrote its row");
   assert.equal(ran, false);
   assert.equal(await reservationOf(admin, key), null);
 }
@@ -532,7 +554,7 @@ async function main() {
   const admin = createDatabase(adminUrl, { maxConnections: 2 }).pool;
   const roles: string[] = [];
   const stores: Store[] = [];
-  const { warn } = logger;
+  const { warn } = console;
   const warnings: Context["warnings"] = [];
   const tests: string[] = [];
   const failures: string[] = [];
@@ -575,8 +597,9 @@ async function main() {
       createBillingStore(billingUrl),
     ];
     stores.push(...pair);
-    logger.warn = (event: string, fields?: LogFields) => {
-      warnings.push({ event, fields: JSON.stringify(fields ?? {}) });
+    // the store's warnings reach the console as one object each
+    console.warn = (line: { event: string }) => {
+      warnings.push({ event: line.event, fields: JSON.stringify(line) });
     };
 
     for (const [name, section] of SECTIONS) {
@@ -614,7 +637,7 @@ async function main() {
       )
     );
   } finally {
-    logger.warn = warn;
+    console.warn = warn;
     await Promise.all(stores.map((store) => store.close()));
     for (const role of roles) {
       // biome-ignore lint/performance/noAwaitInLoops: One login at a time.

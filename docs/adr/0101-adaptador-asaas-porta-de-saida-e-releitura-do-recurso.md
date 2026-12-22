@@ -310,7 +310,7 @@ A migration entra antes do Worker; o Worker anterior não usa a tabela.
 ### Limites
 
 - Uma operação que passe de 120 s perde a exclusividade.
-- Se o Worker morrer no meio, o mesmo pagador recebe `checkout_in_progress` até a reserva vencer. Outros pagadores não são afetados, salvo colisão da chave de 8 dígitos, que já existia.
+- Se o Worker morrer ou o pedido for interrompido no meio, sem soltar, o mesmo pagador recebe `checkout_in_progress` até a reserva vencer: até 120 s, contra 60 s de ociosidade da trava anterior. Outros pagadores não são afetados, salvo colisão da chave de 8 dígitos, que já existia.
 - Quem espera não entra em ordem de chegada.
 - Durante a troca de versão, o Worker anterior usa a trava do banco e o novo usa a reserva, e um não vê o outro. Só importa para dois pedidos do mesmo pagador nessa janela.
 - A trava de comando da organização (`withOrganizationLock`) tem o mesmo desenho de conexão presa e não muda nesta emenda.

@@ -132,7 +132,7 @@ O usuário pediu: "10 anos é muita coisa, diminua se possível dentro da lei". 
 
 ### Nota de 22/12/2026: a reserva do pagador não é classe nova
 
-`billing_payer_reservations` (a trava do checkout por Pix, [ADR 0101](0101-adaptador-asaas-porta-de-saida-e-releitura-do-recurso.md), emenda de 22/12/2026) guarda uma chave de 8 dígitos hexadecimais derivada do documento do pagador por HMAC, um token e o fim da validade, sem loja, usuário, documento, nome nem e-mail. A linha é do tempo do checkout: sai quando ele termina. A que sobrar (Worker interrompido ou falha ao soltar) vale por no máximo 120 s e é apagada pelo primeiro checkout por Pix feito mais de 1 dia depois do fim da validade. Não há job: sem outro checkout por Pix, ela fica até o próximo. A tabela não tem organização, então não entra na exportação nem no purge.
+`billing_payer_reservations` (a trava do checkout por Pix, [ADR 0101](0101-adaptador-asaas-porta-de-saida-e-releitura-do-recurso.md), emenda de 22/12/2026) guarda uma chave de 8 dígitos hexadecimais derivada do documento do pagador por HMAC, um token e o fim da validade, sem loja, usuário, documento, nome nem e-mail. A linha é do tempo do checkout: sai quando ele termina. A que sobrar (Worker interrompido ou falha ao soltar) vale por no máximo 120 s e é apagada pelo primeiro checkout por Pix que chegar a reservar o pagador mais de 1 dia depois do fim da validade. Não há job: sem um checkout assim, ela fica. A tabela não tem organização, então não entra na exportação nem no purge.
 
 ## Consequências
 
