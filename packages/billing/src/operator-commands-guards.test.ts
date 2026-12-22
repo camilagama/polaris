@@ -9,6 +9,7 @@ import {
 } from "./operator-commands";
 import type { BillingProviderPort, RefundOptions } from "./provider-port";
 
+const now = () => new Date("2026-10-14T12:00:00.000Z");
 const organizationId = "7b9c212a-f90b-4e05-9e9a-0c0eb1c9c9b0";
 const request = { organizationId, requestId: "req-guard-1" };
 const decision = {
@@ -96,13 +97,13 @@ describe("the IDs of the cancellation facts", () => {
   );
 });
 
-describe("the owner's refund, with no operator's decision", () => {
+describe("a refund with no operator's decision (the Gate 7 script)", () => {
   it("writes no decision in the ledger and raises no operator's alert", async () => {
     const { fake, store } = fakeStore();
 
     await expect(
       refundCurrentPeriod(
-        { portFor: () => fakePort("cancelled"), store },
+        { now, portFor: () => fakePort("cancelled"), store },
         request
       )
     ).resolves.toBe("refund_requested");
@@ -118,7 +119,7 @@ describe("the operator's refund refused before it reaches the provider", () => {
 
     await expect(
       refundCurrentPeriod(
-        { portFor: () => fakePort("cancelled"), store },
+        { now, portFor: () => fakePort("cancelled"), store },
         { ...request, decision, expectedAmount: "19.90" }
       )
     ).resolves.toBe("amount_changed");
@@ -135,7 +136,7 @@ describe("the operator's refund refused before it reaches the provider", () => {
 
     await expect(
       refundCurrentPeriod(
-        { portFor: () => fakePort("cancelled"), store },
+        { now, portFor: () => fakePort("cancelled"), store },
         { ...request, decision, expectedAmount: "19.90" }
       )
     ).resolves.toBe("amount_changed");
@@ -147,12 +148,13 @@ describe("the operator's refund refused before it reaches the provider", () => {
 describe("the cancellation that comes before a refund", () => {
   it("writes no cancellation when the provider had nothing to cancel", async () => {
     const { fake, store } = fakeStore();
+    const port = fakePort("nothing_to_cancel");
 
-    await refundCurrentPeriod(
-      { portFor: () => fakePort("nothing_to_cancel"), store },
-      request
-    );
+    await expect(
+      refundCurrentPeriod({ now, portFor: () => port, store }, request)
+    ).resolves.toBe("refund_requested");
 
+    expect(port.cancelRenewal).toHaveBeenCalledOnce();
     expect(fake.recordEvent).not.toHaveBeenCalled();
   });
 
@@ -162,7 +164,7 @@ describe("the cancellation that comes before a refund", () => {
     });
 
     await refundCurrentPeriod(
-      { portFor: () => fakePort("cancelled"), store },
+      { now, portFor: () => fakePort("cancelled"), store },
       request
     );
 

@@ -18,6 +18,8 @@ describe("parseProviderJson in a runtime without the source text of a number", (
       parse(text, (key, value) => reviver?.call(null, key, value))
     );
 
+    // the control: without a number, the same mock still parses
+    expect(parseProviderJson('{"value":"x"}')).toEqual({ value: "x" });
     expect(() => parseProviderJson('{"value":49.90}')).toThrow(
       ProviderResponseMalformedError
     );
