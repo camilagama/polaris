@@ -3,6 +3,10 @@ import {
   ProviderNotFoundError,
 } from "@polaris/billing/provider-port";
 import {
+  type BillingPortBindings,
+  billingProviderPortOf,
+} from "@polaris/billing/provider-ports";
+import {
   type BillingRetryReport,
   type BillingStore,
   type BillingSweepReport,
@@ -17,10 +21,6 @@ import {
   settleUnclaimedTrials,
   type UnclaimedTrialsReport,
 } from "./commands";
-import {
-  type BillingPortBindings,
-  billingProviderPortOf,
-} from "@polaris/billing/provider-ports";
 
 export interface BillingMaintenanceReport {
   retry: BillingRetryReport;
@@ -61,6 +61,9 @@ export async function runBillingMaintenance(
   return report;
 }
 
+/** How long the settlement of one unclaimed trial may wait for the provider, all requests summed (ADR 0101). */
+const UNCLAIMED_TRIAL_DEADLINE_MS = 10_000;
+
 /**
  * The hourly settling of the trials no reservation paid for (ADR 0101): their
  * subscription is cancelled at the provider well before its first charge (the
@@ -83,7 +86,12 @@ export async function runUnclaimedTrialSettlement(
   }
   const report = await settleUnclaimedTrials({
     now: () => now,
-    portFor: (provider) => billingProviderPortOf(bindings, provider),
+    // the store calls the provider with the organization's rows locked: `portFor` is asked once
+    // per event, so each one gets its own deadline for all of its requests together
+    portFor: (provider) =>
+      billingProviderPortOf(bindings, provider, {
+        signal: AbortSignal.timeout(UNCLAIMED_TRIAL_DEADLINE_MS),
+      }),
     store,
   });
   if (report.failed > 0) {
