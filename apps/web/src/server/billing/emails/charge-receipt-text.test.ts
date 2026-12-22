@@ -9,7 +9,7 @@ const STORE: BillingEmailStore = {
 };
 
 // 22:30 of the 29th in São Paulo, already the 30th in UTC; the period ends at the
-// start of the next month in São Paulo, so its last covered day is the 29th
+// first instant of the 30th in São Paulo, so its last covered day is the 29th
 const PAID_AT = new Date("2026-10-30T01:30:00.000Z");
 const PERIOD_ENDS_AT = new Date("2026-11-30T03:00:00.000Z");
 // the last second of the 5th in São Paulo, already the 6th in UTC
