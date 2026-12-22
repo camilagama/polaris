@@ -708,10 +708,11 @@ export interface BillingStore {
    * create the subscription at the same time. `key` is a keyed digest of the
    * document (8 hex digits), never the document: without the server's key it
    * cannot be aimed at, and two documents that share it only wait for each
-   * other. The lock is a transaction-scoped advisory lock on its own
-   * connection; waiting longer than 10 s fails with SQLSTATE 55P03, and the
-   * transaction ends if it sits idle for 60 s (a Worker stopped mid-way never
-   * keeps it).
+   * other. The lock is a reservation row with a validity, not a database lock:
+   * no connection or transaction is held while `operation` runs. Waiting longer
+   * than 10 s for another holder fails with `code` 55P03. A reservation nobody
+   * released (a Worker stopped mid-way) ends by itself after 120 s, by the
+   * database's clock; an operation longer than that is no longer alone.
    */
   withPayerLock: <T>(key: string, operation: () => Promise<T>) => Promise<T>;
   /**
@@ -722,7 +723,7 @@ export interface BillingStore {
    * is ignored by the record). The lock is never waited for: when another
    * command holds it, or this isolate already holds a command lock (of any
    * organization: one at a time, `commandLocks`), this fails at once with
-   * `BillingCommandInProgressError`, so a loop of commands cannot fill the pool. Like the payer's lock, it is a
+   * `BillingCommandInProgressError`, so a loop of commands cannot fill the pool. It is a
    * transaction-scoped advisory lock on its own connection, and the
    * transaction ends if it sits idle for 60 s (an operation longer than that
    * loses the lock and its commit fails; a repeat is safe). Webhooks and the
@@ -750,20 +751,94 @@ const isolateCommandLocks: CommandLockCounter = { held: 0 };
 /** The key of the payer's lock: 8 hex digits of a keyed digest of the document. */
 const payerLockKeyPattern = /^[\da-f]{8}$/;
 
-/** Takes the payer's lock on `client`, inside its transaction, then runs `operation` on the pool's other connections. */
-async function holdPayerLock<T>(
-  client: PoolClient,
+/** A reservation of the payer nobody released ends after this long, by the database's clock. */
+const PAYER_RESERVATION_SECONDS = 120;
+/** How long a checkout waits for another one of the same payer. */
+const PAYER_RESERVATION_WAIT_MS = 10_000;
+/** The pause between two tries, plus up to `PAYER_RESERVATION_JITTER_MS` so that waiters spread out. */
+const PAYER_RESERVATION_RETRY_MS = 250;
+const PAYER_RESERVATION_JITTER_MS = 50;
+
+/** Another checkout of the payer held the reservation for the whole wait; nothing was done. */
+class PayerReservationBusyError extends Error {
+  /** PostgreSQL's `lock_not_available`: what a caller reads as "another one is running". */
+  readonly code = "55P03";
+
+  constructor() {
+    super("payer_reservation_busy");
+    this.name = "PayerReservationBusyError";
+  }
+}
+
+/**
+ * Takes the payer's reservation for `token`: one statement, so no transaction
+ * stays open. A live reservation of another is tried again after a pause in
+ * which no connection is held.
+ */
+async function takePayerReservation(
+  pool: Pool,
   key: string,
-  operation: () => Promise<T>
-): Promise<T> {
-  await client.query("SET LOCAL lock_timeout = '10s'");
-  // a Worker stopped while it holds the lock must not keep it: the server ends the transaction
-  await client.query("SET LOCAL idle_in_transaction_session_timeout = '60s'");
-  await client.query(
-    "SELECT pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended($1, 0))",
-    [`polaris.billing.payer:${key}`]
-  );
-  return await operation();
+  token: string
+): Promise<void> {
+  const deadline = performance.now() + PAYER_RESERVATION_WAIT_MS;
+  for (;;) {
+    // biome-ignore lint/performance/noAwaitInLoops: One try at a time, each after the pause of the one before.
+    const taken = await pool.query(
+      `INSERT INTO public.billing_payer_reservations AS held (payer_lock_key, token, expires_at)
+       VALUES ($1, $2, pg_catalog.now() + pg_catalog.make_interval(secs => $3))
+       ON CONFLICT (payer_lock_key) DO UPDATE SET token = EXCLUDED.token, expires_at = EXCLUDED.expires_at
+         WHERE held.expires_at <= pg_catalog.now()
+       RETURNING token`,
+      [key, token, PAYER_RESERVATION_SECONDS]
+    );
+    if (taken.rows.length > 0) {
+      return;
+    }
+    if (performance.now() >= deadline) {
+      throw new PayerReservationBusyError();
+    }
+    await new Promise<void>((resolve) => {
+      setTimeout(
+        resolve,
+        PAYER_RESERVATION_RETRY_MS + Math.random() * PAYER_RESERVATION_JITTER_MS
+      );
+    });
+  }
+}
+
+/**
+ * Releases what `token` holds and drops the rows left behind by Workers that
+ * died, so that no key is kept for more than a day after its end. Never throws:
+ * the answer of the operation stands, and the validity ends what was not
+ * released. The warnings carry no key.
+ */
+async function releasePayerReservation(
+  pool: Pool,
+  reservation: { held: boolean; key: string; token: string }
+): Promise<void> {
+  try {
+    const released = await pool.query(
+      "DELETE FROM public.billing_payer_reservations WHERE payer_lock_key = $1 AND token = $2",
+      [reservation.key, reservation.token]
+    );
+    if (reservation.held && released.rowCount === 0) {
+      // the operation outlived the validity and another checkout took the payer meanwhile
+      logger.warn("billing_payer_reservation_lost");
+    }
+  } catch (error: unknown) {
+    logger.warn(
+      "billing_payer_reservation_release_failed",
+      describeError(error)
+    );
+    return;
+  }
+  try {
+    await pool.query(
+      "DELETE FROM public.billing_payer_reservations WHERE expires_at < pg_catalog.now() - interval '1 day'"
+    );
+  } catch (error: unknown) {
+    logger.warn("billing_payer_reservation_purge_failed", describeError(error));
+  }
 }
 
 interface BillingRow {
@@ -2785,7 +2860,8 @@ export function createBillingStore(
     operation: () => Promise<T>
   ): Promise<T> =>
     await inTransaction(pool, async (client) => {
-      // the connection sits idle while the operation runs on others (see withPayerLock)
+      // the connection sits idle while the operation runs on others: if the server ends it
+      // (the idle timeout below, a network cut), its error event must not go unhandled
       const ignore = () => undefined;
       client.on("error", ignore);
       try {
@@ -3760,17 +3836,16 @@ export function createBillingStore(
       if (!payerLockKeyPattern.test(key)) {
         throw new TypeError("invalid_payer_lock_key");
       }
-      return await inTransaction(pool, async (client) => {
-        // the connection sits idle while the operation runs on others: if the server ends it
-        // (the idle timeout below, a network cut), its error event must not go unhandled
-        const ignore = () => undefined;
-        client.on("error", ignore);
-        try {
-          return await holdPayerLock(client, key, operation);
-        } finally {
-          client.off("error", ignore);
-        }
-      });
+      const token = randomUUID();
+      let held = false;
+      // the release also runs when the take fails: it may have written and lost its answer
+      try {
+        await takePayerReservation(pool, key, token);
+        held = true;
+        return await operation();
+      } finally {
+        await releasePayerReservation(pool, { held, key, token });
+      }
     },
     async settleUnclaimedTrial(eventId, cancel, now = new Date()) {
       if (!isUuid(eventId)) {

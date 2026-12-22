@@ -199,10 +199,12 @@ describe("EntryScreen in two halves from 1024 px (S-50)", () => {
     expect(screen({ halves: false })).not.toContain("data-entry-art");
   });
 
-  it("leaves the card where it was: at the top, never centered", () => {
+  it("centers the two-half card by a fixed height, never by the live one; one column stays at the top", () => {
     const markup = screen();
     expect(markup).toContain("flex min-h-dvh flex-col");
-    expect(markup).toContain("md:pt-24");
+    expect(markup).toContain("md:pt-[max(2rem,(100dvh-27.25rem)/2)]");
+    expect(markup).not.toContain("md:pt-24");
     expect(markup).not.toContain("place-items-center");
+    expect(screen({ halves: false })).toContain("md:pt-24");
   });
 });

@@ -501,8 +501,10 @@ async function showWholePage(page: Page, width: number, frozen = false) {
   const pageHeight = () =>
     page.evaluate(() => document.documentElement.scrollHeight);
   await settle(page, frozen);
-  // a page as tall as the window (`min-h-dvh` plus a margin) grows with it: grow the window until it stops
-  for (let attempt = 0; attempt < 3; attempt += 1) {
+  // a page as tall as the window (`min-h-dvh` plus a margin) grows with it: grow the window until it stops. The
+  // centered top of the entry grows by half of what the window does, so a page taller than the window halves the
+  // difference at each pass: ten passes close up to 1000 px of it
+  for (let attempt = 0; attempt < 10; attempt += 1) {
     // biome-ignore lint/performance/noAwaitInLoops: each size is measured after the last one is drawn
     const height = await pageHeight();
     if (height === page.viewportSize()?.height) {
