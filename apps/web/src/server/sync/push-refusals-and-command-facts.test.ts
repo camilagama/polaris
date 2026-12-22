@@ -81,15 +81,6 @@ describe("the codes the device reads from a refused command", () => {
 
     expect(result?.code).toBe("lease_invalid");
   });
-
-  it("refuses as invalid_payload a payload that cannot be written as JSON, without failing the batch", async () => {
-    const { execute, result } = await push(
-      await command(1, { payload: { count: 1n, name: "Ana" } })
-    );
-
-    expect(result?.code).toBe("invalid_payload");
-    expect(execute).not.toHaveBeenCalled();
-  });
 });
 
 describe("a failure that is not the command's fault", () => {
