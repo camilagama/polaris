@@ -115,13 +115,15 @@ describe("logServerError reason for the Hyperdrive SQLSTATE 58000", () => {
   });
 
   it("lets no part of the message out in any field", () => {
-    const secrets = [
+    // the logger's redaction masks the first three by itself; the names only stay out if the message is never written
+    const planted = [
       "123.456.789-09",
       "maria.falsa@example.com",
       "postgres://app:senha-falsa@db.example.com:5432/loja",
-      "senha-falsa",
+      "Maria Falsa",
+      "Cafeteira Modelo X",
     ];
-    const details = `${secrets[0]} ${secrets[1]} ${secrets[2]}`;
+    const details = planted.join(" ");
 
     for (const [prefix] of table) {
       const entry = logged(
@@ -129,7 +131,7 @@ describe("logServerError reason for the Hyperdrive SQLSTATE 58000", () => {
       );
       const written = JSON.stringify(entry);
 
-      for (const secret of secrets) {
+      for (const secret of [...planted, "senha-falsa"]) {
         expect(written).not.toContain(secret);
       }
       expect(written).not.toContain(prefix);
