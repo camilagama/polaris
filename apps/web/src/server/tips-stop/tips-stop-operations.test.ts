@@ -85,30 +85,39 @@ const failing = () => Promise.reject(new Error("write failed"));
 
 describe("the outcome of each answer", () => {
   it.each([
-    ["asked", "success", () => setup().call("GET")],
-    ["recorded", "success", () => setup().call("POST")],
-    ["invalid_token", "rejected", () => setup().call("GET", "nada")],
+    ["the question", "asked", "success", () => setup().call("GET")],
+    ["a stop", "recorded", "success", () => setup().call("POST")],
     [
+      "a bad token",
+      "invalid_token",
+      "rejected",
+      () => setup().call("GET", "nada"),
+    ],
+    [
+      "a request over the limit",
       "rate_limited",
       "rejected",
       () => setup({ TIPS_STOP_RATE_LIMIT: limiterSaying(false) }).call("GET"),
     ],
     [
+      "a write that fails",
       "unavailable",
       "failure",
       () => setup({}, { record: failing }).call("POST"),
     ],
     [
+      "no token secret",
       "unavailable",
       "failure",
       () => setup({ UNSUBSCRIBE_TOKEN_SECRET: undefined }).call("GET"),
     ],
     [
+      "no billing connection",
       "unavailable",
       "failure",
       () => setup({ BILLING_HYPERDRIVE: undefined }).call("POST"),
     ],
-  ])("says %s, a %s, once", async (reason, outcome, act) => {
+  ])("logs %s once, as %s with a %s", async (_case, reason, outcome, act) => {
     await act();
 
     expect(logged("tips_stop_answered")).toEqual([
@@ -171,6 +180,7 @@ describe("a stop that could not be written", () => {
     const response = await call("POST");
 
     expect(response.status).toBe(200);
+    expect(background).toHaveLength(1);
     await expect(Promise.all(background)).resolves.toBeDefined();
   });
 });
