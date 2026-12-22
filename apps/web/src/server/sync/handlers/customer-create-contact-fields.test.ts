@@ -11,7 +11,7 @@ const identity = {
 };
 
 describe("customer.create handler: contact fields", () => {
-  it("keeps the e-mail the device sent, from the payload to the created customer", async () => {
+  it("keeps the e-mail the device sent, from the payload to the call that creates the customer", async () => {
     const createCustomer = vi.fn(() =>
       Promise.resolve({ id: customerId, version: 1 })
     );

@@ -41,6 +41,15 @@ const sale = {
   recordedAt: "2026-09-03T12:00:05.000Z",
 };
 
+function refusalCause(parse: () => unknown): unknown {
+  try {
+    parse();
+  } catch (error) {
+    expect(error).toBeInstanceOf(InvalidSyncPayloadError);
+    return (error as InvalidSyncPayloadError).cause;
+  }
+}
+
 describe("sale.confirm handler: what reaches the confirmation", () => {
   it("confirms every line and adjustment under the command ID, and answers the total the server computed", async () => {
     const confirmSale = vi.fn(() =>
@@ -83,12 +92,14 @@ describe("sale.confirm handler: what reaches the confirmation", () => {
 describe("sale.confirm handler: refusals that must not be retried", () => {
   it("refuses installments on a method that has none as an invalid payload", () => {
     const handler = createSaleConfirmHandler();
-    expect(() =>
-      handler.parse({
-        ...sale,
-        payment: { ...sale.payment, installments: 2 },
-      })
-    ).toThrow(InvalidSyncPayloadError);
+    expect(
+      refusalCause(() =>
+        handler.parse({
+          ...sale,
+          payment: { ...sale.payment, installments: 2 },
+        })
+      )
+    ).toBeInstanceOf(InvalidSalePaymentError);
     expect(handler.classify(new InvalidSalePaymentError())).toBe(
       "invalid_payload"
     );
@@ -97,20 +108,22 @@ describe("sale.confirm handler: refusals that must not be retried", () => {
   it("refuses amounts past what money can hold as an invalid payload", () => {
     const handler = createSaleConfirmHandler();
     const huge = "999999999999999999.99";
-    expect(() =>
-      handler.parse({
-        ...sale,
-        adjustments: [],
-        items: [
-          {
-            ...item,
-            chargedUnitPrice: huge,
-            listedUnitPrice: huge,
-            quantity: 1000,
-          },
-        ],
-      })
-    ).toThrow(InvalidSyncPayloadError);
+    expect(
+      refusalCause(() =>
+        handler.parse({
+          ...sale,
+          adjustments: [],
+          items: [
+            {
+              ...item,
+              chargedUnitPrice: huge,
+              listedUnitPrice: huge,
+              quantity: 1000,
+            },
+          ],
+        })
+      )
+    ).toBeInstanceOf(SaleAdjustmentLimitError);
     expect(handler.classify(new SaleAdjustmentLimitError())).toBe(
       "invalid_payload"
     );

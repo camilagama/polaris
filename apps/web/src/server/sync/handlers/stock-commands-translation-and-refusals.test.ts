@@ -121,7 +121,7 @@ describe("offline stock commands: refusals that must not be retried", () => {
     ).toThrow(InvalidSyncPayloadError);
   });
 
-  it("names a balance past the limit and a command ID already used for something else", () => {
+  it("names a balance past the limit, and refuses as invalid a command ID already used for something else", () => {
     const { classify } = createStockReceiveHandler();
     expect(classify(new InventoryQuantityLimitError())).toBe(
       "inventory_quantity_limit"
