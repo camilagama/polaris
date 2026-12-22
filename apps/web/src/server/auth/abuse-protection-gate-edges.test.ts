@@ -103,7 +103,7 @@ describe("the flag that turns the challenge on", () => {
     }
   );
 
-  it("is on only with the exact text true", () => {
+  it("is on with the exact text true", () => {
     expect(abuseProtectionConfigured(bindingsWith())).toBe(true);
   });
 });

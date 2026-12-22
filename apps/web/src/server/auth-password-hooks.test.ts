@@ -13,7 +13,6 @@ const testSecret = "test-only-better-auth-secret-32-bytes";
 const testBaseURL = "http://localhost";
 const setCookieSplitPattern = /,(?=\s*[^;,=\s]+=)/;
 const expiredCookiePattern = /;\s*max-age=0/i;
-const PASSWORD_ERROR_CODE = /^password_/;
 const JSON_HEADERS = {
   "content-type": "application/json",
   origin: testBaseURL,
@@ -141,7 +140,7 @@ afterEach(() => {
 });
 
 describe("the password policy at sign-up", () => {
-  it("refuses a password that breaks the policy before any user or e-mail is created", async () => {
+  it("refuses a password that breaks the policy, and sends no verification e-mail", async () => {
     const harness = createHarness();
 
     const response = await postJson(harness.auth, "/api/auth/sign-up/email", {
@@ -153,7 +152,7 @@ describe("the password policy at sign-up", () => {
 
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({
-      code: expect.stringMatching(PASSWORD_ERROR_CODE),
+      code: "password_too_short",
     });
     expect(harness.verificationEmails).toEqual([]);
   });

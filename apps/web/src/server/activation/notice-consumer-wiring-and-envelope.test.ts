@@ -159,6 +159,7 @@ describe("the wiring of the consumer in the Worker", () => {
       openRecipients
     );
 
+    expect(activationNoticeEmailConfig(wiringBindings(), true)).not.toBeNull();
     expect(openRecipients).not.toHaveBeenCalled();
     expect(wired.dependencies.switchedOn).toBe(true);
     expect(wired.dependencies.email).toBeNull();

@@ -42,7 +42,7 @@ function secretOfBytes(count: number): string {
 }
 
 describe("the tolerance of the delivery's timestamp", () => {
-  it("is five minutes, counted in whole seconds from the Worker's clock", async () => {
+  it("is five minutes from the Worker's clock, in either direction", async () => {
     expect(SVIX_TOLERANCE_SECONDS).toBe(300);
     expect(await verify({ nowMs: NOW_MS + 300_000 })).toBe(true);
     expect(await verify({ nowMs: NOW_MS - 300_000 })).toBe(true);
