@@ -17,7 +17,8 @@ export interface BillingPortOptions {
    * Aborts every request of the port to the provider (ADR 0104: one call of an owner's command waits at most 15 s),
    * on top of the client's own timeout per request. The owner's commands always pass one (their `portFor` requires
    * it); the operator's commands that take the organization's lock pass the deadline of the whole command
-   * (`OPERATOR_COMMAND_DEADLINE_MS`).
+   * (`OPERATOR_COMMAND_DEADLINE_MS`); the hourly settlement of unclaimed trials passes one of 10 s per event, for
+   * the sum of its requests (ADR 0101).
    */
   signal?: AbortSignal;
 }
