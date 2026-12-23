@@ -14,10 +14,10 @@
  * - `api`: JSON and file answers of the Worker of apps/web. Nothing is ever loaded from them.
  * - `admin`: the Admin Worker. Like `api`, with no referrer at all (the host is behind Cloudflare Access).
  * - `admin-document`: the operator's screens of the Admin and their one script and one sheet, given by the list of
- *   screen paths (the API, `/health` and any 404 keep `admin`). The HTML carries no store or login datum: every datum arrives by `fetch`,
- *   so the page needs its own files and nothing else: no inline script or style (no nonce), no image, font, frame,
- *   form target or manifest, and Trusted Types refuse any HTML or script made from a string. Like `admin`, no
- *   referrer and never cached.
+ *   screen paths (the API, `/health` and any 404 keep `admin`). The HTML carries no store or login datum: every datum
+ *   arrives by `fetch`, so the page needs its own files and nothing else: no inline script or style (no nonce), no
+ *   image but one the script made from bytes it read (`blob:`), no font, frame, form target or manifest, and Trusted
+ *   Types refuse any HTML or script made from a string. Like `admin`, no referrer and never cached.
  * - `public-document`: the HTML of the public catalog, rendered on the server. Its hydration scripts are
  *   inline, so the policy carries a nonce made for each response instead of 'unsafe-inline'.
  * - `form-document`: a page the Worker of apps/web renders whole, for a visitor with no session (the page that stops
@@ -211,13 +211,15 @@ function formDocumentPolicy(styleHashes: readonly string[]) {
  * because every action goes by `fetch` (a native submit of a failed script must not put a typed text in a URL), and
  * `trusted-types 'none'` makes the browser refuse `innerHTML`, `eval` and a script source set from a string, so
  * writing only text stops depending on a search of the code. A browser without Trusted Types ignores those two.
+ * `img-src blob:` without `'self'`: an image is only bytes the script already read by `fetch`, so no `<img>` can make
+ * a GET of the API (some reads are audited).
  */
 const ADMIN_DOCUMENT_POLICY = [
   ["default-src", [NONE]],
   ["script-src", [SELF]],
   ["style-src", [SELF]],
   ["connect-src", [SELF]],
-  ["img-src", [NONE]],
+  ["img-src", ["blob:"]],
   ["font-src", [NONE]],
   ["manifest-src", [NONE]],
   ["object-src", [NONE]],
