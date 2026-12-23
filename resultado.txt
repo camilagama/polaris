@@ -1,0 +1,114 @@
+ok   360x740 light vazio: sem rolagem horizontal
+FALHA 360x740 light vazio: axe region (1: <div class="compact-env md:hidden"><p class="env env-staging">STAGING · dados de teste</p>)
+ok   teclado escolhe o enquadre Alto
+ok   360x740 light prévia: sem rolagem horizontal
+FALHA 360x740 light prévia: axe region (1: <div class="compact-env md:hidden"><p class="env env-staging">STAGING · dados de teste</p>)
+ok   360x740 light revisão de publicar: sem rolagem horizontal
+FALHA 360x740 light revisão de publicar: axe region (1: <div class="compact-env md:hidden"><p class="env env-staging">STAGING · dados de teste</p>)
+ok   360x740 light: miniatura 64×80
+ok   360x740 light uma imagem: sem rolagem horizontal
+FALHA 360x740 light uma imagem: axe region (1: <div class="compact-env md:hidden"><p class="env env-staging">STAGING · dados de teste</p>)
+ok   teclado escolhe o enquadre Alto
+ok   teclado escolhe o enquadre Alto
+ok   360x740 light: envio desativado com 3
+ok   360x740 light: com 3, Enter em Escolher arquivo não abre o seletor
+ok   360x740 light três imagens: sem rolagem horizontal
+FALHA 360x740 light três imagens: axe region (1: <div class="compact-env md:hidden"><p class="env env-staging">STAGING · dados de teste</p>)
+ok   360x740 light: Subir por teclado troca 2 e 3
+ok   360x740 light: Descer por teclado troca 1 e 2
+ok   360x740 light revisão de remover: sem rolagem horizontal
+FALHA 360x740 light revisão de remover: axe region (1: <div class="compact-env md:hidden"><p class="env env-staging">STAGING · dados de teste</p>)
+ok   360x740 light: remoção em duas etapas por teclado deixa 2
+ok   360x740 light: console sem erro 
+ok   360x740 dark vazio: sem rolagem horizontal
+FALHA 360x740 dark vazio: axe region (1: <div class="compact-env md:hidden"><p class="env env-staging">STAGING · dados de teste</p>)
+ok   teclado escolhe o enquadre Alto
+ok   360x740 dark prévia: sem rolagem horizontal
+FALHA 360x740 dark prévia: axe region (1: <div class="compact-env md:hidden"><p class="env env-staging">STAGING · dados de teste</p>)
+ok   360x740 dark revisão de publicar: sem rolagem horizontal
+FALHA 360x740 dark revisão de publicar: axe region (1: <div class="compact-env md:hidden"><p class="env env-staging">STAGING · dados de teste</p>)
+ok   360x740 dark: miniatura 64×80
+ok   360x740 dark uma imagem: sem rolagem horizontal
+FALHA 360x740 dark uma imagem: axe region (1: <div class="compact-env md:hidden"><p class="env env-staging">STAGING · dados de teste</p>)
+ok   teclado escolhe o enquadre Alto
+ok   teclado escolhe o enquadre Alto
+ok   360x740 dark: envio desativado com 3
+ok   360x740 dark: com 3, Enter em Escolher arquivo não abre o seletor
+ok   360x740 dark três imagens: sem rolagem horizontal
+FALHA 360x740 dark três imagens: axe region (1: <div class="compact-env md:hidden"><p class="env env-staging">STAGING · dados de teste</p>)
+ok   360x740 dark: Subir por teclado troca 2 e 3
+ok   360x740 dark: Descer por teclado troca 1 e 2
+ok   360x740 dark revisão de remover: sem rolagem horizontal
+FALHA 360x740 dark revisão de remover: axe region (1: <div class="compact-env md:hidden"><p class="env env-staging">STAGING · dados de teste</p>)
+ok   360x740 dark: remoção em duas etapas por teclado deixa 2
+ok   360x740 dark: console sem erro 
+ok   1280x800 light vazio: sem rolagem horizontal
+ok   1280x800 light vazio: axe sem violação
+ok   teclado escolhe o enquadre Alto
+ok   1280x800 light prévia: sem rolagem horizontal
+ok   1280x800 light prévia: axe sem violação
+ok   1280x800 light revisão de publicar: sem rolagem horizontal
+ok   1280x800 light revisão de publicar: axe sem violação
+ok   1280x800 light: miniatura 64×80
+ok   1280x800 light uma imagem: sem rolagem horizontal
+ok   1280x800 light uma imagem: axe sem violação
+ok   teclado escolhe o enquadre Alto
+ok   teclado escolhe o enquadre Alto
+ok   1280x800 light: envio desativado com 3
+ok   1280x800 light: com 3, Enter em Escolher arquivo não abre o seletor
+ok   1280x800 light três imagens: sem rolagem horizontal
+ok   1280x800 light três imagens: axe sem violação
+ok   1280x800 light: Subir por teclado troca 2 e 3
+ok   1280x800 light: Descer por teclado troca 1 e 2
+ok   1280x800 light revisão de remover: sem rolagem horizontal
+ok   1280x800 light revisão de remover: axe sem violação
+ok   1280x800 light: remoção em duas etapas por teclado deixa 2
+ok   1280x800 light: console sem erro 
+ok   1280x800 dark vazio: sem rolagem horizontal
+ok   1280x800 dark vazio: axe sem violação
+ok   teclado escolhe o enquadre Alto
+ok   1280x800 dark prévia: sem rolagem horizontal
+ok   1280x800 dark prévia: axe sem violação
+ok   1280x800 dark revisão de publicar: sem rolagem horizontal
+ok   1280x800 dark revisão de publicar: axe sem violação
+ok   1280x800 dark: miniatura 64×80
+ok   1280x800 dark uma imagem: sem rolagem horizontal
+ok   1280x800 dark uma imagem: axe sem violação
+ok   teclado escolhe o enquadre Alto
+ok   teclado escolhe o enquadre Alto
+ok   1280x800 dark: envio desativado com 3
+ok   1280x800 dark: com 3, Enter em Escolher arquivo não abre o seletor
+ok   1280x800 dark três imagens: sem rolagem horizontal
+ok   1280x800 dark três imagens: axe sem violação
+ok   1280x800 dark: Subir por teclado troca 2 e 3
+ok   1280x800 dark: Descer por teclado troca 1 e 2
+ok   1280x800 dark revisão de remover: sem rolagem horizontal
+ok   1280x800 dark revisão de remover: axe sem violação
+ok   1280x800 dark: remoção em duas etapas por teclado deixa 2
+ok   1280x800 dark: console sem erro 
+ok   360x740: recusa no navegador, erro-formato
+ok   360x740: recusa no navegador, erro-tamanho
+ok   360x740: recusa no navegador, erro-minimo
+ok   360x740: nenhuma recusa chega ao servidor
+ok   teclado escolhe o enquadre Alto
+ok   teclado escolhe o enquadre Alto
+ok   teclado escolhe o enquadre Alto
+ok   360x740: 409 do servidor mostra a frase do limite
+ok   1280x800: recusa no navegador, erro-formato
+ok   1280x800: recusa no navegador, erro-tamanho
+ok   1280x800: recusa no navegador, erro-minimo
+ok   1280x800: nenhuma recusa chega ao servidor
+ok   teclado escolhe o enquadre Alto
+ok   teclado escolhe o enquadre Alto
+ok   teclado escolhe o enquadre Alto
+ok   1280x800: 409 do servidor mostra a frase do limite
+ok   teclado escolhe o enquadre Alto
+ok   teclado escolhe o enquadre Alto
+ok   320x640 duas imagens: sem rolagem horizontal
+FALHA 320x640 duas imagens: axe region (1: <div class="compact-env md:hidden"><p class="env env-staging">STAGING · dados de teste</p>)
+ok   teclado escolhe o enquadre Alto
+ok   lista pública com 1 imagem
+ok   /entrar a 1280x800 light: imagem enviada no Admin, 640×800
+ok   /entrar a 1280x800 dark: imagem enviada no Admin, 640×800
+ok   /entrar a 1024x768 light: imagem enviada no Admin, 512×640
+ok   /entrar a 1023 px: sem a imagem
