@@ -223,6 +223,7 @@ interface AuthAuditHookInput {
   body?: unknown;
   capturedLogoutActorId: string | null;
   context: AuthHookContext;
+  method?: string;
   params?: unknown;
   path: string;
   query?: unknown;
@@ -601,7 +602,8 @@ function googleCallbackEvent(
   const { capturedLogoutActorId, context, params, path, query, requestId } =
     input;
 
-  if (!isGoogleCallbackPath(path, params)) {
+  // The callback's POST only redirects to its own GET, without reading the state: the outcome is the GET's to record.
+  if (!isGoogleCallbackPath(path, params) || input.method === "POST") {
     return undefined;
   }
 
@@ -1017,6 +1019,7 @@ export function createBetterAuth({
       body: context.body,
       capturedLogoutActorId,
       context: authContext,
+      method: context.method,
       params: context.params,
       path: context.path,
       query: context.query,
