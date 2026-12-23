@@ -43,8 +43,9 @@ describe("a count that finds the balance the system has", () => {
     const done = stockSucceeded(
       countOfTheSameBalance(),
       {
+        // a balance kept on the device never carries the cost
         balance: {
-          movingAverageCost: "10.000000",
+          movingAverageCost: null,
           quantity: 5,
           variantId: target.variantId,
           version: 4,

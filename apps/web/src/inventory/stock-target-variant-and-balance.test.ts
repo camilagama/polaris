@@ -17,7 +17,7 @@ const target: StockTarget = {
   productName: "Calça jeans",
   quantity: 5,
   updatedAt: moved,
-  variantId: "v1",
+  variantId: "0199c2d0-0000-7000-8000-000000000002",
   variantText: "42",
   version: 1,
 };
@@ -42,7 +42,7 @@ describe("the panel after a command changed the average cost", () => {
     const next = retarget(target, {
       movingAverageCost: "12.500000",
       quantity: 8,
-      variantId: "v1",
+      variantId: "0199c2d0-0000-7000-8000-000000000002",
       version: 2,
     });
     expect(targetBalanceText(next)).toBe(

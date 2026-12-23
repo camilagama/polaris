@@ -22,7 +22,7 @@ const saved: PaymentProfileReadModel = {
     {
       anticipationFee: { fixedAmount: null, mode: "none", percentage: null },
       expectedSettlementDays: 1,
-      id: "rule-1",
+      id: "0199c2d0-0000-7000-8000-0000000000d1",
       installmentPlan: null,
       installments: null,
       method: "pix",
