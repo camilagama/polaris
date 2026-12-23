@@ -6,9 +6,10 @@ import {
 } from "./billing-store";
 
 /**
- * The isolate's count of command locks (ADR 0104, decision 4), before any connection: the advisory lock itself is
- * proved on PostgreSQL 18 by the `billing-trial-claims` and `billing-owner-commands` gates. The store points at an
- * address nothing listens on, so getting past the count shows as a connection error.
+ * The isolate's count of command locks (ADR 0104, decision 4), before any connection: the organization's lock itself,
+ * a reservation with a validity in `billing_payer_reservations`, is proved on PostgreSQL 18 by the
+ * `billing-command-reservation` gate. The store points at an address nothing listens on, so getting past the count
+ * shows as a connection error.
  */
 const organizationId = "7b9c212a-f90b-4e05-9e9a-0c0eb1c9c9b0";
 const unreachable = "postgres://gate:secret@127.0.0.1:1/none";
@@ -45,7 +46,7 @@ describe("withOrganizationLock: one command lock per isolate", () => {
     await store.close();
   });
 
-  it("does not trust a hold older than the lock's transaction can live: it tries the database again", async () => {
+  it("does not trust a hold older than a command may call the provider for: it tries the database again", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const stale = {};
     const locks: CommandLockCounter = {
