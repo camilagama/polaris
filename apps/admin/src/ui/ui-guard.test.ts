@@ -241,7 +241,7 @@ describe("the built script of the page", () => {
     );
   });
 
-  it("names, under those routes, only the diagnostics, the refund window, cancelling a renewal and refunding the period in force, the close of a case, the retry of one event, suspending and reactivating a store, marking it as internal, giving or ending an entitlement, the read of the access log, the six steps of a privacy case, the two acts on the closure notice, giving an access, reading the masked customers and revealing one field of one, and the purge and the legal hold: no other action of a case or a store", () => {
+  it("names, under those routes, only the diagnostics, the refund window, cancelling a renewal and refunding the period in force, the close of a case, the retry of one event, suspending and reactivating a store, marking it as internal, giving or ending an entitlement, the read of the access log, the six steps of a privacy case, the two acts on the closure notice, giving an access, reading the masked customers and revealing one field of one, and the purge and the legal hold, and the preview and the order of the pictures of the entry screen: no other action of a case, a store or a picture", () => {
     // every literal segment after the first of every Admin route (`/api/support-cases/:caseId/close` gives `close`)
     const segments = new Set(
       createAdminApp(NO_DEPENDENCIES, { css: "", js: "" })
@@ -274,7 +274,9 @@ describe("the built script of the page", () => {
       "entitlement-grants",
       "events",
       "identity",
+      "image",
       "legal-hold",
+      "order",
       "purge",
       "reactivate",
       "read",
@@ -350,7 +352,7 @@ const DELETE_CALL = /method:\s*"DELETE"/g;
 const OTHER_WRITES = /method:\s*"(PUT|PATCH)"/;
 
 describe("the verbs of the built script", () => {
-  it("sends one DELETE, the end of a grant or of an access, and no PUT or PATCH", () => {
+  it("sends one DELETE, the end of a grant or of an access and the removal of a picture of the entry screen, and no PUT or PATCH", () => {
     expect(bundle.match(DELETE_CALL)).toHaveLength(1);
     expect(bundle).not.toMatch(OTHER_WRITES);
   });
