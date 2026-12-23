@@ -200,9 +200,12 @@ function listCard(
       review.replaceChildren();
       notice.status("Lendo as imagens…");
       setDisabled(reread, true);
-      const read = await reload();
+      const pending = reload();
+      const mine = reading;
+      const read = await pending;
       setDisabled(reread, false);
-      if (read) {
+      // a change made meanwhile read the list again and says its own outcome
+      if (read && mine === reading) {
         notice.success("Imagens lidas.");
       }
     }
