@@ -211,7 +211,7 @@ interface CreateBetterAuthOptions {
 }
 
 interface AuthHookContext {
-  newSession?: { user?: { id?: string } };
+  newSession?: { user?: { id?: string } } | undefined;
   returned?: unknown;
   session?: {
     session?: { userId?: string };
@@ -223,6 +223,7 @@ interface AuthAuditHookInput {
   body?: unknown;
   capturedLogoutActorId: string | null;
   context: AuthHookContext;
+  method?: string;
   params?: unknown;
   path: string;
   query?: unknown;
@@ -601,7 +602,8 @@ function googleCallbackEvent(
   const { capturedLogoutActorId, context, params, path, query, requestId } =
     input;
 
-  if (!isGoogleCallbackPath(path, params)) {
+  // The callback's POST only redirects to its own GET, without reading the state: the outcome is the GET's to record.
+  if (!isGoogleCallbackPath(path, params) || input.method === "POST") {
     return undefined;
   }
 
@@ -1011,12 +1013,16 @@ export function createBetterAuth({
       // the answer of a session that no longer exists: nothing to audit, nothing to record
       return context.json(null);
     }
+    // Taken before the hook reads the session: a renewal that is due on that read fills `newSession` too, and that
+    // one is not a session the callback opened.
+    const { newSession } = authContext;
     await attachGoogleCallbackSession(context, authContext);
     const { logoutActorId: capturedLogoutActorId } = currentState();
     const event = buildAuthSecurityAuditEvent({
       body: context.body,
       capturedLogoutActorId,
-      context: authContext,
+      context: { ...authContext, newSession },
+      method: context.method,
       params: context.params,
       path: context.path,
       query: context.query,
