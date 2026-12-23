@@ -45,13 +45,13 @@ function createCallbackApp() {
     createServerApp({ authHandler: (request) => auth.handler(request) })
   );
 
-  async function beginLogin(): Promise<Flow> {
+  async function beginLogin(errorCallbackURL = "/auth-error"): Promise<Flow> {
     const response = await app.request(
       "/api/auth/sign-in/social",
       {
         body: JSON.stringify({
           callbackURL: "/dashboard",
-          errorCallbackURL: "/auth-error",
+          errorCallbackURL,
           provider: "google",
         }),
         headers: { "content-type": "application/json", origin: baseURL },
@@ -158,6 +158,32 @@ describe("audit of a failed Google callback, through the real handler", () => {
     expect(response.status).toBe(302);
     expect(response.headers.get("location")).toBe(
       "/auth-error?error=invalid_code"
+    );
+    expect(
+      auditEvents.map(({ errorCode, eventType }) => ({ errorCode, eventType }))
+    ).toEqual([
+      { errorCode: "callback_failed", eventType: "google_callback_failed" },
+    ]);
+  });
+
+  it("reads the error the callback appended, not one the sign-in put in the error URL", async () => {
+    silenceBetterAuthLogs();
+    const { auditEvents, beginLogin, callback } = createCallbackApp();
+    const own = await beginLogin("/auth-error?error=no_code");
+    auditEvents.length = 0;
+    vi.stubGlobal("fetch", () =>
+      Promise.resolve(
+        Response.json({ error: "invalid_grant" }, { status: 400 })
+      )
+    );
+
+    const response = await callback(
+      { code: "secret-code", state: own.state },
+      own.cookie
+    );
+
+    expect(response.headers.get("location")).toBe(
+      "/auth-error?error=no_code&error=invalid_code"
     );
     expect(
       auditEvents.map(({ errorCode, eventType }) => ({ errorCode, eventType }))

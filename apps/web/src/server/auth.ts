@@ -505,7 +505,8 @@ function isGoogleCallbackPath(path: string, params: unknown): boolean {
 function callbackErrorCode(
   returned: unknown
 ): AuthSecurityAuditEvent["errorCode"] {
-  // The callback reports these failures only in the `error` of the redirect, which arrives as an `APIError` with no body.
+  // The callback reports state and code failures only in the redirect's `error`, on an `APIError` with no body. The last
+  // `error` is the one it appended: the sign-in may have put its own in the error URL.
   const location = googleCallbackRedirectLocation(returned);
   let code = "";
 
@@ -513,7 +514,8 @@ function callbackErrorCode(
     try {
       code =
         new URL(location, "http://localhost").searchParams
-          .get("error")
+          .getAll("error")
+          .at(-1)
           ?.toLowerCase() ?? "";
     } catch {
       code = "";
