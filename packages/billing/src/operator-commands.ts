@@ -175,6 +175,13 @@ export async function cancelRenewal(
 }
 
 /**
+ * The whole of one command of the operator that takes the organization's lock: whoever runs it aborts every request
+ * to the provider at this deadline (`BillingPortOptions.signal`), counted from before the lock, so none starts near
+ * the end of the organization's reservation.
+ */
+export const OPERATOR_COMMAND_DEADLINE_MS = 45_000;
+
+/**
  * The operator's cancellation of the renewal (the Admin): under the
  * organization's lock, so it never runs at the same time as the owner's
  * commands or a refund of the same store (`BillingCommandInProgressError`), and
