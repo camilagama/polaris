@@ -65,7 +65,11 @@ type Report = (event: string, fields?: Record<string, string>) => void;
 /** One request at work: its store, its bucket and its operator. */
 interface Work {
   bucket: PlatformAssetsBucket;
-  /** Whether the operator may change the set: a read by one who may not never removes anything. */
+  /**
+   * Whether the operator may change the set: only then does a picture left over the limit leave it. The cleanup of the
+   * bucket does not ask: a read by one who may not can still publish the manifest, delete the objects of removed
+   * pictures (marking them so in the database) and delete old orphans.
+   */
   manages: boolean;
   principalId: string;
   report: Report;
