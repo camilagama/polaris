@@ -26,7 +26,6 @@ describe("how long the class and the code of an error may be", () => {
 });
 
 describe("the classes of SQLSTATE", () => {
-  // PostgreSQL manual, Appendix A
   const classes = [
     "00 01 02 03 08 09 0A 0B 0F 0L 0P",
     "20 21 22 23 24 25 26 27 28 2B 2D 2F",

@@ -3,8 +3,9 @@ import { canonicalNameFor, isOpaqueId, opaqueIdFields } from "./fields";
 
 /**
  * Written by hand, not read from `forbiddenAliases`: an entry that leaves the
- * list would leave a table built from it too, and the logger would start to
- * write the field under that name (a concrete URL under `url`, for one).
+ * list would leave a table built from it too. Unless the name is also another
+ * spelling of a canonical one, the logger would then write the field under it
+ * (a concrete URL under `url`, for one).
  */
 const aliases: Readonly<Record<string, readonly string[]>> = {
   actorId: ["actor", "principalId", "userId", "user_id"],

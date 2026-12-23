@@ -52,6 +52,8 @@ describe("a field named `__proto__`", () => {
   it("leaves with the event", () => {
     logger.info("proto", JSON.parse('{"__proto__": "valor"}') as LogFields);
 
-    expect(Object.hasOwn(lastEvent(info), "__proto__")).toBe(true);
+    expect(
+      Object.getOwnPropertyDescriptor(lastEvent(info), "__proto__")?.value
+    ).toBe("valor");
   });
 });
