@@ -53,13 +53,13 @@ const closedRow: Record<string, unknown> = {
   export_open_until: "2027-01-30T03:00:00.000Z",
   id: ORGANIZATION,
   name: "Loja Aurora",
-  phase: "deletion_scheduled",
+  phase: "closing",
   recover_until: "2026-12-01T12:00:00.000Z",
   requested_at: "2026-11-01T12:00:00.000Z",
   timezone: "America/Sao_Paulo",
 };
 
-/** Answers like the database: only the columns the statement selects come back. */
+/** Only the columns the statement selects come back, as from the database. */
 const selecting = (row: Record<string, unknown>) =>
   replying((text) => {
     const columns = (SELECT_LIST.exec(text)?.[1] ?? "")
@@ -81,7 +81,7 @@ const view = {
     deletionDay: new Date("2027-01-31T03:00:00.000Z"),
   },
   name: "Loja Aurora",
-  phase: "deletion_scheduled",
+  phase: "closing",
   recoverUntil: new Date("2026-12-01T12:00:00.000Z"),
   requestedAt: new Date("2026-11-01T12:00:00.000Z"),
   timezone: "America/Sao_Paulo",
@@ -95,6 +95,13 @@ describe("a loja encerrada que o dono vê", () => {
     await expect(
       getClosedOrganizationStatus(selecting(closedRow), USER, ORGANIZATION)
     ).resolves.toEqual(view);
+  });
+
+  it("passado o prazo de recuperar, a tela não oferece a recuperação", async () => {
+    const closed = { ...closedRow, can_recover: false, phase: "closed" };
+    await expect(
+      getClosedOrganizationStatus(selecting(closed), USER, ORGANIZATION)
+    ).resolves.toMatchObject({ canRecover: false, phase: "closed" });
   });
 
   it("a loja de outro dono, ou que não existe, volta nula", async () => {
@@ -200,7 +207,7 @@ describe("as cópias listadas ao dono", () => {
         mode: "active",
         ready_at: null,
         requested_at: "2026-12-01T12:00:00.000Z",
-        status: "queued",
+        status: "requested",
         total_bytes: null,
         ...overrides,
       }),
@@ -219,15 +226,18 @@ describe("as cópias listadas ao dono", () => {
 
   it("a cópia pronta traz o nome e o tamanho de cada arquivo, e quando ficou pronta", async () => {
     const [copy] = await listed({
+      expires_at: "2999-01-01T00:00:00.000Z",
       files: [{ name: "vendas.csv", ordinal: 1, sizeBytes: "120" }],
       mode: "closed",
       ready_at: "2026-12-01T12:05:00.000Z",
+      status: "ready",
       total_bytes: "120",
     });
     expect(copy).toMatchObject({
       files: [{ name: "vendas.csv", ordinal: 1, sizeBytes: 120 }],
       mode: "closed",
       readyAt: new Date("2026-12-01T12:05:00.000Z"),
+      status: "ready",
       totalBytes: 120,
     });
   });
