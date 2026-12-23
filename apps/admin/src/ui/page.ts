@@ -34,6 +34,7 @@ export type ScreenId =
   | "casos"
   | "configuracoes"
   | "funil"
+  | "imagens"
   | "incidente"
   | "incidentes"
   | "inicio"
@@ -83,6 +84,12 @@ export const SCREENS: Readonly<Record<ScreenId, Screen>> = {
     capability: "platform:read",
     purpose: "Quantas lojas criadas chegaram a vender, por semana. Só leitura.",
     title: "Funil de ativação",
+  },
+  imagens: {
+    capability: "platform_content:manage",
+    purpose:
+      "Imagens ao lado do formulário de entrada, no computador. Sem imagem, aparece o desenho.",
+    title: "Imagens da tela de entrada",
   },
   incidente: {
     capability: "operational_incident:read",
@@ -228,6 +235,13 @@ const MENU: readonly MenuGroup[] = [
         path: "/funil",
         screens: ["funil"],
       },
+      {
+        capability: "platform_content:manage",
+        icon: "image",
+        label: SCREENS.imagens.title,
+        path: "/imagens-da-entrada",
+        screens: ["imagens"],
+      },
     ],
     label: "Operação",
   },
@@ -275,6 +289,7 @@ export function screenOfPath(
     "/casos/novo": "caso-novo",
     "/configuracoes": "configuracoes",
     "/funil": "funil",
+    "/imagens-da-entrada": "imagens",
     "/incidentes": "incidentes",
     "/lojas": "lojas",
     "/privacidade": "privacidade",

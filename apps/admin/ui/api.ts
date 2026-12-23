@@ -1,9 +1,10 @@
 /**
- * The page's only way to the Admin API: a GET of JSON, or a POST of a JSON body, to this origin, one call per action
- * and never repeated by itself (each read may be counted or audited by the server). A POST goes as
- * `application/json` from the page's own origin, which the browser names in `Origin`: the server refuses a write
- * without both (ADR 0070). Every answer that is not the data becomes one of the problems below, each with its own
- * sentence; no code, status or message of the server reaches the screen (AC-14).
+ * The page's only way to the Admin API: a GET of JSON or of a picture's bytes, or a POST of a JSON body or of the two
+ * files of a picture, to this origin, one call per action and never repeated by itself (each read may be counted or
+ * audited by the server). A POST goes from the page's own origin, which the browser names in `Origin`, as
+ * `application/json` or, for the files, as `multipart/form-data`: the server refuses a write without both (ADR 0070).
+ * Every answer that is not the data becomes one of the problems below, each with its own sentence; no code, status or
+ * message of the server reaches the screen (AC-14).
  */
 
 import { MAX_QUERY_LENGTH } from "./search-limits";
@@ -80,6 +81,15 @@ export interface Api {
   /** A DELETE with no body, from this origin like the POST: the one way the page ends something the server holds. */
   delete: <T>(path: string) => Promise<ApiResult<T>>;
   get: <T>(path: string) => Promise<ApiResult<T>>;
+  /** The bytes of a picture, for `dom.objectUrl`: the page's policy lets no `img` ask for them itself. */
+  getImage: (path: string) => Promise<ApiResult<Blob>>;
+  /** A multipart POST, `answers` as in `post`; the browser writes the content type with its boundary. */
+  postForm: <T>(
+    path: string,
+    form: FormData,
+    headers: Readonly<Record<string, string>>,
+    answers: readonly number[]
+  ) => Promise<ApiResult<T>>;
   /**
    * `answers` names the statuses besides 2xx whose JSON body is the answer, not a problem: a route that says what it
    * did with a 404 or a 409 (the retry of a dead event). Any other status is a problem as always.
@@ -162,11 +172,11 @@ async function failureOf(response: Response): Promise<ApiFailure> {
 }
 
 export function createApi(fetchJson: Fetch): Api {
-  const send = async <T>(
+  const request = async (
     path: string,
     init: RequestInit,
-    answers: readonly number[] = []
-  ): Promise<ApiResult<T>> => {
+    answers: readonly number[]
+  ): Promise<{ ok: true; response: Response } | ApiFailure> => {
     let response: Response;
     try {
       // the method, headers and body are the caller's; how the request goes out is not
@@ -179,15 +189,31 @@ export function createApi(fetchJson: Fetch): Api {
     } catch {
       return { ok: false, problem: "network" };
     }
-    if (!(response.ok || answers.includes(response.status))) {
-      return failureOf(response);
+    return response.ok || answers.includes(response.status)
+      ? { ok: true, response }
+      : failureOf(response);
+  };
+  const read = async <T>(
+    path: string,
+    init: RequestInit,
+    bodyOf: (response: Response) => Promise<T>,
+    answers: readonly number[] = []
+  ): Promise<ApiResult<T>> => {
+    const sent = await request(path, init, answers);
+    if (!sent.ok) {
+      return sent;
     }
     try {
-      return { data: (await response.json()) as T, ok: true };
+      return { data: await bodyOf(sent.response), ok: true };
     } catch {
       return { ok: false, problem: "failed" };
     }
   };
+  const send = <T>(
+    path: string,
+    init: RequestInit,
+    answers: readonly number[] = []
+  ) => read(path, init, (response) => response.json() as Promise<T>, answers);
   return {
     delete: (path) =>
       send(path, {
@@ -196,6 +222,22 @@ export function createApi(fetchJson: Fetch): Api {
       }),
     get: (path) =>
       send(path, { headers: { accept: "application/json" }, method: "GET" }),
+    getImage: (path) =>
+      read(
+        path,
+        { headers: { accept: "image/jpeg" }, method: "GET" },
+        (response) => response.blob()
+      ),
+    postForm: (path, form, headers, answers) =>
+      send(
+        path,
+        {
+          body: form,
+          headers: { accept: "application/json", ...headers },
+          method: "POST",
+        },
+        answers
+      ),
     post: (path, body, answers) =>
       send(
         path,
