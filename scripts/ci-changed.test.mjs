@@ -190,12 +190,16 @@ const EXPECTED_OPERATIONS_FILES = [
   ".github/workflows/deploy-staging.yml",
 ];
 
+/** The repository path that a relative `specifier`, written in `file`, points to; null for a package specifier. */
+function relativeImportTarget(file, specifier) {
+  return specifier.startsWith(".")
+    ? path.relative(root, path.resolve(path.dirname(file), specifier))
+    : null;
+}
+
 /** True when `specifier`, written in `file`, resolves to the repository path `target`. */
 function resolvesTo(file, specifier, target) {
-  return (
-    specifier.startsWith(".") &&
-    path.relative(root, path.resolve(path.dirname(file), specifier)) === target
-  );
+  return relativeImportTarget(file, specifier) === target;
 }
 
 const WRANGLER_MODULE = "scripts/lib/wrangler-config.mjs";
@@ -209,6 +213,10 @@ function importsWranglerModule(file, source) {
 
 /** Text that names `target` by a relative path (`../../scripts/x.mjs`, `new URL("../scripts/x.mjs", ...)`). */
 function namesByRelativePath(text, target) {
+  // The pattern can only match a text that holds `target` literally, and this check is far cheaper.
+  if (!text.includes(target)) {
+    return false;
+  }
   const escaped = target.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return new RegExp(`(?:\\.\\./)+${escaped}`).test(text);
 }
@@ -252,13 +260,20 @@ function operationsDependents(targets) {
     for (const file of files) {
       const relative = path.relative(root, file);
       const text = readFileSync(file, "utf8");
-      const specifiers = SOURCE_FILE.test(file) ? importSpecifiers(text) : [];
+      // Outside the target loop: resolving paths again for every target is what makes this slow.
+      const imported = new Set(
+        SOURCE_FILE.test(file)
+          ? importSpecifiers(text).map((specifier) =>
+              relativeImportTarget(file, specifier)
+            )
+          : []
+      );
       const onSurface =
         GATE_SURFACE.some((pattern) => pattern.test(relative)) ||
         relative.endsWith("/package.json");
       for (const target of targets) {
         if (
-          specifiers.some((specifier) => resolvesTo(file, specifier, target)) ||
+          imported.has(target) ||
           namesByRelativePath(text, target) ||
           (onSurface && namesByBareName(text, target))
         ) {
