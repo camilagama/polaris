@@ -162,6 +162,7 @@ describe("periodSummaryQuery: the expenses it adds up", () => {
       const reads = sql.split("FROM public.expenses AS ").slice(1);
 
       expect(aliases).toHaveLength(2);
+      expect(reads).toHaveLength(2);
       for (const read of reads) {
         const [alias] = read.split(WHITESPACE, 1);
         const body = read.slice(0, read.indexOf("GROUP BY"));
@@ -185,8 +186,13 @@ describe("the adjustments of a sale in the statements of a period", () => {
         ...kindsIn(ADDITION_KINDS.exec(sql)?.[1]),
       ];
 
-      expect(known).toHaveLength(4);
-      expect(summed.sort()).toEqual(known.sort());
+      expect(known.sort()).toEqual([
+        "discount",
+        "freight",
+        "payment_surcharge",
+        "surcharge",
+      ]);
+      expect(summed.sort()).toEqual(known);
     }
   );
 });

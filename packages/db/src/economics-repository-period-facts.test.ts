@@ -43,6 +43,12 @@ const expense = (
   voided_at: voidedAt,
 });
 
+/** Every read brings a different number of rows, so a count under the wrong name shows. */
+const repeated = (count: number, row: Row): Row[] =>
+  Array.from({ length: count }, () => ({ ...row }));
+
+const CANCELLATIONS: Row[] = [{ sale_id: "sale-cancelled" }];
+
 const TABLES: Record<string, Row[]> = {
   expenses: [
     expense("1.00", "2026-10-01", null),
@@ -51,23 +57,42 @@ const TABLES: Record<string, Row[]> = {
     expense("8.00", "2026-11-01", null),
     expense("16.00", "2026-10-10", "sale-kept"),
     expense("32.00", "2026-10-10", "sale-kept", "2026-10-11T12:00:00Z"),
+    expense("64.00", "2026-10-20", "sale-cancelled"),
+    expense("128.00", "2026-10-10", "sale-kept"),
+    expense("256.00", "2026-10-10", "sale-kept"),
   ],
-  sale_adjustments: [
-    { amount: "1.00", kind: "discount", sale_id: "sale-kept" },
-  ],
-  sale_cancellations: [{ sale_id: "sale-cancelled" }],
+  sale_adjustments: repeated(6, {
+    amount: "1.00",
+    kind: "discount",
+    sale_id: "sale-kept",
+  }),
+  sale_cancellations: CANCELLATIONS,
   sale_items: [
     item("sale-kept", 0),
     item("sale-kept", 1),
+    item("sale-kept", 2),
+    item("sale-kept", 3),
     item("sale-cancelled", 0),
   ],
-  sale_payments: [],
-  sale_return_items: [],
+  sale_payments: repeated(7, {
+    anticipation_fee_amount_snapshot: "0.00",
+    processing_fee_amount_snapshot: "0.00",
+    sale_id: "sale-kept",
+  }),
+  sale_return_items: repeated(8, {
+    item_position: 0,
+    restocked_quantity: 0,
+    returned_quantity: 1,
+    sale_id: "sale-kept",
+  }),
   sales: [
     { id: "sale-kept", occurred_on: "2026-10-10" },
     { id: "sale-cancelled", occurred_on: "2026-10-31" },
   ],
 };
+
+/** An expense counts on its own only without a sale or with a cancelled one. */
+const WITHOUT_LIVE_SALE = '"expenses"."sale_id" IS NULL OR EXISTS';
 
 /** The conditions of the statement over this table's rows: null tests and date bounds. */
 function matches(
@@ -77,6 +102,13 @@ function matches(
   params: unknown[]
 ): boolean {
   const where = statement.slice(statement.indexOf(" where ") + 1);
+  if (
+    where.includes(WITHOUT_LIVE_SALE) &&
+    row.sale_id !== null &&
+    !CANCELLATIONS.some((cancelled) => cancelled.sale_id === row.sale_id)
+  ) {
+    return false;
+  }
   return Object.entries(row).every(([column, value]) => {
     const name = `"${table}"."${column}"`;
     if (where.includes(`${name} is not null`) && value === null) {
@@ -147,10 +179,14 @@ describe("readPeriodFacts: the facts a goal is measured with", () => {
     ).toEqual([
       {
         cancelled: false,
-        linkedExpenses: ["16.00"],
+        linkedExpenses: ["16.00", "128.00", "256.00"],
         occurredOn: "2026-10-10",
       },
-      { cancelled: true, linkedExpenses: [], occurredOn: "2026-10-31" },
+      {
+        cancelled: true,
+        linkedExpenses: ["64.00"],
+        occurredOn: "2026-10-31",
+      },
     ]);
   });
 
@@ -159,10 +195,7 @@ describe("readPeriodFacts: the facts a goal is measured with", () => {
 
     const facts = await readPeriodFacts(transaction, identity, PERIOD);
 
-    expect(facts.operatingExpenses).toContain("1.00");
-    expect(facts.operatingExpenses).toContain("2.00");
-    expect(facts.operatingExpenses).not.toContain("4.00");
-    expect(facts.operatingExpenses).not.toContain("8.00");
+    expect(facts.operatingExpenses).toEqual(["1.00", "2.00", "64.00"]);
   });
 
   it("records how many rows each read brought, each under its own name", async () => {
@@ -171,13 +204,13 @@ describe("readPeriodFacts: the facts a goal is measured with", () => {
     const facts = await readPeriodFacts(transaction, identity, PERIOD);
 
     expect(facts.reads).toEqual({
-      adjustments: 1,
+      adjustments: 6,
       cancellations: 1,
-      items: 3,
-      linkedExpenses: 1,
-      operatingExpenses: facts.operatingExpenses.length,
-      payments: 0,
-      returnLines: 0,
+      items: 5,
+      linkedExpenses: 4,
+      operatingExpenses: 3,
+      payments: 7,
+      returnLines: 8,
       sales: 2,
     });
   });
