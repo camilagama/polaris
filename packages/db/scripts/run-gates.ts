@@ -143,6 +143,11 @@ const gates: Gate[] = [
     "billing-operator-commands",
     "../../../apps/web/scripts/verify-billing-operator-commands-gate.ts",
   ],
+  // the store's command reservation (ADR 0066, 0104): one connection, one refund of two, no call past the deadline
+  [
+    "billing-command-reservation",
+    "../../../apps/web/scripts/verify-billing-command-reservation-gate.ts",
+  ],
   // the consumer of billing.notice (ADR 0104, PR G), with the real store, the real recipient and the Worker's wiring:
   // the notice in the fact's transaction, the sweep once, the order of the arguments, the purge, cases 3 and 4 of item 5
   [
@@ -456,6 +461,7 @@ const suites: Record<string, string[]> = {
     "billing-read-plan",
     "billing-owner-commands",
     "billing-operator-commands",
+    "billing-command-reservation",
     "billing-notices",
     "billing-notice-consumer",
     "operational-selection",
