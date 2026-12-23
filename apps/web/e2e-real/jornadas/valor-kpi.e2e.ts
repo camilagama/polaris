@@ -173,6 +173,7 @@ function recordRowMoves() {
     subtree: true,
   });
   document.addEventListener("scroll", look, true);
+  look();
   window.rowMoves = () => {
     look();
     return moves;
@@ -195,10 +196,11 @@ test("desktop: o valor novo entra inteiro com um fade de 200 ms, sem contador de
   });
   await seedStore(journey);
   const { page } = journey;
-  await page.addInitScript(recordRowMoves);
   await openResultado(page);
   expect(await startedOnFigures(page), "o valor nasce pronto").toEqual([]);
   await expect(page.locator("[data-figure-changed]")).toHaveCount(0);
+  // installed with the screen already open: it reads the layout at each mutation, which the opening does not pay for
+  await page.evaluate(recordRowMoves);
   const salesCard = page.getByRole("region", { name: SALES_OF_MONTH });
   const before = await salesCard.locator("[data-kpi-value]").boundingBox();
   const cardBefore = await salesCard.boundingBox();
