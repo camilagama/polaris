@@ -75,16 +75,19 @@ describe("a secret named in camelCase inside a free text", () => {
     expect(redactText(text)).toBe(expected);
   });
 
-  it.each(["maria@example.com", `${tokenRun}`])(
-    "leaves nothing when the name is glued to %s",
-    (datum) => {
-      expect(redactText(`${datum}Token=inventado123`)).toBe(
-        datum.includes("@")
-          ? "[REDACTED:email][REDACTED:secret]"
-          : "[REDACTED:secret][REDACTED:secret]"
-      );
-    }
-  );
+  it.each([
+    ["maria@example.com", "[REDACTED:email]"],
+    [tokenRun, "[REDACTED:secret][REDACTED:secret]"],
+  ])("leaves nothing when the name is glued to %s", (datum, expected) => {
+    expect(redactText(`${datum}Token=inventado123`)).toBe(expected);
+  });
+
+  it.each([
+    "Xk3Jd9Qp2LmN8vRt5YbW7cZa1EfaSid==",
+    "Xk3Jd9Qp2LmN8vRt5YbW7cZa1EfaPwd=",
+  ])("takes a token that only ends like a name whole, %s", (token) => {
+    expect(redactText(token)).toBe("[REDACTED:secret]");
+  });
 
   it.each(["aToken.11999998888=", "aToken.11999998888= &pagina=2"])(
     "still reads what is between a name and no value, in %s",
@@ -148,11 +151,31 @@ describe("an e-mail address encoded for a URL", () => {
     );
   });
 
-  it.each(["11.222.333/0001-81", "12.ABC.345/01DE-35", "4111/1111/1111/1111"])(
-    "takes the whole of %s, written with slashes, before an encoded @",
+  it.each([
+    ["11.222.333/0001-81", "[REDACTED:cnpj]%40c.us"],
+    ["12.ABC.345/01DE-35", "[REDACTED:cnpj]%40c.us"],
+    ["4111/1111/1111/1111", "[REDACTED:card]%40c.us"],
+    ["4111/1111/1111 1111", "[REDACTED:card]%40c.us"],
+    // no number pattern takes it, so it goes as part of the address
+    ["lote 7/12345", "lote 7/[REDACTED:email]"],
+  ])("leaves no group of %s before an encoded @", (number, masked) => {
+    expect(redactText(`de ${number}%40c.us fim`)).toBe(`de ${masked} fim`);
+  });
+
+  it.each([
+    "maria.11999998888%40example.com",
+    "maria.silva%4030031234.com",
+    "maria.silva%40123456789.com",
+    "55 11 9 8888 7777%40c.us",
+  ])("takes the whole address when it has numbers, %s", (text) => {
+    expect(redactText(text)).toBe("[REDACTED:email]");
+  });
+
+  it.each(["55 11 9 8888 7777", "5511988887777"])(
+    "takes %s whole after the / of a path",
     (number) => {
-      expect(redactText(`de ${number}%40c.us fim`)).toBe(
-        "de [REDACTED:email] fim"
+      expect(redactText(`GET /contatos/${number}%40c.us`)).toBe(
+        "GET /contatos/[REDACTED:email]"
       );
     }
   );
@@ -164,11 +187,13 @@ describe("an e-mail address encoded for a URL", () => {
   });
 
   it.each([
-    "maria.11999998888%40example.com",
-    "11999998888.maria%40example.com",
-    "maria.123.456.789-09.11999998888%40example.com",
-  ])("takes the whole address when a number is part of it, %s", (text) => {
-    expect(redactText(text)).toBe("[REDACTED:email]");
+    "maria.souza@lojaSecret.com.br",
+    "maria.souza@mail.lojaSenha.com",
+    "maria.souza%40lojaToken.com.br",
+  ])("takes %s whole, with a name inside its domain", (address) => {
+    expect(redactText(`${address}: caixa cheia`)).toBe(
+      "[REDACTED:email]: caixa cheia"
+    );
   });
 
   it("masks it inside the address of a link", () => {

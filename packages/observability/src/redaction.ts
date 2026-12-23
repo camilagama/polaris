@@ -377,20 +377,24 @@ const secretValuePatterns: readonly RegExp[] = [
 /**
  * `accessToken`, `newPassword`: a capital after a lower case letter starts the
  * name, which must not go on in lower case (`userSidebar` is not a `sid`).
- * After a digit the pattern without case already takes it.
+ * After a digit the pattern without case already takes it. A `]` before the
+ * name ends the marker of what was glued to it.
  */
 const camelSecretName = `(?:${secretPairNames.map(camelName).join("|")})[sS]?(?![a-z])`;
 const camelSecretPattern = new RegExp(
   `(?<=[a-z\\]])${camelSecretName}${secretPairValue}`,
   "g"
 );
+/** Inside the domain of an address, plain or encoded, a name is part of the address. */
+const notInDomain = String.raw`(?<!(?:@|%40)[^\s@<>()[\]",;:\\/=?#&]{1,253})`;
 /**
  * The same name and separator, kept away from the masks by shape: an e-mail or a
  * token reads across `=` and would take the name with the start of the value.
- * Only where a value follows, so the pattern above masks all that was kept.
+ * Only where a value follows, so the pattern above masks all that was kept; the
+ * `=` that pads a token is not one.
  */
 const camelAssignment = new RegExp(
-  `((?<=[a-z])${camelSecretName}${secretPairSeparator}(?=\\s*["']?[^\\s"',;&}]))`,
+  `((?<=[a-z])(?=${camelSecretName})${notInDomain}${camelSecretName}${secretPairSeparator}(?=\\s*["']?[^\\s"',;&}=]))`,
   "g"
 );
 
@@ -468,42 +472,18 @@ const emailDomain = /[^\s@<>()[\]",;:\\/]/;
 /** Either side of a `%40`: the delimiters of a URL also end it, so the rest of the address stays readable. */
 const encodedEmailPart = /[^\s@<>()[\]",;:\\/?#&=]/;
 
-/** What an earlier mask wrote where a number was: still part of the address before a `%40`. */
-const markerAtEnd = /\[REDACTED:[a-z]+\]$/;
-const LONGEST_MARKER = 20;
-
-/** Where the address that ends at `at` begins, never before `floor` nor past another sign. */
-function addressStart(
-  text: string,
-  at: number,
-  floor: number,
-  sign: "@" | "%40",
-  local: RegExp
-): number {
-  let start = at;
-  while (start > floor && !text.startsWith(sign, start - sign.length)) {
-    if (local.test(text.charAt(start - 1))) {
-      start -= 1;
-      continue;
-    }
-    const before = text.slice(Math.max(floor, start - LONGEST_MARKER), start);
-    const marked = sign === "%40" ? markerAtEnd.exec(before) : null;
-    if (marked === null) {
-      break;
-    }
-    start -= marked[0].length;
-  }
-  return start;
-}
-
 const numberLocalPart = /^[\d.-]+$/;
 const numberChar = /[\d\s().+-]/;
 const numberStart = /[\d(+]/;
+/** The `/` inside a card or a CNPJ, not the one of a path: a digit or a letter of the root comes before it. */
+const slashInNumber = /[\dA-Z]\/$/;
+/** The last group of a card or of a CNPJ written with slashes. */
+const slashTail = /^(?:[\d.-]+|[A-Z\d]{4}-\d{2})$/;
 
 /**
  * Where the address before a `%40` begins. Digits alone may be the last group of
- * a number with spaces that no pattern took (`%3D123 456 789 09%40c.us`): it
- * goes whole, or its first groups would be left behind.
+ * a number written with spaces (`(11) 98888 7777%40c.us`): the number goes
+ * whole, or its first groups would be left for no pattern to recognize.
  */
 function encodedStart(
   text: string,
@@ -533,13 +513,21 @@ function maskAddresses(
   text: string,
   sign: "@" | "%40",
   local: RegExp,
-  host: RegExp
+  host: RegExp,
+  leaveSlashTails = false
 ): string {
   let at = text.indexOf(sign);
   let out = "";
   let copied = 0;
   while (at !== -1) {
-    const start = addressStart(text, at, copied, sign, local);
+    let start = at;
+    while (
+      start > copied &&
+      local.test(text.charAt(start - 1)) &&
+      !text.startsWith(sign, start - sign.length)
+    ) {
+      start -= 1;
+    }
     const afterSign = at + sign.length;
     let end = afterSign;
     while (
@@ -554,9 +542,17 @@ function maskAddresses(
       end -= 1;
     }
     const domain = text.slice(afterSign, end);
-    if (start < at && domain.includes(".") && !domain.startsWith(".")) {
-      const from =
-        sign === "%40" ? encodedStart(text, start, at, copied) : start;
+    const from = sign === "%40" ? encodedStart(text, start, at, copied) : start;
+    const left =
+      leaveSlashTails &&
+      slashInNumber.test(text.slice(Math.max(0, from - 2), from)) &&
+      slashTail.test(text.slice(start, at));
+    if (
+      start < at &&
+      domain.includes(".") &&
+      !domain.startsWith(".") &&
+      !left
+    ) {
       out += text.slice(copied, from) + marker("email");
       copied = end;
       at = text.indexOf(sign, end);
@@ -565,6 +561,25 @@ function maskAddresses(
     }
   }
   return out + text.slice(copied);
+}
+
+/** Addresses encoded for a URL (`maria%40example.com`). */
+function maskEncodedEmails(text: string, leaveSlashTails = false): string {
+  return maskAddresses(
+    text,
+    "%40",
+    encodedEmailPart,
+    encodedEmailPart,
+    leaveSlashTails
+  );
+}
+
+/** Plain and encoded addresses; a number with slashes before a `%40` is left for the number patterns. */
+function maskEmails(text: string): string {
+  return maskEncodedEmails(
+    maskAddresses(text, "@", emailLocal, emailDomain),
+    true
+  );
 }
 
 /** Secrets first and over the whole text: a token shaped like a UUID is still a token. */
@@ -579,7 +594,7 @@ function scrubSecrets(text: string): string {
 }
 
 function scrubPersonal(text: string): string {
-  let result = maskAddresses(text, "@", emailLocal, emailDomain);
+  let result = maskEmails(text);
   result = result.replace(cardCandidate, (match) =>
     luhnOk(match.replaceAll(nonDigit, "")) ? marker("card") : match
   );
@@ -588,8 +603,8 @@ function scrubPersonal(text: string): string {
   for (const pattern of phonePatterns) {
     result = result.replace(pattern, marker("phone"));
   }
-  // `maria%40example.com`, after the numbers: a number before a `%40` is masked whole by then
-  result = maskAddresses(result, "%40", encodedEmailPart, encodedEmailPart);
+  // what was left before a `%40` and no number pattern took
+  result = maskEncodedEmails(result);
   result = result.replace(ipv4Candidate, (match) =>
     isIpv4(match) ? marker("ip") : match
   );
