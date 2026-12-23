@@ -38,6 +38,7 @@ function cookiesOf(headers: Headers): string {
 function createCallbackApp({ providerEmail = email } = {}) {
   const auditEvents: AuthSecurityAuditEvent[] = [];
   const accessEntries: AccessEntry[] = [];
+  const tables = { account: [], session: [], user: [], verification: [] };
   const auth = createBetterAuth({
     accessLogWriter: (entry) => {
       accessEntries.push(entry);
@@ -48,12 +49,7 @@ function createCallbackApp({ providerEmail = email } = {}) {
       return Promise.resolve();
     },
     baseURL,
-    databaseAdapter: memoryAdapter({
-      account: [],
-      session: [],
-      user: [],
-      verification: [],
-    }),
+    databaseAdapter: memoryAdapter(tables),
     googleProvider: {
       clientId: "google-test-client",
       clientSecret: "google-test-secret",
@@ -162,9 +158,18 @@ function createCallbackApp({ providerEmail = email } = {}) {
     return app.request(url, init, bindings);
   }
 
+  function breakAccountTable() {
+    Object.defineProperty(tables, "account", {
+      get: () => {
+        throw new Error("The account table is unavailable.");
+      },
+    });
+  }
+
   return {
     accessEntries,
     auditEvents,
+    breakAccountTable,
     begin,
     get,
     post,
@@ -501,12 +506,12 @@ describe("a malformed request to the callback", () => {
 
         expect(response.status).toBe(400);
         expect(response.headers.get("location")).toBeNull();
-        // only a session the request already carried may be renewed
-        if (!(signedIn && ageInDays > 0)) {
-          expect(response.headers.getSetCookie()).toEqual([]);
-        }
+        expect(response.headers.getSetCookie()).toEqual([]);
         expect(auditEvents.map(({ eventType }) => eventType)).toEqual(
           method === "GET" ? ["google_callback_failed"] : []
+        );
+        expect(accessEntries.map(({ event }) => event)).toEqual(
+          method === "GET" ? ["login_failed"] : []
         );
         const written = serialized([
           auditEvents,
@@ -613,6 +618,28 @@ describe("a destination that carries an `error` of its own", () => {
       ]);
     }
   );
+
+  // This failure goes to the default error page, not to the `errorURL` of the flow.
+  it("records a failed account lookup as a failure", async () => {
+    const { auditEvents, begin, breakAccountTable, get } = createCallbackApp();
+    const flow = await begin("sign-in/social", "", {
+      callbackURL: "/dashboard?error=mine",
+      errorCallbackURL: "/auth-error",
+    });
+    breakAccountTable();
+
+    const callback = await get(
+      `${callbackURL}?code=secret-code&state=${encodeURIComponent(flow.state)}`,
+      flow.cookie
+    );
+
+    expect(callback.headers.get("location")).toBe(
+      `${baseURL}/api/auth/error?error=internal_server_error`
+    );
+    expect(auditEvents.map(({ eventType }) => eventType)).toEqual([
+      "google_callback_failed",
+    ]);
+  });
 
   it.each([
     { name: "a forged state", query: "code=secret-code&state=forged" },

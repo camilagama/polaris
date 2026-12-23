@@ -579,8 +579,8 @@ function isSuccessfulGoogleCallbackRedirect(
     if (!target.searchParams.has("error")) {
       return true;
     }
-    // The `callbackURL` may carry an `error` of its own. A success redirects to it as it is and a failure to the path
-    // of `errorURL`: only a different path tells them apart, and with the same path it stays a failure.
+    // The `callbackURL` may carry an `error` of its own. A success redirects to it exactly; a failure goes to the path
+    // of `errorURL` or to the default error page. With the same path the two cannot be told apart: it stays a failure.
     return (
       location === state?.callbackURL &&
       state.errorURL !== undefined &&
