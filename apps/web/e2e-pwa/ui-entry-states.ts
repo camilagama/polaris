@@ -178,9 +178,15 @@ async function openSignUp(
   await emailField(page).waitFor();
 }
 
+/**
+ * Ends with the region of the password done opening. A field filled while it still clips scrolls the region to
+ * show it, so the button moves and the click that follows finds it "not stable"; on each new try Playwright
+ * scrolls the page another way, even with the button already on screen, and the page stays scrolled.
+ */
 async function typeCompleteEmail(page: Page, address = EMAIL) {
   await emailField(page).fill(address);
   await passwordField(page).waitFor({ state: "visible" });
+  await settle(page);
 }
 
 /** The sign-up form filled up to the box, which the state decides. */
@@ -217,7 +223,6 @@ export const entryStates = {
   signInEmailComplete: async (page: Page) => {
     await openSignIn(page);
     await typeCompleteEmail(page);
-    await settle(page);
   },
   signInEmailIncomplete: async (page: Page) => {
     await openSignIn(page);
@@ -356,7 +361,6 @@ export const entryStates = {
   signUpEmailComplete: async (page: Page) => {
     await openSignUp(page);
     await typeCompleteEmail(page, "nova@exemplo.com");
-    await settle(page);
   },
   signUpEmailIncomplete: async (page: Page) => {
     await openSignUp(page);

@@ -9,6 +9,7 @@ import {
   InventoryQuantityLimitError,
   InventoryVariantNotFoundError,
 } from "@polaris/domain/inventory/inventory";
+import { MoneyLimitError } from "@polaris/domain/money/money";
 import {
   InvalidConfirmSaleCommandError,
   normalizeConfirmSaleCommand,
@@ -68,6 +69,7 @@ const payloadErrors = [
   InvalidSalePaymentError,
   InvalidSaleSnapshotError,
   InventoryQuantityLimitError,
+  MoneyLimitError,
   SaleAdjustmentLimitError,
   SaleDiscountExceedsSubtotalError,
 ];
