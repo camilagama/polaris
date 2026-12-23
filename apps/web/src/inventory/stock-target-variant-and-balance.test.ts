@@ -31,14 +31,7 @@ describe("the label of a variant of a product with one option", () => {
     expect(
       variantLabelText({
         isDefaultVariant: false,
-        values: [
-          {
-            optionName: "Cor",
-            optionPosition: 0,
-            optionValueId: "value-1",
-            optionValueName: "Azul",
-          },
-        ],
+        values: [{ optionName: "color", optionValueName: "Azul" }],
       })
     ).toBe("Azul");
   });
