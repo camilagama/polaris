@@ -32,7 +32,7 @@ function dependencies(
 }
 
 describe("what the public image route tells a cache", () => {
-  it("lets an image be kept for one minute, and says how long it is", async () => {
+  it("lets an image be kept for one minute, and states its size", async () => {
     const response = await serveMedia(request, dependencies());
     expect(response.headers.get("cache-control")).toBe(
       "public, max-age=60, s-maxage=60"

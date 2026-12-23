@@ -64,18 +64,18 @@ describe("the tags a social preview reads", () => {
 });
 
 describe("the price a product description announces", () => {
-  it("states the price when only one variant has it", () => {
+  it("states the price of a product with a single priced variant", () => {
     expect(describedWithPrices("149.90")).toBe(
       "Vestido a partir de R$ 149,90 em Loja da Ana."
     );
   });
 
   it("compares the reais as reais: 1,99 is cheaper than 2,00", () => {
-    expect(describedWithPrices("2.00", "1.99")).toContain("R$ 1,99");
+    expect(describedWithPrices("2.00", "1.99", "3.00")).toContain("R$ 1,99");
   });
 
   it("reads a single decimal as tens of cents: 10,10 is cheaper than 10,5", () => {
-    expect(describedWithPrices("10.5", "10.10")).toContain("R$ 10,10");
+    expect(describedWithPrices("10.5", "10.10", "11.00")).toContain("R$ 10,10");
   });
 });
 
@@ -101,8 +101,8 @@ describe("where a long description is cut", () => {
   });
 });
 
-describe("the home page", () => {
-  it("asks search engines to stay out", () => {
+describe("the tag of a page that is kept out of search", () => {
+  it("is a robots noindex", () => {
     expect(keepOutOfSearch).toEqual({ content: "noindex", name: "robots" });
   });
 });
