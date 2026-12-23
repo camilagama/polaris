@@ -76,7 +76,7 @@ export function describeError(error: unknown): {
  * Class `10` is taken by its only code, `10608`: any other five digits from `10` are a provider's.
  */
 const sqlStatePattern =
-  /^(?:(?:00|01|02|03|08|09|0A|0B|0F|0L|0P|0Z|2[0-8]|2B|2D|2F|34|38|39|3B|3D|3F|40|42|44|5[3-8]|72|F0|HV|P0|XX)[0-9A-Z]{3}|10608)$/;
+  /^(?:(?:00|01|02|03|08|09|0A|0B|0F|0L|0P|0Z|2[0-8]|2B|2D|2F|34|38|39|3B|3D|3F|40|42|44|5[34578]|72|F0|HV|P0|XX)[0-9A-Z]{3}|10608)$/;
 
 export function isSqlState(code: unknown): code is string {
   return typeof code === "string" && sqlStatePattern.test(code);

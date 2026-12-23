@@ -283,7 +283,7 @@ function splitProfileDetail(
 }
 
 const SPLIT_INVALID_PAYLOAD_DETAIL =
-  "O Polaris recusou esta venda dividida como inválida (acontece quando o Polaris ainda está numa versão sem pagamento em partes); nada foi registrado e as duas partes estão guardadas aqui. Toque em Refazer esta venda: as duas partes voltam a Vender e, depois de confirmar a nova, você descarta esta.";
+  "O Polaris recusou esta venda dividida porque algum dado dela não foi aceito; nada foi registrado e as duas partes estão guardadas aqui. Toque em Refazer esta venda: as duas partes voltam a Vender. Confira os valores de cada parte e, depois de confirmar a nova, descarte esta.";
 
 function splitDetailOf(
   cause: AttentionCause,
@@ -420,7 +420,7 @@ function actionsFor(
     options.split !== null &&
     options.code === INVALID_PAYLOAD_CODE
   ) {
-    // a Worker without the parts refuses the whole sale this way; either way the parts are still on the device
+    // the whole sale is refused this way (an amount over the limit, a Worker without the parts); the parts stay here
     return options.redone ? ["discard"] : ["redo_sale", "discard"];
   }
   return kind === "sale" && RESUBMITTABLE.has(cause)
