@@ -154,7 +154,6 @@ function createCallbackApp() {
   };
 }
 
-/** The relay answers a redirect to the callback's own GET, which is the request that reads the state. */
 function relayTarget(response: Response): string {
   expect(response.status).toBe(302);
   const location = response.headers.get("location") ?? "";
@@ -206,14 +205,20 @@ const forgedPosts = [
   },
 ] as const;
 
+// A session older than the renewal interval is renewed by the read the audit hook makes of it.
+const dayInMs = 24 * 60 * 60 * 1000;
 const sessions = [
-  { name: "without a session", signedIn: false },
-  { name: "with a session cookie", signedIn: true },
+  { ageInDays: 0, name: "without a session", signedIn: false },
+  { ageInDays: 0, name: "with a session cookie", signedIn: true },
+  { ageInDays: 2, name: "with a session due for renewal", signedIn: true },
 ] as const;
+
+const signedInAt = new Date("2026-06-10T12:00:00.000Z");
 
 const consoleOutput: unknown[][] = [];
 
 beforeEach(() => {
+  vi.useFakeTimers({ now: signedInAt, toFake: ["Date"] });
   consoleOutput.length = 0;
   for (const method of ["debug", "error", "info", "log", "warn"] as const) {
     vi.spyOn(console, method).mockImplementation((...args) => {
@@ -236,10 +241,11 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe("audit of a POST to the Google callback, through the real handler", () => {
-  describe.each(sessions)("$name", ({ signedIn }) => {
+  describe.each(sessions)("$name", ({ ageInDays, signedIn }) => {
     it.each(forgedPosts)(
       "records nothing on the relay of $name, and one failure on the GET that follows",
       async ({ getErrorCode, request }) => {
@@ -247,12 +253,15 @@ describe("audit of a POST to the Google callback, through the real handler", () 
           createCallbackApp();
         const session = signedIn ? await signedInUser() : undefined;
         const cookie = session?.cookie ?? "";
+        vi.setSystemTime(signedInAt.getTime() + ageInDays * dayInMs);
 
         const relay = await post(request, cookie);
 
         const target = relayTarget(relay);
         expect(auditEvents).toEqual([]);
-        expect(accessEntries).toEqual([]);
+        expect(accessEntries.map(({ event }) => event)).toEqual(
+          ageInDays > 0 ? ["session_refreshed"] : []
+        );
 
         const followed = await get(target, cookie);
 
@@ -302,7 +311,7 @@ describe("audit of a POST to the Google callback, through the real handler", () 
 });
 
 describe("a Google callback that consumes no state", () => {
-  describe.each(sessions)("$name", ({ signedIn }) => {
+  describe.each(sessions)("$name", ({ ageInDays, signedIn }) => {
     it.each([
       { name: "no state", query: "code=secret-code" },
       { name: "an empty state", query: "code=secret-code&state=" },
@@ -311,6 +320,7 @@ describe("a Google callback that consumes no state", () => {
     ])("is not a success on a GET with $name", async ({ query }) => {
       const { auditEvents, get, signedInUser } = createCallbackApp();
       const cookie = signedIn ? (await signedInUser()).cookie : "";
+      vi.setSystemTime(signedInAt.getTime() + ageInDays * dayInMs);
 
       await get(`${callbackURL}?${query}`, cookie);
 
@@ -375,23 +385,42 @@ describe("a legitimate Google callback", () => {
     ]);
   });
 
-  it("records the account linking with the signed-in user as the actor", async () => {
-    const { auditEvents, begin, get, signedInUser } = createCallbackApp();
-    const session = await signedInUser();
-    const flow = await begin("link-social", session.cookie);
+  it.each([
+    { name: "a session in date", renewalDue: false },
+    { name: "a session due for renewal on the callback", renewalDue: true },
+  ])(
+    "records the account linking with the signed-in user as the actor, with $name",
+    async ({ renewalDue }) => {
+      const { accessEntries, auditEvents, begin, get, signedInUser } =
+        createCallbackApp();
+      const session = await signedInUser();
+      // the link starts just before the renewal is due, so that the callback's read is the one that renews
+      const minuteInMs = 60 * 1000;
+      const renewalAt = signedInAt.getTime() + dayInMs;
+      if (renewalDue) {
+        vi.setSystemTime(renewalAt - minuteInMs);
+      }
+      const flow = await begin("link-social", session.cookie);
+      if (renewalDue) {
+        vi.setSystemTime(renewalAt + minuteInMs);
+      }
 
-    const callback = await get(
-      `${callbackURL}?code=secret-code&state=${encodeURIComponent(flow.state)}`,
-      flow.cookie
-    );
+      const callback = await get(
+        `${callbackURL}?code=secret-code&state=${encodeURIComponent(flow.state)}`,
+        flow.cookie
+      );
 
-    expect(callback.headers.get("location")).toBe("/dashboard");
-    expect(outcomes(auditEvents)).toEqual([
-      {
-        actorId: session.id,
-        errorCode: null,
-        eventType: "google_callback_succeeded",
-      },
-    ]);
-  });
+      expect(callback.headers.get("location")).toBe("/dashboard");
+      expect(accessEntries.map(({ event }) => event)).toEqual(
+        renewalDue ? ["session_refreshed"] : []
+      );
+      expect(outcomes(auditEvents)).toEqual([
+        {
+          actorId: session.id,
+          errorCode: null,
+          eventType: "google_callback_succeeded",
+        },
+      ]);
+    }
+  );
 });
