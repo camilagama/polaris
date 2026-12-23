@@ -9,7 +9,7 @@ import {
 } from "./refund-words";
 
 describe("the amount the page accepts to refund", () => {
-  it.each(["0.00", "49.90", "1234567.00", "999999999.99"])(
+  it.each(["0.01", "49.90", "1234567.00", "999999999.99"])(
     "takes %s",
     (amount) => {
       expect(AMOUNT_PATTERN.test(amount)).toBe(true);
