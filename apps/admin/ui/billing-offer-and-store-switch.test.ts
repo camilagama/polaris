@@ -266,17 +266,21 @@ describe("the answer of a command", () => {
   });
 
   it("takes the charge off the page while another case's read is asked and after it fails", async () => {
+    const held = pending();
     const page = await chosen([
       json({
         cases: [supportCase(), supportCase(STORE, OTHER_CASE_ID)],
         next: null,
       }),
       json(billing()),
-      unavailable(),
+      held.answer,
     ]);
     await page.readCharge();
     expect(page.titles()).toContain(WINDOW_TITLE);
     await page.click(READ, 1);
+    expect(page.titles()).not.toContain(WINDOW_TITLE);
+    held.release(unavailable());
+    await flush();
 
     expect(page.titles()).not.toContain(WINDOW_TITLE);
     expect(buttons(page.section, REFUND)).toHaveLength(0);

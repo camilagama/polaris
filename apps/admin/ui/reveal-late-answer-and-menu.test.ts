@@ -19,6 +19,7 @@ const CASE = "0199a0a0-0000-7000-8000-00000000c0de";
 const STORE = "0199a0a0-0000-7000-8000-0000000000a1";
 const C1 = "0199c1c1-0000-7000-8000-000000000001";
 const C2 = "0199c1c1-0000-7000-8000-000000000002";
+const C3 = "0199c1c1-0000-7000-8000-000000000003";
 const OPEN_MENU = "Revelar ▾";
 
 const detail = (): SupportCaseDetail => ({
@@ -152,7 +153,11 @@ describe("the menu of a row", () => {
   });
 
   it("opens the review without what was said while the menu was open", async () => {
-    const page = await open([customersPage()], C2);
+    const secondPage = json({
+      customers: [customer("A*** B***", C3)],
+      next: null,
+    });
+    const page = await open([secondPage], C2);
     await page.click(OPEN_MENU);
     await page.click("Carregar mais");
     expect(page.shown()).toContain("Mais clientes lidos.");
