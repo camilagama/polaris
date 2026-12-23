@@ -14,7 +14,10 @@ export type SettledResult = Exclude<
  * or a status.
  */
 
-/** An amount as `money.md` writes it, above zero, with the two decimal places: the server refuses any other. */
+/**
+ * An amount as `money.md` writes it, with the two decimal places. The pattern alone accepts 0.00: the screen refuses
+ * the zero in `views/billing-actions.ts`, and the server refuses it too.
+ */
 export const AMOUNT_PATTERN = /^(?:0|[1-9]\d{0,8})\.\d{2}$/;
 
 export const FIRST_CHARGE_AMOUNT_LABEL =
