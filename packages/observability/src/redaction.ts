@@ -354,8 +354,10 @@ function camelName(source: string): string {
   return source.charAt(0).toUpperCase() + anyCase(source.slice(1));
 }
 
-/** What follows the name: the rest of it, the separator, the scheme of a header and the value. */
-const secretPairValue = String.raw`[\w.-]{0,32}["']?\s*[=:]\s*["']?(?:(?:${anyCase("bearer|basic|token|digest")})\s+)?[^\s"',;&}]+`;
+/** What follows the name up to the value: the rest of it and the separator. */
+const secretPairSeparator = String.raw`[\w.-]{0,32}["']?\s*[=:]`;
+/** What follows the name: the separator, the scheme of a header and the value. */
+const secretPairValue = String.raw`${secretPairSeparator}\s*["']?(?:(?:${anyCase("bearer|basic|token|digest")})\s+)?[^\s"',;&}]+`;
 
 const secretValuePatterns: readonly RegExp[] = [
   // `Authorization: Bearer abc`, `Bearer abc`
@@ -377,8 +379,18 @@ const secretValuePatterns: readonly RegExp[] = [
  * name, which must not go on in lower case (`userSidebar` is not a `sid`).
  * After a digit the pattern without case already takes it.
  */
+const camelSecretName = `(?:${secretPairNames.map(camelName).join("|")})[sS]?(?![a-z])`;
 const camelSecretPattern = new RegExp(
-  `(?<=[a-z])(?:${secretPairNames.map(camelName).join("|")})[sS]?(?![a-z])${secretPairValue}`,
+  `(?<=[a-z\\]])${camelSecretName}${secretPairValue}`,
+  "g"
+);
+/**
+ * The same name and separator, kept away from the masks by shape: an e-mail or a
+ * token reads across `=` and would take the name with the start of the value.
+ * Only where a value follows, so the pattern above masks all that was kept.
+ */
+const camelAssignment = new RegExp(
+  `((?<=[a-z])${camelSecretName}${secretPairSeparator}(?=\\s*["']?[^\\s"',;&}]))`,
   "g"
 );
 
@@ -456,14 +468,42 @@ const emailDomain = /[^\s@<>()[\]",;:\\/]/;
 /** Either side of a `%40`: the delimiters of a URL also end it, so the rest of the address stays readable. */
 const encodedEmailPart = /[^\s@<>()[\]",;:\\/?#&=]/;
 
+/** What an earlier mask wrote where a number was: still part of the address before a `%40`. */
+const markerAtEnd = /\[REDACTED:[a-z]+\]$/;
+const LONGEST_MARKER = 20;
+
+/** Where the address that ends at `at` begins, never before `floor` nor past another sign. */
+function addressStart(
+  text: string,
+  at: number,
+  floor: number,
+  sign: "@" | "%40",
+  local: RegExp
+): number {
+  let start = at;
+  while (start > floor && !text.startsWith(sign, start - sign.length)) {
+    if (local.test(text.charAt(start - 1))) {
+      start -= 1;
+      continue;
+    }
+    const before = text.slice(Math.max(floor, start - LONGEST_MARKER), start);
+    const marked = sign === "%40" ? markerAtEnd.exec(before) : null;
+    if (marked === null) {
+      break;
+    }
+    start -= marked[0].length;
+  }
+  return start;
+}
+
 const numberLocalPart = /^[\d.-]+$/;
 const numberChar = /[\d\s().+-]/;
 const numberStart = /[\d(+]/;
 
 /**
  * Where the address before a `%40` begins. Digits alone may be the last group of
- * a number written with spaces (`(11) 98888 7777%40c.us`): the number goes
- * whole, or its first groups would be left for no pattern to recognize.
+ * a number with spaces that no pattern took (`%3D123 456 789 09%40c.us`): it
+ * goes whole, or its first groups would be left behind.
  */
 function encodedStart(
   text: string,
@@ -499,14 +539,7 @@ function maskAddresses(
   let out = "";
   let copied = 0;
   while (at !== -1) {
-    let start = at;
-    while (
-      start > copied &&
-      local.test(text.charAt(start - 1)) &&
-      !text.startsWith(sign, start - sign.length)
-    ) {
-      start -= 1;
-    }
+    const start = addressStart(text, at, copied, sign, local);
     const afterSign = at + sign.length;
     let end = afterSign;
     while (
@@ -534,16 +567,6 @@ function maskAddresses(
   return out + text.slice(copied);
 }
 
-/** Plain addresses and the ones encoded for a URL (`maria%40example.com`). */
-function maskEmails(text: string): string {
-  return maskAddresses(
-    maskAddresses(text, "@", emailLocal, emailDomain),
-    "%40",
-    encodedEmailPart,
-    encodedEmailPart
-  );
-}
-
 /** Secrets first and over the whole text: a token shaped like a UUID is still a token. */
 function scrubSecrets(text: string): string {
   let result = text
@@ -556,7 +579,7 @@ function scrubSecrets(text: string): string {
 }
 
 function scrubPersonal(text: string): string {
-  let result = maskEmails(text);
+  let result = maskAddresses(text, "@", emailLocal, emailDomain);
   result = result.replace(cardCandidate, (match) =>
     luhnOk(match.replaceAll(nonDigit, "")) ? marker("card") : match
   );
@@ -565,6 +588,8 @@ function scrubPersonal(text: string): string {
   for (const pattern of phonePatterns) {
     result = result.replace(pattern, marker("phone"));
   }
+  // `maria%40example.com`, after the numbers: a number before a `%40` is masked whole by then
+  result = maskAddresses(result, "%40", encodedEmailPart, encodedEmailPart);
   result = result.replace(ipv4Candidate, (match) =>
     isIpv4(match) ? marker("ip") : match
   );
@@ -576,12 +601,24 @@ function scrubPersonal(text: string): string {
   );
 }
 
-function scrub(text: string): string {
-  // `split` with a capture group keeps the UUIDs (ids) at the odd positions
-  const personal = scrubSecrets(text)
-    .split(uuidSplit)
-    .map((part, index) => (index % 2 === 1 ? part : scrubPersonal(part)))
+/** Runs `mask` on what lies between the matches of `kept`, which go through as they are. */
+function maskAround(
+  text: string,
+  kept: RegExp,
+  mask: (part: string) => string
+): string {
+  // `split` with a capture group keeps the matches at the odd positions
+  return text
+    .split(kept)
+    .map((part, index) => (index % 2 === 1 ? part : mask(part)))
     .join("");
+}
+
+function scrub(text: string): string {
+  const personal = maskAround(scrubSecrets(text), camelAssignment, (part) =>
+    // the UUIDs are ids
+    maskAround(part, uuidSplit, scrubPersonal)
+  );
   // last: a value with spaces (a card, a CPF) is by now one marker, and goes whole
   return personal.replace(camelSecretPattern, marker("secret"));
 }

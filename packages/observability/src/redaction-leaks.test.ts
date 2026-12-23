@@ -58,6 +58,41 @@ describe("a secret named in camelCase inside a free text", () => {
     );
   });
 
+  const tokenRun = "Xk3Jd9Qp2LmN8vRt5YbW7cZa1EfG4hUi";
+
+  // the masks by shape read across `=`: they must not take the name with the start of the value
+  it.each([
+    [`accessToken=${tokenRun}/inventadoResto`, "access[REDACTED:secret]"],
+    ["dbPassword=ab@cd.ef/inventadoResto", "db[REDACTED:secret]"],
+    ["dbPassword=ab%40cd.ef/inventadoResto", "db[REDACTED:secret]"],
+    [
+      `userToken='${tokenRun}/inventadoResto' fim`,
+      "user[REDACTED:secret]' fim",
+    ],
+    ["clientSecret=4111 1111 1111 1111 fim", "client[REDACTED:secret] fim"],
+    ["clientSecret=123 456 789 09 fim", "client[REDACTED:secret] fim"],
+  ])("leaves nothing of the value in %s", (text, expected) => {
+    expect(redactText(text)).toBe(expected);
+  });
+
+  it.each(["maria@example.com", `${tokenRun}`])(
+    "leaves nothing when the name is glued to %s",
+    (datum) => {
+      expect(redactText(`${datum}Token=inventado123`)).toBe(
+        datum.includes("@")
+          ? "[REDACTED:email][REDACTED:secret]"
+          : "[REDACTED:secret][REDACTED:secret]"
+      );
+    }
+  );
+
+  it.each(["aToken.11999998888=", "aToken.11999998888= &pagina=2"])(
+    "still reads what is between a name and no value, in %s",
+    (text) => {
+      expect(redactText(text)).not.toContain("11999998888");
+    }
+  );
+
   it("takes the scheme of the header with the value", () => {
     expect(redactText("proxyAuthorization: BASIC aW52ZW50YWRv")).toBe(
       "proxy[REDACTED:secret]"
@@ -111,6 +146,29 @@ describe("an e-mail address encoded for a URL", () => {
     expect(redactText(`de ${number}%40c.us fim`)).toBe(
       "de [REDACTED:email] fim"
     );
+  });
+
+  it.each(["11.222.333/0001-81", "12.ABC.345/01DE-35", "4111/1111/1111/1111"])(
+    "takes the whole of %s, written with slashes, before an encoded @",
+    (number) => {
+      expect(redactText(`de ${number}%40c.us fim`)).toBe(
+        "de [REDACTED:email] fim"
+      );
+    }
+  );
+
+  it("takes the groups that no number pattern reads", () => {
+    expect(redactText("q=%3D123 456 789 09%40c.us")).toBe(
+      "q=%3D[REDACTED:email]"
+    );
+  });
+
+  it.each([
+    "maria.11999998888%40example.com",
+    "11999998888.maria%40example.com",
+    "maria.123.456.789-09.11999998888%40example.com",
+  ])("takes the whole address when a number is part of it, %s", (text) => {
+    expect(redactText(text)).toBe("[REDACTED:email]");
   });
 
   it("masks it inside the address of a link", () => {
@@ -291,6 +349,11 @@ describe("how long hostile texts take", () => {
     "1.",
     ":",
     "4",
+    "aToken=",
+    "aToken= ",
+    "]%40",
+    "[REDACTED:cpf]",
+    "[REDACTED:cpf]%40",
   ])("finishes on %j repeated", (piece) => {
     const huge = repeated(piece, 1024 * 1024);
     // the longest text the patterns read whole: a longer one loses its last run
