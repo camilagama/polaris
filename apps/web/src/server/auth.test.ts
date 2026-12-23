@@ -1377,7 +1377,7 @@ describe("Google OAuth and security audit", () => {
     expect(
       auditEvents.find((event) => event.eventType === "google_callback_failed")
         ?.errorCode
-    ).toBe("callback_failed");
+    ).toBe("invalid_callback");
     expect(JSON.stringify(auditEvents)).not.toContain("forged-state");
     expect(JSON.stringify(loggerSpy.mock.calls)).not.toContain("forged-state");
   });
