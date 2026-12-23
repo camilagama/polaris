@@ -73,7 +73,6 @@ const payloadErrors = [
 ];
 
 const placeholderCommandId = "00000000-0000-7000-8000-000000000000";
-const skipClockCheck = new Date("2200-01-01T00:00:00.000Z");
 
 function classify(error: unknown): string | null {
   if (error instanceof InsufficientStockError) {
@@ -144,8 +143,9 @@ function parsePayload(payload: unknown): OfflineSalePayload {
   try {
     // The same normalization the repository runs: a sale it would refuse for its
     // shape or its amounts is refused here as an invalid payload.
-    // The clock check is skipped here (a far-future "now"): a sale dated ahead
-    // of the server clock is its own refusal at execution, `sale_occurred_in_future`.
+    // The sale's own time stands in for "now", so it is never ahead of the clock
+    // here and every other check still runs: a sale dated ahead of the server clock
+    // is its own refusal at execution, `sale_occurred_in_future`.
     normalizeConfirmSaleCommand(
       {
         adjustments: parsed.data.adjustments,
@@ -156,7 +156,7 @@ function parsePayload(payload: unknown): OfflineSalePayload {
         recordedAt: parsed.data.recordedAt,
         ...paymentForm(parsed.data),
       },
-      skipClockCheck
+      new Date(parsed.data.occurredAt)
     );
   } catch (error) {
     // Parts that do not add up are a refusal of their own, stored with its code
