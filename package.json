@@ -41,6 +41,7 @@
     "miniflare": {
       "undici": "7.30.1"
     },
+    "parse5": "8.1.1",
     "puppeteer-core": {
       "@puppeteer/browsers": "3.2.5"
     },
