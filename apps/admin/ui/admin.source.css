@@ -1078,8 +1078,8 @@
 /*
  * A very large default text leaves the phone's header narrower than its parts in a row (the rem of a container query is
  * that text). Below the width where the dash keeps only its mark, the Admin's name is left to the screen reader, the
- * edges take less room and the mark goes over the badge when the two do not fit side by side. With the usual text the
- * header never gets this narrow. In the utilities layer, to win over the classes of the shell.
+ * edges take less room and the mark goes over the badge when the two do not fit side by side. With the usual text a
+ * phone of 320 px or more never gets this narrow. In the utilities layer, to win over the classes of the shell.
  */
 @layer utilities {
   @container header (max-width: 19.75rem) {

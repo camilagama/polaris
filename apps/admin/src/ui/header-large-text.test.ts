@@ -15,14 +15,25 @@ const sheet = readFileSync(
 );
 
 const BRAND =
-  /<header [^>]*data-app-header="">\s*<div [^>]*>[\s\S]*<a class="[^"]*" href="\/"><svg[^>]*>(?:(?!<\/svg>)[\s\S])*<\/svg><span>Polaris<\/span><span class="[^"]*">ADMIN<\/span><\/a>\s*<div /;
-const NARROW = /@container header \(max-width: 19\.75rem\) \{([\s\S]*?\})\s*\}/;
-const WRAPS = /\[data-app-header\] > div > a \{[^}]*flex-wrap: wrap;/;
-const HIDES_NAME =
-  /\[data-app-header\] > div > a > span:first-of-type \{[^}]*position: absolute;/;
-const KEEPS_ACCOUNT = /\[data-app-header\] > div > div \{[^}]*flex-shrink: 0;/;
+  /<header [^>]*data-app-header="">\s*<div [^>]*>[\s\S]*<\/details>\s*<a class="[^"]*" href="\/"><svg[^>]*>(?:(?!<\/svg>)[\s\S])*<\/svg><span>Polaris<\/span><span class="[^"]*">ADMIN<\/span><\/a>\s*<div /;
+// the utilities layer is what makes these rules win over the classes of the shell
+const NARROW =
+  /@layer utilities \{\s*@container header \(max-width: 19\.75rem\) \{([\s\S]*?\})\s*\}/;
+const LONG_BUTTON = /\.hint-row button \{([^}]*)\}/;
 
-it("leaves the name of the header's brand, and only it, to the screen reader when the text is very large", async () => {
+/** The declarations of one rule of a block, without their order. */
+function declarations(block: string, selector: string): string[] {
+  const at = block.indexOf(`${selector} {`);
+  return at < 0
+    ? []
+    : block
+        .slice(block.indexOf("{", at) + 1, block.indexOf("}", at))
+        .split(";")
+        .map((line) => line.trim())
+        .filter(Boolean);
+}
+
+it("rearranges the header, and only its row, brand, name and account, when the text is very large", async () => {
   const page = await createAdminPage({ css: sheet, js: "" })();
   const html = page.render({
     capabilities: PLATFORM_CAPABILITIES,
@@ -36,7 +47,24 @@ it("leaves the name of the header's brand, and only it, to the screen reader whe
   const narrow = NARROW.exec(sheet)?.[1] ?? "";
 
   expect(html).toMatch(BRAND);
-  expect(narrow).toMatch(WRAPS);
-  expect(narrow).toMatch(HIDES_NAME);
-  expect(narrow).toMatch(KEEPS_ACCOUNT);
+  expect(declarations(narrow, "[data-app-header] > div")).toEqual(
+    expect.arrayContaining(["gap: 0.25rem", "padding-inline: 0.25rem"])
+  );
+  expect(declarations(narrow, "[data-app-header] > div > a")).toEqual(
+    expect.arrayContaining(["flex-shrink: 1", "flex-wrap: wrap"])
+  );
+  expect(
+    declarations(narrow, "[data-app-header] > div > a > span:first-of-type")
+  ).toContain("position: absolute");
+  expect(declarations(narrow, "[data-app-header] > div > div")).toEqual([
+    "flex-shrink: 0",
+  ]);
+});
+
+it("lets the button beside a hint wrap instead of running out of the card", () => {
+  expect(
+    LONG_BUTTON.exec(sheet)?.[1]
+      ?.split(";")
+      .map((line) => line.trim())
+  ).toEqual(expect.arrayContaining(["height: auto", "white-space: normal"]));
 });
