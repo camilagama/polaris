@@ -12,7 +12,7 @@ describe("chartPoints com zero na segunda série", () => {
 });
 
 describe("a margem esquerda", () => {
-  it("fica em 44 px com o eixo sem texto, como com os valores escondidos", () => {
+  it("tem piso de 44 px: um eixo sem texto pediria só 16", () => {
     expect(Math.max(LEFT_MARGIN_MIN, yAxisMargin(""))).toBe(44);
   });
 });

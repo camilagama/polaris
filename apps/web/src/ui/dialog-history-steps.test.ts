@@ -7,8 +7,9 @@ import {
 
 /** `back()` is queued, as in the browser; `land()` delivers each queued step followed by its `popstate`. */
 function screenHistory() {
-  let entries: unknown[] = [null];
-  let index = 0;
+  // duas entradas: a da tela (1) e a de antes dela (0), para onde vai um voltar a mais
+  let entries: unknown[] = [null, null];
+  let index = 1;
   let queued = 0;
   let onStep = (): void => undefined;
   const history: EntryHistory = {
@@ -31,8 +32,10 @@ function screenHistory() {
     land() {
       while (queued > 0) {
         queued -= 1;
-        index = Math.max(0, index - 1);
-        onStep();
+        if (index > 0) {
+          index -= 1;
+          onStep();
+        }
       }
     },
     listen(listener: () => void) {
@@ -58,12 +61,12 @@ describe("passos atrás da pilha de diálogos", () => {
     after.settle();
     const dialog = after.push();
     screen.land();
+    expect(entryOf(screen.history.state)?.id).toBe(dialog.id);
 
     screen.history.back();
     screen.land();
-    after.release(dialog);
 
-    expect(screen.index).toBe(0);
+    expect(screen.index).toBe(1);
     expect(entryOf(screen.history.state)).toBeNull();
   });
 

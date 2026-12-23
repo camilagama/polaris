@@ -23,7 +23,7 @@ afterEach(() => {
 });
 
 describe("useLeavingClick com o fechamento trocado depois do primeiro render", () => {
-  it("fecha com o mais recente: o menu que só existe depois de a janela estreitar", () => {
+  it("chama o fechamento que chegou depois, não o do primeiro render", () => {
     const host = document.createElement("div");
     document.body.append(host);
     const root = createRoot(host);
