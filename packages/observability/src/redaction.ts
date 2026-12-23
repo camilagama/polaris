@@ -24,8 +24,9 @@
  * sensitive key is kept (it says "there is a password", not the password); a
  * number is masked by key name only, because timestamps and counters have the
  * digits of a phone number, and a counter (`tokenCount`) keeps its value; a
- * string longer than `MAX_TEXT` is cut, and a container keeps `MAX_ITEMS`
- * entries, so the policy costs the same however large the input is.
+ * string longer than `MAX_TEXT` is cut, together with what the cut may have
+ * halved before it, and a container keeps `MAX_ITEMS` entries, so the policy
+ * costs the same however large the input is.
  * The only IP exception is the one an ADR asks for and `ipAllowedKeys` lists:
  * today there is none (the access record of ADR 0092 lives in PostgreSQL, never
  * in the log).
@@ -52,6 +53,11 @@ const ipAllowedKeys: ReadonlySet<string> = new Set<string>();
 const MAX_DEPTH = 8;
 /** Longest string the patterns read; the rest is cut (a message or a body can be huge). */
 const MAX_TEXT = 4096;
+/**
+ * Left out at the end of a cut text, after masking: the pieces of a datum with
+ * spaces in it (a phone, a card) that the cut halved. Longer than any of them.
+ */
+const CUT_GUARD = 256;
 /** Entries kept per object, array, `Map` or `Set`. */
 const MAX_ITEMS = 100;
 
@@ -316,6 +322,43 @@ const urlCredentialPattern = /(?<=:\/\/)[^\s/@]+(?=@)/g;
 /** `Cookie: a=1; b=2` and `Set-Cookie: ...`: the rest of the line is the secret. */
 const cookieHeaderPattern = /\b(?:set-)?cookie\s*[:=][^\r\n]*/gi;
 
+/** The names that make `name=value` a secret, in lower case; each starts with a letter. */
+const secretPairNames = [
+  "pass(?:word|wd)?",
+  "pwd",
+  "senha",
+  "secret",
+  "segredo",
+  "token",
+  "api[_-]?key",
+  "access[_-]?key",
+  "private[_-]?key",
+  "authorization",
+  "session[_-]?(?:id|token|data)",
+  "sid",
+  "csrf",
+  "signature",
+  "hmac",
+  "credentials?",
+];
+
+/** `id` gives `[iI][dD]`: any case without the `i` flag, which would also erase the camel boundary. */
+function anyCase(source: string): string {
+  return source.replaceAll(
+    /[a-z]/g,
+    (letter) => `[${letter}${letter.toUpperCase()}]`
+  );
+}
+
+function camelName(source: string): string {
+  return source.charAt(0).toUpperCase() + anyCase(source.slice(1));
+}
+
+/** What follows the name up to the value: the rest of it and the separator. */
+const secretPairSeparator = String.raw`[\w.-]{0,32}["']?\s*[=:]`;
+/** What follows the name: the separator, the scheme of a header and the value. */
+const secretPairValue = String.raw`${secretPairSeparator}\s*["']?(?:(?:${anyCase("bearer|basic|token|digest")})\s+)?[^\s"',;&}]+`;
+
 const secretValuePatterns: readonly RegExp[] = [
   // `Authorization: Bearer abc`, `Bearer abc`
   /\bBearer\s+[\w~+/.=-]{6,}/gi,
@@ -325,8 +368,35 @@ const secretValuePatterns: readonly RegExp[] = [
   /\$?\b(?:sk|rk|pk|whsec|ghp|gho|ghs|xox[abprs]|aact)_[\w.-]{8,}/gi,
   /\b(?:AKIA|ASIA)[A-Z\d]{16}\b/g,
   // `password=...`, `"token": "..."`, `session_token=...`, `Authorization: Basic x`
-  /(?<![A-Za-z])(?:pass(?:word|wd)?|pwd|senha|secret|segredo|token|api[_-]?key|access[_-]?key|private[_-]?key|authorization|session[_-]?(?:id|token|data)|sid|csrf|signature|hmac|credentials?)[\w.-]{0,32}["']?\s*[=:]\s*["']?(?:(?:Bearer|Basic|Token|Digest)\s+)?[^\s"',;&}]+/gi,
+  new RegExp(
+    `(?<![A-Za-z])(?:${secretPairNames.join("|")})${secretPairValue}`,
+    "gi"
+  ),
 ];
+
+/**
+ * `accessToken`, `newPassword`: a capital after a lower case letter starts the
+ * name, which must not go on in lower case (`userSidebar` is not a `sid`).
+ * After a digit the pattern without case already takes it. A `]` before the
+ * name ends the marker of what was glued to it.
+ */
+const camelSecretName = `(?:${secretPairNames.map(camelName).join("|")})[sS]?(?![a-z])`;
+const camelSecretPattern = new RegExp(
+  `(?<=[a-z\\]])${camelSecretName}${secretPairValue}`,
+  "g"
+);
+/** Inside the domain of an address, plain or encoded, a name is part of the address. */
+const notInDomain = String.raw`(?<!(?:@|%40)[^\s@<>()[\]",;:\\/=?#&]{1,253})`;
+/**
+ * The same name and separator, kept away from the masks by shape: an e-mail or a
+ * token reads across `=` and would take the name with the start of the value.
+ * Only where a value follows, so the pattern above masks all that was kept; the
+ * `=` that pads a token is not one.
+ */
+const camelAssignment = new RegExp(
+  `((?<=[a-z])(?=${camelSecretName})${notInDomain}${camelSecretName}${secretPairSeparator}(?=\\s*["']?[^\\s"',;&}=]))`,
+  "g"
+);
 
 /** A long run of base64/URL-safe characters that switches case and digits like random data is a token. */
 const tokenShapePattern = /[A-Za-z\d_+=-]{32,}/g;
@@ -399,38 +469,117 @@ function isIpv6(candidate: string): boolean {
 
 const emailLocal = /[^\s@<>()[\]",;:\\]/;
 const emailDomain = /[^\s@<>()[\]",;:\\/]/;
+/** Either side of a `%40`: the delimiters of a URL also end it, so the rest of the address stays readable. */
+const encodedEmailPart = /[^\s@<>()[\]",;:\\/?#&=]/;
+
+const numberLocalPart = /^[\d.-]+$/;
+const numberChar = /[\d\s().+-]/;
+const numberStart = /[\d(+]/;
+/** The `/` inside a card or a CNPJ, not the one of a path: a digit or a letter of the root comes before it. */
+const slashInNumber = /[\dA-Z]\/$/;
+/** The last group of a card or of a CNPJ written with slashes. */
+const slashTail = /^(?:[\d.-]+|[A-Z\d]{4}-\d{2})$/;
 
 /**
- * E-mail addresses, found from each `@` outwards: linear, where a pattern that
- * starts at every character of a long word would not be.
+ * Where the address before a `%40` begins. Digits alone may be the last group of
+ * a number written with spaces (`(11) 98888 7777%40c.us`): the number goes
+ * whole, or its first groups would be left for no pattern to recognize.
  */
-function maskEmails(text: string): string {
-  let at = text.indexOf("@");
+function encodedStart(
+  text: string,
+  start: number,
+  at: number,
+  floor: number
+): number {
+  let first = start;
+  if (numberLocalPart.test(text.slice(start, at))) {
+    let index = start - 1;
+    while (index >= floor && numberChar.test(text.charAt(index))) {
+      if (numberStart.test(text.charAt(index))) {
+        first = index;
+      }
+      index -= 1;
+    }
+  }
+  return first;
+}
+
+/**
+ * E-mail addresses, found from each `sign` outwards and never past another one:
+ * linear, where a pattern that starts at every character of a long word would
+ * not be.
+ */
+function maskAddresses(
+  text: string,
+  sign: "@" | "%40",
+  local: RegExp,
+  host: RegExp,
+  leaveSlashTails = false
+): string {
+  let at = text.indexOf(sign);
   let out = "";
   let copied = 0;
   while (at !== -1) {
     let start = at;
-    while (start > copied && emailLocal.test(text.charAt(start - 1))) {
+    while (
+      start > copied &&
+      local.test(text.charAt(start - 1)) &&
+      !text.startsWith(sign, start - sign.length)
+    ) {
       start -= 1;
     }
-    let end = at + 1;
-    while (end < text.length && emailDomain.test(text.charAt(end))) {
+    const afterSign = at + sign.length;
+    let end = afterSign;
+    while (
+      end < text.length &&
+      host.test(text.charAt(end)) &&
+      !text.startsWith(sign, end)
+    ) {
       end += 1;
     }
     // a trailing dot ends a sentence, it is not part of the host
-    while (end > at + 1 && text.charAt(end - 1) === ".") {
+    while (end > afterSign && text.charAt(end - 1) === ".") {
       end -= 1;
     }
-    const domain = text.slice(at + 1, end);
-    if (start < at && domain.includes(".") && !domain.startsWith(".")) {
-      out += text.slice(copied, start) + marker("email");
+    const domain = text.slice(afterSign, end);
+    const from = sign === "%40" ? encodedStart(text, start, at, copied) : start;
+    const left =
+      leaveSlashTails &&
+      slashInNumber.test(text.slice(Math.max(0, from - 2), from)) &&
+      slashTail.test(text.slice(start, at));
+    if (
+      start < at &&
+      domain.includes(".") &&
+      !domain.startsWith(".") &&
+      !left
+    ) {
+      out += text.slice(copied, from) + marker("email");
       copied = end;
-      at = text.indexOf("@", end);
+      at = text.indexOf(sign, end);
     } else {
-      at = text.indexOf("@", at + 1);
+      at = text.indexOf(sign, at + 1);
     }
   }
   return out + text.slice(copied);
+}
+
+/** Addresses encoded for a URL (`maria%40example.com`). */
+function maskEncodedEmails(text: string, leaveSlashTails = false): string {
+  return maskAddresses(
+    text,
+    "%40",
+    encodedEmailPart,
+    encodedEmailPart,
+    leaveSlashTails
+  );
+}
+
+/** Plain and encoded addresses; a number with slashes before a `%40` is left for the number patterns. */
+function maskEmails(text: string): string {
+  return maskEncodedEmails(
+    maskAddresses(text, "@", emailLocal, emailDomain),
+    true
+  );
 }
 
 /** Secrets first and over the whole text: a token shaped like a UUID is still a token. */
@@ -454,6 +603,8 @@ function scrubPersonal(text: string): string {
   for (const pattern of phonePatterns) {
     result = result.replace(pattern, marker("phone"));
   }
+  // what was left before a `%40` and no number pattern took
+  result = maskEncodedEmails(result);
   result = result.replace(ipv4Candidate, (match) =>
     isIpv4(match) ? marker("ip") : match
   );
@@ -465,26 +616,65 @@ function scrubPersonal(text: string): string {
   );
 }
 
-function scrub(text: string): string {
-  // `split` with a capture group keeps the UUIDs (ids) at the odd positions
-  return scrubSecrets(text)
-    .split(uuidSplit)
-    .map((part, index) => (index % 2 === 1 ? part : scrubPersonal(part)))
+/** Runs `mask` on what lies between the matches of `kept`, which go through as they are. */
+function maskAround(
+  text: string,
+  kept: RegExp,
+  mask: (part: string) => string
+): string {
+  // `split` with a capture group keeps the matches at the odd positions
+  return text
+    .split(kept)
+    .map((part, index) => (index % 2 === 1 ? part : mask(part)))
     .join("");
+}
+
+function scrub(text: string): string {
+  const personal = maskAround(scrubSecrets(text), camelAssignment, (part) =>
+    // the UUIDs are ids
+    maskAround(part, uuidSplit, scrubPersonal)
+  );
+  // last: a value with spaces (a card, a CPF) is by now one marker, and goes whole
+  return personal.replace(camelSecretPattern, marker("secret"));
+}
+
+/**
+ * Where the run of a token or of an address ends. What may go across these (a
+ * card with spaces, an apostrophe in an address) is left to `CUT_GUARD`.
+ */
+const runBreak = /[\s"'<>{},;&]/;
+
+/** The text without its last unbroken run: a token or an address of any length may be halved there. */
+function withoutLastRun(text: string): string {
+  let end = text.length;
+  while (end > 0 && !runBreak.test(text.charAt(end - 1))) {
+    end -= 1;
+  }
+  return text.slice(0, end);
+}
+
+/** The compatibility form (full-width digits, `＠`) without the invisible characters. */
+function compatible(text: string): string {
+  return text.normalize("NFKC").replaceAll(invisible, "");
 }
 
 /**
  * The text with every personal-data or secret-looking part masked. The patterns
- * read the compatibility form (full-width digits, `＠`) with the invisible
- * characters taken out, and the text is only replaced by that form when
- * something was masked.
+ * read the compatibility form, and the text is only replaced by that form when
+ * something was masked or the text was cut.
+ *
+ * Nothing past `MAX_TEXT` is read, so a datum the cut halves is not recognized:
+ * the run it may be in goes before the patterns, and the last `CUT_GUARD`
+ * characters go after them, once the whole data there have been masked.
  */
 export function redactText(text: string): string {
-  const bounded =
-    text.length > MAX_TEXT ? `${text.slice(0, MAX_TEXT)}[TRUNCATED]` : text;
-  const plain = bounded.normalize("NFKC").replaceAll(invisible, "");
+  if (text.length > MAX_TEXT) {
+    const head = withoutLastRun(compatible(text.slice(0, MAX_TEXT)));
+    return `${scrub(head).slice(0, -CUT_GUARD)}[TRUNCATED]`;
+  }
+  const plain = compatible(text);
   const scrubbed = scrub(plain);
-  return scrubbed === plain ? bounded : scrubbed;
+  return scrubbed === plain ? text : scrubbed;
 }
 
 function redactError(
@@ -506,9 +696,7 @@ function redactError(
     out.set("errors", redactValue(error.errors, depth + 1, seen));
   }
   // own enumerable extras (`code`, `status`, a provider payload)
-  for (const [key, value] of Object.entries(error).slice(0, MAX_ITEMS)) {
-    out.set(key, redactEntry(key, value, depth + 1, seen));
-  }
+  addEntries(out, Object.entries(error), depth + 1, seen);
   return Object.fromEntries(out);
 }
 
@@ -534,16 +722,17 @@ function redactEntry(
   return marker(category);
 }
 
-function redactRecord(
+/** Adds up to `MAX_ITEMS` entries to `out`, masking the names too, and counts the ones left out. */
+function addEntries(
+  out: Map<string, unknown>,
   entries: Iterable<[unknown, unknown]>,
   depth: number,
   seen: WeakSet<object>
-): Record<string, unknown> {
-  // `fromEntries` defines own properties: a key named `__proto__` stays data
-  const out = new Map<string, unknown>();
+): void {
+  const limit = out.size + MAX_ITEMS;
   let dropped = 0;
   for (const [rawKey, value] of entries) {
-    if (out.size >= MAX_ITEMS) {
+    if (out.size >= limit) {
       dropped += 1;
       continue;
     }
@@ -561,6 +750,16 @@ function redactRecord(
   if (dropped > 0) {
     out.set("[TRUNCATED]", dropped);
   }
+}
+
+function redactRecord(
+  entries: Iterable<[unknown, unknown]>,
+  depth: number,
+  seen: WeakSet<object>
+): Record<string, unknown> {
+  // `fromEntries` defines own properties: a key named `__proto__` stays data
+  const out = new Map<string, unknown>();
+  addEntries(out, entries, depth, seen);
   return Object.fromEntries(out);
 }
 
