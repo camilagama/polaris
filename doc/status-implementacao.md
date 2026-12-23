@@ -3829,7 +3829,7 @@ O comportamento está no `DESIGN.md` ("Peças de padrão"); aqui fica o estado d
 
 | Item | Estado | Nota |
 | --- | --- | --- |
-| Base de dados e contrato (CF1) | Concluído (PR 3889, b8a872ec) | Coluna `organizations.low_stock_threshold` (1 a 9999, vazio = desligado), `stockSettings.get` (`inventory:read`) e `stockSettings.save` (`organization:manage`), auditoria `stock_alert.threshold_changed` e gate `stock-settings`. O save trava a linha da loja com FOR NO KEY UPDATE (não segura os inserts com FK da mesma loja; gate `stock-settings-lock`) e loja não encontrada sai como `tenant_access_denied`. Sem tela. O número 0142 é provisório. |
+| Base de dados e contrato (CF1) | Concluído (PR 3889, b8a872ec) | Coluna `organizations.low_stock_threshold` (1 a 9999, vazio = desligado), `stockSettings.get` (`inventory:read`) e `stockSettings.save` (`organization:manage`), auditoria `stock_alert.threshold_changed` e gate `stock-settings`. O save trava a linha da loja com FOR NO KEY UPDATE (não segura os inserts com FK da mesma loja; gate `stock-settings-lock`) e loja não encontrada sai como `tenant_access_denied`. Sem tela. |
 | Filtro "baixo" na leitura de saldos (CF3) | Concluído (PR 3891, c7ce3535) | `inventory.listBalances` aceita `stock: "low"` (saldo acima de zero e até o limite da loja do pedido; limite vazio dá lista vazia). Sem migration e sem tela; gate `low-stock-filter`. |
 | Telas, cópia offline, filtro do Estoque e Início (CF2, CF4 a CF6) | Concluído (PR 3894, 0539477a; PR 3917, a5941869; PR 3933, 2cb8f692; PR 3936, c5ca6eec) | Dependem do CF1. |
 
