@@ -612,7 +612,7 @@ function documentOf(
         <header class="${HEADER}" data-app-header="">
           <div class="${HEADER_ROW}">
             ${compactMenuOf(menu)}
-            <a class="${HEADER_BRAND}" href="/">${LOGO}Polaris<span class="${BADGE}">ADMIN</span></a>
+            <a class="${HEADER_BRAND}" href="/">${LOGO}<span>Polaris</span><span class="${BADGE}">ADMIN</span></a>
             <div class="${HEADER_END}">${accountOf(request.screen, request.capabilities)}</div>
           </div>
         </header>
