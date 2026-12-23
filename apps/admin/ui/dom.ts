@@ -2,8 +2,8 @@
  * The one way the Admin page builds its DOM: elements made by name, attributes set one by one and text written as
  * text. Nothing here takes HTML, so a store name with `<script>` in it is shown as those characters (AC-4, AC-11);
  * the page's policy (Trusted Types `'none'`) refuses an HTML string even if one slipped in. Only the elements and the
- * attributes the page uses are made (`checkTag`, `checkAttribute`): no handler, style or source from a string, and
- * an `href` only to a path of the Admin's page.
+ * attributes the page uses are made (`checkTag`, `checkAttribute`): no handler or style, a source only on an `img` and
+ * only of bytes the script holds (`objectUrl`), and an `href` only to a path of the Admin's page.
  */
 
 type Child = Node | string | null | undefined | false;
@@ -17,11 +17,15 @@ export interface Dom {
   ) => HTMLElementTagNameMap[K];
   /** Replaces what an element holds with the given children. */
   fill: (parent: Element, ...children: Child[]) => void;
+  /** A URL of bytes the script holds: the only kind of `src` an `img` takes. */
+  objectUrl: (blob: Blob) => string;
+  /** Frees the bytes of a URL of `objectUrl`; from here on it is refused. */
+  revokeObjectUrl: (url: string) => void;
 }
 
 /**
- * The elements the page is made of: text, forms and tables. Anything else (a `meta` that navigates, a `link`, a frame,
- * an object, a script or a style element) is refused by name, whatever the attributes.
+ * The elements the page is made of: text, forms, tables and the preview of a picture. Anything else (a `meta` that
+ * navigates, a `link`, a frame, an object, a script or a style element) is refused by name, whatever the attributes.
  */
 const TAGS = new Set([
   "a",
@@ -42,6 +46,7 @@ const TAGS = new Set([
   "h4",
   "h5",
   "header",
+  "img",
   "input",
   "label",
   "legend",
@@ -63,10 +68,11 @@ const TAGS = new Set([
   "ul",
 ]);
 /**
- * The attributes the page sets, and nothing else: no handler (`on*`), no style, no source of a frame or an image, no
- * URL but `href`. `aria-*` is the accessibility of the page; `data-label` is the header a stacked cell shows.
+ * The attributes the page sets on any element, and nothing else: no handler (`on*`), no style, no source, no URL but
+ * `href`. `aria-*` is the accessibility of the page; `data-label` is the header a stacked cell shows.
  */
 const ATTRIBUTES = new Set([
+  "accept",
   "autocomplete",
   "class",
   "data-label",
@@ -87,6 +93,9 @@ const ATTRIBUTES = new Set([
   "type",
   "value",
 ]);
+/** What only an `img` takes: its source, what it says and its box. */
+const IMAGE_ATTRIBUTES = new Set(["alt", "height", "src", "width"]);
+const NO_URLS: ReadonlySet<string> = new Set();
 const ARIA = /^aria-[a-z]+$/;
 /**
  * A path of this origin: one slash, then no second slash or backslash (`//host` and `/\host` are another origin to
@@ -105,9 +114,35 @@ export function checkTag(tag: string): void {
   }
 }
 
-/** Throws on an attribute the page does not set, and on an `href` that is not a path of the Admin's page. */
-export function checkAttribute(name: string, value: string): void {
+function checkImageAttribute(
+  name: string,
+  value: string,
+  tag: string | undefined,
+  urls: ReadonlySet<string>
+): void {
+  if (tag?.toLowerCase() !== "img") {
+    throw new Error(`the page sets the attribute ${name} on an img alone`);
+  }
+  if (name === "src" && !urls.has(value)) {
+    throw new Error("an img takes only a URL the page made of its own bytes");
+  }
+}
+
+/**
+ * Throws on an attribute the page does not set, on an `href` that is not a path of the Admin's page and on a `src` that
+ * is not one of `urls` on an `img`. Without the tag, the attributes of an image are refused.
+ */
+export function checkAttribute(
+  name: string,
+  value: string,
+  tag?: string,
+  urls: ReadonlySet<string> = NO_URLS
+): void {
   const lower = name.toLowerCase();
+  if (IMAGE_ATTRIBUTES.has(lower)) {
+    checkImageAttribute(lower, value, tag, urls);
+    return;
+  }
   if (!(ATTRIBUTES.has(lower) || ARIA.test(lower))) {
     throw new Error(`the page does not set the attribute ${lower}`);
   }
@@ -134,13 +169,14 @@ export function createDom(document: Document): Dom {
       );
     }
   };
+  const made = new Set<string>();
   return {
     document,
     el: (tag, attributes = {}, ...children) => {
       checkTag(tag);
       const element = document.createElement(tag);
       for (const [name, value] of Object.entries(attributes)) {
-        checkAttribute(name, value);
+        checkAttribute(name, value, tag, made);
         element.setAttribute(name, value);
       }
       append(element, children);
@@ -149,6 +185,15 @@ export function createDom(document: Document): Dom {
     fill: (parent, ...children) => {
       parent.replaceChildren();
       append(parent, children);
+    },
+    objectUrl: (blob) => {
+      const url = URL.createObjectURL(blob);
+      made.add(url);
+      return url;
+    },
+    revokeObjectUrl: (url) => {
+      made.delete(url);
+      URL.revokeObjectURL(url);
     },
   };
 }

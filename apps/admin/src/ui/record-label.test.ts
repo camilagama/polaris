@@ -25,6 +25,7 @@ const EXPECTED: readonly (readonly [string, number])[] = [
   ["case.ts", 1],
   ["closure-notice.ts", 2],
   ["entitlements.ts", 1],
+  ["entry-art.ts", 2],
   ["privacy-case.ts", 1],
   ["purge.ts", 4],
   ["store-actions.ts", 1],
@@ -48,11 +49,11 @@ describe("rótulo único das confirmações do Admin", () => {
     expect(RECORD_LABEL).toBe("Fica registrado");
   });
 
-  it("as 12 confirmações das 8 telas usam o mesmo rótulo", () => {
+  it("as 14 confirmações das 9 telas usam o mesmo rótulo", () => {
     const byFile = confirmationsByFile();
     expect(byFile.map(([name, list]) => [name, list.length])).toEqual(EXPECTED);
     const all = byFile.flatMap(([, list]) => list);
-    expect(all).toHaveLength(12);
+    expect(all).toHaveLength(14);
     expect([...new Set(all)]).toEqual([RECORD_LABEL]);
   });
 

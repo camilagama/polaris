@@ -82,6 +82,7 @@ describe("the Admin app's route surface", () => {
       "GET /casos/:caseId",
       "GET /configuracoes",
       "GET /funil",
+      "GET /imagens-da-entrada",
       "GET /incidentes",
       "GET /incidentes/:incidentId",
       "GET /registro",

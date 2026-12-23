@@ -273,6 +273,26 @@ describe("Atendimento: o que foi feito", () => {
   });
 });
 
+describe("Imagens da tela de entrada", () => {
+  it("tells to choose a file in Enviar imagem, the card right below", async () => {
+    const { root } = await mount(
+      [json({ images: [], limit: 3, published: true, version: 0 })],
+      WHO("platform:read", "platform_content:manage"),
+      () => NOW,
+      screenContext({ screen: "imagens" })
+    );
+
+    expect(emptyBlock(root, "Nenhuma imagem enviada")).toBe(
+      "Nenhuma imagem enviada. Escolha um arquivo em Enviar imagem."
+    );
+    expect(
+      byTag(root, "h2")
+        .filter(isShown)
+        .map((heading) => heading.textContent)
+    ).toContain("Enviar imagem");
+  });
+});
+
 const PRIVACY = () => WHO("platform:read", "privacy_case:manage");
 
 describe("Pedidos de dados", () => {

@@ -12,6 +12,7 @@ import { accessLogView } from "./views/access-log";
 import { caseView } from "./views/case";
 import { casesView } from "./views/cases";
 import { diagnosticsView } from "./views/diagnostics";
+import { entryArtView } from "./views/entry-art";
 import { funnelView } from "./views/funnel";
 import { homeView } from "./views/home";
 import { incidentView } from "./views/incident";
@@ -121,6 +122,16 @@ const SCREENS: Readonly<Record<string, (tools: ScreenTools) => HTMLElement[]>> =
     "caso-novo": (tools) => [newCaseView(tools)],
     casos: (tools) => [casesView(tools)],
     funil: funnelScreen,
+    imagens: (tools) =>
+      tools.can("platform_content:manage")
+        ? entryArtView(tools)
+        : [
+            forbiddenArea(
+              tools.dom,
+              "Imagens da tela de entrada",
+              "imagens-titulo"
+            ),
+          ],
     incidente: (tools) =>
       tools.can("operational_incident:read")
         ? [incidentView(tools)]

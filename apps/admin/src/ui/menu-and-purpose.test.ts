@@ -102,12 +102,13 @@ describe("the menu by task (AC-IA1)", () => {
       ["Privacidade (LGPD)", "Lojas com trava legal", "/retencoes"],
       ["Operação", "Falhas de envio", "/incidentes"],
       ["Operação", "Funil de ativação", "/funil"],
+      ["Operação", "Imagens da tela de entrada", "/imagens-da-entrada"],
       ["Para o jurídico", "Registro de acessos", "/registro"],
       [null, "Minha conta e permissões", "/configuracoes"],
       [null, "Sair", "/cdn-cgi/access/logout"],
     ]);
     expect(entries.map((entry) => entry.account)).toEqual([
-      ...new Array(8).fill(false),
+      ...new Array(9).fill(false),
       true,
       true,
     ]);
@@ -357,6 +358,7 @@ describe("only the words changed: paths and capabilities stay (AC-IA4)", () => {
       casos: "support_case:manage",
       configuracoes: "platform:read",
       funil: "platform:read",
+      imagens: "platform_content:manage",
       incidente: "operational_incident:read",
       incidentes: "operational_incident:read",
       inicio: "platform:read",

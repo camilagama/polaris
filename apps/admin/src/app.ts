@@ -141,6 +141,7 @@ export const SCREEN_ROUTES = [
   "/casos/:caseId",
   "/configuracoes",
   "/funil",
+  "/imagens-da-entrada",
   "/incidentes",
   "/incidentes/:incidentId",
   "/registro",

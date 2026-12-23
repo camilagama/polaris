@@ -4,7 +4,7 @@ import type { HtmlEscapedString } from "hono/utils/html";
 /**
  * The icons of the Admin's menu and header: the drawings of lucide (ISC license, the set the dash draws with
  * `lucide-react`), written into the page as inline SVG by the Worker. An inline SVG is markup of the document, not an
- * image (`img-src 'none'` stays) nor a style, and the page's script never makes one.
+ * image (`img-src` opens to `blob:` alone) nor a style, and the page's script never makes one.
  */
 const ICONS = {
   house:
@@ -23,6 +23,8 @@ const ICONS = {
     '<path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"/>',
   "scroll-text":
     '<path d="M15 12h-5"/><path d="M15 8h-5"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"/>',
+  image:
+    '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
   "user-round":
     '<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>',
   "log-out":

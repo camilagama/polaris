@@ -320,7 +320,7 @@
   /*
    * The error, the warning and the note of what an action leaves in the audit are the app's Alert: a 1 px border all
    * round, a soft ground, an icon, and the text in the foreground colour (the colour of the kind is the border, the
-   * ground and the icon). The icon is drawn here, a disc with a mark: the page makes no image and no SVG.
+   * ground and the icon). The icon is drawn here by the sheet, a disc with a mark.
    */
   .alert,
   .warning,

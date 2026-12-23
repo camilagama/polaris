@@ -112,10 +112,13 @@ const NAME_WRAPS = /\.purge label bdi\s*\{[^}]*overflow-wrap:\s*anywhere/;
  * (`/api/support-cases/:id/customers`) and ending it (`/api/tenant-access/:grantId`; Parte 5), and scheduling and
  * cancelling the purge of a closed store, placing and releasing its legal hold, and the list of the holds in force
  * (`/api/support-cases/:id/purge`, `/purge/cancel`, `/legal-hold`, `/legal-hold/release` and `/api/legal-holds`;
- * Parte 7), and revealing one field of one customer (`/api/support-cases/:id/customers/:customerId/reveal`; Parte 6).
+ * Parte 7), and revealing one field of one customer (`/api/support-cases/:id/customers/:customerId/reveal`; Parte 6), and
+ * the pictures of the entry screen: the list, the preview, the send, the order and the removal (`/api/entry-art`, ADR
+ * 0108).
  */
 const ROUTES_OF_THIS_CUT = [
   "/api/access-log",
+  "/api/entry-art",
   "/api/funnel",
   "/api/legal-holds",
   "/api/operational-incidents",
