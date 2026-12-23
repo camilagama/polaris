@@ -44,11 +44,12 @@ describe("the notice that offers to read the case again", () => {
   });
 
   it("says progress without moving the focus", () => {
-    const { document, notice } = offered();
+    const { document, notice, root } = offered();
     const before = document.activeElement;
 
     notice.status("Encerrando…");
 
+    expect(root.textContent).toBe("Encerrando…");
     expect(document.activeElement).toBe(before);
   });
 });
@@ -73,6 +74,8 @@ describe("the button that reads the case again", () => {
 
     (button as unknown as FakeElement).click();
 
+    // a button with no type submits in the browser, and the fake DOM only follows an explicit "submit"
+    expect(button.getAttribute("type")).toBe("button");
     expect(submits).toBe(0);
   });
 });
