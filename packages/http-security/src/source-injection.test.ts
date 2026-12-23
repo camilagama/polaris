@@ -12,7 +12,7 @@ const NONCE_REQUIRED = /needs the nonce/;
 const ONLY_STYLE_HASHES = /only the sha256 hashes/;
 
 // Each value is written into the policy as it is: whatever passes the check becomes part of the header.
-describe("a value that carries more than what it claims to be", () => {
+describe("a value that is not exactly what it claims to be", () => {
   it.each([
     "* https://a.example.com",
     "'unsafe-inline' https://a.example.com",
@@ -75,7 +75,7 @@ describe("the static headers file with an extra origin", () => {
     ];
 
     expect(entryPolicy).toContain("https://o1.ingest.example.com");
-    for (const path of AUTH_ENTRY_PATHS) {
+    for (const path of AUTH_ENTRY_PATHS.flatMap((page) => [page, `${page}/`])) {
       expect(file).toContain(
         `\n${path}\n  ! Content-Security-Policy\n  Content-Security-Policy: ${entryPolicy}\n`
       );
