@@ -407,7 +407,7 @@ const SIDEBAR_GROUP_CONTENT = "w-full text-sm";
 const SIDEBAR_MENU = "flex w-full min-w-0 flex-col gap-0";
 const SIDEBAR_MENU_ITEM = "group/menu-item relative";
 const SIDEBAR_MENU_BUTTON =
-  "peer/menu-button focus-ring relative flex h-8 touch:h-11 items-center w-full gap-2 overflow-hidden rounded-md p-2 text-left text-sm no-underline motion-full:transition-colors hover:bg-sidebar-hover hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:font-medium data-active:text-sidebar-accent-foreground [&>span:first-of-type]:truncate [&_svg]:size-4 [&_svg]:shrink-0";
+  "peer/menu-button focus-ring relative flex min-h-8 touch:min-h-11 items-center w-full gap-2 overflow-hidden rounded-md px-2 py-1.5 text-left text-sm no-underline motion-full:transition-colors hover:bg-sidebar-hover hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:font-medium data-active:text-sidebar-accent-foreground [&_svg]:size-4 [&_svg]:shrink-0";
 const CURRENT_DOT = "ml-auto size-1.5 shrink-0 rounded-full bg-mark";
 
 function menuOf(screen: ScreenId, capabilities: readonly string[]) {
