@@ -20,7 +20,9 @@ function innerElement() {
 
 describe("a person using a part of the screen", () => {
   it("is not idle while scrolling a list of its own, whose scroll does not bubble", async () => {
-    vi.useFakeTimers({ now: new Date(2026, 11, 5, 9, 0, 0).getTime() });
+    vi.useFakeTimers({
+      toFake: ["setTimeout", "clearTimeout", "performance"],
+    });
     const asked: SwapMoment[] = [];
     startAutoSwap(
       {
@@ -47,7 +49,7 @@ describe("a person using a part of the screen", () => {
         addWindowListener: (type, listener, options) =>
           window.addEventListener(type, listener, options),
         clearTimeout: (timer) => clearTimeout(timer),
-        now: () => Date.now(),
+        now: () => performance.now(),
         setTimeout: (run, ms) => setTimeout(run, ms),
         subscribeGuard: () => () => undefined,
         visibility: () => "visible",
