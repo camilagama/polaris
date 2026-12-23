@@ -87,6 +87,14 @@ async function setup() {
 }
 
 describe("the same id sent again", () => {
+  it("is accepted when both files are the same", async () => {
+    const send = await setup();
+    expect(await send(files(1))).toEqual({
+      body: { id: ID, published: true, version: 1 },
+      status: 201,
+    });
+  });
+
   it.each(["large", "small"] as const)(
     "is a conflict when only the %s file is another, never a success",
     async (size) => {

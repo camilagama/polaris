@@ -13,7 +13,7 @@ import {
   segment,
 } from "./entry-art-test-support";
 
-/** The limits of the parser at their edges: what a real encoder writes passes, what a decoder cannot open does not. */
+/** The limits of the parser at their edges: what an encoder may write passes, what a decoder cannot open does not. */
 
 function reasonOf(parts: JpegParts): EntryArtImageReason | null {
   try {
@@ -25,7 +25,7 @@ function reasonOf(parts: JpegParts): EntryArtImageReason | null {
   }
 }
 
-/** The AC table of Annex K: 162 symbols (end of block, run of 16 zeros and every run and size), 125 of 16 bits. */
+/** The counts of the AC table of Annex K, 125 codes of 16 bits, over its 162 symbols; the parser ignores their order. */
 const ANNEX_K_AC_COUNTS = [0, 2, 1, 3, 3, 2, 4, 3, 5, 5, 4, 4, 0, 0, 1, 125];
 const ANNEX_K_AC_SYMBOLS = [
   0x00,
@@ -43,7 +43,7 @@ const eightBitTable = (id: number) =>
   segment(0xdb, [id, ...new Array(64).fill(1)]);
 
 describe("the edges of what is accepted", () => {
-  it("takes the Huffman tables of the standard, with codes of 16 bits and the run of 16 zeros", () => {
+  it("takes Huffman tables as long as the standard's, with codes of 16 bits and the run of 16 zeros", () => {
     const huffman = segment(0xc4, [
       0x00,
       ...ANNEX_K_DC,
@@ -61,12 +61,12 @@ describe("the edges of what is accepted", () => {
   it.each<[string, JpegParts, EntryArtImageReason]>([
     ["a precision under 8 bits", { precision: 7 }, "not_baseline"],
     [
-      "a 16-bit quantization table beside a good one",
+      "a quantization table declared 16-bit beside a good one",
       { quantization: [...eightBitTable(0), ...eightBitTable(0x10)] },
       "malformed",
     ],
     [
-      "a fifth quantization table beside a good one",
+      "a quantization table with id 4 beside a good one",
       { quantization: [...eightBitTable(0), ...eightBitTable(4)] },
       "malformed",
     ],
