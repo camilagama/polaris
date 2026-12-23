@@ -186,6 +186,8 @@ function listCard(
   let version = 0;
   let published = true;
   let reading = 0;
+  // moves and removal reviews asked so far: each one takes the notice of the list
+  let asked = 0;
   let latest = Promise.resolve(true);
   let controls = new Map<string, RowControls>();
 
@@ -202,10 +204,11 @@ function listCard(
       setDisabled(reread, true);
       const pending = reload();
       const mine = reading;
+      const before = asked;
       const read = await pending;
       setDisabled(reread, false);
-      // a change made meanwhile read the list again and says its own outcome
-      if (read && mine === reading) {
+      // whatever was done meanwhile says its own outcome
+      if (read && mine === reading && before === asked) {
         notice.success("Imagens lidas.");
       }
     }
@@ -353,6 +356,7 @@ function listCard(
     const ids = pictures.map((picture) => picture.id);
     ids.splice(from, 1);
     ids.splice(from + step, 0, id);
+    asked += 1;
     review.replaceChildren();
     busy(true);
     notice.status("Mudando a ordem…");
@@ -420,6 +424,7 @@ function listCard(
   };
 
   function askRemoval(id: string, position: number) {
+    asked += 1;
     const heading = dom.el(
       "h3",
       { id: "imagem-remocao", tabindex: "-1" },

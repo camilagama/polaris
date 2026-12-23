@@ -144,15 +144,15 @@ describe("an older read that answers after a change of the list", () => {
   it("keeps the refusal of the order, and the focus on it", async () => {
     const mounted = await moveWhileReading(
       json({ error: "entry_art_stale" }, 409),
-      list([B, A], { version: 6 })
+      list([B, A], { published: false, version: 6 })
     );
 
     expect(alertOf(mounted.root)?.textContent).toBe(LIST_CHANGED);
     expect(mounted.document.activeElement).toBe(alertOf(mounted.root));
     expect(visibleText(mounted.root)).not.toContain("Imagens lidas.");
     expect(
-      button(mounted.root, "Reler as imagens")?.getAttribute("aria-disabled")
-    ).not.toBe("true");
+      button(mounted.root, "Reler as imagens").getAttribute("aria-disabled")
+    ).toBe("false");
   });
 
   it("keeps the new position of the picture moved", async () => {
@@ -163,6 +163,48 @@ describe("an older read that answers after a change of the list", () => {
 
     expect(visibleText(mounted.root)).toContain(
       "Imagem movida para a posição 2."
+    );
+    expect(visibleText(mounted.root)).not.toContain("Imagens lidas.");
+  });
+
+  it("keeps the progress of a move still on its way to the server", async () => {
+    const late = heldRead();
+    const order = heldRead();
+    const mounted = await open([
+      list([A, B], { published: false }),
+      picture,
+      picture,
+      late.answer,
+      order.answer,
+      list([A, B], { version: 6 }),
+    ]);
+    button(mounted.root, "Reler as imagens").click();
+    named(mounted.root, "Descer imagem 1").click();
+    late.release(list([A, B], { published: false }));
+    await settle();
+
+    expect(visibleText(mounted.root)).toContain("Mudando a ordem…");
+    expect(visibleText(mounted.root)).not.toContain("Imagens lidas.");
+
+    order.release(json({ error: "entry_art_stale" }, 409));
+    await settle();
+    expect(alertOf(mounted.root)?.textContent).toBe(LIST_CHANGED);
+  });
+
+  it("leaves the focus on a removal review opened meanwhile", async () => {
+    const late = heldRead();
+    const mounted = await open([
+      list([A], { published: false }),
+      picture,
+      late.answer,
+    ]);
+    button(mounted.root, "Reler as imagens").click();
+    named(mounted.root, "Remover imagem 1").click();
+    late.release(list([A], { published: false }));
+    await settle();
+
+    expect(mounted.document.activeElement?.textContent).toBe(
+      "Remover a imagem 1?"
     );
     expect(visibleText(mounted.root)).not.toContain("Imagens lidas.");
   });
@@ -190,6 +232,8 @@ describe("the focus of each review", () => {
     expect(mounted.document.activeElement?.textContent).toBe(
       "Revise antes de publicar"
     );
+    // without it the browser does not focus a heading
+    expect(mounted.document.activeElement?.getAttribute("tabindex")).toBe("-1");
   });
 
   it("goes to the title of the review before removing", async () => {
@@ -200,6 +244,8 @@ describe("the focus of each review", () => {
     expect(mounted.document.activeElement?.textContent).toBe(
       "Remover a imagem 2?"
     );
+    // without it the browser does not focus a heading
+    expect(mounted.document.activeElement?.getAttribute("tabindex")).toBe("-1");
   });
 });
 
