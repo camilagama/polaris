@@ -139,7 +139,7 @@ O procedimento está no [runbook dos provedores de cobrança](../runbooks/billin
 
 - O `trial_setup` abandonado conta as 2 horas a partir do `updated_at` da linha de cobrança (a última escrita: o opt-in, a ligação do checkout ou um fato que a mudou) e é varrido sem índice próprio (a tabela tem uma linha por organização); o prazo de 2 horas é fixo no código.
 - Se o provedor falha depois de `startTrial`, a organização fica em `trial_setup` até a varredura das 2 horas (a mesma loja pode tentar de novo; outra loja da pessoa recebe `trial_in_progress` nesse intervalo).
-- A liquidação chama o provedor com o evento e o registro travados (até o tempo limite do cliente por chamada, e a transação cai depois de 60 s ociosa): webhooks dessa organização esperam. É raro e seguro de repetir.
+- A liquidação chama o provedor com o evento e o registro travados (até o tempo limite do cliente por chamada, e a transação cai depois de 60 s ociosa; na manutenção horária há também um prazo de 10 s para a soma dos pedidos de cada evento, [emenda de 22/12/2026](#emenda-de-22122026-prazo-por-loja-na-liquidação-dos-trials-sem-reserva)): webhooks dessa organização esperam. É raro e seguro de repetir.
 - O `startCheckout` só tem o limite genérico de mutação RPC; um limite por organização entra com a tela.
 - O comando de checkout aguarda `startTrial`, que aguarda o descarte do checkout da organização anterior quando a reserva muda (tempo limite do cliente, 8 s).
 - `woovi` entra em `HANDLED_BILLING_PROVIDERS` (`@polaris/domain/billing/renewal-cancellation`, a lista que a nova tentativa horária passa ao banco e que a trava do purge do Admin lê) só com a porta de saída do Pix Automático, no PR 6.

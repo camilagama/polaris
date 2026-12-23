@@ -79,11 +79,12 @@ function normalizeInput(input: CreateInitialOrganizationInput) {
 }
 
 /**
- * Internal privileged onboarding use case. The supplied database must be
- * separately controlled and must not be the request-runtime connection.
- * authenticatedUserId must come from a server-verified session. This use case
- * is not wired to HTTP; runtime onboarding writes remain deferred until a
- * controlled writer can bind the operation to that session.
+ * Privileged onboarding use case, called by `organization.createInitial`
+ * (rpc/router.ts). The supplied database must be separately controlled and must
+ * not be the request-runtime connection: the route opens it from the
+ * ONBOARDING_HYPERDRIVE binding (ADR 0007). authenticatedUserId must come from
+ * a server-verified session: the route takes it from the session and refuses an
+ * unverified email.
  */
 export async function createInitialOrganization(
   database: Database,
