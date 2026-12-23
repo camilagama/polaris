@@ -505,30 +505,18 @@ function isGoogleCallbackPath(path: string, params: unknown): boolean {
 function callbackErrorCode(
   returned: unknown
 ): AuthSecurityAuditEvent["errorCode"] {
+  // The callback reports these failures only in the `error` of the redirect, which arrives as an `APIError` with no body.
+  const location = googleCallbackRedirectLocation(returned);
   let code = "";
 
-  if (isAPIError(returned)) {
-    const { body } = returned as { body?: { code?: unknown } };
-    code = typeof body?.code === "string" ? body.code.toLowerCase() : "";
-  } else if (
-    typeof returned === "object" &&
-    returned !== null &&
-    "code" in returned
-  ) {
-    const { code: returnedCode } = returned as { code?: unknown };
-    code = typeof returnedCode === "string" ? returnedCode.toLowerCase() : "";
-  } else if (returned instanceof Response) {
-    const location = returned.headers.get("location");
-
-    if (location) {
-      try {
-        code =
-          new URL(location, "http://localhost").searchParams
-            .get("error")
-            ?.toLowerCase() ?? "";
-      } catch {
-        code = "";
-      }
+  if (location) {
+    try {
+      code =
+        new URL(location, "http://localhost").searchParams
+          .get("error")
+          ?.toLowerCase() ?? "";
+    } catch {
+      code = "";
     }
   }
 
