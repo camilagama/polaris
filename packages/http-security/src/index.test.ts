@@ -389,7 +389,7 @@ describe("the policy of the Admin page", () => {
         "script-src 'self'",
         "style-src 'self'",
         "connect-src 'self'",
-        "img-src 'none'",
+        "img-src blob:",
         "font-src 'none'",
         "manifest-src 'none'",
         "object-src 'none'",

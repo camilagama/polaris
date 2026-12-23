@@ -22,7 +22,6 @@ describe("the elements dom.el makes", () => {
     "base",
     "script",
     "style",
-    "img",
     "svg",
     "template",
     "META",
@@ -129,6 +128,88 @@ describe("the attributes dom.el sets", () => {
     expect(element.getAttribute("data-label")).toBe("<b>x</b>");
     expect(element.getAttribute("title")).toBe('onclick="x"');
     expect(element.textContent).toBe("<img src=x onerror=alert(1)>");
+  });
+});
+
+/**
+ * The one image the page shows is made of bytes it already holds: `src` is taken only by an `img`, and only the URL
+ * `dom.objectUrl` returned. The Admin's policy (`img-src blob:`) refuses every other source in the browser too.
+ */
+describe("the image dom.el makes", () => {
+  const bytes = () => new Blob(["x"], { type: "image/jpeg" });
+
+  it.each(["span", "a", "button", "input"] as const)(
+    "refuses src on %s, even with a URL of dom.objectUrl",
+    (tag) => {
+      const page = dom();
+      const src = page.objectUrl(bytes());
+      expect(() => page.el(tag, { src })).toThrow();
+      expect(() => checkAttribute("src", src, tag, new Set([src]))).toThrow();
+    }
+  );
+
+  it("refuses an input of type image with a URL of dom.objectUrl", () => {
+    const page = dom();
+    const src = page.objectUrl(bytes());
+    expect(() => page.el("input", { src, type: "image" })).toThrow();
+  });
+
+  it.each([
+    "data:image/png;base64,iVBORw0KGgo=",
+    "https://elsewhere.example/a.png",
+    "//elsewhere.example/a.png",
+    "/ui/a.png",
+    "/api/entry-art/x/image",
+    "javascript:alert(1)",
+    "",
+    "blob:https://admin.example.invalid/0199a0a0-0000-7000-8000-000000000001",
+  ])("refuses %j as the src of an img", (src) => {
+    const page = dom();
+    page.objectUrl(bytes());
+    for (const name of ["src", "SRC"]) {
+      expect(() => page.el("img", { [name]: src })).toThrow();
+    }
+  });
+
+  it("refuses a blob URL the script did not make through this dom.objectUrl", () => {
+    const page = dom();
+    const elsewhere = URL.createObjectURL(bytes());
+    expect(() => page.el("img", { src: elsewhere })).toThrow();
+    expect(() => page.el("img", { src: dom().objectUrl(bytes()) })).toThrow();
+    URL.revokeObjectURL(elsewhere);
+  });
+
+  it.each([
+    ["srcset", "/ui/a.png 1x"],
+    ["onerror", "alert(1)"],
+    ["style", "color: red"],
+  ])("refuses %s on an img", (name, value) => {
+    expect(() => dom().el("img", { [name]: value })).toThrow();
+    expect(() => checkAttribute(name, value, "img")).toThrow();
+  });
+
+  it("takes the URL of dom.objectUrl, and refuses it once it is revoked", () => {
+    const page = dom();
+    const src = page.objectUrl(bytes());
+    expect(src.startsWith("blob:")).toBe(true);
+    expect(page.el("img", { src }).getAttribute("src")).toBe(src);
+    page.revokeObjectUrl(src);
+    expect(() => page.el("img", { src })).toThrow();
+  });
+
+  it.each([
+    ["alt", "Imagem 1"],
+    ["width", "64"],
+    ["height", "80"],
+  ])("sets %s on an img and on nothing else", (name, value) => {
+    expect(
+      dom()
+        .el("img", { [name]: value })
+        .getAttribute(name)
+    ).toBe(value);
+    expect(() => dom().el("span", { [name]: value })).toThrow();
+    expect(() => dom().el("input", { [name]: value })).toThrow();
+    expect(() => checkAttribute(name, value)).toThrow();
   });
 });
 

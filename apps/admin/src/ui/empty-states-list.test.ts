@@ -21,6 +21,7 @@ const WITH_NEXT_STEP = [
   "views/cases.ts | Nenhum atendimento aberto.",
   "views/cases.ts | Nenhum atendimento fechado.",
   "views/cases.ts | Nenhuma loja começa com esse nome. Tente menos letras do início do nome ou deixe o campo vazio para ver os atendimentos de todas as lojas.",
+  "views/entry-art.ts | Nenhuma imagem enviada. Escolha um arquivo em Enviar imagem.",
   "views/home.ts | Nada esperando por você. ",
   "views/legal-holds.ts | Nenhuma loja com trava legal.",
   "views/organizations.ts | Nenhuma loja encontrada.",
