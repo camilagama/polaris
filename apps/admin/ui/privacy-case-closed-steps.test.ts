@@ -107,6 +107,7 @@ describe("a privacy case that was resolved", () => {
   it("does not warn that it was closed without going through the steps", async () => {
     const { root } = await open(detail("resolved", "closed"));
 
+    expect(stepLine(root, "6. Resolução")).toContain("feita");
     expect(visibleText(root)).not.toContain(CLOSED_WITHOUT_STEPS);
   });
 });

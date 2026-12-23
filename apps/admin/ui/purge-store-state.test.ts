@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   HELD_WHILE_SCHEDULED,
   NEXT_PURGE_CYCLE,
@@ -138,6 +138,14 @@ const toHoldConfirmation = async (root: FakeElement) => {
 };
 
 describe("the purge tab, by the case and the store's answers", () => {
+  // the review date of the hold is checked against the device's clock
+  beforeEach(() => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("offers the scheduling when the accepted deletion already had its actions recorded", async () => {
     const { root } = await open(
       [store("closed"), holds()],

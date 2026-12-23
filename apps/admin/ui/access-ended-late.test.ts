@@ -136,7 +136,7 @@ describe("an access the page learns late that it ended", () => {
     expect(visibleText(root)).not.toContain("Use Ver clientes");
   });
 
-  it("shows no customer of a page that arrives after the access ran out", async () => {
+  it("shows no customer of a late page once a key press found the access had run out", async () => {
     let release: (response: Response) => void = () => undefined;
     const late: Answer = () =>
       new Promise<Response>((resolve) => {

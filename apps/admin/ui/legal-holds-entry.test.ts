@@ -55,6 +55,7 @@ describe("Lojas com trava legal, when the list opens", () => {
     const { root } = await open();
 
     const warnings = withClass(root, "warning");
+    expect(byTag(root, "tbody")[0]?.children).toHaveLength(1);
 
     expect(warnings).not.toHaveLength(0);
     expect(warnings.every((warning) => warning.hasAttribute("hidden"))).toBe(
@@ -69,7 +70,7 @@ describe("Lojas com trava legal, when the list opens", () => {
       (element) => element.textContent === COUNT
     );
 
-    expect(counted).toBeDefined();
+    expect(counted?.getAttribute("role")).toBe("status");
     expect(document.activeElement === counted).toBe(false);
   });
 });
