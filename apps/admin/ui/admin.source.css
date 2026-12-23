@@ -769,6 +769,14 @@
     margin: 0;
   }
 
+  /* "Escolher arquivo" at a very large text on a 320 px phone is wider than the card in one line */
+  .hint-row button {
+    max-width: 100%;
+    height: auto;
+    min-height: var(--h-md);
+    white-space: normal;
+  }
+
   .button-row {
     display: flex;
     flex-wrap: wrap;
@@ -1064,5 +1072,37 @@
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+  }
+}
+
+/*
+ * A very large default text leaves the phone's header narrower than its parts in a row (the rem of a container query is
+ * that text). Below the width where the dash keeps only its mark, the Admin's name is left to the screen reader, the
+ * edges take less room and the mark goes over the badge when the two do not fit side by side. With the usual text the
+ * header never gets this narrow. In the utilities layer, to win over the classes of the shell.
+ */
+@layer utilities {
+  @container header (max-width: 19.75rem) {
+    [data-app-header] > div {
+      gap: 0.25rem;
+      padding-inline: 0.25rem;
+    }
+
+    [data-app-header] > div > a {
+      flex-shrink: 1;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0 0.25rem;
+    }
+
+    [data-app-header] > div > a > span:first-of-type {
+      /* dash: apps/web/src/app-shell/shell-header.tsx */
+      @apply sr-only;
+    }
+
+    /* the account keeps its size, so the brand is what gives way */
+    [data-app-header] > div > div {
+      flex-shrink: 0;
+    }
   }
 }

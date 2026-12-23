@@ -1956,6 +1956,12 @@
   .hint-row .action-link {
     margin: 0;
   }
+  .hint-row button {
+    max-width: 100%;
+    height: auto;
+    min-height: var(--h-md);
+    white-space: normal;
+  }
   .button-row {
     display: flex;
     flex-wrap: wrap;
@@ -2212,6 +2218,34 @@
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+  }
+}
+@layer utilities {
+  @container header (max-width: 19.75rem) {
+    [data-app-header] > div {
+      gap: 0.25rem;
+      padding-inline: 0.25rem;
+    }
+    [data-app-header] > div > a {
+      flex-shrink: 1;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0 0.25rem;
+    }
+    [data-app-header] > div > a > span:first-of-type {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border-width: 0;
+    }
+    [data-app-header] > div > div {
+      flex-shrink: 0;
+    }
   }
 }
 @property --tw-border-style { syntax: "*"; inherits: false; initial-value: solid; }
