@@ -2086,7 +2086,7 @@ Achado do desenho t268 no sandbox do Asaas: o reembolso deixava a assinatura viv
 | Item | Estado | Detalhe |
 | --- | --- | --- |
 | Comando `refundCurrentPeriod` | Concluído (PR 275, cd3b72ca) | Sob a trava de comandos da loja, cancela a renovação (fato `subscription_cancelled` com ID `command:refund_cancel:…`) e só então reembolsa; pula o cancelamento se o registro já o mostra; recebe `requestId`. Provedor sem reembolso ligado (Woovi antes do S3.2) não cancela nada. |
-| Trava de comandos da loja | Concluído (PR 275, cd3b72ca) | `withOrganizationLock` no billing store: `pg_try_advisory_xact_lock`, sem fila (`BillingCommandInProgressError`); prova no gate `billing-trial-claims` (PostgreSQL 18 do CI). |
+| Trava de comandos da loja | Concluído (PR 275, cd3b72ca) | `withOrganizationLock` no billing store, sem fila (`BillingCommandInProgressError`); desde 22/12/2026 é uma reserva com validade, não um lock do banco (abaixo, em "Trava do pagador do Pix sem conexão presa"). |
 | Rede de segurança horária (reembolso e chargeback) | Não iniciado | PR B da sequência (ADR 0104, decisão 6), com limite por passada e recuo por loja. |
 | Gate 7 | Não iniciado | Prova do AS-32 pelo roteiro do QA (assinatura apagada, nenhuma cobrança pendente, contagem do razão igual). |
 
@@ -3837,4 +3837,4 @@ O comportamento está no `DESIGN.md` ("Peças de padrão"); aqui fica o estado d
 | Item | Estado | Nota |
 | --- | --- | --- |
 | Reserva do pagador (`withPayerLock`) | Em revisão | A trava de transação virou uma linha com validade de 120 s em `billing_payer_reservations` (emenda de 22/12/2026 do ADR 0101), e o checkout usa uma conexão de cobrança por vez; gate `billing-payer-reservation`. Falta a prova no staging: um clique no Pix com o código na tela. |
-| Trava de comando da organização (`withOrganizationLock`) | Pendente | Segura uma conexão e a operação pede outra, o mesmo desenho; fora deste item. |
+| Trava de comando da organização (`withOrganizationLock`) | Em revisão | A mesma reserva de 120 s, numa tentativa só (emenda de 22/12/2026 do ADR 0066): os três comandos do dono e os dois do operador usam uma conexão de cobrança por vez; gate `billing-command-reservation`. Falta a prova no staging: um cancelamento e um reembolso pelo botão do dono e um pelo Admin, sem 503. |
