@@ -147,7 +147,7 @@ describe("o widget do desafio", () => {
     expect(challenge.state).toBe("idle");
   });
 
-  it("com o token vencido não mostra aviso: o envio seguinte pede outro", async () => {
+  it("com o token vencido não mostra aviso", async () => {
     installFakeTurnstile();
     await mount();
 

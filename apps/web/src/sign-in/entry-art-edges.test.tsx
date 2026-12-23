@@ -213,6 +213,8 @@ describe("a tela abandonada não decide pela visita", () => {
     await advance(0);
 
     expect(mount().panel.dataset.artState).toBe("waiting");
+    await advance(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("uma decodificação que falha depois de sair deixa a tela seguinte tentar de novo", async () => {
@@ -223,5 +225,7 @@ describe("a tela abandonada não decide pela visita", () => {
     await settleDecode(0, false);
 
     expect(mount().panel.dataset.artState).toBe("waiting");
+    await advance(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
