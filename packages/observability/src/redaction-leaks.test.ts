@@ -46,6 +46,18 @@ describe("a secret named in camelCase inside a free text", () => {
     }
   });
 
+  it.each([
+    "123 456 789 09",
+    "+55 11 98888 7777",
+    "+1 415 555 0100",
+    "(11) 98888 7777",
+    "4111 1111 1111 1111",
+  ])("leaves nothing of %s behind the name", (datum) => {
+    expect(redactText(`clientSecret: ${datum} fim`)).toBe(
+      "client[REDACTED:secret] fim"
+    );
+  });
+
   it("takes the scheme of the header with the value", () => {
     expect(redactText("proxyAuthorization: BASIC aW52ZW50YWRv")).toBe(
       "proxy[REDACTED:secret]"
@@ -88,6 +100,17 @@ describe("an e-mail address encoded for a URL", () => {
     ["x%40%40maria%40example.com", "x%40%40[REDACTED:email]"],
   ])("masks %s", (text, expected) => {
     expect(redactText(text)).toBe(expected);
+  });
+
+  it.each([
+    "(11) 98888 7777",
+    "+55 11 98888-7777",
+    "123 456 789 09",
+    "4111 1111 1111 1111",
+  ])("takes the whole of %s before a %%40", (number) => {
+    expect(redactText(`de ${number}%40c.us fim`)).toBe(
+      "de [REDACTED:email] fim"
+    );
   });
 
   it("masks it inside the address of a link", () => {
@@ -242,9 +265,9 @@ describe("a key name that says what it holds", () => {
   });
 });
 
-describe("how long hostile texts of 1 MB take", () => {
-  const megabyte = (piece: string) =>
-    piece.repeat(Math.ceil((1024 * 1024) / piece.length));
+describe("how long hostile texts take", () => {
+  const repeated = (piece: string, length: number) =>
+    piece.repeat(Math.ceil(length / piece.length)).slice(0, length);
 
   it.each([
     "aToken",
@@ -258,11 +281,26 @@ describe("how long hostile texts of 1 MB take", () => {
     "a",
     "a ",
     "a&",
+    "password.",
+    "a.",
+    "a-",
+    "1-",
+    "token",
+    "@",
+    "a@",
+    "1.",
+    ":",
+    "4",
   ])("finishes on %j repeated", (piece) => {
-    const text = megabyte(piece);
+    const huge = repeated(piece, 1024 * 1024);
+    // the longest text the patterns read whole: a longer one loses its last run
+    const whole = repeated(piece, CUT);
     const started = performance.now();
 
-    redactText(text);
+    redactText(huge);
+    for (let turn = 0; turn < 20; turn += 1) {
+      redactText(whole);
+    }
 
     expect(performance.now() - started).toBeLessThan(1500);
   });

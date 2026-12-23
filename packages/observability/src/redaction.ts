@@ -370,13 +370,17 @@ const secretValuePatterns: readonly RegExp[] = [
     `(?<![A-Za-z])(?:${secretPairNames.join("|")})${secretPairValue}`,
     "gi"
   ),
-  // `accessToken`, `newPassword`: a capital inside a word starts the name, which
-  // must not go on in lower case (`userSidebar` is not a `sid`)
-  new RegExp(
-    `(?<=[a-z\\d])(?:${secretPairNames.map(camelName).join("|")})[sS]?(?![a-z])${secretPairValue}`,
-    "g"
-  ),
 ];
+
+/**
+ * `accessToken`, `newPassword`: a capital after a lower case letter starts the
+ * name, which must not go on in lower case (`userSidebar` is not a `sid`).
+ * After a digit the pattern without case already takes it.
+ */
+const camelSecretPattern = new RegExp(
+  `(?<=[a-z])(?:${secretPairNames.map(camelName).join("|")})[sS]?(?![a-z])${secretPairValue}`,
+  "g"
+);
 
 /** A long run of base64/URL-safe characters that switches case and digits like random data is a token. */
 const tokenShapePattern = /[A-Za-z\d_+=-]{32,}/g;
@@ -452,6 +456,34 @@ const emailDomain = /[^\s@<>()[\]",;:\\/]/;
 /** Either side of a `%40`: the delimiters of a URL also end it, so the rest of the address stays readable. */
 const encodedEmailPart = /[^\s@<>()[\]",;:\\/?#&=]/;
 
+const numberLocalPart = /^[\d.-]+$/;
+const numberChar = /[\d\s().+-]/;
+const numberStart = /[\d(+]/;
+
+/**
+ * Where the address before a `%40` begins. Digits alone may be the last group of
+ * a number written with spaces (`(11) 98888 7777%40c.us`): the number goes
+ * whole, or its first groups would be left for no pattern to recognize.
+ */
+function encodedStart(
+  text: string,
+  start: number,
+  at: number,
+  floor: number
+): number {
+  let first = start;
+  if (numberLocalPart.test(text.slice(start, at))) {
+    let index = start - 1;
+    while (index >= floor && numberChar.test(text.charAt(index))) {
+      if (numberStart.test(text.charAt(index))) {
+        first = index;
+      }
+      index -= 1;
+    }
+  }
+  return first;
+}
+
 /**
  * E-mail addresses, found from each `sign` outwards and never past another one:
  * linear, where a pattern that starts at every character of a long word would
@@ -490,7 +522,9 @@ function maskAddresses(
     }
     const domain = text.slice(afterSign, end);
     if (start < at && domain.includes(".") && !domain.startsWith(".")) {
-      out += text.slice(copied, start) + marker("email");
+      const from =
+        sign === "%40" ? encodedStart(text, start, at, copied) : start;
+      out += text.slice(copied, from) + marker("email");
       copied = end;
       at = text.indexOf(sign, end);
     } else {
@@ -544,13 +578,18 @@ function scrubPersonal(text: string): string {
 
 function scrub(text: string): string {
   // `split` with a capture group keeps the UUIDs (ids) at the odd positions
-  return scrubSecrets(text)
+  const personal = scrubSecrets(text)
     .split(uuidSplit)
     .map((part, index) => (index % 2 === 1 ? part : scrubPersonal(part)))
     .join("");
+  // last: a value with spaces (a card, a CPF) is by now one marker, and goes whole
+  return personal.replace(camelSecretPattern, marker("secret"));
 }
 
-/** What no token, address or document goes across. */
+/**
+ * Where the run of a token or of an address ends. What may go across these (a
+ * card with spaces, an apostrophe in an address) is left to `CUT_GUARD`.
+ */
 const runBreak = /[\s"'<>{},;&]/;
 
 /** The text without its last unbroken run: a token or an address of any length may be halved there. */
