@@ -240,6 +240,17 @@ describe("the list", () => {
 });
 
 describe("the limit of three", () => {
+  it("opens the file picker while there is room for one more", async () => {
+    const mounted = await open([list([A, B]), ...images(2)]);
+    const pick = button(mounted.root, "Escolher arquivo");
+    const opened = vi.fn();
+    fileInput(mounted.root).addEventListener("click", opened);
+
+    expect(pick.getAttribute("aria-disabled")).toBe("false");
+    pick.click();
+    expect(opened).toHaveBeenCalledTimes(1);
+  });
+
   it("turns the send off, says why and takes no file", async () => {
     const mounted = await open([list([A, B, C]), ...images(3)]);
     const pick = button(mounted.root, "Escolher arquivo");
