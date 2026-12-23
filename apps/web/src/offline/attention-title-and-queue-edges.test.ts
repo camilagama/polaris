@@ -84,7 +84,7 @@ describe("the title of a refused registration that names no one", () => {
 });
 
 describe("a sale paid in parts refused for a code the device does not know", () => {
-  it("gets the generic text, not the one for a Worker without the parts", async () => {
+  it("gets the generic text, not the one of a split sale refused as invalid_payload", async () => {
     const { enqueue, outbox, refuse } = await setup();
     const command = await enqueue("sale.confirm", {
       items: [],

@@ -691,13 +691,13 @@ describe("a sale paid in parts refused for the profile of a part", () => {
     );
   });
 
-  it("refused as invalid_payload (Worker from before the parts), offers redo and discard with the parts kept", async () => {
+  it("refused as invalid_payload, offers redo and discard with the parts kept", async () => {
     const { command, outbox } = await splitSale(null, null, "invalid_payload");
     const item = await itemOf(outbox);
     expect(item.cause).toBe("other");
     expect(item.actions).toEqual(["redo_sale", "discard"]);
     expect(item.detail).toBe(
-      "O Polaris recusou esta venda dividida como inválida (acontece quando o Polaris ainda está numa versão sem pagamento em partes); nada foi registrado e as duas partes estão guardadas aqui. Toque em Refazer esta venda: as duas partes voltam a Vender e, depois de confirmar a nova, você descarta esta."
+      "O Polaris recusou esta venda dividida porque algum dado dela não foi aceito; nada foi registrado e as duas partes estão guardadas aqui. Toque em Refazer esta venda: as duas partes voltam a Vender. Confira os valores de cada parte e, depois de confirmar a nova, descarte esta."
     );
     const [kept] = (await outbox.snapshot()).commands;
     expect(kept?.payload).toEqual(command.payload);
