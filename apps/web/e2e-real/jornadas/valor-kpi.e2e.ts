@@ -109,7 +109,8 @@ async function lastMonth(page: Page): Promise<void> {
 }
 
 /**
- * Each move of the row of cards, with the scroll of the page and the blocks above it, for the failure of its place.
+ * Each move of the row of cards or of a value in it, with the scroll of the page and the blocks above the row, for the
+ * failure of the value's place.
  * A block is named by its markup only: its text and its labels can carry the store's data.
  */
 function recordRowMoves() {
@@ -156,7 +157,10 @@ function recordRowMoves() {
         above.push(...describe(sibling, bottom));
       }
     }
-    const now = `row y=${y} scrollY=${window.scrollY}${above.join("")}`;
+    const values = [...row.querySelectorAll("[data-kpi-value]")].map(
+      (value) => value.getBoundingClientRect().y
+    );
+    const now = `row y=${y} scrollY=${window.scrollY} values y=${values.join(",")}${above.join("")}`;
     if (now !== last) {
       last = now;
       moves.push(`${Math.round(performance.now())} ms: ${now}`);
@@ -177,7 +181,6 @@ function recordRowMoves() {
 
 async function openResultado(page: Page): Promise<void> {
   await page.addInitScript(recordEntrances);
-  await page.addInitScript(recordRowMoves);
   await page.goto("/dashboard");
   await expect(
     page.getByRole("region", { name: SALES_OF_MONTH })
@@ -192,6 +195,7 @@ test("desktop: o valor novo entra inteiro com um fade de 200 ms, sem contador de
   });
   await seedStore(journey);
   const { page } = journey;
+  await page.addInitScript(recordRowMoves);
   await openResultado(page);
   expect(await startedOnFigures(page), "o valor nasce pronto").toEqual([]);
   await expect(page.locator("[data-figure-changed]")).toHaveCount(0);
