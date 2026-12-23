@@ -24,6 +24,7 @@ interface Started {
 
 declare global {
   interface Window {
+    rowMoves?: () => string[];
     started?: Started[];
   }
 }
@@ -107,6 +108,78 @@ async function lastMonth(page: Page): Promise<void> {
     .click();
 }
 
+/**
+ * Each move of the row of cards or of a value in it, with the scroll of the page and the blocks above the row, for the
+ * failure of the value's place.
+ * A block is named by its markup only: its text and its labels can carry the store's data.
+ */
+function recordRowMoves() {
+  const moves: string[] = [];
+  let last = "";
+  const nameOf = (block: Element) =>
+    [
+      block.tagName.toLowerCase(),
+      ...block
+        .getAttributeNames()
+        .filter((name) => name.startsWith("data-") && name !== "data-slot"),
+      ...["id", "data-slot", "role", "class"]
+        .filter((name) => block.hasAttribute(name))
+        .map((name) => `${name}="${block.getAttribute(name)?.slice(0, 60)}"`),
+    ].join(" ");
+  const describe = (block: Element, rowEnd: number): string[] => {
+    // a `display: contents` wrapper has no box of its own: what takes the room is inside it
+    if (block.getClientRects().length === 0) {
+      return [...block.children].flatMap((child) => describe(child, rowEnd));
+    }
+    const { height, y } = block.getBoundingClientRect();
+    // what ends below the row stands beside it (the sidebar) and cannot push it
+    return height > 1 && y + height <= rowEnd
+      ? [`\n  y=${y} h=${height} <${nameOf(block)}>`]
+      : [];
+  };
+  const look = () => {
+    const row = document.querySelector("[data-kpi-row]");
+    if (!row) {
+      return;
+    }
+    const { bottom, y } = row.getBoundingClientRect();
+    const above: string[] = [];
+    for (
+      let node: Element | null = row;
+      node && node !== document.body;
+      node = node.parentElement
+    ) {
+      for (
+        let sibling = node.previousElementSibling;
+        sibling;
+        sibling = sibling.previousElementSibling
+      ) {
+        above.push(...describe(sibling, bottom));
+      }
+    }
+    const values = [...row.querySelectorAll("[data-kpi-value]")].map(
+      (value) => value.getBoundingClientRect().y
+    );
+    const now = `row y=${y} scrollY=${window.scrollY} values y=${values.join(",")}${above.join("")}`;
+    if (now !== last) {
+      last = now;
+      moves.push(`${Math.round(performance.now())} ms: ${now}`);
+    }
+  };
+  new MutationObserver(look).observe(document, {
+    attributes: true,
+    characterData: true,
+    childList: true,
+    subtree: true,
+  });
+  document.addEventListener("scroll", look, true);
+  look();
+  window.rowMoves = () => {
+    look();
+    return moves;
+  };
+}
+
 async function openResultado(page: Page): Promise<void> {
   await page.addInitScript(recordEntrances);
   await page.goto("/dashboard");
@@ -126,6 +199,8 @@ test("desktop: o valor novo entra inteiro com um fade de 200 ms, sem contador de
   await openResultado(page);
   expect(await startedOnFigures(page), "o valor nasce pronto").toEqual([]);
   await expect(page.locator("[data-figure-changed]")).toHaveCount(0);
+  // installed with the screen already open: it reads the layout at each mutation, which the opening does not pay for
+  await page.evaluate(recordRowMoves);
   const salesCard = page.getByRole("region", { name: SALES_OF_MONTH });
   const before = await salesCard.locator("[data-kpi-value]").boundingBox();
   const cardBefore = await salesCard.boundingBox();
@@ -166,7 +241,11 @@ test("desktop: o valor novo entra inteiro com um fade de 200 ms, sem contador de
   expect(
     Math.abs((afterBox?.height ?? 0) - (before?.height ?? -1))
   ).toBeLessThan(1);
-  expect(Math.abs((afterBox?.y ?? 0) - (before?.y ?? -1))).toBeLessThan(1);
+  const moves = await page.evaluate(() => window.rowMoves?.() ?? []);
+  expect(
+    Math.abs((afterBox?.y ?? 0) - (before?.y ?? -1)),
+    `y ${before?.y} -> ${afterBox?.y}\n${moves.join("\n")}`
+  ).toBeLessThan(1);
   expect(
     Math.abs((cardAfter?.height ?? 0) - (cardBefore?.height ?? -1))
   ).toBeLessThan(1);
