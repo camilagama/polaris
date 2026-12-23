@@ -563,7 +563,10 @@ export const billingTrialClaims = pgTable(
  * runs, no other one of the same document does. One row per held reservation, keyed by 8 hex digits of a keyed digest of the document,
  * with the token of who took it and the instant it stops counting (the
  * database's clock). It names no organization, user or payer. Only the billing
- * role reaches it, and its row goes away when the checkout ends.
+ * role reaches it, and its row goes away when the checkout ends. It also holds
+ * the organization's command reservation (ADR 0066), one command at a time per
+ * organization, keyed by 8 hex digits of a digest of its ID; the table and the
+ * column keep the payer's name.
  */
 export const billingPayerReservations = pgTable(
   "billing_payer_reservations",

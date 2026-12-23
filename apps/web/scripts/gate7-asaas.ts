@@ -30,6 +30,7 @@ import { withAuthorizedTenantTransaction } from "@polaris/db/tenant-transaction"
 import { describeError } from "@polaris/observability/wide-event";
 import {
   cancelRenewal,
+  OPERATOR_COMMAND_DEADLINE_MS,
   type RefundCommandDependencies,
   refundCurrentPeriod,
 } from "@polaris/billing/operator-commands";
@@ -44,7 +45,10 @@ import {
   settleUnclaimedTrials,
   startCardCheckout,
 } from "../src/server/billing/commands";
-import { billingProviderPortOf } from "@polaris/billing/provider-ports";
+import {
+  type BillingPortOptions,
+  billingProviderPortOf,
+} from "@polaris/billing/provider-ports";
 import {
   assertAsaasSandbox,
   assertGate7Database,
@@ -128,19 +132,26 @@ function bindings() {
 async function withOperator<T>(
   run: (
     dependencies: OperatorCommandDependencies & RefundCommandDependencies
-  ) => Promise<T>
+  ) => Promise<T>,
+  portOptions: BillingPortOptions = {}
 ): Promise<T> {
   const store = createBillingStore(
     await checkedDatabaseUrl("BILLING_DATABASE_URL")
   );
   try {
     return await run({
-      portFor: (provider) => billingProviderPortOf(bindings(), provider),
+      portFor: (provider) =>
+        billingProviderPortOf(bindings(), provider, portOptions),
       store,
     });
   } finally {
     await store.close();
   }
+}
+
+/** The refund takes the organization's lock: its calls to the provider end at the deadline, counted from before it. */
+function refundDeadline(): BillingPortOptions {
+  return { signal: AbortSignal.timeout(OPERATOR_COMMAND_DEADLINE_MS) };
 }
 
 /** The owner's authorization and the price, as the RPC reads them (`billing:manage`, tenant transaction). */
@@ -295,7 +306,7 @@ async function main(): Promise<void> {
           // the renewal as the record shows it now
           const record = await dependencies.store.readRecord(organization());
           return refundReport(refund, record?.cancelAtPeriodEnd ?? false);
-        })
+        }, refundDeadline())
       );
     case "cancel":
       return print({

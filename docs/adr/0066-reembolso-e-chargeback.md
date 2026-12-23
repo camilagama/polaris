@@ -52,7 +52,7 @@ O plano (PR84) pede: reembolso integral remove o Pro; chargeback remove o Pro im
 
 **Decisão.**
 - **Reembolsar é desistir: o comando de reembolso cancela a renovação antes de reembolsar.** Passo 1: cancelar no provedor e gravar `subscription_cancelled` pela caixa de entrada, com o ID `command:refund_cancel:<requestId>:<digest da referência>` (prefixo próprio, para não ser lido como o cancelamento pedido pelo dono). Passo 2: o reembolso. Um cancelamento que falha não reembolsa nada; um reembolso que falha depois dele deixa "Pro até o fim do período", e repetir o pedido termina o reembolso. Na ordem inversa, uma falha deixaria a loja sem Pro e com a renovação viva.
-- **Decide pelo estado, sob a trava da loja.** O comando roda com a trava de comandos da loja (`withOrganizationLock`, `pg_try_advisory_xact_lock` sem fila: ocupada, responde `command_in_progress` na hora, sem nada feito) e lê o registro: se `cancel_at_period_end` já é verdadeiro (o dono, um pedido anterior cujo reembolso falhou, o encerramento), pula o passo 1. Repetir com outro `requestId` não grava um segundo cancelamento. Por ora só o reembolso pega a trava; os comandos de cancelar e o consumidor do encerramento não (um segundo `subscription_cancelled` é ignorado pelo registro), e os comandos do dono passam a pegá-la quando entrarem. O webhook e a manutenção nunca a pegam: a caixa de entrada já ordena os fatos.
+- **Decide pelo estado, sob a trava da loja.** O comando roda com a trava de comandos da loja (`withOrganizationLock`, sem fila; como a trava funciona está na [emenda de 22/12/2026](#emenda-de-22122026-a-trava-da-loja-é-uma-reserva-com-validade): ocupada, responde `command_in_progress` na hora, sem nada feito) e lê o registro: se `cancel_at_period_end` já é verdadeiro (o dono, um pedido anterior cujo reembolso falhou, o encerramento), pula o passo 1. Repetir com outro `requestId` não grava um segundo cancelamento. Pegam a trava o reembolso, o cancelamento do operador e os três comandos do dono; o consumidor do encerramento não (um segundo `subscription_cancelled` é ignorado pelo registro). O webhook e a manutenção nunca a pegam: a caixa de entrada já ordena os fatos.
 - **Um provedor que não pode reembolsar ali não cancela nada.** A porta diz se reembolsa (`refundsEnabled`); na Woovi, enquanto `WOOVI_REFUND_ENABLED` estiver desligada, o comando responde `billing_provider_not_configured` antes do passo 1, e a renovação fica como estava.
 - **Com o registro fora do Pro** (o reembolso já tirou o acesso), o passo 1 ainda chama o provedor, para não deixar viva uma assinatura que cobraria, mas não grava fato: o registro não guarda cancelamento fora do Pro e o ignoraria.
 - **Chargeback:** não nasce de comando nosso, então não há passo 1 a fazer antes. A renovação de quem contestou é cancelada pela rede de segurança horária (abaixo).
@@ -65,5 +65,25 @@ O plano (PR84) pede: reembolso integral remove o Pro; chargeback remove o Pro im
 
 **Limites aceitos.**
 - O reembolso depois do cancelamento na Woovi não foi provado (S3.2); por isso o comando segue desligado nela.
-- A trava segura uma conexão do papel de billing (pool de 3) enquanto o provedor responde. Com o comando só no Gate 7, há um por vez; antes de o dono chamar o reembolso, limitar quantas travas ficam abertas por pool.
-- A transação da trava termina se ficar 60 s ociosa. Cancelar e reembolsar no Asaas faz até 6 a 8 chamadas de até 8 s: num provedor lento, a trava cai no meio do comando e o `COMMIT` falha com o trabalho feito. Os fatos são idempotentes pelo ID e repetir é seguro.
+- A conexão presa pela trava e a queda da transação ociosa em 60 s deixaram de existir na [emenda de 22/12/2026](#emenda-de-22122026-a-trava-da-loja-é-uma-reserva-com-validade).
+
+## Emenda de 22/12/2026: a trava da loja é uma reserva com validade
+
+**Contexto.** `withOrganizationLock` segurava uma transação numa conexão do papel de billing e o comando, ainda dentro dela, pedia outra. No staging, o mesmo desenho no checkout Pix respondia 503, porque o pool do Hyperdrive tinha uma conexão só ([emenda de 22/12/2026 do ADR 0101](0101-adaptador-asaas-porta-de-saida-e-releitura-do-recurso.md#emenda-de-22122026-a-trava-do-pagador-é-uma-reserva-com-validade)). Os cinco comandos que pegam a trava (os três do dono, o cancelamento e o reembolso do operador) tinham o mesmo risco.
+
+**Decisão.** A trava passa a ser uma linha na tabela da reserva do pagador (`billing_payer_reservations`, migration 0143), sem migration nova.
+
+- **Chave:** 8 hex do SHA-256 de `polaris.billing.organization:<uuid em minúsculas>`. A linha não guarda o UUID da loja e não tem FK para ela. A tabela e a coluna mantêm o nome do pagador.
+- **Uma tentativa, sem espera:** reserva viva de outro recusa na hora com `command_in_progress`, como antes. Só o Pix espera.
+- **Sem conexão nem transação aberta** enquanto o comando roda. Ao fim, a reserva é solta pelo token; falha ao soltar vira aviso sem a chave e não troca o resultado.
+- **Validade de 120 s, pelo relógio do banco.** Nenhum pedido ao provedor começa nem continua depois de 45 s, contados de antes da reserva: o orçamento dos comandos do dono (e 15 s por chamada) e o prazo do comando do operador (Admin e Gate 7, `OPERATOR_COMMAND_DEADLINE_MS`). Um comando preso no banco e retomado tarde não envia mais nada.
+
+**Reembolso em dobro.** Dois pedidos ao mesmo tempo: só um toma a reserva. Reserva vencida com o comando vivo: o prazo dele acabou pelo menos 75 s antes. A releitura da cobrança, a âncora do pedido e o intervalo de 30 s do dono não mudam.
+
+**Alternativas descartadas.** Passar a conexão da trava para a operação (a transação seguiria aberta durante o provedor); renovar a reserva durante o comando (mais uma peça que falha, e o prazo já limita o tempo); uma tabela própria (migration, políticas e listas para o mesmo comportamento).
+
+**Limites.**
+- Se o Worker morrer no meio, a loja recebe `command_in_progress` por até 2 minutos, contra até 60 s da trava anterior.
+- A chave de 8 dígitos pode coincidir com a de outra loja ou pagador (1 em cerca de 4,3 bilhões por par): o outro é recusado ou espera um pouco; nunca cobra nem estorna em dobro.
+- Um estorno cortado por tempo pode ter sido processado. Repetir relê a cobrança, mas uma leitura atrasada do provedor ainda poderia mostrá-la confirmada; a reserva não piora nem resolve isso.
+- Durante a troca de versão, a trava anterior e a reserva não se enxergam, e web e Admin sobem separados: não rodar comando de cobrança, nem pelo botão do dono nem pelo Admin, até os dois Workers estarem na versão nova.

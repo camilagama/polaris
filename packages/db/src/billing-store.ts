@@ -322,7 +322,7 @@ export interface ReplacedProviderReference {
 }
 
 /**
- * The command lock this isolate holds (ADR 0104, decision 4: one at most). `since` and `holder` belong to the store:
+ * The command this isolate is running (ADR 0104, decision 4: one at most). `since` and `holder` belong to the store:
  * a hold older than `STALE_COMMAND_LOCK_MS` (a query left hanging, a request cut off before its `finally`) no longer
  * counts, so one stuck command never refuses the isolate's commands for good.
  */
@@ -333,17 +333,16 @@ export interface CommandLockCounter {
 }
 
 /**
- * Longer than the 60 s after which PostgreSQL ends the lock's idle transaction: past it the advisory lock is gone
- * anyway, and the isolate's count is not trusted either.
+ * Longer than the 45 s a command may call the provider for: past it the command is taken for stuck and the isolate's
+ * count is not trusted. Its organization stays reserved until the reservation ends (`BILLING_RESERVATION_SECONDS`).
  */
 const STALE_COMMAND_LOCK_MS = 75_000;
 
 export interface BillingStoreOptions {
   /**
-   * The isolate's count of the organization command locks held (ADR 0104, decision 4): a store refuses a second one
-   * while one is held, also for another organization, so a command never takes more than two connections of a pool
-   * of three. Every store of the isolate shares the module's counter; a test gives its own to stand for another
-   * isolate.
+   * The isolate's count of the organization commands running (ADR 0104, decision 4): a store refuses a second one
+   * while one runs, also for another organization, so an isolate runs one billing command at a time. Every store of
+   * the isolate shares the module's counter; a test gives its own to stand for another isolate.
    */
   commandLocks?: CommandLockCounter;
   /**
@@ -716,18 +715,16 @@ export interface BillingStore {
    */
   withPayerLock: <T>(key: string, operation: () => Promise<T>) => Promise<T>;
   /**
-   * Runs `operation` while holding the organization's command lock (ADR 0066): two commands that take it never run at once for the same
-   * organization, and the second decides by the state the first left. The
-   * refunds and the owner's three commands take it (ADR 0104, decision 4); the
-   * operator's cancellation and the closure's consumer do not (their second fact
-   * is ignored by the record). The lock is never waited for: when another
-   * command holds it, or this isolate already holds a command lock (of any
-   * organization: one at a time, `commandLocks`), this fails at once with
-   * `BillingCommandInProgressError`, so a loop of commands cannot fill the pool. It is a
-   * transaction-scoped advisory lock on its own connection, and the
-   * transaction ends if it sits idle for 60 s (an operation longer than that
-   * loses the lock and its commit fails; a repeat is safe). Webhooks and the
-   * maintenance never take it: the inbox orders the facts.
+   * Runs `operation` while holding the organization's command lock (ADR 0066): two commands that take it never run at
+   * once for the same organization, and the second decides by the state the first left. The refunds and the owner's
+   * three commands take it (ADR 0104, decision 4), and so does the operator's cancellation; the closure's consumer does
+   * not (its second fact is ignored by the record). The lock is never waited for: when another command holds it, or
+   * this isolate already runs a command (of any organization: one at a time, `commandLocks`), this fails at once with
+   * `BillingCommandInProgressError`. It is a reservation row with a validity, not a database lock: no connection or
+   * transaction is held while `operation` runs. A reservation nobody released (a Worker stopped mid-way) ends by itself
+   * after `BILLING_RESERVATION_SECONDS`, by the database's clock; an operation longer than that is no longer alone, so
+   * every command cuts its calls to the provider well before. Webhooks and the maintenance never take it: the inbox
+   * orders the facts.
    */
   withOrganizationLock: <T>(
     organizationId: string,
@@ -745,14 +742,17 @@ export class BillingCommandInProgressError extends Error {
   }
 }
 
-/** The command locks this isolate holds (ADR 0104, decision 4), shared by every store it creates. */
+/** The command this isolate is running (ADR 0104, decision 4), shared by every store it creates. */
 const isolateCommandLocks: CommandLockCounter = { held: 0 };
 
 /** The key of the payer's lock: 8 hex digits of a keyed digest of the document. */
 const payerLockKeyPattern = /^[\da-f]{8}$/;
 
-/** A reservation of the payer nobody released ends after this long, by the database's clock. */
-const PAYER_RESERVATION_SECONDS = 120;
+/**
+ * A reservation nobody released ends after this long, by the database's clock: the payer's (`withPayerLock`) and the
+ * organization's command (`withOrganizationLock`). It is well above what a command may call the provider for.
+ */
+export const BILLING_RESERVATION_SECONDS = 120;
 /** How long a checkout waits for another one of the same payer. */
 const PAYER_RESERVATION_WAIT_MS = 10_000;
 /** The pause between two tries, plus up to `PAYER_RESERVATION_JITTER_MS` so that waiters spread out. */
@@ -771,9 +771,41 @@ class PayerReservationBusyError extends Error {
 }
 
 /**
- * Takes the payer's reservation for `token`: one statement, so no transaction
- * stays open. A live reservation of another is tried again after a pause in
- * which no connection is held.
+ * The key of an organization's command reservation. It lives in the payer's table (`billing_payer_reservations`, ADR
+ * 0104): 8 hex digits of a digest of the organization's ID, so the row names no organization. A key shared with
+ * another organization or with a payer (1 in 4.3 billion for each pair) only refuses or delays the other one for a
+ * while.
+ */
+function organizationReservationKey(organizationId: string): string {
+  return createHash("sha256")
+    .update(`polaris.billing.organization:${organizationId.toLowerCase()}`)
+    .digest("hex")
+    .slice(0, 8);
+}
+
+/**
+ * One try to take the reservation `key` for `token`, in one statement, so no transaction stays open. A live
+ * reservation of another is left as it is.
+ */
+async function tryTakeReservation(
+  pool: Pool,
+  key: string,
+  token: string
+): Promise<boolean> {
+  const taken = await pool.query(
+    `INSERT INTO public.billing_payer_reservations AS held (payer_lock_key, token, expires_at)
+     VALUES ($1, $2, pg_catalog.now() + pg_catalog.make_interval(secs => $3))
+     ON CONFLICT (payer_lock_key) DO UPDATE SET token = EXCLUDED.token, expires_at = EXCLUDED.expires_at
+       WHERE held.expires_at <= pg_catalog.now()
+     RETURNING token`,
+    [key, token, BILLING_RESERVATION_SECONDS]
+  );
+  return taken.rows.length > 0;
+}
+
+/**
+ * Takes the payer's reservation for `token`. A live reservation of another is tried again after a pause in which no
+ * connection is held.
  */
 async function takePayerReservation(
   pool: Pool,
@@ -783,15 +815,7 @@ async function takePayerReservation(
   const deadline = performance.now() + PAYER_RESERVATION_WAIT_MS;
   for (;;) {
     // biome-ignore lint/performance/noAwaitInLoops: One try at a time, each after the pause of the one before.
-    const taken = await pool.query(
-      `INSERT INTO public.billing_payer_reservations AS held (payer_lock_key, token, expires_at)
-       VALUES ($1, $2, pg_catalog.now() + pg_catalog.make_interval(secs => $3))
-       ON CONFLICT (payer_lock_key) DO UPDATE SET token = EXCLUDED.token, expires_at = EXCLUDED.expires_at
-         WHERE held.expires_at <= pg_catalog.now()
-       RETURNING token`,
-      [key, token, PAYER_RESERVATION_SECONDS]
-    );
-    if (taken.rows.length > 0) {
+    if (await tryTakeReservation(pool, key, token)) {
       return;
     }
     if (performance.now() >= deadline) {
@@ -806,15 +830,47 @@ async function takePayerReservation(
   }
 }
 
+/** Takes an organization's command reservation for `token`, never waiting. */
+async function takeCommandReservation(
+  pool: Pool,
+  key: string,
+  token: string
+): Promise<void> {
+  if (!(await tryTakeReservation(pool, key, token))) {
+    throw new BillingCommandInProgressError();
+  }
+}
+
+/** The warnings of a release, by what was reserved. */
+interface ReservationWarnings {
+  lost: string;
+  purgeFailed: string;
+  releaseFailed: string;
+}
+
+const PAYER_RESERVATION_WARNINGS: ReservationWarnings = {
+  lost: "billing_payer_reservation_lost",
+  purgeFailed: "billing_payer_reservation_purge_failed",
+  releaseFailed: "billing_payer_reservation_release_failed",
+};
+
+const COMMAND_RESERVATION_WARNINGS: ReservationWarnings = {
+  lost: "billing_command_reservation_lost",
+  purgeFailed: "billing_command_reservation_purge_failed",
+  releaseFailed: "billing_command_reservation_release_failed",
+};
+
 /**
  * Releases what `token` holds and drops the rows left behind by Workers that
  * died, so that no key is kept for more than a day after its end. Never throws:
  * the answer of the operation stands, and the validity ends what was not
- * released. The warnings carry no key.
+ * released. The warnings carry no key. It releases the organization's command
+ * reservation too: both are rows of the payer's table.
  */
 async function releasePayerReservation(
   pool: Pool,
-  reservation: { held: boolean; key: string; token: string }
+  reservation: { held: boolean; key: string; token: string },
+  warnings: ReservationWarnings
 ): Promise<void> {
   try {
     const released = await pool.query(
@@ -822,14 +878,11 @@ async function releasePayerReservation(
       [reservation.key, reservation.token]
     );
     if (reservation.held && released.rowCount === 0) {
-      // the operation outlived the validity and another checkout took the payer meanwhile
-      logger.warn("billing_payer_reservation_lost");
+      // the operation outlived the validity and another holder took the key meanwhile
+      logger.warn(warnings.lost);
     }
   } catch (error: unknown) {
-    logger.warn(
-      "billing_payer_reservation_release_failed",
-      describeError(error)
-    );
+    logger.warn(warnings.releaseFailed, describeError(error));
     return;
   }
   try {
@@ -837,7 +890,32 @@ async function releasePayerReservation(
       "DELETE FROM public.billing_payer_reservations WHERE expires_at < pg_catalog.now() - interval '1 day'"
     );
   } catch (error: unknown) {
-    logger.warn("billing_payer_reservation_purge_failed", describeError(error));
+    logger.warn(warnings.purgeFailed, describeError(error));
+  }
+}
+
+/**
+ * Runs `operation` between `take` and the release of what it took, with no connection held in between. The release
+ * also runs when the take fails: it may have written and lost its answer.
+ */
+async function whileReserved<T>(
+  pool: Pool,
+  reservation: {
+    key: string;
+    take: (pool: Pool, key: string, token: string) => Promise<void>;
+    warnings: ReservationWarnings;
+  },
+  operation: () => Promise<T>
+): Promise<T> {
+  const { key, take, warnings } = reservation;
+  const token = randomUUID();
+  let held = false;
+  try {
+    await take(pool, key, token);
+    held = true;
+    return await operation();
+  } finally {
+    await releasePayerReservation(pool, { held, key, token }, warnings);
   }
 }
 
@@ -2854,33 +2932,6 @@ export function createBillingStore(
     })
   );
 
-  /** Takes the organization's command lock on a connection of its own, never waiting, then runs `operation` on the others. */
-  const holdOrganizationLock = async <T>(
-    organizationId: string,
-    operation: () => Promise<T>
-  ): Promise<T> =>
-    await inTransaction(pool, async (client) => {
-      // the connection sits idle while the operation runs on others: if the server ends it
-      // (the idle timeout below, a network cut), its error event must not go unhandled
-      const ignore = () => undefined;
-      client.on("error", ignore);
-      try {
-        await client.query(
-          "SET LOCAL idle_in_transaction_session_timeout = '60s'"
-        );
-        const result = await client.query<{ taken: boolean }>(
-          "SELECT pg_catalog.pg_try_advisory_xact_lock(pg_catalog.hashtextextended($1, 0)) AS taken",
-          [`polaris.billing.organization:${organizationId.toLowerCase()}`]
-        );
-        if (!result.rows[0]?.taken) {
-          throw new BillingCommandInProgressError();
-        }
-        return await operation();
-      } finally {
-        client.off("error", ignore);
-      }
-    });
-
   const store: BillingStore = {
     async attachProvider(organizationId, provider, providerRef, terms) {
       return await inTransaction(pool, async (client) => {
@@ -3809,10 +3860,10 @@ export function createBillingStore(
       const startedAt = Date.now();
       if (locks.held > 0) {
         if (startedAt - (locks.since ?? startedAt) <= STALE_COMMAND_LOCK_MS) {
-          // one command lock per isolate: a second command (of any store) never takes the pool's last connections
+          // one command per isolate, of any store
           throw new BillingCommandInProgressError();
         }
-        // a hold that outlived its transaction: the database already let the advisory lock go
+        // a command that outlived every call it could make to the provider
         logger.warn("billing_command_lock_stale", {
           durationMs: startedAt - (locks.since ?? startedAt),
         });
@@ -3822,7 +3873,15 @@ export function createBillingStore(
       locks.holder = holder;
       locks.since = startedAt;
       try {
-        return await holdOrganizationLock(organizationId, operation);
+        return await whileReserved(
+          pool,
+          {
+            key: organizationReservationKey(organizationId),
+            take: takeCommandReservation,
+            warnings: COMMAND_RESERVATION_WARNINGS,
+          },
+          operation
+        );
       } finally {
         // only its own hold: a stale one taken over since is the newer command's
         if (locks.holder === holder) {
@@ -3836,16 +3895,15 @@ export function createBillingStore(
       if (!payerLockKeyPattern.test(key)) {
         throw new TypeError("invalid_payer_lock_key");
       }
-      const token = randomUUID();
-      let held = false;
-      // the release also runs when the take fails: it may have written and lost its answer
-      try {
-        await takePayerReservation(pool, key, token);
-        held = true;
-        return await operation();
-      } finally {
-        await releasePayerReservation(pool, { held, key, token });
-      }
+      return await whileReserved(
+        pool,
+        {
+          key,
+          take: takePayerReservation,
+          warnings: PAYER_RESERVATION_WARNINGS,
+        },
+        operation
+      );
     },
     async settleUnclaimedTrial(eventId, cancel, now = new Date()) {
       if (!isUuid(eventId)) {

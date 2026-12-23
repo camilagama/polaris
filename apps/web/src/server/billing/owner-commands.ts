@@ -91,9 +91,12 @@ export interface OwnerCommandOutcome<T> {
   response: T;
 }
 
-/** One call to the provider waits at most this long (below the 60 s the lock's idle transaction lasts). */
+/** One call to the provider waits at most this long. */
 export const PROVIDER_CALL_TIMEOUT_MS = 15_000;
-/** A command calls the provider for at most this long in all; the next call is not made past it. */
+/**
+ * A command calls the provider for at most this long in all; the next call is not made past it. It is counted from
+ * before the organization is reserved, so no call starts near the end of the reservation (`BILLING_RESERVATION_SECONDS`).
+ */
 export const OWNER_COMMAND_BUDGET_MS = 45_000;
 
 export interface OwnerCommandDependencies {
@@ -361,6 +364,7 @@ export async function ownerCancelRenewal(
   ) {
     return alreadyCancelled(seen);
   }
+  const call = providerCalls(dependencies);
   return await underLock(dependencies, input.organizationId, async () => {
     const now = await store.databaseNow();
     const record = await store.readOwnerCommandRecord(input.organizationId);
@@ -393,7 +397,6 @@ export async function ownerCancelRenewal(
       };
     }
     await claimOrRefuse(dependencies, input.organizationId, now);
-    const call = providerCalls(dependencies);
     let result: Awaited<ReturnType<BillingProviderPort["cancelRenewal"]>>;
     try {
       result = await call(link.provider, (port) =>
@@ -462,6 +465,7 @@ export async function ownerRequestRefund(
     await store.readOwnerCommandRecord(input.organizationId),
     await store.databaseNow()
   );
+  const call = providerCalls(dependencies);
   return await underLock(dependencies, input.organizationId, async () => {
     const now = await store.databaseNow();
     const record = await store.readOwnerCommandRecord(input.organizationId);
@@ -483,7 +487,6 @@ export async function ownerRequestRefund(
       record,
       requestId: input.requestId,
     });
-    const call = providerCalls(dependencies);
     const renewal = record.cancelAtPeriodEnd
       ? "record_shows_cancelled"
       : await cancelBeforeOwnerRefund(dependencies, call, {
@@ -818,6 +821,7 @@ export async function ownerOpenOverduePayment(
   const { store } = dependencies;
   // the cheap refusal first, with no lock: it calls nothing and must not take the isolate's one command lock
   overdueLinkOf(await store.readOwnerCommandRecord(input.organizationId));
+  const call = providerCalls(dependencies);
   return await underLock(dependencies, input.organizationId, async () => {
     const now = await store.databaseNow();
     const record = await store.readOwnerCommandRecord(input.organizationId);
@@ -829,7 +833,7 @@ export async function ownerOpenOverduePayment(
     };
     let url: string | null;
     try {
-      url = await providerCalls(dependencies)(link.provider, (port) =>
+      url = await call(link.provider, (port) =>
         port.overduePaymentPage(link.providerRef, link.providerSubscriptionId)
       );
     } catch (error: unknown) {
