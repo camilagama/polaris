@@ -3839,3 +3839,10 @@ O comportamento está no `DESIGN.md` ("Peças de padrão"); aqui fica o estado d
 | --- | --- | --- |
 | Reserva do pagador (`withPayerLock`) | Em revisão | A trava de transação virou uma linha com validade de 120 s em `billing_payer_reservations` (emenda de 22/12/2026 do ADR 0101), e o checkout usa uma conexão de cobrança por vez; gate `billing-payer-reservation`. Falta a prova no staging: um clique no Pix com o código na tela. |
 | Trava de comando da organização (`withOrganizationLock`) | Em revisão | A mesma reserva de 120 s, numa tentativa só (emenda de 22/12/2026 do ADR 0066): os três comandos do dono e os dois do operador usam uma conexão de cobrança por vez; gate `billing-command-reservation`. Falta a prova no staging: um cancelamento e um reembolso pelo botão do dono e um pelo Admin, sem 503. |
+
+### Better Auth 1.7.30 e avisos altos do audit (t4712; sem migration)
+
+| Item | Estado | Observação |
+| --- | --- | --- |
+| Versões | Em revisão | `better-auth` 1.7.12 → 1.7.30 (a mais nova com os 7 dias do `bunfig.toml`; GHSA-q747-mqgr-4gh7, no plugin de telefone, que o app não usa); override `parse5` 8.1.1. Tabelas e colunas que o Better Auth espera: iguais. |
+| Aberto | Escalado | `domutils` 3.2.2 (GHSA-42h4-gpjh-8xhf e GHSA-67qx-9g9r-35qr) continua: a 4.x quebra o `cheerio`. Ver o [runbook da auditoria](../docs/runbooks/dependency-audit.md#aviso-aberto-sem-exceção-domutils-desde-23122026-t4712). |
