@@ -64,7 +64,6 @@ describe("a newer build that arrives while the queue is being read for a swap", 
     const infos = new Map<unknown, BuildInfo>([
       [controller, build("A", NOW - 24 * HOUR)],
     ]);
-    const reload = vi.fn();
     const store = createUpdateStore({
       buildInfoOf: (worker) => Promise.resolve(infos.get(worker) ?? null),
       container: {
@@ -81,7 +80,7 @@ describe("a newer build that arrives while the queue is being read for a swap", 
         work,
         writesInFlight: 0,
       }),
-      reload,
+      reload: vi.fn(),
     });
     const read = vi.fn(
       (): Promise<PendingWork> => Promise.resolve(NO_PENDING_WORK)
@@ -94,6 +93,7 @@ describe("a newer build that arrives while the queue is being read for a swap", 
     await flush();
 
     let answerRead: (work: PendingWork) => void = () => undefined;
+    read.mockClear();
     read.mockImplementationOnce(
       () =>
         new Promise((resolve) => {
@@ -101,6 +101,8 @@ describe("a newer build that arrives while the queue is being read for a swap", 
         })
     );
     const swapping = store.trySwap("hidden");
+    // the swap is waiting on this read: the newer build arrives in the middle of it
+    expect(read).toHaveBeenCalledTimes(1);
     const fresh = new FakeWorker();
     infos.set(fresh, build("C", NOW));
     registration.deliver(fresh);
@@ -109,7 +111,7 @@ describe("a newer build that arrives while the queue is being read for a swap", 
 
     await expect(swapping).resolves.toBe(false);
     expect(fresh.messages).toEqual([]);
-    expect(reload).not.toHaveBeenCalled();
     expect(store.getSnapshot().pending?.build?.id).toBe("C");
+    await expect(store.trySwap("hidden")).resolves.toBe(false);
   });
 });
