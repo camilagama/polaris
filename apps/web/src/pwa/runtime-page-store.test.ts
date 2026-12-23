@@ -118,6 +118,7 @@ describe("the update store of the running page", () => {
     expect(registration.waiting.postMessage).toHaveBeenCalledWith({
       type: "SKIP_WAITING",
     });
+    expect(reload).not.toHaveBeenCalled();
     changeController();
 
     await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
@@ -138,7 +139,7 @@ describe("the update store of the running page", () => {
     { kept: false, moment: "hidden" as const },
     { kept: false, moment: "return" as const },
   ])(
-    "keeps the scroll for the reload only with the tab in front ($moment)",
+    "keeps the scroll for the reload only on the idle swap ($moment)",
     async ({ kept, moment }) => {
       const { changeController, store } = await pageReadyToSwap();
 
