@@ -11,7 +11,7 @@ type Database = ReturnType<typeof createDatabase>["db"];
 
 describe("the limits of a tenant transaction", () => {
   // the values themselves matter: they bound how long one stuck sale holds a product lock for everyone else
-  it("cuts a statement at 30 s, a lock wait at 20 s and an idle transaction at 60 s", async () => {
+  it("hands the database a 30 s statement, a 20 s lock and a 60 s idle limit", async () => {
     const statements: SQL[] = [];
     const transaction = {
       execute: (statement: SQL) => {

@@ -19,7 +19,8 @@ describe("a connection the guard watches", () => {
     vi.restoreAllMocks();
   });
 
-  // pg-pool removes a client with `end(callback)` and only finishes its own `end()` once the callback runs
+  // pg-pool removes a client with `end(callback)`; for one released while the pool is ending, that callback is what
+  // lets `pool.end()` finish
   it("still ends for real, with the callback the pool gave and the same answer", () => {
     const { client, end, ended } = guardedConnection();
     const callback = () => undefined;

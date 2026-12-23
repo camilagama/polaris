@@ -48,7 +48,7 @@ describe("recordTenantAuditEvent without a request", () => {
 });
 
 describe("recordBillingRequestAudit", () => {
-  it("writes the owner's request under the request ID in lower case, and a repeat is not an error", async () => {
+  it("inserts the owner's request under the request ID in lower case, ignoring a conflict", async () => {
     const { insert, onConflictDoNothing, transaction, values } =
       fakeTransaction();
 
