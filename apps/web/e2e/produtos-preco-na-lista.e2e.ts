@@ -242,13 +242,15 @@ test.describe("a 320 px com letra de 20 px", () => {
       const main = page.locator("main");
       await assertNothingClipped(main, { allowScroll: ['[role="tablist"]'] });
       await assertNoPageScroll(page);
-      const amounts = main.locator("[id^=product-support-] .whitespace-nowrap");
+      const amounts = main.locator("[id^=product-support-] .tabular-nums");
       await expect(amounts).toHaveCount(6);
       const outside = await amounts.evaluateAll((elements) =>
         elements.flatMap((element) => {
           const amount = element.getBoundingClientRect();
           const row = element.closest("button")?.getBoundingClientRect();
           return row &&
+            amount.height <
+              2 * Number.parseFloat(getComputedStyle(element).fontSize) &&
             amount.left >= row.left - 0.5 &&
             amount.right <= row.right + 0.5 &&
             amount.bottom <= row.bottom + 0.5

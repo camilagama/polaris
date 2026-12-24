@@ -205,7 +205,12 @@ function SupportLine({
       >
         {price === null ? null : (
           <span className="min-w-0">
-            <MoneyText inline text={price} />
+            {/* an amount goes whole to the next line; only one wider than the line by itself (a big font at 320 px) breaks inside */}
+            <MoneyText
+              amountClassName="inline-block max-w-full whitespace-normal [overflow-wrap:anywhere]"
+              inline
+              text={price}
+            />
             <span className="whitespace-pre"> · </span>
           </span>
         )}
