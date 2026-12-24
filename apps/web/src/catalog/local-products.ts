@@ -2,6 +2,8 @@ import type {
   CategoryReadModel,
   LocalCategoryReadModel,
   LocalProductReadModel,
+  LocalVariantReadModel,
+  ProductListVariantReadModel,
   ProductReadModel,
 } from "@polaris/contracts";
 
@@ -77,14 +79,39 @@ function toCategoryReadModel(
   };
 }
 
-/** The products of one state, by name (then ID); deleted ones never show. */
+function variantsByProduct(
+  rows: LocalVariantReadModel[]
+): Map<string, ProductListVariantReadModel[]> {
+  const byProduct = new Map<string, ProductListVariantReadModel[]>();
+  for (const row of rows) {
+    const variants = byProduct.get(row.productId) ?? [];
+    variants.push({
+      listPrice: row.listPrice,
+      sku: row.sku,
+      values: row.values.map((value) => value.optionValueName),
+    });
+    byProduct.set(row.productId, variants);
+  }
+  return byProduct;
+}
+
+/**
+ * The products of one state, by name (then ID); deleted ones never show. A product whose variants are not on this
+ * device comes without `variants`: its price was not read, which is not the same as having none.
+ */
 export function listLocalProducts(
   rows: LocalProductReadModel[],
   organizationId: string,
-  status: "active" | "archived"
+  status: "active" | "archived",
+  variantRows: LocalVariantReadModel[] = []
 ): ProductReadModel[] {
+  const variants = variantsByProduct(variantRows);
   return rows
-    .map((row) => toProductReadModel(row, organizationId))
+    .map((row) => {
+      const product = toProductReadModel(row, organizationId);
+      const own = variants.get(row.id);
+      return own ? { ...product, variants: own } : product;
+    })
     .filter((product) => product.status === status)
     .sort(
       (a, b) =>

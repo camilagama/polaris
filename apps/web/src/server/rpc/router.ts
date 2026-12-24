@@ -506,6 +506,7 @@ function productReadModel(product: {
   name: string;
   organizationId: string;
   updatedAt: Date;
+  variants?: ProductReadModel["variants"];
   version: number;
 }): ProductReadModel {
   return {
@@ -523,6 +524,7 @@ function productReadModel(product: {
     ...(product.coverAssetId === undefined
       ? {}
       : { coverAssetId: product.coverAssetId }),
+    ...(product.variants === undefined ? {} : { variants: product.variants }),
   };
 }
 
@@ -1889,6 +1891,7 @@ export function createRpcRouter(
           operation: async (transaction, identity) => ({
             products: await listTenantProducts(transaction, identity, {
               status: input.status,
+              ...(input.withVariants ? { withVariants: true } : {}),
             }),
           }),
           request: context.request,
