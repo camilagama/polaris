@@ -50,10 +50,7 @@ describe("Atendimentos desta loja: a long reason", () => {
 
     const [shown] = byTag(caseLine(root), "span");
 
-    expect(shown?.textContent.length).toBeLessThan(90);
-    expect(reason.startsWith(shown?.textContent.slice(0, 40) ?? "-")).toBe(
-      true
-    );
+    expect(shown?.textContent).toBe(`${reason.slice(0, 80)}…`);
     expect(shown?.getAttribute("title")).toBe(reason);
   });
 });

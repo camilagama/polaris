@@ -174,9 +174,9 @@ describe("the sentence of the funnel after a read", () => {
 
     answer(json(funnel(26)));
     await flush();
-    pickWeeks(root, "4");
+    pickWeeks(root, "8");
     expect(statusOf(root)).toBe(
-      "Mostrando 26 semanas. Use Atualizar para ler 4 semanas."
+      "Mostrando 26 semanas. Use Atualizar para ler 8 semanas."
     );
   });
 });
