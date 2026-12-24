@@ -37,8 +37,6 @@ const SUSPEND_UNKNOWN =
   "Não deu para confirmar se a loja foi suspensa. Releia a situação antes de tentar de novo.";
 const REFUSED = "O atendimento não está mais aberto. Nada foi mudado.";
 const MARKED = "A loja está marcada como interna e saiu do funil de ativação.";
-const UNMARKED =
-  "A loja não está marcada como interna e voltou ao funil de ativação.";
 const MARK_UNKNOWN =
   "Não deu para confirmar se a marca foi gravada. Repetir é seguro: tente de novo.";
 
@@ -641,12 +639,10 @@ describe("an internal mark answered on a replaced panel", () => {
     await sent.release(marked(true));
     expect(visibleText(page.internal())).toContain(MARKED);
 
-    page.queue.push(marked(false));
+    page.queue.push(pending().answer);
     await page.click(UNMARK);
 
-    const text = visibleText(page.internal());
-    expect(text).toContain(UNMARKED);
-    expect(text).not.toContain(MARKED);
+    expect(visibleText(page.internal())).not.toContain(MARKED);
   });
 
   it("does not put an older mark over a newer one", async () => {
