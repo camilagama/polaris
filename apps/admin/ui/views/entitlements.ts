@@ -77,8 +77,8 @@ interface ListedGrant {
   limitValue: number | null;
 }
 
-/** What one form has sent: the command ID each content went with. */
-type SentCommands = Map<string, string>;
+/** The command ID, which is also the grant's ID, of each content sent and not yet known to be granted. */
+export type SentGrantIds = Map<string, string>;
 
 interface Buttons {
   back: HTMLElement;
@@ -171,8 +171,10 @@ function isEnded(data: unknown): data is EndedEntitlement {
 /**
  * Plano e cobrança (corte admin-v2, Parte 4; AC-P4.1 to AC-P4.4, AC-P4.6): on the screen of an open support case,
  * give the case's store a temporary entitlement and end one. Both are reviewed in two steps and send one request per
- * click. A content's `commandId` is made when the form first sends it and kept for every repeat of it from that form,
- * so a repeat after a lost answer is one grant. The grants in force are read when asked and once after each answer,
+ * click. A content's `commandId` is made when it is first sent and kept in `sentIds` until it certainly succeeds or
+ * its grant is known to have been ended, so a repeat after a lost answer is one grant. An ended grant must be
+ * forgotten: the server refuses its ID from then on. The caller owns `sentIds` because this panel is remade at every
+ * read of the case. The grants in force are read when asked and once after each answer,
  * from the diagnostics (not audited); ending goes by the ID the diagnostics give, and with none there is no way to
  * end. The page checks the form's shape and length only: what a grant may be is the server's to say, and its refusal
  * is said in words.
@@ -180,7 +182,8 @@ function isEnded(data: unknown): data is EndedEntitlement {
 export function entitlementsView(
   tools: ScreenTools,
   item: StoreActionsCase,
-  reload: () => Promise<boolean>
+  reload: () => Promise<boolean>,
+  sentIds: SentGrantIds
 ): HTMLElement {
   const { api, context, dom, now } = tools;
   let sending = false;
@@ -193,7 +196,6 @@ export function entitlementsView(
   let grants: ListedGrant[] | null = null;
   const endButtons = new Map<string, HTMLElement>();
   let reading = 0;
-  let draft: SentCommands | null = null;
 
   const reviewFacts = (
     lines: readonly [string, Node | string][],
@@ -241,6 +243,22 @@ export function entitlementsView(
     }
   );
   readControl.setAttribute("class", "ghost");
+
+  const forgetEnded = (grantId: string | null) => {
+    for (const [content, commandId] of sentIds) {
+      if (commandId === grantId) {
+        sentIds.delete(content);
+      }
+    }
+  };
+
+  const forgetListedAsEnded = (report: OrganizationDiagnostics) => {
+    for (const grant of report.grants) {
+      if (grant.revokedAt !== null) {
+        forgetEnded(grant.id);
+      }
+    }
+  };
 
   const lockButtons = (buttons: Buttons, locked: boolean) => {
     buttons.confirm.setAttribute("aria-disabled", String(locked));
@@ -323,6 +341,7 @@ export function entitlementsView(
       );
       return;
     }
+    forgetListedAsEnded(read);
     grants = listedGrants(read, now());
     readControl.textContent = "Atualizar liberações temporárias";
     renderList();
@@ -356,6 +375,7 @@ export function entitlementsView(
     );
     sending = false;
     if (answer.ok && isEnded(answer.data)) {
+      forgetEnded(grantId);
       if (answer.data.revoked) {
         await afterWrite(
           `Liberação temporária encerrada às ${brasiliaTime(now())}.`,
@@ -428,15 +448,11 @@ export function entitlementsView(
     heading.focus();
   }
 
-  const sendGrant = async (
-    sent: SentCommands,
-    fields: GrantFields,
-    buttons: Buttons
-  ) => {
+  const sendGrant = async (fields: GrantFields, buttons: Buttons) => {
     // the same ID only for the same content: another one under it would be refused as a different grant
     const fingerprint = fingerprintOf(fields);
-    const commandId = sent.get(fingerprint) ?? crypto.randomUUID();
-    sent.set(fingerprint, commandId);
+    const commandId = sentIds.get(fingerprint) ?? crypto.randomUUID();
+    sentIds.set(fingerprint, commandId);
     sending = true;
     lockButtons(buttons, true);
     notice.status("Dando a liberação temporária…");
@@ -449,7 +465,10 @@ export function entitlementsView(
     });
     sending = false;
     if (answer.ok && isGranted(answer.data)) {
-      draft = null;
+      // a late answer of an older panel must not drop the ID a newer send of the same content went with
+      if (sentIds.get(fingerprint) === commandId) {
+        sentIds.delete(fingerprint);
+      }
       await afterWrite(
         answer.data.created
           ? `Liberação temporária dada às ${brasiliaTime(now())}. A data em que acaba é a da lista.`
@@ -486,7 +505,7 @@ export function entitlementsView(
     }
   };
 
-  function reviewGrant(sent: SentCommands, fields: GrantFields) {
+  function reviewGrant(fields: GrantFields) {
     const heading = dom.el(
       "h4",
       { id: "concessao-revisao", tabindex: "-1" },
@@ -500,7 +519,7 @@ export function entitlementsView(
     const back = button("Voltar", true, () => openForm(fields));
     confirm.addEventListener("click", () => {
       if (!sending) {
-        sendGrant(sent, fields, { back, confirm });
+        sendGrant(fields, { back, confirm });
       }
     });
     const estimate = brasiliaMomentText(
@@ -530,17 +549,12 @@ export function entitlementsView(
     refusal = "",
     withReload = false
   ) {
-    const sent = draft ?? new Map<string, string>();
-    draft = sent;
     const form = grantForm(dom, context, {
       onCancel: () => {
-        draft = null;
         start();
         actionBox.querySelector("button")?.focus();
       },
-      onReview: (fields) => {
-        reviewGrant(sent, fields);
-      },
+      onReview: reviewGrant,
       prefill,
       refusal,
       refusalAction: withReload
@@ -561,7 +575,6 @@ export function entitlementsView(
         dom,
         button("Dar uma liberação temporária", false, () => {
           notice.clear();
-          draft = null;
           openForm();
         })
       )
