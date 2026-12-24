@@ -147,6 +147,8 @@ export function caseView(tools: ScreenTools): HTMLElement {
   };
 
   let reloadOffered = false;
+  // the button last shown inside a review; with two closes in flight, not the one of the answer being handled
+  let reloadInReview: HTMLElement | null = null;
   // the notice's own spacing keeps the button off the case's facts below it
   const reloadByNotice = dom.el(
     "div",
@@ -166,7 +168,13 @@ export function caseView(tools: ScreenTools): HTMLElement {
     reload.removeAttribute("hidden");
     // another answer may have redrawn the case meanwhile, taking this review off the screen
     if (body.contains(reload)) {
-      // one button is enough: the one by the notice, from an earlier close, goes
+      reloadInReview = reload;
+    }
+    // exactly one on screen: a confirmed close may also have hidden the whole panel of a later review
+    if (
+      body.contains(reloadInReview) &&
+      !drawnClose?.hasAttribute("hidden")
+    ) {
       withdrawReload();
     } else {
       reloadOffered = true;

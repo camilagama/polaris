@@ -523,7 +523,7 @@ describe("acesso respondido antes do fechamento, que redesenha a tela", () => {
       const screen = await redrawn(
         unreadable(),
         detail({}, inForce),
-        ...second.map((response) => () => response)
+        ...second
       );
 
       await screen.close();
@@ -533,6 +533,72 @@ describe("acesso respondido antes do fechamento, que redesenha a tela", () => {
       expect(screen.document.activeElement).toBe(alertOf(screen.root));
     }
   );
+});
+
+describe("dois fechamentos em voo, o do painel antigo e o do redesenhado", () => {
+  it.each([
+    {
+      name: "o antigo confirma e depois o novo fica sem resposta certa",
+      newAnswer: unreadable,
+      newFirst: false,
+      oldAnswer: () => closed(),
+    },
+    {
+      name: "o antigo confirma e depois o novo confirma",
+      newAnswer: () => closed(false),
+      newFirst: false,
+      oldAnswer: () => closed(),
+    },
+    {
+      name: "o novo e depois o antigo ficam sem resposta certa",
+      newAnswer: unreadable,
+      newFirst: true,
+      oldAnswer: unreadable,
+    },
+    {
+      name: "o novo fica sem resposta certa e depois o antigo confirma",
+      newAnswer: unreadable,
+      newFirst: true,
+      oldAnswer: () => closed(),
+    },
+  ])("$name: um botão só na tela", async (order) => {
+    const give = pending();
+    const older = pending();
+    const newer = pending();
+    const screen = await open(
+      [
+        give.answer,
+        older.answer,
+        json(detail({}, inForce)),
+        state(),
+        newer.answer,
+        unreadable(),
+        unreadable(),
+      ],
+      detail()
+    );
+    await screen.press("Dar acesso aos clientes");
+    await screen.press("Revisar o acesso");
+    await screen.press("Confirmar acesso");
+    await screen.close();
+    give.release(
+      json({ expiresAt: ENDS, id: "0199d0d0-0000-7000-8000-0000000000a1" })
+    );
+    await flush();
+    await screen.close();
+
+    const answers = [
+      () => older.release(order.oldAnswer()),
+      () => newer.release(order.newAnswer()),
+    ];
+    for (const answer of order.newFirst ? answers.reverse() : answers) {
+      answer();
+      await flush();
+    }
+
+    expect(seen(screen.root, RELOAD)).toHaveLength(1);
+    expect(screen.document.activeElement).toBe(alertOf(screen.root));
+  });
 });
 
 describe("resposta 200 que não diz fechado", () => {
