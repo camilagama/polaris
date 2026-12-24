@@ -78,8 +78,8 @@ interface ListedGrant {
 }
 
 /**
- * The latest send of each content not yet known to be granted; its command ID is also the grant's ID. Each send is a
- * new object, so a success can tell whether it answers the latest one.
+ * The latest send of each content, kept until that send certainly succeeds; its command ID is also the grant's ID.
+ * Each send is a new object, so a success can tell whether it answers the latest one.
  */
 export type SentGrantIds = Map<string, { readonly commandId: string }>;
 
