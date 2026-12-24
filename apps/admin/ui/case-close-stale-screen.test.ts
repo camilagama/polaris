@@ -587,14 +587,15 @@ describe("dois fechamentos em voo, o do painel antigo e o do redesenhado", () =>
     await flush();
     await screen.close();
 
-    const answers = [
-      () => older.release(order.oldAnswer()),
-      () => newer.release(order.newAnswer()),
-    ];
-    for (const answer of order.newFirst ? answers.reverse() : answers) {
-      answer();
-      await flush();
-    }
+    const answerOld = () => older.release(order.oldAnswer());
+    const answerNew = () => newer.release(order.newAnswer());
+    const [first, last] = order.newFirst
+      ? [answerNew, answerOld]
+      : [answerOld, answerNew];
+    first();
+    await flush();
+    last();
+    await flush();
 
     expect(seen(screen.root, RELOAD)).toHaveLength(1);
     expect(screen.document.activeElement).toBe(alertOf(screen.root));

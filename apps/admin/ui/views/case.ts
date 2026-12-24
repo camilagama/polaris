@@ -171,10 +171,7 @@ export function caseView(tools: ScreenTools): HTMLElement {
       reloadInReview = reload;
     }
     // exactly one on screen: a confirmed close may also have hidden the whole panel of a later review
-    if (
-      body.contains(reloadInReview) &&
-      !drawnClose?.hasAttribute("hidden")
-    ) {
+    if (body.contains(reloadInReview) && !drawnClose?.hasAttribute("hidden")) {
       withdrawReload();
     } else {
       reloadOffered = true;
