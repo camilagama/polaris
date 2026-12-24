@@ -219,6 +219,8 @@ const gates: Gate[] = [
   ["sync-log", "verify-sync-log-gate.ts"],
   // the cover of a product (the image of lowest position): the reads, one sync change per image command, the plan
   ["product-cover", "verify-product-cover-gate.ts"],
+  // the list of products with its variants: one more query, the same store and status, never another store's price
+  ["product-list-variants", "verify-product-list-variants-gate.ts"],
   ["bootstrap", "verify-bootstrap-gate.ts"],
   ["sync-push", "verify-sync-push-gate.ts"],
   ["offline-product", "verify-offline-product-gate.ts"],
@@ -509,6 +511,7 @@ const suites: Record<string, string[]> = {
     "offline-lease",
     "sync-log",
     "product-cover",
+    "product-list-variants",
     "bootstrap",
     "sync-push",
     "offline-product",

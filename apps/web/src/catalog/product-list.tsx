@@ -4,6 +4,7 @@ import { type ReactNode, useCallback, useMemo } from "react";
 import { Badge } from "@/ui/badge";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/ui/dropdown-menu";
 import { EmptyState } from "@/ui/empty-state";
+import { MoneyText } from "@/ui/hidden-values";
 import { ListBlock } from "@/ui/list-block";
 import { ListNoResult } from "@/ui/list-notice";
 import { RowMenu } from "@/ui/row-menu";
@@ -17,6 +18,7 @@ import {
 } from "../lib/send-state-text";
 import type { PendingProduct } from "../offline/product-create";
 import { ResolveInAttentionLink } from "../offline/resolve-in-attention-link";
+import { listPriceSummary } from "./product-list-price";
 import { ProductThumbnail, useThumbnailSequence } from "./product-thumbnail";
 import { productInitials } from "./product-search-model";
 import { OFFLINE_NOTICE_ID } from "./products-page-parts";
@@ -26,6 +28,7 @@ import {
   RowOpenButton,
 } from "./screen-parts";
 import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
+import { MASKED_SPOKEN, maskMoney, useHiddenValues } from "@/lib/hidden-values";
 import { cn } from "@/lib/utils";
 
 export type ProductListStatus = "active" | "archived";
@@ -169,12 +172,48 @@ function reasonRef(
   return syncState ? reasonId : OFFLINE_NOTICE_ID;
 }
 
-function supportLine(
-  categoryName: string | null,
-  description: string | null
-): string {
-  const text = description?.replace(/\s+/g, " ").trim();
-  return [categoryName ?? "Sem categoria", text].filter(Boolean).join(" · ");
+/**
+ * "R$ 49,90 · Roupas · Algodão". The price is never cut: the category and the description give way to it, and go to a
+ * second line only when less than 4rem is left beside it (a long range on a narrow screen with a large font).
+ */
+function SupportLine({
+  categoryName,
+  id,
+  product,
+}: {
+  categoryName: string | null;
+  id: string;
+  product: ProductReadModel;
+}) {
+  const [hidden] = useHiddenValues();
+  const price = listPriceSummary(product.variants);
+  const description = product.description?.replace(/\s+/g, " ").trim();
+  const rest = [categoryName ?? "Sem categoria", description]
+    .filter(Boolean)
+    .join(" · ");
+  // the row's button is described by this line: read from the markup, a masked amount would say its dots and its words
+  const spoken =
+    hidden && price !== null
+      ? `${maskMoney(price, MASKED_SPOKEN)} · ${rest}`
+      : undefined;
+  return (
+    <span
+      aria-hidden="true"
+      aria-label={spoken}
+      className={cn(SUPPORT_CLASS, "flex min-w-0 flex-wrap")}
+      id={id}
+    >
+      {price === null ? null : (
+        <span className="min-w-0">
+          <MoneyText inline text={price} />
+          <span className="whitespace-pre"> · </span>
+        </span>
+      )}
+      <span className="line-clamp-1 min-w-0 flex-1 basis-16 [overflow-wrap:anywhere]">
+        {rest}
+      </span>
+    </span>
+  );
 }
 
 function RowMark({
@@ -237,16 +276,11 @@ function ProductRow({
               <span className="sr-only">Editar </span>
               {product.name}
             </span>
-            <span
-              aria-hidden="true"
-              className={cn(
-                SUPPORT_CLASS,
-                "line-clamp-1 [overflow-wrap:anywhere]"
-              )}
+            <SupportLine
+              categoryName={categoryName}
               id={supportId}
-            >
-              {supportLine(categoryName, product.description)}
-            </span>
+              product={product}
+            />
           </span>
         </RowOpenButton>
         <ProductMenu

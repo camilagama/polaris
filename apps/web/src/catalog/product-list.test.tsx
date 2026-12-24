@@ -107,8 +107,8 @@ const DESCRIBED_BY = /aria-describedby="([^"]*)"/;
 function describedByText(markup: string, tag = ""): string[] {
   const ids = DESCRIBED_BY.exec(tag)?.[1]?.split(" ") ?? [];
   return ids.map((id) => {
-    const text = new RegExp(`id="${id}"[^>]*>([^<]*)<`).exec(markup)?.[1];
-    return text ?? "";
+    const page = new DOMParser().parseFromString(markup, "text/html");
+    return page.getElementById(id)?.textContent ?? "";
   });
 }
 
