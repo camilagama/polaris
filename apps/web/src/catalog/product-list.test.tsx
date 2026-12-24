@@ -198,7 +198,7 @@ describe("linha do produto", () => {
     expect(markup).toContain(">ME<");
   });
 
-  it("a linha de apoio é uma só, de uma linha, e a data de atualização não está na lista", () => {
+  it("sem preço lido a linha de apoio é a categoria com a descrição, numa linha só, e a data de atualização não está na lista", () => {
     const markup = html({
       products: [
         product(1, {

@@ -70,6 +70,7 @@ const ASKS_VARIANTS = /"withVariants":true/;
 /** The real route, without the offline runtime: the list comes from the server, as `products()` has it now. */
 async function openServerList(page: Page, products: () => unknown[]) {
   const asked: string[] = [];
+  const called: string[] = [];
   let price: string | null = null;
   await page.clock.setFixedTime(NOW);
   await serveHealth(page);
@@ -86,6 +87,7 @@ async function openServerList(page: Page, products: () => unknown[]) {
       ""
     );
     const body = route.request().postData() ?? "";
+    called.push(procedure);
     switch (procedure) {
       case "organization/listMine":
         return route.fulfill(rpc({ organizations: [ORGANIZATION] }));
@@ -111,7 +113,7 @@ async function openServerList(page: Page, products: () => unknown[]) {
   });
   await page.goto("/products");
   await expect(rowOf(page, "Camiseta")).toBeVisible();
-  return { asked, savedPrice: () => price };
+  return { asked, called, savedPrice: () => price };
 }
 
 /** The lab of the offline screens: the list comes from the copy of this device. */
@@ -126,7 +128,7 @@ async function openDeviceList(page: Page) {
 test("com conexão, cada linha abre com o preço de tabela, numa leitura só da lista", async ({
   page,
 }) => {
-  const { asked } = await openServerList(page, () => [
+  const { asked, called } = await openServerList(page, () => [
     product(1, "Camiseta", { variants: priced("49.90", "49.90") }),
     product(2, "Calça", {
       description: "Corte reto",
@@ -148,6 +150,7 @@ test("com conexão, cada linha abre com o preço de tabela, numa leitura só da 
     "Sem categoria"
   );
   expect(asked).toHaveLength(1);
+  expect(called).not.toContain("product/getVariants");
   expect(asked[0]).toMatch(ASKS_VARIANTS);
 });
 

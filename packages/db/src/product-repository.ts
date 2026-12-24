@@ -232,7 +232,7 @@ export function productListQuery(
     .orderBy(asc(products.name), asc(products.id));
 }
 
-/** The variants of every product `productListQuery` reads, unexecuted, so a gate can read its plan. */
+/** The variants of every product `productListQuery` reads, unexecuted, so a gate can ask it without the list. */
 export function productListVariantsQuery(
   transaction: TenantRequestTransaction,
   identity: TenantRequestIdentity,

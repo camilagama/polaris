@@ -8,6 +8,7 @@ import {
   listProducts,
   type ProductListOptions,
   type ProductListVariant,
+  productListVariantsQuery,
   setProductVariantListPrice,
 } from "../src/product-repository";
 import { recordStatements } from "../src/statement-counter.testing";
@@ -152,6 +153,16 @@ async function run() {
       listPrice: "999.00",
       sku: "SO-DE-B",
     });
+    const foreign = await create(tenantB, "B2 com opcao");
+    await withTenantAs(db, tenantB, "product:update", (transaction, identity) =>
+      configureProductVariants(transaction, identity, {
+        expectedVersion: foreign.version,
+        id: foreign.id,
+        options: [{ name: "color", values: ["Cor de B"] }],
+        requestId: randomUUID(),
+        variants: [{ values: { color: "Cor de B" } }],
+      })
+    );
 
     const optionOrder = configured.configuration.variants.map((variant) =>
       variant.values.map((value) => value.optionValueName)
@@ -176,6 +187,7 @@ async function run() {
 
     assert.deepEqual(await variantsByName(tenantB, "all"), {
       "B1 de outra loja": [{ listPrice: "999.00", sku: "SO-DE-B", values: [] }],
+      "B2 com opcao": [{ listPrice: null, sku: null, values: ["Cor de B"] }],
     });
     const asOwner = await variantsByName(tenantA, "all", admin.db);
     assert.deepEqual(Object.keys(asOwner).sort(), [
@@ -184,9 +196,28 @@ async function run() {
       "A3 camiseta",
       "A4 arquivado",
     ]);
-    assert.equal(JSON.stringify(asOwner).includes("SO-DE-B"), false);
+    tests.push("under row security each store reads only its own variants");
+
+    // the list drops a variant whose product it did not read, so the query itself is asked, without row security
+    const productsRead = async (
+      status: NonNullable<ProductListOptions["status"]>
+    ) =>
+      new Set(
+        (
+          await withTenant(admin.db, tenantA, (transaction, identity) =>
+            productListVariantsQuery(transaction, identity, { status })
+          )
+        ).map((row) => row.productId)
+      );
+    const readByA = await productsRead("all");
+    assert.equal(readByA.size, 4);
+    assert.equal(readByA.has(foreign.id), false);
+    assert.deepEqual(await productsRead("archived"), new Set([old.id]));
+    const activeByA = await productsRead("active");
+    assert.equal(activeByA.size, 3);
+    assert.equal(activeByA.has(old.id), false);
     tests.push(
-      "a store never reads a variant of another one, neither under row security nor by the WHERE alone on the owner connection"
+      "on the owner connection, which skips the row security, the query of the variants reads only those of the asking store and of the asked status"
     );
 
     const plain = await list(tenantA, { status: "all" });
@@ -217,7 +248,7 @@ async function run() {
       "three products cost exactly one more statement than the list without variants, never one per product"
     );
 
-    assert.equal(tests.length, 5);
+    assert.equal(tests.length, 6);
     console.log(`gate-note: ${tests.length} cases passed`);
     console.log(JSON.stringify({ status: "passed", tests }, null, 2));
   } finally {
