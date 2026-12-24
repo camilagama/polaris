@@ -4,6 +4,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StaticOrganizationProvider } from "../lib/current-organization";
+import { NO_PROFILE_LABEL } from "../lib/no-profile-text";
 import { hasUnsentWork } from "../lib/unsent-work";
 import { readPageSwapState, swapHolds } from "../pwa/swap-guard";
 import { writeSaleDraft } from "./sale-draft-storage";
@@ -329,6 +330,9 @@ describe("Vender: o carrinho da venda seguinte", () => {
       await sellOnline();
 
       expect(screen.getByRole("radio", { checked: true, name })).toBeTruthy();
+      expect(
+        screen.getByRole("combobox", { name: "Forma de receber" }).textContent
+      ).toContain(profile?.name ?? NO_PROFILE_LABEL);
       expect(hasUnsentWork()).toBe(false);
     }
   );
@@ -354,18 +358,26 @@ describe("Vender: o carrinho da venda seguinte", () => {
   });
 
   it.each([
-    { answer: () => new Promise(() => undefined), state: "em voo" },
+    {
+      answer: () => new Promise(() => undefined),
+      sign: "Confirmando venda…",
+      state: "em voo",
+    },
     {
       answer: () => Promise.reject(new TypeError("Failed to fetch")),
+      sign: "Tentar novamente",
       state: "sem resposta certa",
     },
-  ])("a venda $state segue contando", async ({ answer }) => {
+  ])("a venda $state segue contando", async ({ answer, sign }) => {
     mocks.confirm.mockImplementation(answer);
     seedDraft();
     await mount();
 
     await confirmSale();
 
+    expect(
+      (await screen.findAllByRole("button", { name: sign })).length
+    ).toBeGreaterThan(0);
     expect(mocks.confirm).toHaveBeenCalledTimes(1);
     expect(hasUnsentWork()).toBe(true);
   });
