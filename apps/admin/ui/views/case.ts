@@ -17,7 +17,7 @@ import { textCount } from "../text-count";
 import type { ClosedSupportCase, SupportCaseDetail } from "../types";
 import { type AccessMessage, type AccessView, accessView } from "./access";
 import { newCaseLink, storePath } from "./case-links";
-import { entitlementsView } from "./entitlements";
+import { entitlementsView, type SentGrantIds } from "./entitlements";
 import { storeActionsView } from "./store-actions";
 
 /** The server's limit for a resolution (`MAX_CASE_RESOLUTION_LENGTH`), in characters as a person counts them. */
@@ -65,6 +65,7 @@ export function caseView(tools: ScreenTools): HTMLElement {
   const caseId = context.id;
   let turn = 0;
   let access: AccessView | null = null;
+  const sentGrantIds: SentGrantIds = new Map();
   const area = dom.el("section", {
     "aria-labelledby": "caso-titulo",
     class: "area",
@@ -235,7 +236,9 @@ export function caseView(tools: ScreenTools): HTMLElement {
       "div",
       { class: "case-actions" },
       store?.suspension,
-      can("billing:operate") ? entitlementsView(tools, item, reread) : null,
+      can("billing:operate")
+        ? entitlementsView(tools, item, reread, sentGrantIds)
+        : null,
       accessSection(detail),
       store?.internal,
       closePanel(item)
