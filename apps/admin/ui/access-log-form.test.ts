@@ -16,7 +16,7 @@ import {
   screenContext,
 } from "./test-page";
 import type { AccessLogEntry, AccessLogPage } from "./types";
-import { CASE_FORMAT } from "./views/access-log";
+import { CASE_FORMAT, NO_MORE_ACCESS } from "./views/access-log";
 
 const PROCESS = "0000001-55.2026.8.26.0100";
 const CURSOR = "0199a0a0-0000-7000-8000-00000000c0de";
@@ -126,6 +126,7 @@ describe("what stays on the screen", () => {
 
     await ask(root);
 
+    expect(byId(root, "registro-valor-erro").textContent).not.toBe("");
     expect(statusTexts(root)).not.toContain("Consultando…");
   });
 
@@ -155,10 +156,12 @@ describe("what stays on the screen", () => {
       json(pageOf([])),
     ]);
     await ask(root);
+    expect(byTag(root, "tbody")).toHaveLength(1);
 
     moreButton(root).click();
     await flush();
 
+    expect(statusTexts(root)).toContain(NO_MORE_ACCESS);
     expect(byTag(root, "tbody")).toHaveLength(0);
   });
 
@@ -173,6 +176,8 @@ describe("what stays on the screen", () => {
   it("drops the lines of one kind of filter when the other is chosen", async () => {
     const { root } = await screen([json(pageOf([ENTRY], CURSOR))]);
     await ask(root);
+    expect(byTag(root, "tbody")).toHaveLength(1);
+    expect(moreButton(root).hasAttribute("hidden")).toBe(false);
 
     chooseKind(root, "ip");
 
@@ -183,6 +188,7 @@ describe("what stays on the screen", () => {
   it("leaves neither the period nor the count when the page is hidden", async () => {
     const page = await screen([json(pageOf([ENTRY]))]);
     await ask(page.root);
+    expect(visibleText(page.root)).toContain("1 acesso nesta página.");
 
     page.document.defaultView.dispatch("pagehide");
 

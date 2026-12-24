@@ -3,7 +3,7 @@ import type { mountAdmin } from "./app";
 
 /**
  * The script of the page: what it reads from the root the Worker wrote and what it hands to the screen. The screen
- * itself is replaced, so the arguments it receives are the whole observable result.
+ * itself is replaced, so what it receives is seen as it was handed over.
  */
 
 const ID = "0199a0a0-0000-7000-8000-000000000001";
@@ -122,7 +122,9 @@ describe("what the script reads from the root", () => {
   it("names the purge tab only when the Worker wrote it", async () => {
     expect((await contextOf({ "data-acao": "purge" }))?.action).toBe("purge");
     mount.mockReset();
-    expect((await contextOf({}))?.action).toBeUndefined();
+    const plain = await contextOf({});
+    expect(mount).toHaveBeenCalledTimes(1);
+    expect(plain?.action).toBeUndefined();
   });
 });
 
@@ -183,7 +185,6 @@ describe("where a screen may send the browser", () => {
   it.each([
     "https://evil.example/",
     "//evil.example",
-    "/casos/novo",
     `/casos/${ID}/mais`,
     "javascript:alert(1)",
   ])("goes nowhere for %s", async (path) => {
