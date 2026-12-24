@@ -861,3 +861,137 @@ reflowTest(
     await expect(footer).not.toContainText("canceladas");
   }
 );
+
+const LONG_ITEM =
+  "Relógio de pulso analógico com pulseira de couro legítimo · Marrom";
+const ITEM_NAME = "[data-items] > span:first-child";
+
+/** One line per form of "what was sold": a long name with 11 others, one item, and a row without the name. */
+function itemSales() {
+  const sold = (n: number, overrides: Record<string, unknown>) =>
+    entry(n, {
+      paymentMethod: "bank_transfer",
+      totalDue: "12345.67",
+      ...overrides,
+    });
+  return [
+    sold(1, {
+      customerId: id(501),
+      customerName: LONG_CUSTOMER,
+      firstItemLabel: LONG_ITEM.replace(" · ", " — "),
+      itemCount: 12,
+    }),
+    sold(2, { firstItemLabel: "Boné", itemCount: 1 }),
+    sold(3, { itemCount: 3 }),
+  ];
+}
+
+/**
+ * Per line, what of the text shown lies outside the line. The name of the item is measured by its own box: the text
+ * an ellipsis hides still has rectangles, so measuring its text would read the cut as an overflow.
+ */
+function outsideItsLine(page: Page) {
+  return page.evaluate((itemName) => {
+    const textBoxes = (line: Element) => {
+      const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+      const boxes: { rects: DOMRect[]; text: string }[] = [];
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const skipped = `${itemName}, p.font-medium, .sr-only`;
+        if (!node.parentElement?.closest(skipped)) {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          boxes.push({
+            rects: [...range.getClientRects()],
+            text: node.textContent ?? "",
+          });
+        }
+      }
+      return boxes;
+    };
+    return [...document.querySelectorAll("[data-list-block] ul > li")].flatMap(
+      (line) => {
+        const box = line.getBoundingClientRect();
+        const names = [...line.querySelectorAll(itemName)].map((name) => ({
+          rects: [name.getBoundingClientRect()],
+          text: name.textContent ?? "",
+        }));
+        return [...textBoxes(line), ...names]
+          .filter(({ rects }) =>
+            rects.some(
+              (rect) =>
+                rect.width > 0 &&
+                (rect.left < box.left - 0.5 || rect.right > box.right + 0.5)
+            )
+          )
+          .map(({ text }) => text);
+      }
+    );
+  }, ITEM_NAME);
+}
+
+for (const { fontPixels, width } of [
+  { fontPixels: 20, width: 320 },
+  { fontPixels: 16, width: 360 },
+]) {
+  reflowTest(
+    `a ${width} px com letra de ${fontPixels} px o nome longo do item leva reticências em uma linha, e a contagem, a data, a forma e o valor ficam inteiros`,
+    async ({ page }) => {
+      await openHistory(page, itemSales(), { fontPixels, width });
+      const list = page.getByRole("list", { exact: true, name: "Vendas" });
+      await expect(list.locator("> li")).toHaveCount(3);
+
+      const name = list.getByText(LONG_ITEM, { exact: true });
+      const shape = await name.evaluate((element) => ({
+        cut: element.scrollWidth > element.clientWidth,
+        lines:
+          element.getBoundingClientRect().height /
+          Number.parseFloat(getComputedStyle(element).lineHeight),
+        textOverflow: getComputedStyle(element).textOverflow,
+      }));
+      expect(shape.cut).toBe(true);
+      expect(shape.textOverflow).toBe("ellipsis");
+      expect(shape.lines).toBeLessThan(1.05);
+
+      await expect(
+        list.getByText("e mais 11 itens", { exact: true })
+      ).toBeVisible();
+      await expect(list.getByText("Boné", { exact: true })).toBeVisible();
+      await expect(list.getByText("3 itens", { exact: true })).toBeVisible();
+      const rows = await rowGeometry(page);
+      for (const [index, row] of rows.entries()) {
+        expect(row.text, `linha ${index + 1}: a hora`).toMatch(TIME);
+        expect(row.text, `linha ${index + 1}`).toContain("Transferência");
+        expect(row.text, `linha ${index + 1}`).toContain("12.345,67");
+      }
+      expect(await outsideItsLine(page)).toEqual([]);
+      // the name is the one text that may be cut; every other one is whole
+      await assertNothingClipped(list, {
+        skip: `${ITEM_NAME}, p.font-medium`,
+      });
+      await assertNoPageScroll(page);
+      // a screen reader hears the whole name, the part the ellipsis hides included
+      await expect(list.getByRole("link").first()).toHaveAccessibleName(
+        new RegExp(`${LONG_ITEM} e mais 11 itens`)
+      );
+    }
+  );
+}
+
+reflowTest(
+  "a 1280 px o nome longo e a contagem ficam na mesma linha",
+  async ({ page }) => {
+    await openHistory(page, itemSales(), { fontPixels: 16, width: 1280 });
+    const list = page.getByRole("list", { exact: true, name: "Vendas" });
+    const [name, others] = await Promise.all([
+      list.getByText(LONG_ITEM, { exact: true }).boundingBox(),
+      list.getByText("e mais 11 itens", { exact: true }).boundingBox(),
+    ]);
+    expect(name).not.toBeNull();
+    expect(others).not.toBeNull();
+    expect(Math.abs((name?.y ?? 0) - (others?.y ?? 0))).toBeLessThan(1);
+    expect(others?.x ?? 0).toBeGreaterThanOrEqual(
+      (name?.x ?? 0) + (name?.width ?? 0)
+    );
+  },
+  { coarse: false }
+);
