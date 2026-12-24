@@ -11,7 +11,7 @@ import {
   type SQL,
   sql,
 } from "drizzle-orm";
-import { likePattern } from "./like-pattern";
+import { containsEveryPiece, searchWords } from "./like-pattern";
 import { readConfirmedSale } from "./sale-repository";
 import { customers } from "./schema/customer";
 import type { SaleCancellationRecord } from "./sale-cancellation-repository";
@@ -33,8 +33,9 @@ export type SaleListStatusFilter = "cancelled" | "confirmed" | "with_returns";
 /**
  * Optional filters of the sale list. Dates are commercial dates (occurredOn),
  * inclusive. "confirmed" means not cancelled and "with_returns" has at least
- * one return. `query` matches the item labels snapshot and `customerQuery` the
- * current customer's name.
+ * one return. Every word of `query` has to be in the label snapshot of one same
+ * item, in any order; `customerQuery` is searched whole in the current
+ * customer's name. Both ignore accents and case.
  */
 export interface SaleListOptions {
   customerQuery?: string | null | undefined;
@@ -119,13 +120,13 @@ function saleListConditions(
         AND ${saleReturns.saleId} = ${sales.id}
     )`);
   }
-  const query = options.query?.trim();
-  if (query) {
+  const words = searchWords(options.query ?? "");
+  if (words.length > 0) {
     conditions.push(sql`EXISTS (
       SELECT 1 FROM ${saleItems}
       WHERE ${saleItems.organizationId} = ${sales.organizationId}
         AND ${saleItems.saleId} = ${sales.id}
-        AND ${saleItems.productLabel} ILIKE ${likePattern(query)}
+        AND ${containsEveryPiece(saleItems.productLabel, words)}
     )`);
   }
   const customerQuery = options.customerQuery?.trim();
@@ -143,7 +144,7 @@ function saleListConditions(
           WHERE latest.organization_id = ${sales.organizationId}
             AND latest.sale_id = ${sales.id}
         )
-        AND ${customers.name} ILIKE ${likePattern(customerQuery)}
+        AND ${containsEveryPiece(customers.name, [customerQuery])}
     )`);
   }
   return conditions;
