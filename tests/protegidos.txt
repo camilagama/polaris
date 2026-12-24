@@ -43,6 +43,8 @@ scripts/backup/*.test.mjs
 
 # --- Classe: migração ---
 scripts/verify-migration-compat.test.mjs
+scripts/verify-migration-compat-bypass.test.mjs
+scripts/verify-migration-compat-column-default.test.mjs
 packages/domain/scripts/*.test.ts
 
 # --- Classe: concorrência (locks, idempotência, filas, corrida de abas) ---
@@ -137,8 +139,11 @@ apps/catalog/e2e/*.e2e.ts
 # --- Cadeia de suprimentos e produção: permissões de workflow, `uses` por SHA, isolamento de staging ---
 scripts/verify-production-workflow.test.mjs
 scripts/verify-backup-workflow.test.mjs
+scripts/verify-backup-workflow-bypass.test.mjs
 scripts/verify-deployed-sha.test.mjs
+scripts/verify-deployed-sha-bypass.test.mjs
 scripts/verify-staging-isolation.test.mjs
+scripts/verify-staging-isolation-bypass.test.mjs
 scripts/verify-dependency-overrides.test.mjs
 scripts/admin-production-guard.test.mjs
 scripts/workerd-db-confinement.test.mjs
