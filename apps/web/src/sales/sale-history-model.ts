@@ -227,8 +227,10 @@ export function statusFromState(value: unknown): HistoryStatusFilter {
 }
 
 export interface HistoryFilters {
-  /** Part of the current customer's name. */
+  /** Part of the current customer's name; with `customerId`, that customer's name, only for the pill to show. */
   customer: string;
+  /** The sales of this one customer, whatever the name; absent when the filter is the name. */
+  customerId?: string | undefined;
   /** First commercial date, YYYY-MM-DD, or empty. */
   from: string;
   /** Part of an item's label (product and variant). */
@@ -240,6 +242,7 @@ export interface HistoryFilters {
 
 export const emptyHistoryFilters: HistoryFilters = {
   customer: "",
+  customerId: undefined,
   from: "",
   query: "",
   status: "",
@@ -266,12 +269,16 @@ export function historyListRequest(
   filters: HistoryFilters,
   offset: number
 ): ListInput {
-  const customerQuery = filters.customer.trim().slice(0, HISTORY_QUERY_MAX);
+  const { customerId } = filters;
+  const customerQuery = customerId
+    ? ""
+    : filters.customer.trim().slice(0, HISTORY_QUERY_MAX);
   const query = filters.query.trim().slice(0, HISTORY_QUERY_MAX);
   return {
     limit: SALES_PAGE_SIZE,
     offset,
     organizationId,
+    ...(customerId ? { customerId } : {}),
     ...(customerQuery === "" ? {} : { customerQuery }),
     ...(filters.from === "" ? {} : { occurredFrom: filters.from }),
     ...(filters.to === "" ? {} : { occurredTo: filters.to }),

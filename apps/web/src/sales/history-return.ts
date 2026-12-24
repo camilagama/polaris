@@ -1,8 +1,10 @@
 /**
  * How the Histórico was when a sale was opened from it: the filters and the scroll, kept in `sessionStorage` (the
  * detail is another page load, and the tab's own storage ends with it) and handed back only when the person leaves
- * the detail by its "Voltar", and only for the sale it was opened from. A snapshot nobody armed is one the person walked away from: the Histórico opens as the menu
- * opens it. The customer's name can be in the filters, so `leave-browser.ts` clears it with the session.
+ * the detail by its "Voltar", and only for the sale it was opened from. A snapshot nobody armed is one the person walked
+ * away from: the Histórico opens as the menu opens it. "Ver compras" of a customer leaves its filter in the same place,
+ * already armed, so neither the name nor the ID is in the address. Both can be here, so `leave-browser.ts` clears it
+ * with the session.
  */
 export const HISTORY_RETURN_KEY = "polaris.sales.historyReturn";
 
@@ -14,6 +16,7 @@ type Store = Pick<Storage, "getItem" | "removeItem" | "setItem">;
  */
 interface StoredFilters {
   customer: string;
+  customerId?: string | undefined;
   from: string;
   query: string;
   status: string;
@@ -63,6 +66,7 @@ function parse(raw: string | null): Stored | null {
     armed: Reflect.get(value, "armed") === true,
     filters: {
       customer: text(Reflect.get(filters, "customer")),
+      customerId: text(Reflect.get(filters, "customerId")) || undefined,
       from: text(Reflect.get(filters, "from")),
       query: text(Reflect.get(filters, "query")),
       status: text(Reflect.get(filters, "status")),
@@ -86,13 +90,7 @@ function read(store: Store | null): Stored | null {
   }
 }
 
-export function rememberHistoryReturn(
-  store: Store | null,
-  organizationId: string,
-  saleId: string,
-  state: HistoryReturn
-): void {
-  const stored: Stored = { ...state, armed: false, organizationId, saleId };
+function write(store: Store | null, stored: Stored): void {
   try {
     store?.setItem(HISTORY_RETURN_KEY, JSON.stringify(stored));
   } catch {
@@ -100,19 +98,43 @@ export function rememberHistoryReturn(
   }
 }
 
+export function rememberHistoryReturn(
+  store: Store | null,
+  organizationId: string,
+  saleId: string,
+  state: HistoryReturn
+): void {
+  write(store, { ...state, armed: false, organizationId, saleId });
+}
+
+/** The next opening of the Histórico shows the sales of this customer, and no other filter. */
+export function rememberCustomerPurchases(
+  store: Store | null,
+  organizationId: string,
+  customer: { id: string; name: string }
+): void {
+  write(store, {
+    armed: true,
+    filters: {
+      customer: customer.name,
+      customerId: customer.id,
+      from: "",
+      query: "",
+      status: "",
+      to: "",
+    },
+    organizationId,
+    saleId: "",
+    scrollY: 0,
+  });
+}
+
 export function armHistoryReturn(store: Store | null, saleId: string): void {
   const stored = read(store);
   if (stored === null || stored.saleId !== saleId) {
     return;
   }
-  try {
-    store?.setItem(
-      HISTORY_RETURN_KEY,
-      JSON.stringify({ ...stored, armed: true })
-    );
-  } catch {
-    // storage blocked or full
-  }
+  write(store, { ...stored, armed: true });
 }
 
 export function readHistoryReturn(

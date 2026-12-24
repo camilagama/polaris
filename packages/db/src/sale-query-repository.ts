@@ -35,9 +35,11 @@ export type SaleListStatusFilter = "cancelled" | "confirmed" | "with_returns";
  * inclusive. "confirmed" means not cancelled and "with_returns" has at least
  * one return. Every word of `query` has to be in the label snapshot of one same
  * item, in any order; `customerQuery` is searched whole in the current
- * customer's name. Both ignore accents and case.
+ * customer's name. Both ignore accents and case. `customerId` is the current
+ * customer itself: one from another organization matches no sale.
  */
 export interface SaleListOptions {
+  customerId?: string | null | undefined;
   customerQuery?: string | null | undefined;
   limit?: number;
   occurredFrom?: string | null | undefined;
@@ -129,6 +131,20 @@ function saleListConditions(
         AND ${containsEveryPiece(saleItems.productLabel, words)}
     )`);
   }
+  const latestLinkVersion = sql`(
+    SELECT max(latest.version) FROM ${saleCustomerLinks} AS latest
+    WHERE latest.organization_id = ${sales.organizationId}
+      AND latest.sale_id = ${sales.id}
+  )`;
+  if (options.customerId) {
+    conditions.push(sql`EXISTS (
+      SELECT 1 FROM ${saleCustomerLinks}
+      WHERE ${saleCustomerLinks.organizationId} = ${sales.organizationId}
+        AND ${saleCustomerLinks.saleId} = ${sales.id}
+        AND ${saleCustomerLinks.customerId} = ${options.customerId}
+        AND ${saleCustomerLinks.version} = ${latestLinkVersion}
+    )`);
+  }
   const customerQuery = options.customerQuery?.trim();
   if (customerQuery) {
     conditions.push(sql`EXISTS (
@@ -139,11 +155,7 @@ function saleListConditions(
        AND ${customers.organizationId} = ${saleCustomerLinks.organizationId}
       WHERE ${saleCustomerLinks.organizationId} = ${sales.organizationId}
         AND ${saleCustomerLinks.saleId} = ${sales.id}
-        AND ${saleCustomerLinks.version} = (
-          SELECT max(latest.version) FROM ${saleCustomerLinks} AS latest
-          WHERE latest.organization_id = ${sales.organizationId}
-            AND latest.sale_id = ${sales.id}
-        )
+        AND ${saleCustomerLinks.version} = ${latestLinkVersion}
         AND ${containsEveryPiece(customers.name, [customerQuery])}
     )`);
   }
