@@ -252,8 +252,8 @@ export function entitlementsView(
     }
   };
 
-  const forgetListedAsEnded = (read: OrganizationDiagnostics["grants"]) => {
-    for (const grant of read) {
+  const forgetListedAsEnded = (report: OrganizationDiagnostics) => {
+    for (const grant of report.grants) {
       if (grant.revokedAt !== null) {
         forgetEnded(grant.id);
       }
@@ -341,7 +341,7 @@ export function entitlementsView(
       );
       return;
     }
-    forgetListedAsEnded(read.grants);
+    forgetListedAsEnded(read);
     grants = listedGrants(read, now());
     readControl.textContent = "Atualizar liberações temporárias";
     renderList();
