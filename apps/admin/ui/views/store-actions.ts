@@ -92,10 +92,23 @@ const OPERATIONS: Readonly<Record<Operation, OperationText>> = {
 
 /** How a suspension or reactivation ended, as a panel other than the one that sent it says it. */
 interface SuspensionAnswer {
+  /** The operation a success confirms, which takes away a doubt said about it. */
+  confirms: Operation | null;
   problem: boolean;
   /** What becomes of the state on screen: read again, no longer known, or kept. */
   state: "kept" | "reread" | "unknown";
-  text: string;
+  /** Null when there is nothing to say and only the state changes. */
+  text: string | null;
+}
+
+interface SuspensionScreen extends PanelScreen<SuspensionAnswer> {
+  /** The success of a command sent before the last one, heard since the last one was sent. */
+  earlier: { operation: Operation; said: string } | null;
+  /** How the last command sent ended: null while it has no answer, or when none was sent. */
+  last: {
+    ended: "refused" | "succeeded" | "unknown" | null;
+    operation: Operation;
+  } | null;
 }
 
 /** The same for the internal mark. */
@@ -111,7 +124,7 @@ export interface StoreScreen {
   /** A panel's command ended: it said the answer on `line`, or says nothing (null). */
   answered: (line: HTMLElement | null) => void;
   internal: PanelScreen<InternalAnswer>;
-  suspension: PanelScreen<SuspensionAnswer>;
+  suspension: SuspensionScreen;
 }
 
 export function storeScreen(
@@ -121,7 +134,7 @@ export function storeScreen(
   return {
     answered,
     internal: panelScreen(read),
-    suspension: panelScreen(read),
+    suspension: { ...panelScreen(read), earlier: null, last: null },
   };
 }
 
@@ -211,8 +224,10 @@ function markProblemText(failure: ApiFailure | null): string {
  * send one request per click; the store's state is read when the panel opens and again, once, after each answer, so
  * what is shown is what the server says now. The mark has no read route: it is shown only once the server has said it.
  * The caller owns `screen` because these panels are remade at every read of the case: an answer that reaches a replaced
- * panel is said by the one on screen, on a line of its own, with the state read again after a suspension or
- * reactivation. Only the last send's answer is said there, except a suspension or reactivation that succeeded.
+ * panel is said by the one on screen, on a line of its own, and a success there reads the state again. Only the last
+ * send's answer is said there. The exception is the success of an earlier suspension or reactivation, said while it
+ * cannot pass for the latest fact; when the last send is the same operation and gets no certain answer, that success
+ * is what is said.
  */
 export function storeActionsView(
   tools: ScreenTools,
@@ -325,18 +340,40 @@ export function storeActionsView(
     );
   };
 
-  const sayLateState = ({ problem, state, text }: SuspensionAnswer) => {
-    const line = lateState.say(text, problem);
-    if (state !== "kept") {
-      if (stateHasFocus()) {
+  /** Takes off the notice a "Não deu para confirmar" about an operation that is now confirmed. */
+  const takeDoubtOff = (operation: Operation, confirmation: HTMLElement) => {
+    if (notice.element.textContent !== OPERATIONS[operation].unknown) {
+      return;
+    }
+    const focused = notice.element.contains(dom.document.activeElement);
+    notice.clear();
+    if (focused) {
+      confirmation.focus();
+    }
+  };
+
+  const sayLateState = ({
+    confirms,
+    problem,
+    state,
+    text,
+  }: SuspensionAnswer) => {
+    const focused = state !== "kept" && stateHasFocus();
+    const line = text === null ? null : lateState.say(text, problem);
+    if (line !== null) {
+      if (focused) {
         line.focus();
       }
-      if (state === "reread") {
-        // nobody asked for this read here: its failure is announced, without moving the focus to it
-        readState(false, stateNotice.status);
-      } else {
-        loseState();
+      if (confirms !== null) {
+        takeDoubtOff(confirms, line);
       }
+    }
+    if (state === "reread") {
+      // nobody asked for this read here: its failure is announced, without moving the focus to it. With no line to
+      // take the focus, the new state does
+      readState(focused && line === null, stateNotice.status);
+    } else if (state === "unknown") {
+      loseState();
     }
     screen.answered(line);
   };
@@ -363,6 +400,12 @@ export function storeActionsView(
     buttons.back.setAttribute("aria-disabled", "true");
     lateState.forget();
     const isLast = newSend(screen.suspension);
+    const last: NonNullable<SuspensionScreen["last"]> = {
+      ended: null,
+      operation,
+    };
+    screen.suspension.earlier = null;
+    screen.suspension.last = last;
     notice.status(
       operation === "suspend" ? "Suspendendo a loja…" : "Reativando a loja…"
     );
@@ -371,7 +414,13 @@ export function storeActionsView(
       {}
     );
     if (answer.ok && isAnswer(answer.data)) {
-      await afterAnswer(text, answer.data);
+      const said = doneText(text, answer.data);
+      if (isLast()) {
+        last.ended = "succeeded";
+        await saySuccess(said);
+      } else {
+        sayEarlier(operation, said);
+      }
       sending = false;
       return;
     }
@@ -382,17 +431,24 @@ export function storeActionsView(
       return;
     }
     const failure = answer.ok || writeMayHaveHappened(answer) ? null : answer;
-    afterFailure(text, failure, buttons);
+    last.ended = failure === null ? "unknown" : "refused";
+    const { earlier } = screen.suspension;
+    if (failure === null && earlier?.operation === operation) {
+      await saySuccess(earlier.said);
+      return;
+    }
+    sayFailure(text, failure, buttons);
   };
 
   /** A suspension or reactivation that did not certainly succeed; `failure` is null with no certain answer. */
-  const afterFailure = (
+  const sayFailure = (
     { unknown }: OperationText,
     failure: ApiFailure | null,
     buttons: { back: HTMLElement; confirm: HTMLElement }
   ) => {
     const said = failure === null ? unknown : refusalText(failure);
     const late: SuspensionAnswer = {
+      confirms: null,
       problem: true,
       state: failure === null ? "unknown" : "kept",
       text: said,
@@ -401,6 +457,8 @@ export function storeActionsView(
       return;
     }
     if (failure === null) {
+      // an earlier success of the opposite operation says nothing about the store now
+      lateState.forget();
       notice.alert(said);
       loseState();
     } else {
@@ -415,14 +473,21 @@ export function storeActionsView(
     screen.answered(notice.element);
   };
 
-  const afterAnswer = async (text: OperationText, data: Answer) => {
-    let said = `${text.done} às ${brasiliaTime(now())}.`;
+  const doneText = (text: OperationText, data: Answer) => {
     if (!data.changed) {
-      said = `Nada mudou: a situação da loja é ${storeStatusText(data.status)}.`;
-    } else if (typeof data.revokedLeases === "number") {
-      said += ` ${data.revokedLeases === 1 ? "1 autorização offline revogada" : `${data.revokedLeases} autorizações offline revogadas`}.`;
+      return `Nada mudou: a situação da loja é ${storeStatusText(data.status)}.`;
     }
+    const said = `${text.done} às ${brasiliaTime(now())}.`;
+    const { revokedLeases } = data;
+    if (typeof revokedLeases !== "number") {
+      return said;
+    }
+    return `${said} ${revokedLeases === 1 ? "1 autorização offline revogada" : `${revokedLeases} autorizações offline revogadas`}.`;
+  };
+
+  const saySuccess = async (said: string) => {
     const late: SuspensionAnswer = {
+      confirms: null,
       problem: false,
       state: "reread",
       text: said,
@@ -430,9 +495,34 @@ export function storeActionsView(
     if (saidElsewhere(screen.suspension, sayLateState, late)) {
       return;
     }
+    lateState.forget();
     notice.success(said);
     screen.answered(notice.element);
     await readState();
+  };
+
+  /**
+   * The success of a command sent before the last one. The state is read again on the panel on screen; the sentence is
+   * said only while it cannot pass for the latest fact.
+   */
+  const sayEarlier = (operation: Operation, said: string) => {
+    const { last } = screen.suspension;
+    screen.suspension.earlier = { operation, said };
+    const outdated =
+      last?.ended === "succeeded" ||
+      (last?.ended === "unknown" && last.operation !== operation);
+    const late: SuspensionAnswer = {
+      confirms: operation,
+      problem: false,
+      state: "reread",
+      text: outdated ? null : said,
+    };
+    if (outdated) {
+      // not kept for the next panel: it would cover the later answer
+      screen.suspension.say?.(late);
+    } else {
+      saidElsewhere(screen.suspension, sayLateState, late);
+    }
   };
 
   const review = (operation: Operation) => {

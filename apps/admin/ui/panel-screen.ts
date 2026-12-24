@@ -83,7 +83,6 @@ export function lateLine(dom: Dom) {
   return {
     element: dom.el("div", { class: "notice" }, status, alert),
     forget,
-    /** The line that now says `text`. */
     say: (text: string, problem: boolean): HTMLElement => {
       forget();
       if (problem) {

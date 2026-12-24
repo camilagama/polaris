@@ -421,6 +421,125 @@ describe("what else a late suspension answer does", () => {
   });
 });
 
+describe("an earlier success and the next command", () => {
+  /** A suspension sent, its panel replaced, and a second command sent by the panel on screen; both unanswered. */
+  const sentTwice = async (next: "reactivate" | "suspend") => {
+    const first = pending();
+    const second = pending();
+    const page = await open([first.answer]);
+    await page.suspend();
+    // the reactivation is only offered once the store is read as suspended
+    await page.giveAccess(next === "suspend" ? "active" : "suspended");
+    page.queue.push(second.answer);
+    await page[next]();
+    expect(page.writes()).toHaveLength(2);
+    return { first, page, second };
+  };
+  const said = (page: Awaited<ReturnType<typeof open>>) =>
+    visibleText(page.suspension());
+
+  it("is left alone when the same command then gets no certain answer", async () => {
+    const { first, page, second } = await sentTwice("suspend");
+    page.queue.push(state("suspended"));
+    await first.release(changed("suspended"));
+    page.queue.push(state("suspended"));
+    await second.release(unavailable());
+
+    expect(said(page).split(SUSPENDED_SAID)).toHaveLength(2);
+    expect(said(page)).not.toContain(SUSPEND_UNKNOWN);
+    expect(said(page)).toContain("Situação da loja: Suspensa.");
+    expect(buttons(page.suspension(), REACTIVATE)).toHaveLength(1);
+    expect(buttons(page.suspension(), REREAD)).toHaveLength(0);
+    expect(page.writes()).toHaveLength(2);
+  });
+
+  it("takes away the doubt the same command had already said", async () => {
+    const { first, page, second } = await sentTwice("suspend");
+    await second.release(unavailable());
+    expect(page.document.activeElement?.textContent).toBe(SUSPEND_UNKNOWN);
+    page.queue.push(state("suspended"));
+    await first.release(changed("suspended"));
+
+    expect(said(page)).toContain(SUSPENDED_SAID);
+    expect(said(page)).not.toContain(SUSPEND_UNKNOWN);
+    expect(said(page)).toContain("Situação da loja: Suspensa.");
+    expect(page.document.activeElement?.textContent).toBe(SUSPENDED_SAID);
+  });
+
+  it("does not come after the success of the command sent later: only the state is read", async () => {
+    const { first, page, second } = await sentTwice("reactivate");
+    page.queue.push(state("active"));
+    await second.release(changed("active"));
+    page.queue.push(state("active"));
+    await first.release(changed("suspended"));
+
+    expect(said(page)).toContain(REACTIVATED_SAID);
+    expect(said(page)).not.toContain(SUSPENDED_SAID);
+    expect(said(page)).toContain("Situação da loja: Ativa.");
+    expect(page.queue).toHaveLength(0);
+  });
+
+  it("keeps the focus on the state when it reads it without saying anything", async () => {
+    const { first, page, second } = await sentTwice("reactivate");
+    page.queue.push(state("active"));
+    await second.release(changed("active"));
+    buttons(page.suspension(), SUSPEND)[0]?.focus();
+    page.queue.push(state("active"));
+    await first.release(changed("suspended"));
+
+    expect(page.document.activeElement?.textContent).toBe(
+      "Situação da loja: Ativa. Lida às 12:07."
+    );
+  });
+
+  it("leaves the screen when the command sent later succeeds", async () => {
+    const { first, page, second } = await sentTwice("reactivate");
+    page.queue.push(state("suspended"));
+    await first.release(changed("suspended"));
+    expect(said(page)).toContain(SUSPENDED_SAID);
+    page.queue.push(state("active"));
+    await second.release(changed("active"));
+
+    expect(said(page)).toContain(REACTIVATED_SAID);
+    expect(said(page)).not.toContain(SUSPENDED_SAID);
+  });
+
+  it("gives way to the doubt about the opposite command", async () => {
+    const { first, page, second } = await sentTwice("reactivate");
+    page.queue.push(state("suspended"));
+    await first.release(changed("suspended"));
+    await second.release(unavailable());
+
+    expect(said(page)).not.toContain(SUSPENDED_SAID);
+    expect(said(page)).toContain("se a loja foi reativada");
+    expect(buttons(page.suspension(), REREAD)).toHaveLength(1);
+  });
+
+  it("is not said after the doubt about the opposite command: only the state is read", async () => {
+    const { first, page, second } = await sentTwice("reactivate");
+    await second.release(unavailable());
+    page.queue.push(state("suspended"));
+    await first.release(changed("suspended"));
+
+    expect(said(page)).not.toContain(SUSPENDED_SAID);
+    expect(said(page)).toContain("se a loja foi reativada");
+    expect(said(page)).toContain("Situação da loja: Suspensa.");
+  });
+
+  it("is said on the panel drawn after the same command lost its answer on a replaced one", async () => {
+    const { first, page, second } = await sentTwice("suspend");
+    page.queue.push(state("suspended"));
+    await first.release(changed("suspended"));
+    await page.giveAccess("suspended");
+    page.queue.push(state("suspended"));
+    await second.release(unavailable());
+
+    expect(said(page)).toContain(SUSPENDED_SAID);
+    expect(said(page)).not.toContain(SUSPEND_UNKNOWN);
+    expect(buttons(page.suspension(), REACTIVATE)).toHaveLength(1);
+  });
+});
+
 describe("an internal mark answered on a replaced panel", () => {
   const mark = async (answer: Answer) => {
     const page = await open([answer]);
