@@ -24,7 +24,7 @@ const EXPENSE_TABS = "Lançamentos, recorrentes e categorias";
 const SEARCHES = [
   { hint: "Produto, variante ou SKU", narrowBelowRem: 14, path: "/inventory" },
   { hint: "Nome, telefone ou e-mail", narrowBelowRem: 15, path: "/customers" },
-  { hint: "Produto, variante ou SKU", narrowBelowRem: 14, path: "/products" },
+  { hint: "Produto, variante ou SKU", narrowBelowRem: 15, path: "/products" },
 ] as const;
 
 const bar = (page: Page) =>

@@ -228,26 +228,33 @@ export function LoadErrorNotice({
   );
 }
 
+// what each search looks into; a longer hint goes under the field at a larger width (ui/search-field.tsx)
+const NAME_SEARCH = { narrowBelowRem: 14, placeholder: "Nome do produto" };
+const VARIANT_SEARCH = {
+  narrowBelowRem: 15,
+  placeholder: "Produto, variante ou SKU",
+};
+
 interface SearchProps {
+  /** The search also looks into the variants and their SKUs; the public catalog panel searches the name alone. */
+  byVariant?: boolean;
   fill?: boolean;
   onChange: (value: string) => void;
-  /** What the screen's search looks into; by default the name alone, as the public catalog panel searches. */
-  placeholder?: string;
   value: string;
 }
 
 export function ProductSearch({
+  byVariant = false,
   fill = false,
   onChange,
-  placeholder = "Nome do produto",
   value,
 }: SearchProps) {
   return (
     <SearchField
+      {...(byVariant ? VARIANT_SEARCH : NAME_SEARCH)}
       className={fill ? "" : "md:max-w-sm"}
       label="Buscar produto"
       onValueChange={onChange}
-      placeholder={placeholder}
       value={value}
     />
   );

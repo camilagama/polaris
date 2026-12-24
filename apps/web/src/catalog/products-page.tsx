@@ -1198,11 +1198,7 @@ export function ProductsPage() {
               className={`grid gap-4 min-[47.5rem]:flex min-[47.5rem]:items-center min-[47.5rem]:justify-between ${REGISTRY_LIST_WIDTH}`}
             >
               <div className="min-w-0 min-[47.5rem]:flex-1">
-                <ProductSearch
-                  onChange={setQuery}
-                  placeholder="Produto, variante ou SKU"
-                  value={query}
-                />
+                <ProductSearch byVariant onChange={setQuery} value={query} />
               </div>
               <SegmentedFilter
                 label="Estado dos produtos"
