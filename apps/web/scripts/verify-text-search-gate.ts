@@ -224,7 +224,7 @@ async function run() {
         "SKU and name"
       );
       assert.deepEqual(
-        await found("relogiocafe"),
+        await found("imacafe"),
         [],
         "a word does not span the name and the SKU"
       );
