@@ -89,7 +89,9 @@ describe("a linha de comando do plano de shards", () => {
     expect(run(...planArgs()).status).toBe(0);
     expect(filters("1", "offline-poc").stdout).toBe("//e2e/a\\.e2e\\.ts$/\n");
     expect(filters("2", "pwa").stdout).toBe("//e2e-pwa/d\\.e2e\\.ts$/\n");
-    expect(filters("2", "offline-poc").stdout).toBe("");
+    const none = filters("2", "offline-poc");
+    expect(none.status, none.stderr).toBe(0);
+    expect(none.stdout).toBe("");
   });
 
   it("--filters de um shard que o plano não tem falha, em vez de sair sem arquivo", () => {

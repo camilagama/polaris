@@ -65,7 +65,7 @@ describe("--diff num repositório de verdade", () => {
     rmSync(repo, { force: true, recursive: true });
   });
 
-  it("seleciona pelo que mudou entre a base e o head, nesta ordem", () => {
+  it("seleciona pelo que mudou entre a base e o head", () => {
     write(MAPPED, "um\n");
     commit();
     write(MAPPED, "dois\n");
