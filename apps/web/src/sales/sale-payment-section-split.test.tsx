@@ -87,8 +87,13 @@ function evaluationOf(
     mismatchKey: null,
     partPreviews: [null, null],
     parts: [
-      { support: null, title: "Dinheiro" },
-      { support: null, title: "Pix" },
+      {
+        amountText: null,
+        methodText: "Dinheiro",
+        support: null,
+        title: "Dinheiro",
+      },
+      { amountText: null, methodText: "Pix", support: null, title: "Pix" },
     ],
     totalChangedNotice,
   };
