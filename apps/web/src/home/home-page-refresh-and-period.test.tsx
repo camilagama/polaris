@@ -169,6 +169,17 @@ const FIGURES = {
   status: "ready",
 } as const;
 
+const UNSOLD = {
+  ...MONTH,
+  cards: { salesCount: 0 },
+  quality: { itemLinesWithUnknownCost: 0, salesCount: 0 },
+};
+
+const UNSOLD_FIGURES = {
+  ...FIGURES,
+  data: { ...FIGURES.data, before: UNSOLD, month: UNSOLD },
+};
+
 const SUMMARY = {
   daily: [],
   generatedAt: "2026-10-23T14:00:00.000Z",
@@ -279,7 +290,9 @@ describe("Início, o botão Atualizar", () => {
     for (const button of refreshButtons()) {
       expect(button.getAttribute("aria-busy")).toBeNull();
       const reason = button.getAttribute("aria-describedby") ?? "";
-      expect(document.getElementById(reason)?.textContent).toBeTruthy();
+      expect(document.getElementById(reason)?.textContent).toContain(
+        "Sem conexão"
+      );
     }
   });
 
@@ -313,6 +326,7 @@ describe("Início, o seletor de período", () => {
           data: { product: false, sale: false, stock: false },
           status: "ready",
         },
+        figures: UNSOLD_FIGURES,
       }),
     });
     render(<HomePage />);
@@ -361,17 +375,18 @@ describe("Início, o período escolhido", () => {
     ).toBeTruthy();
   });
 
-  it("desenha o gráfico do período mesmo quando o mês na tela não tem a série diária", () => {
+  it("desenha o gráfico do período mesmo quando o mês da cópia antiga não tem a série diária", () => {
     const { daily: _daily, ...monthWithoutSeries } = MONTH;
     store.set({
-      state: stateOf({
-        figures: {
-          ...FIGURES,
-          data: { ...FIGURES.data, month: monthWithoutSeries },
-        },
-      }),
+      copy: {
+        ...COPY,
+        figures: { ...COPY.figures, month: monthWithoutSeries },
+      },
+      online: false,
+      periodState: { ...READ, source: "cache" },
     });
     render(<HomePage />);
+    expect(screen.getByText("Cartões")).toBeTruthy();
     expect(screen.queryByText("Gráfico desde o início do mês")).toBeNull();
     choosePeriod();
     expect(screen.getByText("Gráfico desde 2026-09-01")).toBeTruthy();

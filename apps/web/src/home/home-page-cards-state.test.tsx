@@ -173,6 +173,7 @@ describe("Início, Mais vendidos", () => {
           ...FIGURES.data,
           month: {
             ...month,
+            cards: { salesCount: 0 },
             quality: { itemLinesWithUnknownCost: 0, salesCount: 0 },
           },
         },
@@ -180,6 +181,7 @@ describe("Início, Mais vendidos", () => {
     });
     render(<HomePage />);
     expect(screen.getByText("Mais vendidos do mês")).toBeTruthy();
+    expect(screen.getByText("Sem vendas no período.")).toBeTruthy();
   });
 
   it("sem conexão e sem cópia, o bloco fica no lugar sem link para outra tela", () => {

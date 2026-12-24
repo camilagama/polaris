@@ -135,7 +135,15 @@ describe("o anel da Meta", () => {
     });
   });
 
-  it("a meta pausada pelo plano diz que não é medida e não desenha anel", () => {
+  it("a meta pausada pelo plano, que o servidor não mede, diz o motivo", () => {
+    card({
+      goals: [goalOf("meta-a", "30.0", { paused: true, progress: null })],
+    });
+    expect(screen.getByText(PAUSED_SENTENCE)).toBeTruthy();
+    expect(screen.queryByRole("img")).toBeNull();
+  });
+
+  it("a meta que chega pausada e ainda com medida não desenha anel", () => {
     card({ goals: [goalOf("meta-a", "30.0", { paused: true })] });
     expect(screen.getByText(PAUSED_SENTENCE)).toBeTruthy();
     expect(screen.queryByRole("img")).toBeNull();
@@ -143,7 +151,7 @@ describe("o anel da Meta", () => {
 
   it("diz quantos dias faltam, ao lado do período", () => {
     card({ goals: [goalOf("meta-a", "30.0")] });
-    expect(document.body.textContent).toContain("faltam 14 dias");
+    expect(screen.getByText("1 a 30/11 · faltam 14 dias")).toBeTruthy();
   });
 });
 

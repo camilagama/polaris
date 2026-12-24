@@ -230,6 +230,11 @@ describe("Início, a conexão volta", () => {
     go({ online: true, state: stateOf({ figures: LOADING }) });
     expect(screen.getByText("Cartões")).toBeTruthy();
     expect(screen.queryByText("Carregando os números…")).toBeNull();
+    const underTitle = () => document.getElementById("home-updated");
+    expect(underTitle()?.textContent).toContain("Confirmado");
+    go({ state: stateOf() });
+    expect(screen.getByText("Cartões")).toBeTruthy();
+    expect(underTitle()?.textContent).not.toContain("Confirmado");
   });
 
   it("sem cópia, o sem conexão sai e entra o esqueleto da leitura", () => {
