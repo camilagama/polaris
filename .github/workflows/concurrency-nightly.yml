@@ -16,6 +16,52 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Keeps our copy of the official Postgres 18 image, which the service containers of ci.yml and of this workflow pull.
+  # When it fails, the copy of the last good night stays in place and the CI goes on.
+  mirror-postgres:
+    name: Postgres image mirror
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      packages: write
+    env:
+      TARGET: ghcr.io/camilagama/polaris-ci-postgres
+    steps:
+      - name: Copy postgres:18 when its digest changed
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$GHCR_TOKEN" | skopeo login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          current=none
+          if timeout 60 skopeo inspect --raw "docker://$TARGET:18" > "$RUNNER_TEMP/current.json"; then
+            current="sha256:$(sha256sum "$RUNNER_TEMP/current.json" | cut -d' ' -f1)"
+          fi
+          for source in \
+            public.ecr.aws/docker/library/postgres \
+            mirror.gcr.io/library/postgres \
+            docker.io/library/postgres; do
+            # only linux/amd64, the platform of the hosted runners
+            if ! wanted=$(timeout 60 skopeo inspect --raw "docker://$source:18" |
+              jq -er 'first(.manifests[] | select(.platform.os == "linux" and .platform.architecture == "amd64")).digest'); then
+              echo "::warning::$source did not answer"
+              continue
+            fi
+            if [ "$wanted" = "$current" ]; then
+              echo "up to date: $current"
+              exit 0
+            fi
+            # --preserve-digests: the copy has the digest of the official image, or it fails
+            if timeout 180 skopeo copy --preserve-digests "docker://$source@$wanted" "docker://$TARGET:18"; then
+              echo "copied $wanted from $source (before: $current)"
+              exit 0
+            fi
+            echo "::warning::the copy from $source failed"
+          done
+          echo "::error::no source served postgres:18; the CI keeps the copy it has ($current)"
+          exit 1
+
   concurrency:
     name: Concurrency suite, 3 rounds
     runs-on: ubuntu-24.04

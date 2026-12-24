@@ -40,9 +40,10 @@ jobs:
       BACKUP_ENVIRONMENT: staging
       BACKUP_BUCKET: polaris-backup-staging
       RECIPIENTS: ops/backup/recipients-staging.txt
-      # The AWS public mirror serves the same digest without an account, so a refused Docker Hub
-      # login cannot cost the day's copy.
-      POSTGRES_IMAGE: public.ecr.aws/docker/library/postgres:18.6-trixie@sha256:3a4264520e121176619f54ff867d12774bc81e95e7b84db58d63bccdb6144b81
+      # The digest fixes the content whatever the registry, so a registry that refuses the runner cannot cost the day's
+      # copy: the pull step tries three.
+      POSTGRES_DIGEST: sha256:3a4264520e121176619f54ff867d12774bc81e95e7b84db58d63bccdb6144b81 # 18.6-trixie
+      POSTGRES_IMAGE: polaris-backup-postgres:pinned
     steps:
       # variables are not masked like secrets: a connection or R2 error would print the host and the account id
       - name: Mask the host and the endpoint
@@ -74,6 +75,21 @@ jobs:
       - id: stamp
         name: Stamp
         run: echo "stamp=$(date -u +%Y%m%dT%H%M%SZ)" >> "$GITHUB_OUTPUT"
+      - name: Pull the pinned postgres image
+        run: |
+          set -euo pipefail
+          for source in \
+            public.ecr.aws/docker/library/postgres \
+            mirror.gcr.io/library/postgres \
+            docker.io/library/postgres; do
+            if timeout 120 docker pull --quiet "$source@$POSTGRES_DIGEST"; then
+              docker tag "$source@$POSTGRES_DIGEST" "$POSTGRES_IMAGE"
+              exit 0
+            fi
+            echo "::warning::$source did not serve the image"
+          done
+          echo "::error::no registry served the pinned postgres image"
+          exit 1
       # The password exists only in this step and reaches the container by name (-e NAME copies it from the
       # environment), never on a command line. The plaintext lives in /dev/shm, in memory, and is removed by seal.sh.
       - name: Dump the staging database
@@ -86,7 +102,7 @@ jobs:
           work=/dev/shm/polaris-backup
           rm -rf "$work"
           install -d -m 700 "$work"
-          docker run --rm --user "$(id -u):$(id -g)" \
+          docker run --rm --pull never --user "$(id -u):$(id -g)" \
             -e PGHOST -e PGDATABASE -e PGPASSWORD -e BACKUP_ENVIRONMENT \
             -e PGUSER=polaris_backup_reader -e PGSSLMODE=verify-full -e PGCHANNELBINDING=require \
             -e PGSSLROOTCERT=/etc/ssl/certs/ca-certificates.crt -e PGCONNECT_TIMEOUT=30 \
