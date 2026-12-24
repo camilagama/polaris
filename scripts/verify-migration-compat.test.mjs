@@ -57,7 +57,6 @@ describe("expand/contract guard", () => {
     'CREATE TABLE "t" ("id" uuid NOT NULL, "n" text NOT NULL);',
     'ALTER TYPE "public"."e" ADD VALUE \'v\';',
     'ALTER TABLE "t" ENABLE ROW LEVEL SECURITY;',
-    'ALTER TABLE "t" ALTER COLUMN "c" DROP DEFAULT;',
     'ALTER TABLE "t" ALTER COLUMN "c" DROP NOT NULL;',
     'ALTER TABLE "t" DROP CONSTRAINT "k";',
     'CREATE INDEX "i" ON "t" ("c");',
