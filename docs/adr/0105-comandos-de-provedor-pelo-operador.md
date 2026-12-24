@@ -35,7 +35,7 @@ O ADR 0073 deixou fora do Admin os comandos que dependem de provedor "até haver
     | `POST /api/support-cases/:caseId/billing/refund` | `billing:refund`, nova (D-B), conferida antes de ler o corpo; `billing:operate` sozinha dá 403 |
 
     - Caso fechado ou desconhecido dá 404, e nada é gravado.
-    - O corpo traz o `commandId` (UUID gerado ao abrir a confirmação, que é o `requestId` do comando), o motivo (1 a 300 caracteres, sem caractere de controle) e, no reembolso, `expectedAmount` (o valor que a tela mostrou).
+    - O corpo traz o `commandId` (UUID que é o `requestId` do comando; a tela o gera no primeiro envio de um conteúdo, isto é, loja, atendimento, ação, valor e motivo, e o repete enquanto a tela existir e nenhuma resposta encerrar o comando; "Voltar" na confirmação enviada e ler a cobrança de novo começam outro, e trocar de loja e voltar não), o motivo (1 a 300 caracteres, sem caractere de controle) e, no reembolso, `expectedAmount` (o valor que a tela mostrou).
 
     Os resultados:
 
