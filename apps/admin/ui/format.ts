@@ -314,6 +314,31 @@ export function caseKindText(kind: string): string {
   return CASE_KINDS[kind] ?? `tipo desconhecido: ${kind}`;
 }
 
+/** The most open cases of one store a screen asks for; the server's page holds at most 50. */
+export const CASES_PAGE = "50";
+
+/**
+ * The sentence about a store's open support cases. `count` is of the rows on screen: the data requests leave the page
+ * after the server cut it, so with `more` there the page may hold fewer support cases than its size, or none.
+ */
+export function openCasesText(
+  count: number,
+  more: boolean,
+  { nextStep, none }: { nextStep: string; none: string }
+): string {
+  if (count === 0) {
+    return more
+      ? `Só há pedidos de dados entre os ${CASES_PAGE} atendimentos abertos mais recentes desta loja. ${nextStep}`
+      : none;
+  }
+  if (count === 1) {
+    const found = "1 atendimento aberto.";
+    return more ? `${found} Mostrando o mais recente.` : found;
+  }
+  const found = `${count} atendimentos abertos.`;
+  return more ? `${found} Mostrando os ${count} mais recentes.` : found;
+}
+
 /** The wait the server gave, in whole minutes rounded up (a wait of 61 seconds is 2 minutes, never 1). */
 export function minutesText(seconds: number): string {
   const minutes = Math.max(1, Math.ceil(seconds / 60));
