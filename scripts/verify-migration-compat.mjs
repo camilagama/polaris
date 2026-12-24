@@ -66,6 +66,12 @@ const rules = [
     what: "ALTER COLUMN ... DROP DEFAULT",
   },
   {
+    id: "set-default-null",
+    // NULL bare, cast or in parentheses; `nullif(...)` and the string 'null' are values
+    pattern: /\bSET\s+DEFAULT\b[\s(]*(?:CAST\s*\([\s(]*)?NULL\b/i,
+    what: "ALTER COLUMN ... SET DEFAULT NULL",
+  },
+  {
     id: "drop-identity",
     pattern: /\bDROP\s+IDENTITY\b/i,
     what: "ALTER COLUMN ... DROP IDENTITY",

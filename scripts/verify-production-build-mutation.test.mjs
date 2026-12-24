@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   cpSync,
   mkdirSync,
@@ -28,8 +29,7 @@ const readConfig = (app) =>
       .replace(TRAILING_COMMA, (_match, text) => text ?? "")
   );
 
-const hex = (seed, length) =>
-  Buffer.from(seed.padEnd(length, "-")).toString("hex").slice(-length);
+const md5 = (text) => createHash("md5").update(text).digest("hex");
 
 /** What the responsible writes at the go-live in place of each placeholder of production. */
 function fill(value) {
@@ -41,7 +41,7 @@ function fill(value) {
     return ACCOUNT;
   }
   if (name.includes("-hyperdrive-")) {
-    return hex(name.split("-hyperdrive-")[1], 32);
+    return md5(name.split("-hyperdrive-")[1]);
   }
   if (name.endsWith("-access-audience")) {
     return "a".repeat(64);
