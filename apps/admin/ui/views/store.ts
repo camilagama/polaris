@@ -84,6 +84,7 @@ function storeCases(tools: ScreenTools, organizationId: string): HTMLElement {
       showReread(canReread);
     };
     const parameters = new URLSearchParams({
+      kind: "support",
       limit: CASES_PAGE,
       organizationId,
       status: "open",

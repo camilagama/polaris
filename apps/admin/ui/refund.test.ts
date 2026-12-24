@@ -177,6 +177,7 @@ describe("the refund area of the chosen store (AC-9)", () => {
     );
     expect(query.pathname).toBe("/api/support-cases");
     expect(Object.fromEntries(query.searchParams)).toEqual({
+      kind: "support",
       limit: "50",
       organizationId: STORE,
       status: "open",
