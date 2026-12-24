@@ -77,10 +77,8 @@ interface ListedGrant {
   limitValue: number | null;
 }
 
-interface Draft {
-  commandId: string;
-  sentFingerprint: string | null;
-}
+/** What one form has sent: the command ID each content went with. */
+type SentCommands = Map<string, string>;
 
 interface Buttons {
   back: HTMLElement;
@@ -173,11 +171,11 @@ function isEnded(data: unknown): data is EndedEntitlement {
 /**
  * Plano e cobrança (corte admin-v2, Parte 4; AC-P4.1 to AC-P4.4, AC-P4.6): on the screen of an open support case,
  * give the case's store a temporary entitlement and end one. Both are reviewed in two steps and send one request per
- * click. The form's `commandId` is made when it opens and kept for a repeat of the same content, so a slow network or
- * a double click is one grant. The grants in force are read when asked and once after each answer, from the
- * diagnostics (not audited); ending goes by the ID the diagnostics give, and with none there is no way to end. The
- * page checks the form's shape and length only: what a grant may be is the server's to say, and its refusal is said
- * in words.
+ * click. A content's `commandId` is made when the form first sends it and kept for every repeat of it from that form,
+ * so a repeat after a lost answer is one grant. The grants in force are read when asked and once after each answer,
+ * from the diagnostics (not audited); ending goes by the ID the diagnostics give, and with none there is no way to
+ * end. The page checks the form's shape and length only: what a grant may be is the server's to say, and its refusal
+ * is said in words.
  */
 export function entitlementsView(
   tools: ScreenTools,
@@ -195,7 +193,7 @@ export function entitlementsView(
   let grants: ListedGrant[] | null = null;
   const endButtons = new Map<string, HTMLElement>();
   let reading = 0;
-  let draft: Draft | null = null;
+  let draft: SentCommands | null = null;
 
   const reviewFacts = (
     lines: readonly [string, Node | string][],
@@ -431,16 +429,19 @@ export function entitlementsView(
   }
 
   const sendGrant = async (
-    current: Draft,
+    sent: SentCommands,
     fields: GrantFields,
     buttons: Buttons
   ) => {
-    current.sentFingerprint = fingerprintOf(fields);
+    // the same ID only for the same content: another one under it would be refused as a different grant
+    const fingerprint = fingerprintOf(fields);
+    const commandId = sent.get(fingerprint) ?? crypto.randomUUID();
+    sent.set(fingerprint, commandId);
     sending = true;
     lockButtons(buttons, true);
     notice.status("Dando a liberação temporária…");
     const answer = await api.post<unknown>(grantsPath, {
-      commandId: current.commandId,
+      commandId,
       hours: fields.hours,
       key: fields.key,
       reason: fields.reason,
@@ -485,7 +486,7 @@ export function entitlementsView(
     }
   };
 
-  function reviewGrant(current: Draft, fields: GrantFields) {
+  function reviewGrant(sent: SentCommands, fields: GrantFields) {
     const heading = dom.el(
       "h4",
       { id: "concessao-revisao", tabindex: "-1" },
@@ -499,7 +500,7 @@ export function entitlementsView(
     const back = button("Voltar", true, () => openForm(fields));
     confirm.addEventListener("click", () => {
       if (!sending) {
-        sendGrant(current, fields, { back, confirm });
+        sendGrant(sent, fields, { back, confirm });
       }
     });
     const estimate = brasiliaMomentText(
@@ -529,11 +530,8 @@ export function entitlementsView(
     refusal = "",
     withReload = false
   ) {
-    const current = draft ?? {
-      commandId: crypto.randomUUID(),
-      sentFingerprint: null,
-    };
-    draft = current;
+    const sent = draft ?? new Map<string, string>();
+    draft = sent;
     const form = grantForm(dom, context, {
       onCancel: () => {
         draft = null;
@@ -541,15 +539,7 @@ export function entitlementsView(
         actionBox.querySelector("button")?.focus();
       },
       onReview: (fields) => {
-        // the same ID only for the same content: another one under it would be refused as a different grant
-        if (
-          current.sentFingerprint !== null &&
-          current.sentFingerprint !== fingerprintOf(fields)
-        ) {
-          current.commandId = crypto.randomUUID();
-          current.sentFingerprint = null;
-        }
-        reviewGrant(current, fields);
+        reviewGrant(sent, fields);
       },
       prefill,
       refusal,
