@@ -102,6 +102,8 @@ export const WRITE_MAY_HAVE_HAPPENED =
   "Não deu para confirmar se a ação foi feita. Releia a cobrança antes de tentar de novo.";
 export const IN_PROGRESS =
   "Outra ação de cobrança desta loja está em andamento (do dono ou de outro comando). Nada foi feito agora. Tente de novo em alguns instantes.";
+export const WAITING_ANSWER =
+  "Há uma ação de cobrança desta loja esperando resposta. Os botões voltam a funcionar quando ela chegar.";
 export const OUTCOME_NOT_RECORDED =
   "A ação foi feita, mas o registro do resultado na auditoria não foi confirmado. O pedido ficou registrado. Não repita a ação; avise a engenharia.";
 export const CASE_GONE =

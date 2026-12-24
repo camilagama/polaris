@@ -55,6 +55,7 @@ import {
   type SettledResult,
   UNKNOWN_HINT,
   UNKNOWN_OUTCOME,
+  WAITING_ANSWER,
   WRITE_MAY_HAVE_HAPPENED,
 } from "../refund-words";
 import { limitText, writeMayHaveHappened } from "../refusal";
@@ -81,6 +82,15 @@ export interface After {
   text: string | ((view: RefundWindowView) => string);
 }
 
+/**
+ * The commands of one store sent and not closed by an answer, by their content. `mayHaveRun`: an answer left open
+ * whether the provider did it, so the ID stays even if a later send is refused.
+ */
+export type SentCommands = Map<
+  string,
+  { commandId: string; mayHaveRun: boolean }
+>;
+
 export interface BillingActionsOptions {
   /** Turns the area's own buttons off while a command is on its way, so nothing else is asked meanwhile. */
   busy: (on: boolean) => void;
@@ -91,22 +101,31 @@ export interface BillingActionsOptions {
   organization: { id: string; name: string };
   /** The refund was held for this store (`After.holdRefund`): no refund button, with the reason. */
   refundHeld?: boolean;
+  /** Kept by the caller, since this panel is remade at every read. */
+  sent: SentCommands;
   settled: (after: After) => void;
+  /** Says an answer that leaves the command open: the area knows whether this panel is still on the screen. */
+  unclosed: (text: string) => void;
   view: RefundWindowView;
+  /** A command of this store is still on its way, sent by a panel that left the screen: the actions wait for it. */
+  waiting?: boolean;
 }
 
 export interface BillingActions {
   element: HTMLElement;
   openRefund: (reason: string) => void;
+  /** The answer this panel was waiting for arrived. */
+  release: () => void;
 }
 
-/** The command the operator opened: its ID is made when the confirmation opens and kept until a definite answer. */
+/** The confirmation the operator opened. */
 interface Draft {
-  commandId: string;
+  /** The content this confirmation last sent, the key of its command ID. */
+  content: string | null;
   input: HTMLInputElement;
   kind: Kind;
   reason: string;
-  /** A send of this ID has no definite answer (unknown or in progress): the same ID goes again, with the same reason. */
+  /** A send has no definite answer (unknown or in progress): the same command goes again, with the same reason. */
   sent: boolean;
   /** The hint and the re-read button are already on the screen. */
   uncertainShown: boolean;
@@ -186,8 +205,8 @@ export { renewalLine };
  * The two actions of the billing of a support case (ADR 0105), each reviewed in a step of its
  * own: cancel the renewal, and refund the period in force at the amount of the charge in force (which cancels the renewal first). The page offers only
  * what the read says is possible and the operator may do; the server decides again at every command. The command ID is
- * made when a confirmation opens and kept until a definite answer, so a repeat after "we do not know" is the same
- * command, and a new opening is a new one. The amount sent is the amount read and shown, never one typed or worked
+ * made when a content is first sent and kept in `sent` until an answer closes the command, so a repeat after "we do not
+ * know" is the same command; "Voltar" and "Reler a cobrança" give it up to start another. The amount sent is the amount read and shown, never one typed or worked
  * out. One request per click: the buttons answer `aria-disabled` while it is on its way.
  */
 export function billingActionsView(
@@ -199,6 +218,7 @@ export function billingActionsView(
   const amount = currentChargeAmountOf(view);
   const box = dom.el("div", { class: "grant-action" });
   let sending = false;
+  let waiting = options.waiting === true;
   const pathOf = (kind: Kind) => {
     const base = `/api/support-cases/${encodeURIComponent(choice.id)}`;
     return kind === "cancel"
@@ -305,6 +325,12 @@ export function billingActionsView(
 
   const openers: Partial<Record<Kind, HTMLElement>> = {};
 
+  const giveUp = (current: Draft) => {
+    if (current.content !== null) {
+      options.sent.delete(current.content);
+    }
+  };
+
   const close = (kind: Kind) => {
     dom.fill(box);
     (openers[kind] ?? buttonsRow.querySelector("button"))?.focus();
@@ -392,6 +418,20 @@ export function billingActionsView(
   };
 
   const send = async (current: Draft, buttons: HTMLElement[]) => {
+    const expectedAmount =
+      current.kind === "refund" && amount !== null ? amount : undefined;
+    const content = JSON.stringify([
+      choice.id,
+      current.kind,
+      expectedAmount,
+      current.reason,
+    ]);
+    const command = options.sent.get(content) ?? {
+      commandId: crypto.randomUUID(),
+      mayHaveRun: false,
+    };
+    options.sent.set(content, command);
+    current.content = content;
     sending = true;
     lock(buttons, true);
     notice.status(
@@ -399,46 +439,46 @@ export function billingActionsView(
         ? "Cancelando a renovação…"
         : "Pedindo o reembolso ao provedor…"
     );
-    const body =
-      current.kind === "refund" && amount !== null
-        ? {
-            commandId: current.commandId,
-            expectedAmount: amount,
-            reason: current.reason,
-          }
-        : { commandId: current.commandId, reason: current.reason };
-    const outcome = await sendProviderCommand(api, pathOf(current.kind), body);
+    const outcome = await sendProviderCommand(api, pathOf(current.kind), {
+      commandId: command.commandId,
+      expectedAmount,
+      reason: current.reason,
+    });
     sending = false;
     lock(buttons, false);
     if (outcome.kind === "result") {
       switch (outcome.result) {
         case "provider_unavailable":
+          command.mayHaveRun = true;
           unknown(current, UNKNOWN_OUTCOME, UNKNOWN_HINT, buttons);
           return;
         case "command_in_progress":
+          command.mayHaveRun = true;
           freeze(current);
-          notice.alert(IN_PROGRESS);
-          return;
-        case "amount_changed":
-          amountChanged(current);
-          return;
-        case "amount_mismatch":
-          amountMismatch();
+          options.unclosed(IN_PROGRESS);
           return;
         default:
-          definite(outcome.result, outcome.outcomeRecorded);
-          return;
+          options.sent.delete(content);
       }
+      if (outcome.result === "amount_changed") {
+        amountChanged(current);
+      } else if (outcome.result === "amount_mismatch") {
+        amountMismatch();
+      } else {
+        definite(outcome.result, outcome.outcomeRecorded);
+      }
+      return;
     }
     if (writeMayHaveHappened(outcome.problem)) {
+      command.mayHaveRun = true;
       unknown(current, WRITE_MAY_HAVE_HAPPENED, MAYBE_SENT_HINT, buttons);
       return;
     }
     // a refusal before anything ran only makes a new command if no send of this ID may have reached the provider
-    if (!current.sent) {
-      current.commandId = crypto.randomUUID();
+    if (!command.mayHaveRun) {
+      options.sent.delete(content);
     }
-    notice.alert(failureText(current.kind, outcome.problem));
+    options.unclosed(failureText(current.kind, outcome.problem));
   };
 
   /** The reason of a command that may be running stays as it was sent: a repeat is the same command. */
@@ -455,13 +495,14 @@ export function billingActionsView(
     hint: string,
     buttons: HTMLElement[]
   ) {
-    notice.alert(text);
+    options.unclosed(text);
     buttons[0]?.replaceChildren(RETRY_BUTTON);
     if (!current.uncertainShown) {
       current.uncertainShown = true;
       box.append(
         dom.el("p", { class: "hint", id: "cobranca-incerto" }, hint),
         button(REREAD_BUTTON, true, () => {
+          giveUp(current);
           options.settled({ kind: "success", text: "Cobrança lida de novo." });
         })
       );
@@ -473,7 +514,7 @@ export function billingActionsView(
     notice.clear();
     const field = reasonField(prefill);
     const current: Draft = {
-      commandId: crypto.randomUUID(),
+      content: null,
       input: field.input,
       kind,
       reason: "",
@@ -491,7 +532,10 @@ export function billingActionsView(
       { type: "button" },
       kind === "cancel" ? CANCEL_CONFIRM : `Reembolsar ${money}`
     );
-    const back = button("Voltar", true, () => close(kind));
+    const back = button("Voltar", true, () => {
+      giveUp(current);
+      close(kind);
+    });
     const buttons = [confirm, back];
     confirm.addEventListener("click", () => {
       if (sending) {
@@ -543,6 +587,19 @@ export function billingActionsView(
     heading.focus();
   };
 
+  const opener = (text: string, kind: Kind) => {
+    const control = button(text, true, () => {
+      if (!waiting) {
+        review(kind);
+      }
+    });
+    if (waiting) {
+      control.setAttribute("aria-disabled", "true");
+      control.setAttribute("aria-describedby", "cobranca-aguardando");
+    }
+    return control;
+  };
+
   const canCancel =
     can("billing:operate") && view.renewal.status === "renewing";
   const held = options.refundHeld === true;
@@ -550,16 +607,12 @@ export function billingActionsView(
     can("billing:refund") && amount !== null && view.refundsHere && !held;
   const buttonsRow = dom.el("div", { class: "button-row" });
   if (canCancel) {
-    const opener = button(CANCEL_BUTTON, true, () => review("cancel"));
-    openers.cancel = opener;
-    buttonsRow.append(opener);
+    openers.cancel = opener(CANCEL_BUTTON, "cancel");
+    buttonsRow.append(openers.cancel);
   }
   if (canRefund) {
-    const opener = button(`Reembolsar ${moneyText(amount)}`, true, () =>
-      review("refund")
-    );
-    openers.refund = opener;
-    buttonsRow.append(opener);
+    openers.refund = opener(`Reembolsar ${moneyText(amount)}`, "refund");
+    buttonsRow.append(openers.refund);
   }
 
   const hints: string[] = [];
@@ -582,12 +635,21 @@ export function billingActionsView(
     hints.push(NOTHING_TO_DO);
   }
 
+  const waitingHint =
+    waiting && (canCancel || canRefund)
+      ? dom.el(
+          "p",
+          { class: "hint", id: "cobranca-aguardando" },
+          WAITING_ANSWER
+        )
+      : null;
   const element = dom.el(
     "div",
     { class: "billing-actions" },
     ...hints.map((text) => dom.el("p", { class: "hint" }, text)),
     canCancel ? effectLine(dom, "cancelRenewal") : null,
     canRefund ? effectLine(dom, "refund") : null,
+    waitingHint,
     buttonsRow,
     canCancel || canRefund ? recordLine(dom, BILLING_RECORD) : null,
     box
@@ -597,6 +659,14 @@ export function billingActionsView(
     openRefund: (reason) => {
       if (canRefund) {
         review("refund", reason);
+      }
+    },
+    release: () => {
+      waiting = false;
+      waitingHint?.setAttribute("hidden", "");
+      for (const control of Object.values(openers)) {
+        control.removeAttribute("aria-disabled");
+        control.removeAttribute("aria-describedby");
       }
     },
   };

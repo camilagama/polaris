@@ -25,6 +25,7 @@ import {
   type BillingActions,
   billingActionsView,
   renewalLine,
+  type SentCommands,
 } from "./billing-actions";
 import { openCaseLink } from "./case-links";
 import { type CaseChoice, supportCasesView } from "./support-case";
@@ -148,11 +149,28 @@ export function refundWindowView(
   let locked = false;
   /** Stores whose refund is held until the page is loaded again (`After.holdRefund`). */
   const held = new Set<string>();
+  /** The command IDs of each store not closed by an answer, for as long as this area exists. */
+  const sent = new Map<string, SentCommands>();
+  /** Stores with a command on its way, on the screen or not. */
+  const running = new Set<string>();
+  /** The actions on the screen, and whether the billing of the store on it was already read since it was chosen. */
+  let actionsShown: BillingActions | null = null;
+  let readSinceChosen = false;
+
+  const sentOf = (organizationId: string): SentCommands => {
+    const commands = sent.get(organizationId) ?? new Map();
+    sent.set(organizationId, commands);
+    return commands;
+  };
 
   const cases = supportCasesView(dom, api, {
     canRead: capabilities.readWindow,
     heading: inside ? "h4" : "h3",
     onRead: (choice) => {
+      // reading the billing again starts another command; the first read of a store that came back does not
+      if (readSinceChosen && !running.has(organization.id)) {
+        sent.delete(organization.id);
+      }
       read(choice);
     },
     readHint: capabilities.readWindow
@@ -179,20 +197,26 @@ export function refundWindowView(
   ): BillingActions | null => {
     const builtFor = turn;
     const away = organization;
-    const sayAway = (next: After) => {
-      if (next.holdRefund) {
-        held.add(away.id);
-      }
-      notice.alert(`Loja ${labelName(away.name)}: ${awayText(next)}`);
+    // an answer of a panel that left the screen is said with its store's name, without taking the operator out of
+    // the field they are on
+    const sayAway = (text: string) => {
+      notice.readFailed(`Loja ${labelName(away.name)}: ${text}`);
     };
     try {
       const shown = windowFacts(dom, view, choice);
       const actions = billingActionsView(tools, {
         busy: (on) => {
+          if (on) {
+            running.add(away.id);
+          } else {
+            running.delete(away.id);
+          }
           // a late answer for the store left behind must not release the one on the screen
           if (builtFor === turn) {
             locked = on;
             cases.busy(on);
+          } else if (!on && away.id === organization.id) {
+            actionsShown?.release();
           }
         },
         choice,
@@ -200,14 +224,31 @@ export function refundWindowView(
         organization,
         refundHeld: held.has(organization.id),
         reviewHeading: inside ? "h5" : "h4",
+        sent: sentOf(organization.id),
         settled: (next) => {
           if (builtFor === turn) {
             read(choice, next);
+            return;
+          }
+          if (next.holdRefund) {
+            held.add(away.id);
+          }
+          // the command changed what a read of this store made before the answer shows
+          if (away.id === organization.id) {
+            actionsShown = null;
+            result.replaceChildren();
+          }
+          sayAway(awayText(next));
+        },
+        unclosed: (text) => {
+          if (builtFor === turn) {
+            notice.alert(text);
           } else {
-            sayAway(next);
+            sayAway(text);
           }
         },
         view,
+        waiting: running.has(organization.id),
       });
       dom.fill(
         result,
@@ -216,6 +257,8 @@ export function refundWindowView(
         dom.el("p", { class: "hint" }, SEPARATE_ACTIONS),
         actions.element
       );
+      actionsShown = actions;
+      readSinceChosen = true;
       return actions;
     } catch {
       return null;
@@ -229,6 +272,7 @@ export function refundWindowView(
     const mine = turn;
     reading = true;
     cases.busy(true);
+    actionsShown = null;
     result.replaceChildren();
     notice.status(
       after === null ? "Consultando a cobrança…" : "Lendo a cobrança de novo…"
@@ -312,6 +356,8 @@ export function refundWindowView(
       organization = next;
       reading = false;
       locked = false;
+      actionsShown = null;
+      readSinceChosen = false;
       element.removeAttribute("hidden");
       dom.fill(
         title,
