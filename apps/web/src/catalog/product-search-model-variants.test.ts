@@ -116,6 +116,7 @@ describe("busca sobre a cópia do aparelho", () => {
 
   it("acha pelo SKU e pelo nome com a cor", () => {
     const local = listLocalProducts([row], "org_1", "active", [variantRow]);
+    expect(local).toHaveLength(1);
     expect(filterProducts(local, "az-p")).toEqual(local);
     expect(filterProducts(local, "camiseta azul")).toEqual(local);
   });
