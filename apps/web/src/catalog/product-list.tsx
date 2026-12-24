@@ -197,22 +197,28 @@ function SupportLine({
       ? `${maskMoney(price, MASKED_SPOKEN)} · ${rest}`
       : undefined;
   return (
-    <span
-      aria-hidden="true"
-      aria-label={spoken}
-      className={cn(SUPPORT_CLASS, "flex min-w-0 flex-wrap")}
-      id={id}
-    >
-      {price === null ? null : (
-        <span className="min-w-0">
-          <MoneyText inline text={price} />
-          <span className="whitespace-pre"> · </span>
+    <>
+      <span
+        aria-hidden="true"
+        className={cn(SUPPORT_CLASS, "flex min-w-0 flex-wrap")}
+        id={spoken === undefined ? id : undefined}
+      >
+        {price === null ? null : (
+          <span className="min-w-0">
+            <MoneyText inline text={price} />
+            <span className="whitespace-pre"> · </span>
+          </span>
+        )}
+        <span className="line-clamp-1 min-w-0 flex-1 basis-16 [overflow-wrap:anywhere]">
+          {rest}
+        </span>
+      </span>
+      {spoken === undefined ? null : (
+        <span hidden id={id}>
+          {spoken}
         </span>
       )}
-      <span className="line-clamp-1 min-w-0 flex-1 basis-16 [overflow-wrap:anywhere]">
-        {rest}
-      </span>
-    </span>
+    </>
   );
 }
 

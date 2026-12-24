@@ -95,12 +95,10 @@ describe("o preço de tabela na linha do produto", () => {
   it("com os valores escondidos, nenhum algarismo do preço fica na linha nem no que ela diz ao leitor de tela", () => {
     state.hidden = true;
     const text = drawRow({ variants: priced("49.90", "79.90") });
-    expect(text).toContain("R$ ••••");
-    expect(
-      document
-        .querySelector("[id^=product-support-]")
-        ?.getAttribute("aria-label")
-    ).toBe("valor escondido a valor escondido · Sem categoria · Algodão");
+    expect(text).toBe(
+      "valor escondido a valor escondido · Sem categoria · Algodão"
+    );
+    expect(document.querySelectorAll("[data-masked-money]")).toHaveLength(2);
     expect(document.body.innerHTML).not.toMatch(PRICE_DIGITS);
   });
 
