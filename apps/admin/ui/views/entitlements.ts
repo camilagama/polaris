@@ -2,18 +2,18 @@ import { type ApiFailure, PROBLEM_TEXT } from "../api";
 import { environmentText, type ScreenTools } from "../app";
 import { facts, table } from "../blocks";
 import { labelName, storeName } from "../dom";
+import { buttonRow, effectLine, recordLine } from "../effect-lines";
 import {
   brasiliaMomentText,
   brasiliaTime,
   entitlementText,
   grantValueText,
 } from "../format";
-import { buttonRow, effectLine, recordLine } from "../effect-lines";
 import { MAX_HOURS, MAX_REASON_LENGTH } from "../grant-limits";
 import { createNotice } from "../notice";
-import { reloadButton, reloadNotice } from "../refused-reload";
 import { RECORD_LABEL } from "../record-label";
 import { limitText, writeMayHaveHappened } from "../refusal";
+import { reloadButton, reloadNotice } from "../refused-reload";
 import type {
   EndedEntitlement,
   GrantedEntitlement,
@@ -98,14 +98,16 @@ interface Answer {
  * still said.
  */
 export interface GrantScreen {
+  /** A panel said the answer of its command, on `line`. */
+  answered: (line: HTMLElement) => void;
   /** The number of the read that drew the panel made last. */
   drawn: number;
   /** The latest answer and the latest case read by then: a panel drawn by a newer read than the one before says it. */
   latest: { answer: Answer; read: number } | null;
-  /** Says an answer on the panel made last, which is the one on screen. */
-  say: ((answer: Answer) => void) | null;
   /** The number of the latest read of the case. */
   read: () => number;
+  /** Says an answer on the panel made last, which is the one on screen. */
+  say: ((answer: Answer) => void) | null;
   sentIds: SentGrantIds;
 }
 
@@ -219,8 +221,17 @@ export function entitlementsView(
   const { sentIds } = screen;
   const mayDiagnose = tools.can("organization:diagnose");
   // not the panel's notice: that one takes the focus, and every line said there covers the one before
-  const lateStatus = dom.el("p", { class: "status", role: "status" });
-  const lateAlert = dom.el("p", { class: "alert", hidden: "", role: "alert" });
+  const lateStatus = dom.el("p", {
+    class: "status",
+    role: "status",
+    tabindex: "-1",
+  });
+  const lateAlert = dom.el("p", {
+    class: "alert",
+    hidden: "",
+    role: "alert",
+    tabindex: "-1",
+  });
   let lateGrantId: string | null = null;
   let sending = false;
   const refused = reloadNotice(dom, reload, () => sending);
@@ -436,6 +447,7 @@ export function entitlementsView(
       // nobody asked for this read here: its failure is announced where the focus is, not moved to
       readGrants(false, listNotice.status);
     }
+    screen.answered(problem ? lateAlert : lateStatus);
   };
 
   /** True when this panel was replaced, and the one on screen said the answer. */
@@ -473,6 +485,7 @@ export function entitlementsView(
     } else {
       notice.alert(OUTCOME_NOT_RECORDED);
     }
+    screen.answered(notice.element);
     if (mayDiagnose) {
       await readGrants();
     }
@@ -486,6 +499,7 @@ export function entitlementsView(
     }
     start();
     notice.alert(text);
+    screen.answered(notice.element);
     await readGrants();
   };
 
@@ -503,6 +517,7 @@ export function entitlementsView(
         readGrants(true);
       })
     );
+    screen.answered(notice.element);
   };
 
   const endRefused = (
@@ -520,6 +535,7 @@ export function entitlementsView(
     } else {
       notice.alert(text);
     }
+    screen.answered(notice.element);
   };
 
   const sendEnd = async (grantId: string, buttons: Buttons) => {
@@ -625,14 +641,18 @@ export function entitlementsView(
       return;
     }
     lockButtons(buttons, false);
+    if (failure?.problem === "invalid") {
+      notice.clear();
+      // this refusal is said inside the form, not on the panel's notice
+      screen.answered(openForm(fields, text, offersReload(failure)));
+      return;
+    }
     if (failure === null) {
       notGivenForSure(fields);
-    } else if (failure.problem === "invalid") {
-      notice.clear();
-      openForm(fields, text, offersReload(failure));
     } else {
       notice.alert(text);
     }
+    screen.answered(notice.element);
   };
 
   const sendGrant = async (fields: GrantFields, buttons: Buttons) => {
@@ -738,6 +758,7 @@ export function entitlementsView(
     });
     dom.fill(actionBox, form.element);
     form.focus();
+    return form.error;
   }
 
   function start() {

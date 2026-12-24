@@ -10,10 +10,11 @@ import {
   caseKindText,
   caseStatusText,
 } from "../format";
+import { hideReloads, keepOnly } from "../kept-panel";
 import { createNotice } from "../notice";
 import { RECORD_LABEL } from "../record-label";
 import { caseProblemText, writeMayHaveHappened } from "../refusal";
-import { reloadButton } from "../refused-reload";
+import { RELOAD_CASE, reloadButton } from "../refused-reload";
 import { textCount } from "../text-count";
 import type { ClosedSupportCase, SupportCaseDetail } from "../types";
 import { type AccessMessage, type AccessView, accessView } from "./access";
@@ -82,8 +83,11 @@ export function caseView(tools: ScreenTools): HTMLElement {
   const body = dom.el("div", { class: "case" });
   const caseId = context.id;
   let turn = 0;
+  // the latest read asked for when a close ended without a certain answer: it and the earlier ones are not drawn
+  let doubted = 0;
   let access: AccessView | null = null;
   const grantScreen: GrantScreen = {
+    answered: (line) => answered(line),
     drawn: 0,
     latest: null,
     read: () => turn,
@@ -118,7 +122,10 @@ export function caseView(tools: ScreenTools): HTMLElement {
     suspension: 0,
   };
   const owed = new Set<StorePanel>();
+  // where a store panel said the answer of a command, since the close was sent
+  const answers = new Set<HTMLElement>();
   const owedFromNow = () => {
+    answers.clear();
     owed.clear();
     for (const [panel, count] of Object.entries(unanswered)) {
       if (count > 0) {
@@ -144,6 +151,37 @@ export function caseView(tools: ScreenTools): HTMLElement {
       post: <T>(...request: Parameters<Api["post"]>) =>
         counted(request[0], () => api.post<T>(...request)),
     },
+  };
+
+  // after a close the screen cannot show: its own reload button is the only one, and, once the case is known to be
+  // closed, a panel that said its answer keeps nothing but its title and that sentence
+  let onlyReloadShown = false;
+  let closedNotShown = false;
+  /** True when a part taken off the screen had the focus. */
+  const trimPanels = (): boolean => {
+    if (!onlyReloadShown) {
+      return false;
+    }
+    const focused = dom.document.activeElement;
+    let lost = false;
+    for (const panel of Object.values(storePanels)) {
+      if (panel === null) {
+        continue;
+      }
+      hideReloads(panel);
+      const said = [...answers].filter((line) => panel.contains(line));
+      const [title] = panel.children;
+      if (closedNotShown && title && said.length > 0) {
+        lost = keepOnly(panel, [title, ...said], focused) || lost;
+      }
+    }
+    return lost;
+  };
+  const answered = (line: HTMLElement) => {
+    answers.add(line);
+    if (trimPanels()) {
+      line.focus();
+    }
   };
 
   let reloadOffered = false;
@@ -177,10 +215,18 @@ export function caseView(tools: ScreenTools): HTMLElement {
       reloadOffered = true;
       placeReload(reloadByNotice);
     }
+    onlyReloadShown = true;
+    trimPanels();
   };
 
   // set from a confirmed close until the case is drawn again
   let closedBy: CloseButtons | null = null;
+  // with no certain answer to the close, a read asked for before that says nothing about how it ended
+  const doubtEarlierReads = () => {
+    if (closedBy === null) {
+      doubted = turn;
+    }
+  };
   const takeStaleOff = () => {
     if (closedBy === null) {
       return;
@@ -199,6 +245,7 @@ export function caseView(tools: ScreenTools): HTMLElement {
     for (const part of [...openFacts, ...idlePanels, ...closeParts]) {
       part?.setAttribute("hidden", "");
     }
+    closedNotShown = true;
     showOnlyReload(closedBy);
   };
 
@@ -364,7 +411,9 @@ export function caseView(tools: ScreenTools): HTMLElement {
       );
     }
     const mayAct = can("organization:suspend") || can("organization:classify");
-    const store = mayAct ? storeActionsView(storeTools, item, reread) : null;
+    const store = mayAct
+      ? storeActionsView(storeTools, item, reread, answered)
+      : null;
     const entitlements = can("billing:operate")
       ? entitlementsView(storeTools, item, reread, grantScreen)
       : null;
@@ -384,7 +433,14 @@ export function caseView(tools: ScreenTools): HTMLElement {
   };
 
   const render = (detail: SupportCaseDetail) => {
+    // the close's notice goes with its button, whichever read draws the case again
+    if (onlyReloadShown) {
+      notice.clear();
+    }
     closedBy = null;
+    closedNotShown = false;
+    onlyReloadShown = false;
+    answers.clear();
     withdrawReload();
     dom.fill(body, header(detail.case), actions(detail), history(detail));
   };
@@ -407,6 +463,9 @@ export function caseView(tools: ScreenTools): HTMLElement {
     );
     if (mine !== turn) {
       return true;
+    }
+    if (mine <= doubted) {
+      return false;
     }
     if (!answer.ok) {
       firstRead.failed(answer.problem);
@@ -560,7 +619,7 @@ export function caseView(tools: ScreenTools): HTMLElement {
       const reload = dom.el(
         "button",
         { class: "secondary", hidden: "", type: "button" },
-        "Recarregar o atendimento"
+        RELOAD_CASE
       );
       const heading = title("Revise antes de fechar");
       back.addEventListener("click", () => {
@@ -634,6 +693,7 @@ export function caseView(tools: ScreenTools): HTMLElement {
       }
       if (answer.ok || writeMayHaveHappened(answer)) {
         // the request may have reached the server: the state is read again before anything is tried
+        doubtEarlierReads();
         onlyReload(buttons);
         notice.alert(CLOSE_UNKNOWN);
         return;
