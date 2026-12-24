@@ -27,6 +27,7 @@ import {
 const CASE = "0199a0a0-0000-7000-8000-00000000c0de";
 const STORE = "0199a0a0-0000-7000-8000-0000000000a1";
 const GRANT = "0199c0c0-0000-7000-8000-0000000000a1";
+const OTHER_GRANT = "0199c0c0-0000-7000-8000-0000000000a2";
 const GIVE = "Dar uma liberação temporária";
 const END = "Encerrar liberação temporária";
 const CONFIRM_END = "Confirmar encerramento da liberação temporária";
@@ -56,21 +57,20 @@ const unavailable = () => json({ error: "unavailable" }, 503);
 const granted = (created = true, outcomeRecorded = true) =>
   json({ created, id: GRANT, outcomeRecorded });
 const ended = (revoked = true) => json({ outcomeRecorded: true, revoked });
-const report = () =>
+const reportOf = (...ids: string[]) =>
   json({
     ...diagnostics({ id: STORE }),
-    grants: [
-      {
-        expiresAt: "2026-11-02T15:00:00.000Z",
-        flagValue: null,
-        id: GRANT,
-        key: "variants.active.max",
-        limitValue: 2000,
-        revokedAt: null,
-        startsAt: "2026-10-28T12:00:00.000Z",
-      },
-    ],
+    grants: ids.map((id) => ({
+      expiresAt: "2026-11-02T15:00:00.000Z",
+      flagValue: null,
+      id,
+      key: "variants.active.max",
+      limitValue: 2000,
+      revokedAt: null,
+      startsAt: "2026-10-28T12:00:00.000Z",
+    })),
   });
+const report = () => reportOf(GRANT);
 
 function pending() {
   let release: (response: Response) => void = () => undefined;
@@ -428,4 +428,26 @@ describe("an end answered after its panel was replaced", () => {
     expect(after).not.toBe(before);
     expect(page.document.activeElement).toBe(after);
   });
+
+  for (const [name, answer] of [
+    ["the read fails", unavailable()],
+    ["no grant is left in force", reportOf()],
+    ["only another grant is left in force", reportOf(OTHER_GRANT)],
+  ] as const) {
+    it(`moves the focus from a button that is gone to the read control when ${name}`, async () => {
+      const page = await endedAndReplaced();
+      page.queue.push(reportOf(GRANT, OTHER_GRANT));
+      await page.click("Ver liberações temporárias em vigor");
+      const [own] = buttons(page.root, END);
+      own?.focus();
+      expect(page.document.activeElement).toBe(own);
+      page.queue.push(answer);
+      await page.sent.release(ended());
+
+      expect(buttons(page.root, END)).not.toContain(own);
+      const [control] = buttons(page.root, "Atualizar liberações temporárias");
+      expect(control).toBeDefined();
+      expect(page.document.activeElement).toBe(control);
+    });
+  }
 });

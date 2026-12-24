@@ -301,12 +301,7 @@ export function entitlementsView(
     buttons.back.setAttribute("aria-disabled", String(locked));
   };
 
-  const renderList = () => {
-    // a read that starts by itself must not drop the focus from the button of a grant still listed
-    const focused = [...endButtons].find(
-      ([, element]) => element === dom.document.activeElement
-    )?.[0];
-    endButtons.clear();
+  const drawList = () => {
     if (grants === null) {
       dom.fill(listBox);
       return;
@@ -351,8 +346,17 @@ export function entitlementsView(
         rows
       )
     );
+  };
+
+  const renderList = () => {
+    const focused = [...endButtons].find(
+      ([, element]) => element === dom.document.activeElement
+    )?.[0];
+    endButtons.clear();
+    drawList();
+    // a read that starts by itself removes the focused button: without a new target the focus falls to the body
     if (focused !== undefined) {
-      endButtons.get(focused)?.focus();
+      (endButtons.get(focused) ?? readControl).focus();
     }
   };
 
