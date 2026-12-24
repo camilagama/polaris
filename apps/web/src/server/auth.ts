@@ -637,7 +637,8 @@ function googleCallbackEvent(
     session?.session?.userId ??
     capturedLogoutActorId;
 
-  if (typeof queryParams?.error === "string") {
+  // The endpoint reads `error` by its truthiness: an empty one is not an error from the provider.
+  if (typeof queryParams?.error === "string" && queryParams.error !== "") {
     return {
       actorId: actorId ?? null,
       errorCode: "provider_error",
