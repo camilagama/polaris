@@ -16,7 +16,7 @@ import { readBody, sameOrigin, UUID } from "./route-guards";
 /**
  * The operator's provider commands (ADR 0105), two JSON routes under an open support case. The store is always the
  * case's, never one named by the body; a closed or unknown case is a 404 and nothing is recorded or done. The body
- * carries the command ID the page made when it opened the confirmation (a UUID, kept until a definite answer), the
+ * carries the command ID (a UUID the page makes at the first send of a content and repeats while no answer closes it), the
  * reason (1 to 300 characters, no control character) and, for the refund, the amount the page showed. Each result is
  * a code the page has a text for; `provider_unavailable` (503) means the outcome is unknown and the same command ID
  * may be sent again. The refund asks for `billing:refund`, which `billing:operate` alone does not give, and the
