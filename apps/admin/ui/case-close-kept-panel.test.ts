@@ -161,13 +161,13 @@ async function open(answers: Answer[], status?: string) {
 
 type Screen = Awaited<ReturnType<typeof open>>;
 
-async function reviewGrant(screen: Screen) {
+async function reviewGrant(screen: Screen, hours = "48") {
   await screen.press("Dar uma liberação temporária");
   const key = byId(screen.root, "concessao-chave");
   key.value = "variants.active.max";
   key.dispatch("change");
   byId(screen.root, "concessao-valor").value = "2000";
-  byId(screen.root, "concessao-horas").value = "48";
+  byId(screen.root, "concessao-horas").value = hours;
   byId(screen.root, "concessao-motivo").value = "Compensação pela queda";
   await screen.press("Revisar a liberação temporária");
 }
@@ -180,8 +180,8 @@ const reactivate = async (screen: Screen) => {
   await screen.press("Reativar a loja");
   await screen.press("Confirmar reativação da loja");
 };
-const giveGrant = async (screen: Screen) => {
-  await reviewGrant(screen);
+const giveGrant = async (screen: Screen, hours?: string) => {
+  await reviewGrant(screen, hours);
   await screen.press("Confirmar liberação temporária");
 };
 const endGrant = async (screen: Screen) => {
@@ -274,28 +274,28 @@ const CASES: Case[] = [
     panel: PLAN,
     reply: () => json({ created: true, id: GRANT, outcomeRecorded: true }),
     said: "Liberação temporária dada às 12:07. A data em que acaba é a da lista.",
-    send: giveGrant,
+    send: (screen: Screen) => giveGrant(screen),
   },
   {
     name: "dar liberação, recusada",
     panel: PLAN,
     reply: refused,
     said: GRANT_REFUSED,
-    send: giveGrant,
+    send: (screen: Screen) => giveGrant(screen),
   },
   {
     name: "dar liberação, sem permissão",
     panel: PLAN,
     reply: forbidden,
     said: PROBLEM_TEXT.forbidden,
-    send: giveGrant,
+    send: (screen: Screen) => giveGrant(screen),
   },
   {
     name: "dar liberação, sem resposta certa",
     panel: PLAN,
     reply: unreadable,
     said: GRANT_UNKNOWN,
-    send: giveGrant,
+    send: (screen: Screen) => giveGrant(screen),
   },
   {
     before: () => [withGrant()],
@@ -515,6 +515,61 @@ describe("painel mantido depois do fechamento com releitura que falhou", () => {
   );
 });
 
+describe("duas respostas devidas ao mesmo painel de liberação", () => {
+  const given = () =>
+    json({ expiresAt: NOW, id: "0199d0d0-0000-7000-8000-0000000000a1" });
+  const granted = () =>
+    json({ created: true, id: GRANT, outcomeRecorded: true });
+  const GIVEN =
+    "Liberação temporária dada às 12:07. A data em que acaba é a da lista.";
+
+  it.each([
+    ["a do painel anterior primeiro", true, refused, granted],
+    ["a do painel da tela primeiro", false, refused, granted],
+    ["recusa no formulário por último", true, granted, refused],
+  ])(
+    "%s: nenhuma frase se perde e no fim não sobra controle",
+    async (_, oldFirst, oldReply, newReply) => {
+      const give = pending();
+      const older = pending();
+      const newer = pending();
+      const close = pending();
+      const screen = await open([
+        give.answer,
+        older.answer,
+        close.answer,
+        json(detail()),
+        state(),
+        newer.answer,
+        unreadable(),
+        withGrant(),
+        withGrant(),
+      ]);
+      await screen.press("Dar acesso aos clientes");
+      await screen.press("Revisar o acesso");
+      await screen.press("Confirmar acesso");
+      await giveGrant(screen);
+      await screen.close();
+      await screen.respond(give, given());
+      // other content: a refusal of the same content as a later send is left unsaid
+      await giveGrant(screen, "24");
+      await screen.respond(close, closed());
+
+      const old = () => screen.respond(older, oldReply());
+      const current = () => screen.respond(newer, newReply());
+      const [first, last] = oldFirst ? [old, current] : [current, old];
+      await first();
+      await last();
+
+      const kept = screen.panel(PLAN);
+      expect(visibleText(kept)).toContain(GIVEN);
+      expect(visibleText(kept)).toContain(GRANT_REFUSED);
+      expect(seenTags(kept, ["button", "input", "select"])).toEqual([]);
+      expect(seen(screen.root, RELOAD)).toHaveLength(1);
+    }
+  );
+});
+
 describe("fechamento sem resposta certa: um só Recarregar o atendimento", () => {
   const refusals = CASES.filter((spec) =>
     [
@@ -633,6 +688,29 @@ describe("releitura pedida antes do fechamento sem resposta certa", () => {
     await screen.respond(reread, late());
 
     expectNoticeAndReload(screen);
+    const section = visibleText(screen.panel("acesso-titulo"));
+    expect(section).toContain("Acesso dado. Acaba em");
+    expect(section).not.toContain("não deu para reler");
+    expect(seen(screen.root, "Reler o atendimento")).toHaveLength(1);
+  });
+
+  it("a releitura da página escondida, deixada de lado, não diz que releu", async () => {
+    const reread = pending();
+    const close = pending();
+    const screen = await open([close.answer, reread.answer]);
+    await screen.close();
+    screen.document.defaultView.dispatch("pagehide");
+    await screen.press("Reler o atendimento");
+    await screen.respond(close, unreadable());
+
+    await screen.respond(reread, json(detail()));
+
+    expectNoticeAndReload(screen);
+    expect(visibleText(screen.root)).not.toContain("Atendimento relido.");
+    expect(visibleText(screen.root)).not.toContain(
+      "Não deu para reler o atendimento agora."
+    );
+    expect(seen(screen.root, "Reler o atendimento")).toHaveLength(1);
   });
 
   it("a seção de acesso oferece a própria releitura, que mostra o atendimento", async () => {

@@ -154,7 +154,7 @@ export function caseView(tools: ScreenTools): HTMLElement {
   };
 
   // after a close the screen cannot show: its own reload button is the only one, and, once the case is known to be
-  // closed, a panel that said its answer keeps nothing but its title and that sentence
+  // closed, a panel that said its answers keeps nothing but its title and those sentences
   let onlyReloadShown = false;
   let closedNotShown = false;
   /** True when a part taken off the screen had the focus. */
@@ -164,14 +164,16 @@ export function caseView(tools: ScreenTools): HTMLElement {
     }
     const focused = dom.document.activeElement;
     let lost = false;
-    for (const panel of Object.values(storePanels)) {
+    for (const [name, panel] of Object.entries(storePanels)) {
       if (panel === null) {
         continue;
       }
       hideReloads(panel);
       const said = [...answers].filter((line) => panel.contains(line));
       const [title] = panel.children;
-      if (closedNotShown && title && said.length > 0) {
+      // a panel still owed another answer is not trimmed yet: that sentence would be said into a hidden part
+      const owing = unanswered[name as StorePanel] > 0;
+      if (closedNotShown && !owing && title && said.length > 0) {
         lost = keepOnly(panel, [title, ...said], focused) || lost;
       }
     }
@@ -377,7 +379,13 @@ export function caseView(tools: ScreenTools): HTMLElement {
 
   const accessSection = (detail: SupportCaseDetail) => {
     access = accessView(tools, detail.case, detail.grants, {
-      reload: (message: AccessMessage) => load(() => access?.say(message)),
+      reload: async (message: AccessMessage) => {
+        const asked = turn + 1;
+        if (await load(() => access?.say(message))) {
+          return "shown";
+        }
+        return asked <= doubted ? "setAside" : "failed";
+      },
     });
     return access?.element ?? null;
   };
