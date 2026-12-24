@@ -273,6 +273,25 @@ describe("o foco depois de um comando das imagens", () => {
     });
   });
 
+  it("mover: um toque dado assim que a lista aparece, antes dos efeitos dela, não perde o foco", async () => {
+    listProductMedia.mockResolvedValue({ media: [first, second] });
+    reorderProductMedia.mockResolvedValue({ media: [second, first] });
+    drawPanel();
+    // The tap goes inside the callback: `waitFor` runs it in the microtask after React's commit, ahead of the passive effects that commit left pending.
+    await waitFor(() => {
+      const button = actionOf(first, "moveLater") as HTMLButtonElement;
+      expect(button).not.toBeNull();
+      button.focus();
+      button.click();
+    });
+    await screen.findByText("Imagem 1 movida para a posição 2.");
+    await waitFor(() => {
+      const target = actionOf(first, "moveEarlier");
+      expect(target).not.toBeNull();
+      expect(document.activeElement).toBe(target);
+    });
+  });
+
   it("remover: o foco vai ao título da lista, não ao aviso", async () => {
     listProductMedia
       .mockResolvedValueOnce({ media: [first, second] })
