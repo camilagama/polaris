@@ -84,9 +84,9 @@ function pending() {
   return { answer, release: (response: Response) => release(response) };
 }
 
-async function open(answers: Answer[]) {
+async function open(answers: Answer[], read: SupportCaseDetail = detail) {
   const mounted = await mount(
-    [json(detail), ...answers],
+    [json(read), ...answers],
     json({
       ...OWNER,
       capabilities: [
@@ -125,7 +125,7 @@ type Screen = Awaited<ReturnType<typeof open>>;
 
 /** Nothing of the access is on the screen, and no customer is left in the document. */
 function expectAccessGone(screen: Screen) {
-  expect(screen.shown()).not.toContain("Ver clientes");
+  expect(visibleText(screen.section())).toBe("");
   expect(screen.shown()).not.toContain(IN_FORCE);
   expect(screen.shown()).not.toContain("Encerrar acesso agora");
   expect(screen.shown()).not.toContain("Atualizar a lista");
@@ -186,6 +186,112 @@ describe("o fechamento confirmado do atendimento", () => {
     expectAccessGone(screen);
     expect(screen.root.textContent).not.toContain(SECOND);
   });
+});
+
+describe("o valor revelado no fechamento", () => {
+  const PHONE = "+55 11 98888-7777";
+  const revealed = () =>
+    json({
+      customerId: "0199c1c1-0000-7000-8000-000000000001",
+      field: "phone",
+      value: PHONE,
+    });
+  const ask = async (screen: Screen) => {
+    await screen.press("Ver clientes");
+    await screen.press("Revelar ▾");
+    await screen.press("Telefone");
+    await screen.press("Revelar o telefone deste cliente");
+  };
+
+  it("o que está na tela sai do documento", async () => {
+    const screen = await open([
+      page(FIRST, null),
+      revealed(),
+      closed(true),
+      unreadable(),
+    ]);
+    await ask(screen);
+    expect(screen.shown()).toContain(PHONE);
+
+    await screen.close();
+
+    expectAccessGone(screen);
+    expect(screen.root.textContent).not.toContain(PHONE);
+  });
+
+  it("o que chega depois não é escrito", async () => {
+    const held = pending();
+    const screen = await open([
+      page(FIRST, null),
+      held.answer,
+      closed(true),
+      unreadable(),
+    ]);
+    await ask(screen);
+    await screen.close();
+
+    held.release(revealed());
+    await flush();
+
+    expectAccessGone(screen);
+    expect(screen.root.textContent).not.toContain(PHONE);
+  });
+});
+
+describe("dar ou encerrar o acesso respondido depois do fechamento", () => {
+  const give = async (screen: Screen) => {
+    await screen.press("Dar acesso aos clientes");
+    await screen.press("Revisar o acesso");
+    await screen.press("Confirmar acesso");
+  };
+  const end = async (screen: Screen) => {
+    await screen.press("Encerrar acesso agora");
+    await screen.press("Confirmar encerramento do acesso");
+  };
+  const writes = [
+    {
+      answer: () =>
+        json({ expiresAt: ENDS, id: "0199d0d0-0000-7000-8000-0000000000a2" }),
+      name: "dar",
+      read: { ...detail, grants: [] },
+      send: give,
+    },
+    {
+      answer: () => json({ revoked: true }),
+      name: "encerrar",
+      read: detail,
+      send: end,
+    },
+  ];
+
+  it.each(writes)(
+    "$name: não relê o atendimento por cima da releitura do fechamento",
+    async ({ answer, read, send }) => {
+      const write = pending();
+      const reread = pending();
+      const screen = await open(
+        [write.answer, closed(true), reread.answer, unreadable()],
+        read
+      );
+      await send(screen);
+      await screen.close();
+      const asked = screen.calls.length;
+
+      write.release(answer());
+      await flush();
+      reread.release(unreadable());
+      await flush();
+
+      expect(screen.calls).toHaveLength(asked);
+      expectAccessGone(screen);
+      expect(alertOf(screen.root)?.textContent).toBe(CLOSED_NOT_SHOWN);
+      expect(
+        buttons(screen.root, "Recarregar o atendimento")[0]?.hasAttribute(
+          "hidden"
+        )
+      ).toBe(false);
+    }
+  );
 });
 
 describe("o fechamento que não se confirma", () => {
