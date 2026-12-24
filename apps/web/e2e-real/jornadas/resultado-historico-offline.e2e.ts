@@ -68,10 +68,9 @@ test("sem conexão os dois links somem e voltam com a conexão", async ({
   // away and back with no connection: the list is read from the device alone, and still names what was sold
   await page.context().setOffline(true);
   await expect(status(OFFLINE_STATUS)).toBeVisible({ timeout: 15_000 });
-  await page.getByRole("link", { exact: true, name: "Estoque" }).click();
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Estoque" })
-  ).toBeVisible();
+  // by the Resultado, a screen this tab already opened: with no connection a screen never loaded may not open
+  await page.getByRole("link", { exact: true, name: "Resultado" }).click();
+  await expect(salesCard(page)).toContainText("3 vendas");
   await page.getByRole("link", { exact: true, name: "Histórico" }).click();
   await expect(historyRows(page).first()).toContainText("Vela aromática");
   await expect(
