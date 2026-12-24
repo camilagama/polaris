@@ -38,7 +38,7 @@ export interface ProviderCommandDependencies {
   ) => Promise<ProviderCommandResult<RefundOutcome>>;
 }
 
-/** An amount as `money.md` writes it, above zero, with the two decimal places the page shows. */
+/** An amount as `money.md` writes it, with the two decimal places the page shows; `ZERO` is refused apart. */
 const AMOUNT = /^(?:0|[1-9]\d{0,8})\.\d{2}$/;
 const ZERO = /^0\.00$/;
 
