@@ -65,7 +65,6 @@ function connectionString(): string {
   return value;
 }
 
-/** A failure on our side: logged for whoever operates, generic for the visitor. */
 function unavailable(cause: unknown): Error {
   logger.error("catalog_read_failed", describeError(cause));
   return new Error("catalog_unavailable", { cause });
