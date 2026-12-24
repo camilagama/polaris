@@ -65,6 +65,12 @@ function connectionString(): string {
   return value;
 }
 
+/** A failure on our side: logged for whoever operates, generic for the visitor. */
+function unavailable(cause: unknown): Error {
+  logger.error("catalog_read_failed", describeError(cause));
+  return new Error("catalog_unavailable", { cause });
+}
+
 /** The canonical origin is configured, never taken from the request; only local development may go without it. */
 function origin(): string {
   const configured = env.CATALOG_ORIGIN;
@@ -74,7 +80,12 @@ function origin(): string {
   if (import.meta.env.DEV) {
     return LOCAL_ORIGIN;
   }
-  throw new Error("catalog_unavailable");
+  // the log carries only the class and the code of an error, so the code is what names the reason
+  throw unavailable(
+    Object.assign(new Error("CATALOG_ORIGIN is not set"), {
+      code: "catalog_origin_missing",
+    })
+  );
 }
 
 /** Runs the reads; any failure other than "not found" is logged here and reaches the visitor as a generic error. */
@@ -88,8 +99,7 @@ async function read<T>(
     if (isNotFound(error)) {
       throw error;
     }
-    logger.error("catalog_read_failed", describeError(error));
-    throw new Error("catalog_unavailable", { cause: error });
+    throw unavailable(error);
   }
   if (found === null) {
     throw notFound();
