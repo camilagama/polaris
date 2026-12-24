@@ -1,6 +1,7 @@
 import type {
   LocalCategoryReadModel,
   LocalProductReadModel,
+  LocalVariantReadModel,
 } from "@polaris/contracts";
 import type { BootstrapCollectionName, LocalRows } from "../offline/bootstrap";
 import { FakeCatalogServer } from "../offline/test-support";
@@ -71,11 +72,39 @@ const catalog: LocalProductReadModel[] = [
   }),
 ];
 
+const variant = (
+  n: number,
+  productNumber: number,
+  listPrice: string | null
+): LocalVariantReadModel => ({
+  id: id(40 + n),
+  isDefault: true,
+  listPrice,
+  position: null,
+  productId: id(20 + productNumber),
+  sku: null,
+  values: [],
+});
+
+/** The four texts of the price in a row: a range, one amount, "Sem preço" and nothing (the cap has no variant here). */
+const variants: LocalVariantReadModel[] = [
+  variant(1, 1, "49.90"),
+  variant(2, 1, "79.90"),
+  variant(3, 2, "159.90"),
+  variant(4, 4, "1249.90"),
+  variant(5, 4, "1479.90"),
+  variant(6, 5, null),
+  variant(7, 6, "329.90"),
+];
+
 export class ProductsLabServer extends FakeCatalogServer {
   constructor() {
     super();
     for (const row of catalog) {
       this.products.set(row.id, row);
+    }
+    for (const row of variants) {
+      this.variants.set(row.id, row);
     }
   }
 

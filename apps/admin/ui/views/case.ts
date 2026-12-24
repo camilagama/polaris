@@ -85,6 +85,7 @@ export function caseView(tools: ScreenTools): HTMLElement {
   let access: AccessView | null = null;
   const grantScreen: GrantScreen = {
     drawn: 0,
+    ended: new Map(),
     latest: null,
     read: () => turn,
     say: null,

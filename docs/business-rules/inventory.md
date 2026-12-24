@@ -16,6 +16,13 @@ Este arquivo é a fonte de verdade para as invariantes de estoque. Os efeitos de
 - Quando a validade da operação depende de vários fatos econômicos, eles são confirmados ou revertidos em conjunto.
 - Em disputa de commands offline, a primeira operação confirmada no servidor vence. A operação rejeitada permanece local para correção; não há merge silencioso.
 
+## Busca de variante
+
+- A busca por texto dos saldos (Estoque e escolha do item em Vender) ignora acentos e maiúsculas, no texto digitado e no guardado: "relogio" acha "Relógio" e "relógio" acha "Relogio".
+- Cada palavra digitada precisa aparecer no nome do produto, no SKU ou em um valor da variante, inteira ou como parte, em qualquer ordem: "azul camiseta" acha a Camiseta na cor Azul. Uma palavra não junta o fim de um campo com o começo de outro.
+- Espaços repetidos e nas pontas não contam; texto só de espaços é busca vazia. `%`, `_` e `\` são texto comum.
+- Com e sem conexão, o mesmo texto no alfabeto latino traz as mesmas variantes (os sinais de outras escritas só são ignorados sem conexão). O texto tem no máximo 100 caracteres.
+
 ## Custo médio
 
 - O custo unitário é BRL não negativo, em string decimal com até 18 dígitos inteiros e 6 casas fracionárias. O custo médio móvel usa a mesma faixa, aritmética decimal exata e arredondamento half-up a 6 casas. Custo zero é válido; saldo positivo com custo médio desconhecido não é tratado como custo zero. A faixa é política interna do produto ([ADR 0008](../adr/0008-inventory-cost-precision.md)).

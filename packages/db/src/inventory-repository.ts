@@ -35,7 +35,7 @@ import {
   type WriteOffStockCommandInput,
 } from "@polaris/domain/inventory/write-off-stock";
 import { and, asc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
-import { likePattern } from "./like-pattern";
+import { containsEveryPiece, searchWords } from "./like-pattern";
 import { inventoryBalances, stockMovements } from "./schema/inventory";
 import { organizations } from "./schema/organization";
 import { organizationToday } from "./organization-today";
@@ -1107,24 +1107,28 @@ export async function listInventoryBalances(
     // after the LEFT JOIN: a variant without a balance row reads null too
     conditions.push(isNull(inventoryBalances.movingAverageCost));
   }
-  const queryText = options.query?.trim();
-  if (queryText) {
-    const pattern = likePattern(queryText);
+  const words = searchWords(options.query ?? "");
+  if (words.length > 0) {
+    // The option values of the store, by variant, in one uncorrelated read: a subquery per variant repeats the row
+    // security for each one, and a join is planned as a nested loop over the whole store.
+    const optionNames = sql`(
+      SELECT jsonb_object_agg(named.variant_id, named.names)
+      FROM (
+        SELECT ${variantOptionValues.variantId} AS variant_id, string_agg(${productOptionValues.name}, ' ') AS names
+        FROM ${variantOptionValues}
+        INNER JOIN ${productOptionValues}
+          ON ${productOptionValues.id} = ${variantOptionValues.optionValueId}
+         AND ${productOptionValues.organizationId} = ${variantOptionValues.organizationId}
+        WHERE ${variantOptionValues.organizationId} = ${identity.organizationId}
+        GROUP BY ${variantOptionValues.variantId}
+      ) AS named
+    )`;
+    // one text per variant: a word may match any field, and none spans two of them
     conditions.push(
-      sql`(
-        ${products.name} ILIKE ${pattern}
-        OR ${productVariants.sku} ILIKE ${pattern}
-        OR EXISTS (
-          SELECT 1
-          FROM ${variantOptionValues}
-          INNER JOIN ${productOptionValues}
-            ON ${productOptionValues.id} = ${variantOptionValues.optionValueId}
-           AND ${productOptionValues.organizationId} = ${variantOptionValues.organizationId}
-          WHERE ${variantOptionValues.variantId} = ${productVariants.id}
-            AND ${variantOptionValues.organizationId} = ${productVariants.organizationId}
-            AND ${productOptionValues.name} ILIKE ${pattern}
-        )
-      )`
+      containsEveryPiece(
+        sql`concat_ws(' ', ${products.name}, ${productVariants.sku}, ${optionNames} ->> ${productVariants.id}::text)`,
+        words
+      )
     );
   }
   if (options.cursor) {

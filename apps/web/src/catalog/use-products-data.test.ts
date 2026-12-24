@@ -69,13 +69,17 @@ const serverCategories = (...ids: string[]) => ({
 
 const productRows = [{ rows: "products" }];
 const categoryRows = [{ rows: "categories" }];
+const variantRows = [{ rows: "variants" }];
+const rowsOf: Record<string, unknown[]> = {
+  categories: categoryRows,
+  products: productRows,
+  variants: variantRows,
+};
 const localProducts = [productOf("local-product")];
 const localCategories = [categoryOf("local-category")];
 
 function makeWorkspace() {
-  const rows = vi.fn(async (name: string) =>
-    name === "products" ? productRows : categoryRows
-  );
+  const rows = vi.fn(async (name: string) => rowsOf[name]);
   const refreshCounts = vi.fn(async () => undefined);
   const localDataChanged = vi.fn();
   const workspace = {
@@ -128,7 +132,7 @@ describe("useProductsData, without the offline runtime (the server)", () => {
 
     expect(productList).toHaveBeenCalledTimes(1);
     expect(productList).toHaveBeenCalledWith(
-      { organizationId: ORGANIZATION_ID, status: "active" },
+      { organizationId: ORGANIZATION_ID, status: "active", withVariants: true },
       { signal: expect.any(AbortSignal) }
     );
     expect(categoryList).toHaveBeenCalledWith(
@@ -164,7 +168,11 @@ describe("useProductsData, without the offline runtime (the server)", () => {
     await waitFor(() => expect(result.current.isLoading).toBe(true));
     expect(result.current.loadError).toBeNull();
     expect(productList).toHaveBeenLastCalledWith(
-      { organizationId: ORGANIZATION_ID, status: "archived" },
+      {
+        organizationId: ORGANIZATION_ID,
+        status: "archived",
+        withVariants: true,
+      },
       { signal: expect.any(AbortSignal) }
     );
     expect(categoryList).toHaveBeenLastCalledWith(
@@ -293,7 +301,8 @@ describe("useProductsData, with the offline runtime ready (this device)", () => 
     expect(listLocalProducts).toHaveBeenCalledWith(
       productRows,
       ORGANIZATION_ID,
-      "archived"
+      "archived",
+      variantRows
     );
     expect(listLocalCategories).toHaveBeenCalledWith(
       categoryRows,
