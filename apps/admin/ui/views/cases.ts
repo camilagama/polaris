@@ -1,4 +1,4 @@
-import { PROBLEM_TEXT } from "../api";
+import { PROBLEM_TEXT, type Problem } from "../api";
 import type { ScreenTools } from "../app";
 import { tableRow } from "../blocks";
 import { hasControlCharacter, labelName, storeNameInList } from "../dom";
@@ -59,6 +59,21 @@ const INVALID_FILTER_BY_NAME =
 const INVALID_FILTER_BY_ID = `O filtro não foi aceito: use o ID da loja, até ${MAX_STORE_LENGTH} caracteres.`;
 const NO_STORE_NAMED =
   "Nenhuma loja começa com esse nome. Tente menos letras do início do nome ou deixe o campo vazio para ver os atendimentos de todas as lojas.";
+
+/** With no store in the filter, a 400 is the Admin's error: the operator chose nothing that could be refused. */
+function listProblemText(
+  problem: Problem,
+  byName: boolean,
+  store: string
+): string {
+  if (problem !== "invalid") {
+    return PROBLEM_TEXT[problem];
+  }
+  if (store === "") {
+    return PROBLEM_TEXT.failed;
+  }
+  return byName ? INVALID_FILTER_BY_NAME : INVALID_FILTER_BY_ID;
+}
 
 /**
  * Atendimentos (AC-P1.4): the open or the closed cases, of every store or of one, a page at a time, read when the
@@ -184,10 +199,7 @@ export function casesView(tools: ScreenTools): HTMLElement {
     }
     busy(false);
     if (!answer.ok) {
-      const invalid = byName ? INVALID_FILTER_BY_NAME : INVALID_FILTER_BY_ID;
-      fail(
-        answer.problem === "invalid" ? invalid : PROBLEM_TEXT[answer.problem]
-      );
+      fail(listProblemText(answer.problem, byName, store));
       return;
     }
     if (!Array.isArray(answer.data?.cases)) {
