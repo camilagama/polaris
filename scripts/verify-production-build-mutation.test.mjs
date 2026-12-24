@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   cpSync,
   mkdirSync,
@@ -28,8 +29,9 @@ const readConfig = (app) =>
       .replace(TRAILING_COMMA, (_match, text) => text ?? "")
   );
 
-const hex = (seed, length) =>
-  Buffer.from(seed.padEnd(length, "-")).toString("hex").slice(-length);
+// A Cloudflare id is 32 hex digits, and each name needs its own.
+const cloudflareId = (name) =>
+  createHash("sha256").update(name).digest("hex").slice(0, 32);
 
 /** What the responsible writes at the go-live in place of each placeholder of production. */
 function fill(value) {
@@ -41,7 +43,7 @@ function fill(value) {
     return ACCOUNT;
   }
   if (name.includes("-hyperdrive-")) {
-    return hex(name.split("-hyperdrive-")[1], 32);
+    return cloudflareId(name.split("-hyperdrive-")[1]);
   }
   if (name.endsWith("-access-audience")) {
     return "a".repeat(64);
