@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StaticOrganizationProvider } from "../../lib/current-organization";
+import { settleLateRead } from "../../lib/late-read-test-support";
 import type { NamespaceKey } from "../namespace";
 import type { OutboxCommand } from "../outbox/command";
 import type { Outbox } from "../outbox/outbox";
@@ -92,14 +93,6 @@ function tree(organizationId: string) {
 
 const cards = () => document.querySelectorAll("li[data-cause]");
 
-const settle = () =>
-  act(async () => {
-    await Array.from({ length: 10 }).reduce<Promise<void>>(
-      (turns) => turns.then(() => undefined),
-      Promise.resolve()
-    );
-  });
-
 beforeEach(() => {
   window.localStorage.clear();
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
@@ -120,8 +113,7 @@ describe("Pendências: trocar de loja com a tela aberta", () => {
     const view = render(tree(ORG));
     await screen.findByText(READ_FAILED);
 
-    view.rerender(tree(OTHER_ORG));
-    await settle();
+    await settleLateRead(() => view.rerender(tree(OTHER_ORG)));
 
     expect(screen.queryByText(READ_FAILED)).toBeNull();
     expect(screen.getByText(READING)).toBeTruthy();
@@ -145,8 +137,9 @@ describe("Pendências: trocar de loja com a tela aberta", () => {
     view.rerender(tree(OTHER_ORG));
     await waitFor(() => expect(cards()).toHaveLength(1));
 
-    finish();
-    await settle();
+    expect(discard).toHaveBeenCalledTimes(1);
+
+    await settleLateRead(() => finish());
 
     expect(screen.queryByText(READING)).toBeNull();
     expect(cards()).toHaveLength(1);

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import type { DeviceReadModel } from "@polaris/contracts";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({
@@ -119,7 +119,7 @@ describe("Aparelhos: o que a tela diz depois de Revogar", () => {
     await press(ASK_PHONE);
     await press(CONFIRM);
 
-    expect(screen.getByRole("button", CONFIRM)).toBeTruthy();
+    expect(within(screen.getByRole("dialog")).getByText(text)).toBeTruthy();
     expect(screen.getAllByText(text)).toHaveLength(1);
   });
 
