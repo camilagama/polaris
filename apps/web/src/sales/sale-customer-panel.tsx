@@ -142,7 +142,7 @@ interface ChooseDialogProps {
 /**
  * The customer to associate, or to change to, in a form dialog (the whole screen on a phone): the picker and the one
  * button that sends it, off with its reason (`aria-disabled`) until a customer other than the current is chosen. Esc
- * and "Fechar" are "Cancelar" (nothing closes while it is sending).
+ * and "Fechar" send nothing and keep the customer picked; nothing closes while it is sending.
  */
 function ChooseDialog({
   action,

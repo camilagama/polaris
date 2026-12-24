@@ -86,7 +86,7 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-describe("opções do select quebram linha só onde a tela pede", () => {
+describe("a opção comprida quebra linha no campo de cliente e não nos selects", () => {
   it("no campo de cliente, a opção comprida quebra em linhas no menu", async () => {
     render(
       <StaticOrganizationProvider

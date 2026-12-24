@@ -14,6 +14,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const BRUNO_OPTION = /^Bruno /;
 const getSale = vi.fn();
 const getCustomerLink = vi.fn();
 const getCustomer = vi.fn();
@@ -193,7 +194,7 @@ describe("a recusa do cliente na página da venda", () => {
       await within(dialog).findByRole("combobox", { name: "Cliente" })
     );
     await userEvent.click(
-      await screen.findByRole("option", { name: /^Bruno / })
+      await screen.findByRole("option", { name: BRUNO_OPTION })
     );
     await userEvent.click(within(dialog).getByRole("button", { name: ASSIGN }));
 

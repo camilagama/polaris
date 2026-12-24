@@ -813,7 +813,7 @@ export type CustomerOption = Pick<
   "email" | "id" | "name" | "phone"
 >;
 
-/** The line that tells apart two customers of the same name: the phone, or the e-mail when there is none. */
+/** The second line of an option, which usually tells homonyms apart: the phone, or the e-mail when there is none. */
 export function customerContact({ email, phone }: CustomerOption): string {
   return phone ? formatCustomerPhone(phone) : (email ?? "");
 }

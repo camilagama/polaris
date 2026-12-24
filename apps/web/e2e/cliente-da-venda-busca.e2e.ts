@@ -149,6 +149,8 @@ reflowTest(
       page.locator('[data-slot="combobox-content"]'),
       "a lista"
     );
+    // the whole list: the phones of every row and the long name and e-mail
+    await assertNothingClipped(page.locator('[data-slot="combobox-content"]'));
     await field.pressSequentially("maria");
     const option = page.getByRole("option");
     await expect(option).toHaveCount(1);
