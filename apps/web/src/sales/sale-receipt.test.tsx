@@ -412,6 +412,7 @@ const row = (overrides: Partial<HistoryRow> = {}): HistoryRow => ({
   detailHref: `/sales/detail?saleId=${SALE_ID}`,
   id: SALE_ID,
   itemCountText: "2 itens",
+  itemName: null,
   methodText: "Pix",
   returnsBadge: null,
   splitPayment: false,
