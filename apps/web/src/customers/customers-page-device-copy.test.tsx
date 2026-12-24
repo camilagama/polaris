@@ -8,6 +8,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StaticOrganizationProvider } from "../lib/current-organization";
 import type { OutboxCommand } from "../offline/outbox/command";
+import { customerErrorMessage } from "./customers-model";
 import { CustomersPage } from "./customers-page";
 
 const ORGANIZATION = vi.hoisted(() => ({
@@ -53,8 +54,12 @@ const device = vi.hoisted(() => {
     },
     writer: {
       rows: () => Promise.resolve(state.rows),
-      upsert: (_collection: string, rows: unknown[]) => {
-        state.rows = [...state.rows, ...rows];
+      upsert: (_collection: string, rows: { id: string }[]) => {
+        const ids = new Set(rows.map((row) => row.id));
+        state.rows = [
+          ...state.rows.filter((row) => !ids.has((row as { id: string }).id)),
+          ...rows,
+        ];
         return Promise.resolve();
       },
     },
@@ -149,6 +154,10 @@ const NAME_LABEL = /^Nome/;
 const PHONE_LABEL = /^Telefone/;
 const EDIT_ANA = /Editar Ana Lima/;
 const SAVED_ON_DEVICE = "Salvo neste aparelho. Envia quando a conexão voltar.";
+const SAVE_FAILED = customerErrorMessage(
+  new Error("offline_runtime_unavailable"),
+  "save"
+);
 const LOCKED = "Disponível depois que o cadastro for enviado.";
 const OFFLINE_STRIP = /arquivar, restaurar e anonimizar precisam de conexão/;
 
@@ -252,7 +261,7 @@ describe("Clientes lidos da cópia do aparelho", () => {
         screen.getByRole("button", { name: "Cadastrar cliente" })
       ).toHaveProperty("disabled", false)
     );
-    expect(screen.getByRole("dialog").textContent).toContain("Não foi");
+    expect(screen.getByRole("dialog").textContent).toContain(SAVE_FAILED);
     expect(queued()).toEqual([]);
   });
 

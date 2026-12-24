@@ -46,6 +46,7 @@ const bia: CustomerReadModel = {
 };
 const BOX = "Confirmar a anonimização de Ana Lima";
 const CONFIRM = "Anonimizar definitivamente";
+const REFUSED = "Sua conta não tem acesso a esta loja ou a esta ação.";
 
 async function openBox() {
   const user = userEvent.setup();
@@ -112,9 +113,7 @@ describe("a confirmação de anonimizar na linha", () => {
 
     await user.click(screen.getByRole("button", { name: CONFIRM }));
 
-    await waitFor(() =>
-      expect(api.anonymizeForPrivacy).toHaveBeenCalledTimes(1)
-    );
+    expect(await screen.findByText(REFUSED)).toBeTruthy();
     expect(screen.queryByRole("group", { name: BOX })).toBeNull();
   });
 });

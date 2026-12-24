@@ -50,7 +50,7 @@ afterEach(cleanup);
 
 describe("o contato do cliente parecido", () => {
   it("só com telefone não deixa ponto separador sobrando", () => {
-    expect(renderCandidate("11900000001", null)).toBe("11900000001");
+    expect(renderCandidate("+351 912 000 000", null)).toBe("+351 912 000 000");
   });
 
   it("só com e-mail não começa por ponto separador", () => {
