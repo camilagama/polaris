@@ -100,7 +100,10 @@ describe("Formas de receber sem conexão", { timeout: 20_000 }, () => {
       await screen.findByRole("button", { name: "Mais ações para Maquininha" })
     );
 
-    await user.click(await screen.findByRole("menuitem", ARCHIVE));
+    const item = await screen.findByRole("menuitem", ARCHIVE);
+    expect(item.getAttribute("aria-disabled")).toBe("true");
+    expect(item.getAttribute("aria-describedby")).toBe(REASON_ID);
+    await user.click(item);
 
     expect(server.archive).not.toHaveBeenCalled();
     expect(screen.queryByRole("menuitem", ARCHIVE)).not.toBeNull();

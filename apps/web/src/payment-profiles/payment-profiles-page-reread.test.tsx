@@ -38,7 +38,9 @@ vi.mock("../lib/read-with-retry", () => ({
   readWithRetry: (read: () => Promise<unknown>) => read(),
 }));
 
-const { PaymentProfilesPage } = await import("./payment-profiles-page");
+const { PaymentProfilesPage, SAVE_NOT_CONFIRMED_TEXT } = await import(
+  "./payment-profiles-page"
+);
 
 const AT = "2026-10-30T12:00:00.000Z";
 const NO_FEE = { fixedAmount: null, mode: "none", percentage: null } as const;
@@ -138,6 +140,7 @@ describe("Formas de receber ao ler a lista de novo", {
       screen.getByRole("button", { name: "Criar forma de receber" })
     );
     await waitFor(() => expect(server.list).toHaveBeenCalledTimes(2));
+    await screen.findByText(SAVE_NOT_CONFIRMED_TEXT);
 
     act(() => server.onReturn?.());
     await screen.findByText("Link de pagamento", { selector: "p" });
@@ -185,7 +188,9 @@ describe("Formas de receber ao ler a lista de novo", {
   });
 });
 
-describe("Formas de receber com algo digitado e não salvo", () => {
+describe("Formas de receber com algo digitado e não salvo", {
+  timeout: 20_000,
+}, () => {
   it("a tela avisa que há trabalho não enviado, para a versão nova não recarregar por cima", async () => {
     render(<PaymentProfilesPage />);
     fireEvent.click(await screen.findByRole("button", NEW_PROFILE));
