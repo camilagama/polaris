@@ -3846,3 +3846,11 @@ O comportamento está no `DESIGN.md` ("Peças de padrão"); aqui fica o estado d
 | --- | --- | --- |
 | Versões | Concluído (PR 4067, 4deff593) | `better-auth` 1.7.12 → 1.7.30 (a mais nova com os 7 dias do `bunfig.toml`; GHSA-q747-mqgr-4gh7, no plugin de telefone, que o app não usa); override `parse5` 8.1.1. Tabelas e colunas que o Better Auth espera: iguais. |
 | Aberto | Escalado | `domutils` 3.2.2 (GHSA-42h4-gpjh-8xhf e GHSA-67qx-9g9r-35qr) continua: a 4.x quebra o `cheerio`. Ver o [runbook da auditoria](../docs/runbooks/dependency-audit.md#aviso-aberto-sem-exceção-domutils-desde-23122026-t4712). |
+
+### Preço de tabela na lista de Produtos (corte de 24/12/2026, CP; sem migration)
+
+| Item | Estado | Detalhe |
+| --- | --- | --- |
+| Leitura | Em revisão | `product.list` aceita `withVariants` e devolve `variants` (preço, SKU e valores das opções), opcional por produto, com `catalog:read` e uma consulta a mais por lista; só a tela Produtos pede. Gate `product-list-variants`. |
+| Tela | Em revisão | A linha de apoio abre com o preço, do servidor ou da cópia do aparelho ([DESIGN.md](../DESIGN.md), Produtos). |
+| Fora | Pendente | A busca de Produtos por variante e SKU (CQ), que usa o mesmo campo. |
