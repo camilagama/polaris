@@ -10,6 +10,14 @@ import {
 } from "../effect-lines";
 import { brasiliaMomentText, brasiliaTime, storeStatusText } from "../format";
 import { createNotice } from "../notice";
+import {
+  lateLine,
+  newSend,
+  type PanelScreen,
+  panelScreen,
+  saidElsewhere,
+  takeOver,
+} from "../panel-screen";
 import { RECORD_LABEL } from "../record-label";
 import { limitText, writeMayHaveHappened } from "../refusal";
 import { reloadNotice } from "../refused-reload";
@@ -82,6 +90,41 @@ const OPERATIONS: Readonly<Record<Operation, OperationText>> = {
   },
 };
 
+/** How a suspension or reactivation ended, as a panel other than the one that sent it says it. */
+interface SuspensionAnswer {
+  problem: boolean;
+  /** What becomes of the state on screen: read again, no longer known, or kept. */
+  state: "kept" | "reread" | "unknown";
+  text: string;
+}
+
+/** The same for the internal mark. */
+interface InternalAnswer {
+  /** The mark the server answered; null when it answered none, and the panel keeps what it knows. */
+  internal: boolean | null;
+  problem: boolean;
+  text: string;
+}
+
+/** What the case screen keeps across the store panels it makes. */
+export interface StoreScreen {
+  /** A panel's command ended: it said the answer on `line`, or says nothing (null). */
+  answered: (line: HTMLElement | null) => void;
+  internal: PanelScreen<InternalAnswer>;
+  suspension: PanelScreen<SuspensionAnswer>;
+}
+
+export function storeScreen(
+  read: () => number,
+  answered: StoreScreen["answered"]
+): StoreScreen {
+  return {
+    answered,
+    internal: panelScreen(read),
+    suspension: panelScreen(read),
+  };
+}
+
 export interface StoreActionPanels {
   internal: HTMLElement | null;
   suspension: HTMLElement | null;
@@ -149,21 +192,39 @@ function refusalText(failure: ApiFailure): string {
   }
 }
 
+/** What a mark that was not certainly written says; `failure` is null when there is no certain answer. */
+function markProblemText(failure: ApiFailure | null): string {
+  if (failure === null) {
+    return "Não deu para confirmar se a marca foi gravada. Repetir é seguro: tente de novo.";
+  }
+  if (failure.problem === "invalid") {
+    return "O pedido não foi aceito. Recarregue a página.";
+  }
+  return failure.problem === "not_found"
+    ? "Esta loja não foi encontrada."
+    : refusalText(failure);
+}
+
 /**
  * Loja (corte admin-v2, Parte 3; AC-P3.1 to AC-P3.4): on the screen of an open support case of the store, suspend it,
  * reactivate it and mark it as a store of Polaris itself. Suspending and reactivating are reviewed in two steps and
  * send one request per click; the store's state is read when the panel opens and again, once, after each answer, so
  * what is shown is what the server says now. The mark has no read route: it is shown only once the server has said it.
+ * The caller owns `screen` because these panels are remade at every read of the case: an answer that reaches a replaced
+ * panel is said by the one on screen, on a line of its own, with the state read again after a suspension or
+ * reactivation. Only the last send's answer is said there, except a suspension or reactivation that succeeded.
  */
 export function storeActionsView(
   tools: ScreenTools,
   item: StoreActionsCase,
   reload: () => Promise<boolean>,
-  answered: (line: HTMLElement) => void
+  screen: StoreScreen
 ): StoreActionPanels {
   const { api, can, context, dom, now } = tools;
   const stateNotice = createNotice(dom);
   const internalNotice = createNotice(dom);
+  const lateState = lateLine(dom);
+  const lateMark = lateLine(dom);
   const suspensionBox = dom.el("div", { class: "suspension" });
   const internalBox = dom.el("div");
   let status: string | null = null;
@@ -246,6 +307,52 @@ export function storeActionsView(
     return button;
   };
 
+  const loseState = () => {
+    // a read still on its way was asked for before the command ended
+    reading += 1;
+    status = null;
+    stateNotice.status("Situação da loja não confirmada.");
+    dom.fill(suspensionBox, rereadButton());
+  };
+
+  /** Whether a new state takes the focused part off the screen: a control of the state, or a failed read's alert. */
+  const stateHasFocus = () => {
+    const active = dom.document.activeElement;
+    return (
+      suspensionBox.contains(active) ||
+      (active?.getAttribute("role") === "alert" &&
+        stateNotice.element.contains(active))
+    );
+  };
+
+  const sayLateState = ({ problem, state, text }: SuspensionAnswer) => {
+    const line = lateState.say(text, problem);
+    if (state !== "kept") {
+      if (stateHasFocus()) {
+        line.focus();
+      }
+      if (state === "reread") {
+        // nobody asked for this read here: its failure is announced, without moving the focus to it
+        readState(false, stateNotice.status);
+      } else {
+        loseState();
+      }
+    }
+    screen.answered(line);
+  };
+
+  const sayLateMark = ({ internal: mark, problem, text }: InternalAnswer) => {
+    const line = lateMark.say(text, problem);
+    if (mark !== null) {
+      if (internalBox.contains(dom.document.activeElement)) {
+        line.focus();
+      }
+      internal = mark;
+      renderInternal();
+    }
+    screen.answered(line);
+  };
+
   const sendOperation = async (
     operation: Operation,
     buttons: { back: HTMLElement; confirm: HTMLElement }
@@ -254,6 +361,8 @@ export function storeActionsView(
     sending = true;
     buttons.confirm.setAttribute("aria-disabled", "true");
     buttons.back.setAttribute("aria-disabled", "true");
+    lateState.forget();
+    const isLast = newSend(screen.suspension);
     notice.status(
       operation === "suspend" ? "Suspendendo a loja…" : "Reativando a loja…"
     );
@@ -266,24 +375,44 @@ export function storeActionsView(
       sending = false;
       return;
     }
-    if (answer.ok || writeMayHaveHappened(answer)) {
-      notice.alert(text.unknown);
-      sending = false;
-      status = null;
-      stateNotice.status("Situação da loja não confirmada.");
-      dom.fill(suspensionBox, rereadButton());
-      answered(notice.element);
+    sending = false;
+    // a later send speaks for the screen
+    if (!isLast()) {
+      screen.answered(null);
       return;
     }
-    sending = false;
-    buttons.confirm.setAttribute("aria-disabled", "false");
-    buttons.back.setAttribute("aria-disabled", "false");
-    if (answer.problem === "invalid") {
-      refused.offer(refusalText(answer));
-    } else {
-      notice.alert(refusalText(answer));
+    const failure = answer.ok || writeMayHaveHappened(answer) ? null : answer;
+    afterFailure(text, failure, buttons);
+  };
+
+  /** A suspension or reactivation that did not certainly succeed; `failure` is null with no certain answer. */
+  const afterFailure = (
+    { unknown }: OperationText,
+    failure: ApiFailure | null,
+    buttons: { back: HTMLElement; confirm: HTMLElement }
+  ) => {
+    const said = failure === null ? unknown : refusalText(failure);
+    const late: SuspensionAnswer = {
+      problem: true,
+      state: failure === null ? "unknown" : "kept",
+      text: said,
+    };
+    if (saidElsewhere(screen.suspension, sayLateState, late)) {
+      return;
     }
-    answered(notice.element);
+    if (failure === null) {
+      notice.alert(said);
+      loseState();
+    } else {
+      buttons.confirm.setAttribute("aria-disabled", "false");
+      buttons.back.setAttribute("aria-disabled", "false");
+      if (failure.problem === "invalid") {
+        refused.offer(said);
+      } else {
+        notice.alert(said);
+      }
+    }
+    screen.answered(notice.element);
   };
 
   const afterAnswer = async (text: OperationText, data: Answer) => {
@@ -293,8 +422,16 @@ export function storeActionsView(
     } else if (typeof data.revokedLeases === "number") {
       said += ` ${data.revokedLeases === 1 ? "1 autorização offline revogada" : `${data.revokedLeases} autorizações offline revogadas`}.`;
     }
+    const late: SuspensionAnswer = {
+      problem: false,
+      state: "reread",
+      text: said,
+    };
+    if (saidElsewhere(screen.suspension, sayLateState, late)) {
+      return;
+    }
     notice.success(said);
-    answered(notice.element);
+    screen.answered(notice.element);
     await readState();
   };
 
@@ -383,37 +520,51 @@ export function storeActionsView(
   const classify = async (target: boolean, button: HTMLElement) => {
     sending = true;
     button.setAttribute("aria-disabled", "true");
+    lateMark.forget();
+    const isLast = newSend(screen.internal);
     internalNotice.status("Gravando a marca da loja…");
     const answer = await api.post<{ changed: boolean; internal: boolean }>(
       `/api/organizations/${encodeURIComponent(item.organizationId)}/classification`,
       { internal: target }
     );
     sending = false;
-    if (answer.ok && isClassification(answer.data)) {
-      ({ internal } = answer.data);
-      renderInternal();
-      const marked = internal
-        ? "A loja está marcada como interna e saiu do funil de ativação."
-        : "A loja não está marcada como interna e voltou ao funil de ativação.";
-      internalNotice.success(
-        answer.data.changed ? marked : `Nada mudou: já era assim. ${marked}`
-      );
-      answered(internalNotice.element);
+    // with no read route for the mark, an older answer cannot be told from the one that holds
+    if (!isLast()) {
+      screen.answered(null);
       return;
     }
-    button.setAttribute("aria-disabled", "false");
-    if (answer.ok || writeMayHaveHappened(answer)) {
-      internalNotice.alert(
-        "Não deu para confirmar se a marca foi gravada. Repetir é seguro: tente de novo."
-      );
-    } else if (answer.problem === "invalid") {
-      internalNotice.alert("O pedido não foi aceito. Recarregue a página.");
-    } else if (answer.problem === "not_found") {
-      internalNotice.alert("Esta loja não foi encontrada.");
+    let late: InternalAnswer;
+    if (answer.ok && isClassification(answer.data)) {
+      const marked = answer.data.internal
+        ? "A loja está marcada como interna e saiu do funil de ativação."
+        : "A loja não está marcada como interna e voltou ao funil de ativação.";
+      late = {
+        internal: answer.data.internal,
+        problem: false,
+        text: answer.data.changed
+          ? marked
+          : `Nada mudou: já era assim. ${marked}`,
+      };
     } else {
-      internalNotice.alert(refusalText(answer));
+      button.setAttribute("aria-disabled", "false");
+      const failure = answer.ok || writeMayHaveHappened(answer) ? null : answer;
+      late = {
+        internal: null,
+        problem: true,
+        text: markProblemText(failure),
+      };
     }
-    answered(internalNotice.element);
+    if (saidElsewhere(screen.internal, sayLateMark, late)) {
+      return;
+    }
+    if (late.internal === null) {
+      internalNotice.alert(late.text);
+    } else {
+      ({ internal } = late);
+      renderInternal();
+      internalNotice.success(late.text);
+    }
+    screen.answered(internalNotice.element);
   };
 
   const classifyButton = (target: boolean, ghost = false) => {
@@ -458,7 +609,10 @@ export function storeActionsView(
 
   renderSuspension();
   renderInternal();
-  if (maySuspend && mayRead) {
+  takeOver(screen.suspension, sayLateState);
+  takeOver(screen.internal, sayLateMark);
+  // an answer said just above may already have read the state, or left it unknown
+  if (maySuspend && mayRead && reading === 0) {
     readState(false, stateNotice.readFailed);
   }
   return {
@@ -468,7 +622,8 @@ export function storeActionsView(
           { "aria-labelledby": "loja-interna-titulo", class: "action-panel" },
           dom.el("h3", { id: "loja-interna-titulo" }, "Loja interna"),
           internalBox,
-          internalNotice.element
+          internalNotice.element,
+          lateMark.element
         )
       : null,
     suspension: maySuspend
@@ -482,7 +637,8 @@ export function storeActionsView(
           ),
           mayRead ? stateNotice.element : null,
           suspensionBox,
-          refused.element
+          refused.element,
+          lateState.element
         )
       : null,
   };

@@ -12,6 +12,7 @@ import {
 } from "../format";
 import { hideReloads, keepOnly } from "../kept-panel";
 import { createNotice } from "../notice";
+import { panelScreen } from "../panel-screen";
 import { RECORD_LABEL } from "../record-label";
 import { caseProblemText, writeMayHaveHappened } from "../refusal";
 import { RELOAD_CASE, reloadButton } from "../refused-reload";
@@ -20,7 +21,7 @@ import type { ClosedSupportCase, SupportCaseDetail } from "../types";
 import { type AccessMessage, type AccessView, accessView } from "./access";
 import { newCaseLink, storePath } from "./case-links";
 import { entitlementsView, type GrantScreen } from "./entitlements";
-import { storeActionsView } from "./store-actions";
+import { storeActionsView, storeScreen } from "./store-actions";
 
 /** The server's limit for a resolution (`MAX_CASE_RESOLUTION_LENGTH`), in characters as a person counts them. */
 export const MAX_RESOLUTION_LENGTH = 500;
@@ -87,14 +88,15 @@ export function caseView(tools: ScreenTools): HTMLElement {
   let doubted = 0;
   let access: AccessView | null = null;
   const grantScreen: GrantScreen = {
+    ...panelScreen(() => turn),
     answered: (line) => answered(line),
-    drawn: 0,
     ended: new Map(),
-    latest: null,
-    read: () => turn,
-    say: null,
     sentIds: new Map(),
   };
+  const storePanelsScreen = storeScreen(
+    () => turn,
+    (line) => answered(line)
+  );
   const area = dom.el("section", {
     "aria-labelledby": "caso-titulo",
     class: "area",
@@ -452,7 +454,7 @@ export function caseView(tools: ScreenTools): HTMLElement {
     }
     const mayAct = can("organization:suspend") || can("organization:classify");
     const store = mayAct
-      ? storeActionsView(storeTools, item, reread, answered)
+      ? storeActionsView(storeTools, item, reread, storePanelsScreen)
       : null;
     const entitlements = can("billing:operate")
       ? entitlementsView(storeTools, item, reread, grantScreen)
