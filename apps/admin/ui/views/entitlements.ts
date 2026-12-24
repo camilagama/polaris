@@ -360,12 +360,24 @@ export function entitlementsView(
     }
   };
 
+  // the reading line hides the alert of a failed read, and hiding the focused element drops the focus to the body
+  const leaveFailedReadAlert = () => {
+    const active = dom.document.activeElement;
+    if (
+      active?.getAttribute("role") === "alert" &&
+      listNotice.element.contains(active)
+    ) {
+      readControl.focus();
+    }
+  };
+
   const readGrants = async (
     focusResult = false,
     fail: (text: string) => void = listNotice.alert
   ): Promise<void> => {
     reading += 1;
     const mine = reading;
+    leaveFailedReadAlert();
     listNotice.status("Lendo as liberações temporárias em vigor…");
     const answer = await api.get<OrganizationDiagnostics>(
       `/api/organizations/${encodeURIComponent(item.organizationId)}/diagnostics`

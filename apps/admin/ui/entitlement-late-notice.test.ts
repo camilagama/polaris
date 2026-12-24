@@ -15,6 +15,7 @@ import {
   END_UNKNOWN,
   GRANT_REPEATED,
   GRANT_UNKNOWN,
+  NO_GRANTS,
   NOTHING_ENDED,
   OUTCOME_NOT_RECORDED,
 } from "./views/entitlements";
@@ -429,10 +430,10 @@ describe("an end answered after its panel was replaced", () => {
     expect(page.document.activeElement).toBe(after);
   });
 
-  for (const [name, answer] of [
-    ["the read fails", unavailable()],
-    ["no grant is left in force", reportOf()],
-    ["only another grant is left in force", reportOf(OTHER_GRANT)],
+  for (const [name, answer, shown] of [
+    ["the read fails", unavailable(), "em vigor: não lidas."],
+    ["no grant is left in force", reportOf(), NO_GRANTS],
+    ["only another grant is left in force", reportOf(OTHER_GRANT), ": 1 em"],
   ] as const) {
     it(`moves the focus from a button that is gone to the read control when ${name}`, async () => {
       const page = await endedAndReplaced();
@@ -444,10 +445,27 @@ describe("an end answered after its panel was replaced", () => {
       page.queue.push(answer);
       await page.sent.release(ended());
 
+      expect(page.said()).toContain(shown);
       expect(buttons(page.root, END)).not.toContain(own);
       const [control] = buttons(page.root, "Atualizar liberações temporárias");
       expect(control).toBeDefined();
       expect(page.document.activeElement).toBe(control);
     });
   }
+
+  it("moves the focus to the read control before hiding the failed read's alert that holds it", async () => {
+    const page = await endedAndReplaced();
+    page.queue.push(unavailable());
+    await page.click("Ver liberações temporárias em vigor");
+    const failed = alertOf(page.panel());
+    expect(failed).not.toBeNull();
+    expect(page.document.activeElement).toBe(failed);
+    page.queue.push(report());
+    await page.sent.release(ended());
+
+    expect(alertOf(page.panel())).not.toBe(failed);
+    const [control] = buttons(page.root, "Atualizar liberações temporárias");
+    expect(control).toBeDefined();
+    expect(page.document.activeElement).toBe(control);
+  });
 });
