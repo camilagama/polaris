@@ -93,16 +93,27 @@ interface Answer {
   text: string;
 }
 
+/** A grant ended from this screen, as it was said. */
+interface Ended {
+  outcomeRecorded: boolean;
+  said: string;
+}
+
 /**
  * What the case screen keeps across the panels it makes, so that a command answered after its panel was replaced is
  * still said.
  */
 export interface GrantScreen {
-  /** A panel said the answer of its command, on `line`. */
-  answered: (line: HTMLElement) => void;
+  /** A panel's command ended: it said the answer on `line`, or says nothing (null). */
+  answered: (line: HTMLElement | null) => void;
   /** The number of the read that drew the panel made last. */
   drawn: number;
-  /** The latest answer and the latest case read by then: a panel drawn by a newer read than the one before says it. */
+  /** The ends that succeeded from this screen, by grant. */
+  ended: Map<string, Ended>;
+  /**
+   * The latest answer since the last send, and the latest case read by then: a panel drawn by a newer read than
+   * the one before says it.
+   */
   latest: { answer: Answer; read: number } | null;
   /** The number of the latest read of the case. */
   read: () => number;
@@ -206,8 +217,9 @@ function isEnded(data: unknown): data is EndedEntitlement {
  * succeeds or its grant is known to have been ended, so a repeat after a lost answer is one grant. An ended grant must be
  * forgotten: the server refuses its ID from then on. The caller owns `screen` because this panel is remade at every
  * read of the case: an answer that reaches a replaced panel is said by the one on screen, on a line of its own, without
- * taking the focus (unless the case screen took the focused control away) or touching what is being filled in. The grants in force are read when asked and once after each answer,
- * from the diagnostics (not audited); ending goes by the ID the diagnostics give, and with none there is no way to
+ * taking the focus (unless the case screen took the focused control away) or touching what is being filled in (but see
+ * `nothingEnded` for an end this screen already saw succeed). The grants in force are read when asked and once after
+ * each answer, from the diagnostics (not audited); ending goes by the ID the diagnostics give, and with none there is no way to
  * end. The page checks the form's shape and length only: what a grant may be is the server's to say, and its refusal
  * is said in words.
  */
@@ -492,6 +504,15 @@ export function entitlementsView(
   };
 
   const nothingEnded = async (grantId: string) => {
+    const success = screen.ended.get(grantId);
+    if (success !== undefined) {
+      // "Nada foi encerrado." would deny it. The panel that sent still says it is ending, so it says the success;
+      // a replaced one stays quiet, or the panel on screen could say it twice
+      if (screen.say === sayLate) {
+        await afterWrite(grantId, success.said, success.outcomeRecorded);
+      }
+      return;
+    }
     settleLate(grantId);
     const text = NOTHING_ENDED;
     if (saidElsewhere({ grantId, problem: true, reread: true, text })) {
@@ -542,6 +563,7 @@ export function entitlementsView(
     sending = true;
     lockButtons(buttons, true);
     forgetLate();
+    screen.latest = null;
     notice.status("Encerrando a liberação temporária…");
     const answer = await api.delete<unknown>(
       `${grantsPath}/${encodeURIComponent(grantId)}`
@@ -550,11 +572,10 @@ export function entitlementsView(
     if (answer.ok && isEnded(answer.data)) {
       forgetEnded(grantId);
       if (answer.data.revoked) {
-        await afterWrite(
-          grantId,
-          `Liberação temporária encerrada às ${brasiliaTime(now())}.`,
-          answer.data.outcomeRecorded
-        );
+        const { outcomeRecorded } = answer.data;
+        const said = `Liberação temporária encerrada às ${brasiliaTime(now())}.`;
+        screen.ended.set(grantId, { outcomeRecorded, said });
+        await afterWrite(grantId, said, outcomeRecorded);
       } else {
         await nothingEnded(grantId);
       }
@@ -665,6 +686,7 @@ export function entitlementsView(
     sending = true;
     lockButtons(buttons, true);
     forgetLate();
+    screen.latest = null;
     notice.status("Dando a liberação temporária…");
     const answer = await api.post<unknown>(grantsPath, {
       commandId,

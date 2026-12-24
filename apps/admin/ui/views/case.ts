@@ -89,6 +89,7 @@ export function caseView(tools: ScreenTools): HTMLElement {
   const grantScreen: GrantScreen = {
     answered: (line) => answered(line),
     drawn: 0,
+    ended: new Map(),
     latest: null,
     read: () => turn,
     say: null,

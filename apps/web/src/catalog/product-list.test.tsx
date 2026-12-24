@@ -107,8 +107,8 @@ const DESCRIBED_BY = /aria-describedby="([^"]*)"/;
 function describedByText(markup: string, tag = ""): string[] {
   const ids = DESCRIBED_BY.exec(tag)?.[1]?.split(" ") ?? [];
   return ids.map((id) => {
-    const text = new RegExp(`id="${id}"[^>]*>([^<]*)<`).exec(markup)?.[1];
-    return text ?? "";
+    const page = new DOMParser().parseFromString(markup, "text/html");
+    return page.getElementById(id)?.textContent ?? "";
   });
 }
 
@@ -198,7 +198,7 @@ describe("linha do produto", () => {
     expect(markup).toContain(">ME<");
   });
 
-  it("a linha de apoio é uma só, de uma linha, e a data de atualização não está na lista", () => {
+  it("sem preço lido a linha de apoio é a categoria com a descrição, numa linha só, e a data de atualização não está na lista", () => {
     const markup = html({
       products: [
         product(1, {
