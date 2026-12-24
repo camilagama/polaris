@@ -93,6 +93,12 @@ interface Answer {
   text: string;
 }
 
+/** A grant ended from this screen, as it was said. */
+interface Ended {
+  outcomeRecorded: boolean;
+  said: string;
+}
+
 /**
  * What the case screen keeps across the panels it makes, so that a command answered after its panel was replaced is
  * still said.
@@ -100,7 +106,12 @@ interface Answer {
 export interface GrantScreen {
   /** The number of the read that drew the panel made last. */
   drawn: number;
-  /** The latest answer and the latest case read by then: a panel drawn by a newer read than the one before says it. */
+  /** The ends that succeeded from this screen, by grant. */
+  ended: Map<string, Ended>;
+  /**
+   * The latest answer not overtaken by a send, and the latest case read by then: a panel drawn by a newer read than
+   * the one before says it.
+   */
   latest: { answer: Answer; read: number } | null;
   /** Says an answer on the panel made last, which is the one on screen. */
   say: ((answer: Answer) => void) | null;
@@ -479,6 +490,15 @@ export function entitlementsView(
   };
 
   const nothingEnded = async (grantId: string) => {
+    const success = screen.ended.get(grantId);
+    if (success !== undefined) {
+      // "Nada foi encerrado." would deny it. The panel that sent says the success again, since its send took the
+      // line away; a replaced one stays quiet, or the panel on screen could say it twice
+      if (screen.say === sayLate) {
+        await afterWrite(grantId, success.said, success.outcomeRecorded);
+      }
+      return;
+    }
     settleLate(grantId);
     const text = NOTHING_ENDED;
     if (saidElsewhere({ grantId, problem: true, reread: true, text })) {
@@ -526,6 +546,7 @@ export function entitlementsView(
     sending = true;
     lockButtons(buttons, true);
     forgetLate();
+    screen.latest = null;
     notice.status("Encerrando a liberação temporária…");
     const answer = await api.delete<unknown>(
       `${grantsPath}/${encodeURIComponent(grantId)}`
@@ -534,11 +555,10 @@ export function entitlementsView(
     if (answer.ok && isEnded(answer.data)) {
       forgetEnded(grantId);
       if (answer.data.revoked) {
-        await afterWrite(
-          grantId,
-          `Liberação temporária encerrada às ${brasiliaTime(now())}.`,
-          answer.data.outcomeRecorded
-        );
+        const { outcomeRecorded } = answer.data;
+        const said = `Liberação temporária encerrada às ${brasiliaTime(now())}.`;
+        screen.ended.set(grantId, { outcomeRecorded, said });
+        await afterWrite(grantId, said, outcomeRecorded);
       } else {
         await nothingEnded(grantId);
       }
@@ -645,6 +665,7 @@ export function entitlementsView(
     sending = true;
     lockButtons(buttons, true);
     forgetLate();
+    screen.latest = null;
     notice.status("Dando a liberação temporária…");
     const answer = await api.post<unknown>(grantsPath, {
       commandId,
