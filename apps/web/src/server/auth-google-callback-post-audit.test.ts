@@ -35,9 +35,10 @@ function cookiesOf(headers: Headers): string {
     .join("; ");
 }
 
-function createCallbackApp() {
+function createCallbackApp({ providerEmail = email } = {}) {
   const auditEvents: AuthSecurityAuditEvent[] = [];
   const accessEntries: AccessEntry[] = [];
+  const tables = { account: [], session: [], user: [], verification: [] };
   const auth = createBetterAuth({
     accessLogWriter: (entry) => {
       accessEntries.push(entry);
@@ -48,20 +49,19 @@ function createCallbackApp() {
       return Promise.resolve();
     },
     baseURL,
-    databaseAdapter: memoryAdapter({
-      account: [],
-      session: [],
-      user: [],
-      verification: [],
-    }),
+    databaseAdapter: memoryAdapter(tables),
     googleProvider: {
       clientId: "google-test-client",
       clientSecret: "google-test-secret",
       disableIdTokenSignIn: true,
       getUserInfo: () =>
         Promise.resolve({
-          data: googleTestProfile("google-subject-1", email, true),
-          user: { email, emailVerified: true, name: "Google Test User" },
+          data: googleTestProfile("google-subject-1", providerEmail, true),
+          user: {
+            email: providerEmail,
+            emailVerified: true,
+            name: "Google Test User",
+          },
         }),
       redirectURI: callbackURL,
     },
@@ -90,14 +90,20 @@ function createCallbackApp() {
     return { cookie: headers.get("cookie") ?? "", id: user.id };
   }
 
-  async function begin(path: "link-social" | "sign-in/social", cookie = "") {
+  async function begin(
+    path: "link-social" | "sign-in/social",
+    cookie = "",
+    targets: { callbackURL?: string; errorCallbackURL?: string | undefined } = {
+      errorCallbackURL: "/auth-error",
+    }
+  ) {
     const response = await app.request(
       `/api/auth/${path}`,
       {
         body: JSON.stringify({
           callbackURL: "/dashboard",
-          errorCallbackURL: "/auth-error",
           provider: "google",
+          ...targets,
         }),
         headers: {
           "content-type": "application/json",
@@ -144,14 +150,46 @@ function createCallbackApp() {
     );
   }
 
+  // A body of the wrong type, and a repeated parameter, do not fit in the helpers above.
+  function send(
+    url: string,
+    init: { body?: string; headers: Record<string, string>; method: string }
+  ) {
+    return app.request(url, init, bindings);
+  }
+
+  function breakAccountTable() {
+    Object.defineProperty(tables, "account", {
+      get: () => {
+        throw new Error("The account table is unavailable.");
+      },
+    });
+  }
+
   return {
     accessEntries,
     auditEvents,
+    breakAccountTable,
     begin,
     get,
     post,
+    send,
     signedInUser,
   };
+}
+
+// An `Error` serializes as `{}`: its message and stack have to be read one by one.
+function serialized(value: unknown): string {
+  return JSON.stringify(value, (_key, item: unknown) =>
+    item instanceof Error
+      ? {
+          ...item,
+          cause: item.cause,
+          message: item.message,
+          stack: item.stack,
+        }
+      : item
+  );
 }
 
 function relayTarget(response: Response): string {
@@ -273,11 +311,7 @@ describe("audit of a POST to the Google callback, through the real handler", () 
             eventType: "google_callback_failed",
           },
         ]);
-        const written = JSON.stringify([
-          auditEvents,
-          accessEntries,
-          consoleOutput,
-        ]);
+        const written = serialized([auditEvents, accessEntries, consoleOutput]);
         for (const value of [
           "secret-code",
           "secret-forged-state",
@@ -318,14 +352,23 @@ describe("a Google callback that consumes no state", () => {
       { name: "a forged state", query: "code=secret-code&state=forged" },
       { name: "a provider error and no state", query: "error=access_denied" },
     ])("is not a success on a GET with $name", async ({ query }) => {
-      const { auditEvents, get, signedInUser } = createCallbackApp();
-      const cookie = signedIn ? (await signedInUser()).cookie : "";
+      const { accessEntries, auditEvents, get, signedInUser } =
+        createCallbackApp();
+      const session = signedIn ? await signedInUser() : undefined;
       vi.setSystemTime(signedInAt.getTime() + ageInDays * dayInMs);
 
-      await get(`${callbackURL}?${query}`, cookie);
+      await get(`${callbackURL}?${query}`, session?.cookie ?? "");
 
       expect(auditEvents.map(({ eventType }) => eventType)).toEqual([
         "google_callback_failed",
+      ]);
+      expect(
+        accessEntries.map(({ event, userId }) => ({ event, userId }))
+      ).toEqual([
+        ...(ageInDays > 0
+          ? [{ event: "session_refreshed", userId: session?.id }]
+          : []),
+        { event: "login_failed", userId: session?.id ?? null },
       ]);
     });
   });
@@ -341,7 +384,7 @@ describe("a malformed query on the callback GET", () => {
 
       const response = await get(`${callbackURL}?${query}`, "");
 
-      expect(response.status).toBeGreaterThanOrEqual(400);
+      expect(response.status).toBe(400);
       expect(response.headers.get("location")).toBeNull();
     }
   );
@@ -420,6 +463,203 @@ describe("a legitimate Google callback", () => {
           errorCode: null,
           eventType: "google_callback_succeeded",
         },
+      ]);
+    }
+  );
+});
+
+const repeatedQuery = [
+  "state=secret-state&state=secret-forged-state",
+  "code=secret-code&code=secret-other-code",
+  "error=secret-error&error=secret-other-error",
+];
+
+const malformedRequests = [
+  ...repeatedQuery.map((query) => ({ body: undefined, method: "GET", query })),
+  ...repeatedQuery.map((query) => ({ body: undefined, method: "POST", query })),
+  ...[
+    { code: "secret-code", state: ["secret-forged-state"] },
+    { code: { value: "secret-code" }, state: "secret-forged-state" },
+    ["secret-code"],
+  ].map((body) => ({ body: JSON.stringify(body), method: "POST", query: "" })),
+];
+
+describe("a malformed request to the callback", () => {
+  describe.each(sessions)("$name", ({ ageInDays, signedIn }) => {
+    it.each(malformedRequests)(
+      "answers 400 to a $method with '$query' $body, with no session and no success",
+      async ({ body, method, query }) => {
+        const { accessEntries, auditEvents, send, signedInUser } =
+          createCallbackApp();
+        const cookie = signedIn ? (await signedInUser()).cookie : "";
+        vi.setSystemTime(signedInAt.getTime() + ageInDays * dayInMs);
+
+        const response = await send(`${callbackURL}?${query}`, {
+          ...(body ? { body } : {}),
+          headers: {
+            "content-type": "application/json",
+            cookie,
+            origin: baseURL,
+          },
+          method,
+        });
+
+        expect(response.status).toBe(400);
+        expect(response.headers.get("location")).toBeNull();
+        expect(response.headers.getSetCookie()).toEqual([]);
+        expect(auditEvents.map(({ eventType }) => eventType)).toEqual(
+          method === "GET" ? ["google_callback_failed"] : []
+        );
+        expect(accessEntries.map(({ event }) => event)).toEqual(
+          method === "GET" ? ["login_failed"] : []
+        );
+        const written = serialized([
+          auditEvents,
+          accessEntries,
+          consoleOutput,
+          await response.text(),
+        ]);
+        expect(written).not.toContain("secret-");
+      }
+    );
+  });
+});
+
+const otherEmail = "other@example.invalid";
+
+describe("a destination that carries an `error` of its own", () => {
+  async function link({
+    errorCallbackURL,
+    providerEmail,
+    target,
+  }: {
+    errorCallbackURL?: string | undefined;
+    providerEmail?: string;
+    target: string;
+  }) {
+    const app = createCallbackApp(providerEmail ? { providerEmail } : {});
+    const session = await app.signedInUser();
+    const flow = await app.begin("link-social", session.cookie, {
+      callbackURL: target,
+      errorCallbackURL,
+    });
+    const callback = await app.get(
+      `${callbackURL}?code=secret-code&state=${encodeURIComponent(flow.state)}`,
+      flow.cookie
+    );
+    return {
+      events: outcomes(app.auditEvents),
+      location: callback.headers.get("location"),
+      logged: app.accessEntries.map(({ event }) => event),
+      userId: session.id,
+    };
+  }
+
+  it.each([
+    { errorCallbackURL: "/auth-error", target: "/dashboard?error=mine" },
+    { errorCallbackURL: undefined, target: "/dashboard?error=mine" },
+    { errorCallbackURL: "/auth-error", target: "/dashboard?error=" },
+  ])(
+    "records a linking to $target as a success, with $errorCallbackURL for errors",
+    async ({ errorCallbackURL, target }) => {
+      const result = await link({ errorCallbackURL, target });
+
+      expect(result.location).toBe(target);
+      expect(result.logged).toEqual([]);
+      expect(result.events).toEqual([
+        {
+          actorId: result.userId,
+          errorCode: null,
+          eventType: "google_callback_succeeded",
+        },
+      ]);
+    }
+  );
+
+  // The last two send the refusal to the very address a success would have gone to.
+  it.each([
+    {
+      errorCallbackURL: "/auth-error",
+      refusedTo: "/auth-error?error=email_does_not_match",
+      target: "/dashboard?error=mine",
+    },
+    {
+      errorCallbackURL: undefined,
+      refusedTo: `${baseURL}/api/auth/error?error=email_does_not_match`,
+      target: "/dashboard?error=mine",
+    },
+    {
+      errorCallbackURL: "/dashboard",
+      refusedTo: "/dashboard?error=email_does_not_match",
+      target: "/dashboard?error=email_does_not_match",
+    },
+    {
+      errorCallbackURL: "/dashboard?tab=1",
+      refusedTo: "/dashboard?tab=1&error=email_does_not_match",
+      target: "/dashboard?tab=1&error=email_does_not_match",
+    },
+  ])(
+    "records a refused linking to $target as a failure, with $errorCallbackURL for errors",
+    async ({ errorCallbackURL, refusedTo, target }) => {
+      const result = await link({
+        errorCallbackURL,
+        providerEmail: otherEmail,
+        target,
+      });
+
+      expect(result.location?.split("&error_description=")[0]).toBe(refusedTo);
+      expect(result.logged).toEqual(["login_failed"]);
+      expect(result.events).toEqual([
+        {
+          actorId: result.userId,
+          errorCode: "callback_failed",
+          eventType: "google_callback_failed",
+        },
+      ]);
+    }
+  );
+
+  // This failure goes to the default error page, not to the `errorURL` of the flow.
+  it("records a failed account lookup as a failure", async () => {
+    const { auditEvents, begin, breakAccountTable, get } = createCallbackApp();
+    const flow = await begin("sign-in/social", "", {
+      callbackURL: "/dashboard?error=mine",
+      errorCallbackURL: "/auth-error",
+    });
+    breakAccountTable();
+
+    const callback = await get(
+      `${callbackURL}?code=secret-code&state=${encodeURIComponent(flow.state)}`,
+      flow.cookie
+    );
+
+    expect(callback.headers.get("location")).toBe(
+      `${baseURL}/api/auth/error?error=internal_server_error`
+    );
+    expect(auditEvents.map(({ eventType }) => eventType)).toEqual([
+      "google_callback_failed",
+    ]);
+  });
+
+  it.each([
+    { name: "a forged state", query: "code=secret-code&state=forged" },
+    { name: "a refusal by Google", query: "error=access_denied" },
+  ])(
+    "records $name as a failure after a linking was started",
+    async ({ query }) => {
+      const { auditEvents, begin, get, signedInUser } = createCallbackApp();
+      const session = await signedInUser();
+      const flow = await begin("link-social", session.cookie, {
+        callbackURL: "/dashboard?error=mine",
+      });
+      const state = query.includes("state=")
+        ? ""
+        : `&state=${encodeURIComponent(flow.state)}`;
+
+      await get(`${callbackURL}?${query}${state}`, flow.cookie);
+
+      expect(auditEvents.map(({ eventType }) => eventType)).toEqual([
+        "google_callback_failed",
       ]);
     }
   );
