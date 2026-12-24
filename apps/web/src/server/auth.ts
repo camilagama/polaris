@@ -9,6 +9,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import {
   APIError,
   createAuthMiddleware,
+  getOAuthState,
   getSessionFromCtx,
   isAPIError,
 } from "better-auth/api";
@@ -210,6 +211,8 @@ interface CreateBetterAuthOptions {
   verificationLinkRecorder?: VerificationLinkRecorder;
 }
 
+type OAuthState = Awaited<ReturnType<typeof getOAuthState>>;
+
 interface AuthHookContext {
   newSession?: { user?: { id?: string } } | undefined;
   returned?: unknown;
@@ -224,6 +227,7 @@ interface AuthAuditHookInput {
   capturedLogoutActorId: string | null;
   context: AuthHookContext;
   method?: string;
+  oauthState?: OAuthState;
   params?: unknown;
   path: string;
   query?: unknown;
@@ -543,11 +547,15 @@ function googleCallbackRedirectLocation(returned: unknown): string | undefined {
     location = headers.get("location") ?? undefined;
   } else if (isAPIError(returned)) {
     const redirect = returned as APIError & {
-      headers?: Headers;
+      headers?: unknown;
       statusCode?: number;
     };
     status = redirect.statusCode;
-    location = redirect.headers?.get("location") ?? undefined;
+    // a request the endpoint refuses as invalid carries a plain object here
+    location =
+      redirect.headers instanceof Headers
+        ? (redirect.headers.get("location") ?? undefined)
+        : undefined;
   }
 
   if (status === undefined || status < 300 || status >= 400) {
@@ -557,14 +565,27 @@ function googleCallbackRedirectLocation(returned: unknown): string | undefined {
   return location;
 }
 
-function isSuccessfulGoogleCallbackRedirect(returned: unknown): boolean {
+function isSuccessfulGoogleCallbackRedirect(
+  returned: unknown,
+  state: OAuthState | undefined
+): boolean {
   const location = googleCallbackRedirectLocation(returned);
   if (!location) {
     return false;
   }
 
   try {
-    return !new URL(location, "http://localhost").searchParams.has("error");
+    const target = new URL(location, "http://localhost");
+    if (!target.searchParams.has("error")) {
+      return true;
+    }
+    // The `callbackURL` may carry an `error` of its own. A success redirects to it exactly; a failure goes to the path
+    // of `errorURL` or to the default error page. With the same path the two cannot be told apart: it stays a failure.
+    return (
+      location === state?.callbackURL &&
+      state.errorURL !== undefined &&
+      target.pathname !== new URL(state.errorURL, "http://localhost").pathname
+    );
   } catch {
     return false;
   }
@@ -627,7 +648,10 @@ function googleCallbackEvent(
     };
   }
 
-  if (user?.id || isSuccessfulGoogleCallbackRedirect(returned)) {
+  if (
+    user?.id ||
+    isSuccessfulGoogleCallbackRedirect(returned, input.oauthState)
+  ) {
     return {
       actorId: actorId ?? null,
       errorCode: null,
@@ -1023,6 +1047,7 @@ export function createBetterAuth({
       capturedLogoutActorId,
       context: { ...authContext, newSession },
       method: context.method,
+      oauthState: await getOAuthState(),
       params: context.params,
       path: context.path,
       query: context.query,
