@@ -46,8 +46,8 @@ describe("what the deployed version check must not let through", () => {
     "redacts the value of %s",
     (text) => {
       const clean = cleanStderr(text, {});
-    expect(clean).toContain("[redacted]");
-    expect(clean).not.toContain("abc123");
+      expect(clean).toContain("[redacted]");
+      expect(clean).not.toContain("abc123");
     }
   );
 });
