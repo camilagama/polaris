@@ -61,13 +61,14 @@ export function SaleStatusBadges({
 
 /**
  * The row is the customer (the name is what the shop owner remembers, "Sem cliente" when there is none) with the
- * badges of the sale beside it, and under it one line of support: the date and the time, the method and the count of
- * items. The line wraps instead of cutting, and each piece keeps the "·" that follows it, so a wrapped line never
- * starts with the dot. The date and the time are one piece, joined by a comma and a no-break space, so it has no
+ * badges of the sale beside it, and under it one line of support: the date and the time, the method and what was sold
+ * (the name of the first item and "e mais N itens"; only the count when the read has no name). The line wraps instead
+ * of cutting, and each piece keeps the "·" that follows it, so a wrapped line never starts with the dot. The date and the time are one piece, joined by a comma and a no-break space, so it has no
  * break inside; only when the column cannot hold it (a total of 7 digits) the time drops whole to the next line, after the comma. Only the
- * end of a name wider than the line gets an ellipsis; the badges go under a name that leaves them no room. Narrower
- * than 17.9 rem the row stops being one line of cells: the data take the full width, nothing is cut, and the value goes
- * under them, beside the chevron. The width
+ * end of a name wider than the line gets an ellipsis; the badges go under a name that leaves them no room. The name of
+ * the item is the other text that gets an ellipsis, on one line, at any width; "e mais N itens" drops whole under it
+ * when the name would be left with less than 8 rem. Narrower than 17.9 rem the row stops being one line of cells: the
+ * data take the full width, nothing else is cut, and the value goes under them, beside the chevron. The width
  * is the row's own (`@container` on the `li`) and in `rem`, so a bigger browser font reaches it on a wider window. A
  * 320 px window at the default font is 18 rem of row and keeps the layout beside the value; at 20 px the same window
  * is about 14 rem and wraps. From 20.5 rem (360 px, default font) up the avatar column fits.
@@ -77,19 +78,41 @@ const ROW =
 const WRAPPED_DATA = "@max-[17.9rem]:basis-full @max-[17.9rem]:flex-none";
 const WRAPPED_TEXT =
   "@max-[17.9rem]:[&_span:not([data-whole])]:overflow-visible @max-[17.9rem]:[&_span:not([data-whole])]:whitespace-normal @max-[17.9rem]:[&_span:not([data-whole])]:[overflow-wrap:anywhere]";
-const WRAPPED_LINE = `@max-[17.9rem]:block @max-[17.9rem]:[&>span]:inline ${WRAPPED_TEXT}`;
+const WRAPPED_LINE = `@max-[17.9rem]:block @max-[17.9rem]:[&>span:not([data-items])]:inline ${WRAPPED_TEXT}`;
 
-/** The pieces of the support line, each with the dot that separates it from the next, so a wrap never starts with one. */
+/** The pieces of the support line before what was sold, each with the dot that separates it from the next, so a wrap never starts with one. */
 function supportPieces(row: HistoryRow): { text: string; whole: boolean }[] {
-  const pieces = [
-    { text: row.dateTimeText, whole: true },
-    { text: row.methodText, whole: false },
-    { text: row.itemCountText, whole: false },
+  return [
+    { text: `${row.dateTimeText}\u00A0·`, whole: true },
+    { text: `${row.methodText}\u00A0·`, whole: false },
   ];
-  return pieces.map((piece, index) => ({
-    ...piece,
-    text: index < pieces.length - 1 ? `${piece.text}\u00A0·` : piece.text,
-  }));
+}
+
+/**
+ * The last piece: the name of the first item, the one text that is cut, and how many others there are. `data-whole`
+ * keeps the narrow row from wrapping the name; the basis of 8 rem, capped at the name's own width, is what sends the
+ * count under a long name on a phone and leaves it beside the name where both fit.
+ */
+function SoldItems({ row }: { row: HistoryRow }) {
+  if (row.itemName === null) {
+    return <span className="min-w-0 max-w-full">{row.itemCountText}</span>;
+  }
+  return (
+    <span
+      className="inline-flex min-w-0 max-w-full flex-wrap gap-x-1"
+      data-items=""
+    >
+      <span
+        className="min-w-0 max-w-max flex-[1_1_8rem] truncate"
+        data-whole=""
+      >
+        {row.itemName}
+      </span>{" "}
+      {row.itemCountText === "" ? null : (
+        <span data-whole="">{row.itemCountText}</span>
+      )}
+    </span>
+  );
 }
 
 const DATE_TIME_JUNCTION = ",\u00A0";
@@ -135,7 +158,7 @@ function RowBody({ chevron, row }: { chevron: boolean; row: HistoryRow }) {
         </div>
         <p
           className={cn(
-            "flex min-w-0 flex-wrap gap-x-1",
+            "flex min-w-0 flex-wrap gap-x-1 tabular-nums",
             SUPPORT_CLASS,
             WRAPPED_LINE
           )}
@@ -143,13 +166,14 @@ function RowBody({ chevron, row }: { chevron: boolean; row: HistoryRow }) {
           {supportPieces(row).map((piece) => (
             <Fragment key={piece.text}>
               <span
-                className="min-w-0 max-w-full tabular-nums"
+                className="min-w-0 max-w-full"
                 data-whole={piece.whole ? "" : undefined}
               >
                 {piece.whole ? breakableAfterComma(piece.text) : piece.text}
               </span>{" "}
             </Fragment>
           ))}
+          <SoldItems row={row} />
         </p>
       </div>
       <Money

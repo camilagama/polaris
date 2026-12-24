@@ -356,12 +356,9 @@ export function SalePage() {
       applySalePreset(createBlankSaleForm(newId), start),
     []
   );
-  // the cart is work the session notice warns about, until the sale is confirmed or queued
-  useHoldSwap(
-    isSaleFormDirty(form, presetRef.current) &&
-      submission.phase !== "confirmed" &&
-      submission.phase !== "queued"
-  );
+  // Not gated on the submission phase: "confirmed" and "queued" last while the next cart is built, and the recorded
+  // sale already leaves a blank form, which is not work.
+  useHoldSwap(isSaleFormDirty(form, presetRef.current));
   // Money and stock go to the server whenever it is reachable; only without a
   // connection is the sale kept on this device. The mode is FROZEN while a sale
   // is in flight or locked (outcome unknown): the connection dropping during the
