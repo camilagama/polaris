@@ -1,16 +1,18 @@
 import { NOT_FIXED_BY_READING, PROBLEM_TEXT } from "../api";
 import type { ScreenTools } from "../app";
 import { labelName, storeName } from "../dom";
-import { brasiliaMomentText } from "../format";
+import { brasiliaMomentText, CASES_PAGE, openCasesText } from "../format";
 import { createNotice } from "../notice";
 import type { SupportCasePage } from "../types";
 import { caseLink, closedCasesLink, newCaseLink } from "./case-links";
 import { diagnosticsView } from "./diagnostics";
 import { refundWindowView } from "./refund-window";
 
-/** The most open cases of one store the box asks for; the server's page holds at most 50. */
-const CASES_PAGE = "50";
 const REASON_SHOWN = 80;
+const COUNT_TEXTS = {
+  nextStep: "Veja os outros em Atendimentos.",
+  none: "Nenhum atendimento aberto desta loja.",
+};
 
 const OPEN_TO_SUSPEND = "Para suspender ou reativar, abra um atendimento.";
 const OPEN_TO_CLASSIFY =
@@ -126,18 +128,13 @@ function storeCases(tools: ScreenTools, organizationId: string): HTMLElement {
         )
       )
     );
-    const say = asked ? notice.success : notice.status;
     if (cases.length === 0) {
       list.setAttribute("hidden", "");
-      say("Nenhum atendimento aberto desta loja.");
     } else {
       list.removeAttribute("hidden");
-      say(
-        cases.length === 1
-          ? "1 atendimento aberto."
-          : `${cases.length} atendimentos abertos.`
-      );
     }
+    const say = asked ? notice.success : notice.status;
+    say(openCasesText(cases.length, answer.data.next !== null, COUNT_TEXTS));
   };
   reread.addEventListener("click", () => {
     if (!reading) {

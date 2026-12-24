@@ -22,9 +22,9 @@ import type { SupportCaseSummary } from "./types";
 import { supportCasesView } from "./views/support-case";
 
 /**
- * Two sentences of the support screens that may only say what happened: a 400 on the list of cases does not send the
- * operator back to a store they never chose, and the count of a store's cases is of the rows on screen, since the
- * data requests leave the page after it was cut at the server.
+ * Sentences of the support screens that may only say what happened: a 400 on the list of cases does not send the
+ * operator back to a store they never chose, and the count of a store's cases, on its card and on its screen, is of
+ * the rows shown, since the data requests leave the page after it was cut at the server.
  */
 
 const STORE = "0199a0a0-0000-7000-8000-0000000000a1";
@@ -133,10 +133,10 @@ function caseOf(
   };
 }
 
-/** A full page of the server: the support cases first, the rest are data requests, which the list leaves out. */
+/** A full page of the server: the support cases first, the rest are data requests, which the lists leave out. */
 const pageWith = (support: number) =>
   Array.from({ length: 50 }, (_, index) =>
-    caseOf(index, index < support ? "support" : "privacy_access")
+    caseOf(index, index < support ? "support" : "privacy")
   );
 
 async function listed(cases: SupportCaseSummary[], next: string | null) {
@@ -160,39 +160,75 @@ async function listed(cases: SupportCaseSummary[], next: string | null) {
   };
 }
 
-describe("the count of a store's cases when the server has more", () => {
+async function onStoreScreen(cases: SupportCaseSummary[], next: string | null) {
+  const { root } = await mount(
+    [json({ cases, next }), json({}, 404)],
+    undefined,
+    undefined,
+    screenContext({ id: STORE, screen: "loja" })
+  );
+  const section = allElements(root).find(
+    (element) => element.getAttribute("aria-labelledby") === "casos-loja-titulo"
+  ) as FakeElement;
+  const [items] = byTag(section, "ul");
+  return {
+    rows: items?.children.length,
+    said: allElements(section).find(
+      (element) => element.getAttribute("role") === "status"
+    )?.textContent,
+    table: items,
+  };
+}
+
+const ONLY_DATA_REQUESTS =
+  "Só há pedidos de dados entre os 50 atendimentos abertos mais recentes desta loja.";
+
+describe.each([
+  {
+    nextStep: "Abra um atendimento para ler a cobrança.",
+    none: "Nenhum atendimento aberto desta loja. Abra um atendimento para ler a cobrança.",
+    read: listed,
+    where: "the card of a store's support cases",
+  },
+  {
+    nextStep: "Veja os outros em Atendimentos.",
+    none: "Nenhum atendimento aberto desta loja.",
+    read: onStoreScreen,
+    where: "the screen of a store",
+  },
+])("the count on $where", ({ nextStep, none, read }) => {
   it.each([
     [2, "2 atendimentos abertos. Mostrando os 2 mais recentes."],
     [49, "49 atendimentos abertos. Mostrando os 49 mais recentes."],
+    [50, "50 atendimentos abertos. Mostrando os 50 mais recentes."],
     [1, "1 atendimento aberto. Mostrando o mais recente."],
-  ])("says the number of rows on screen: %i", async (support, sentence) => {
-    const { rows, said } = await listed(pageWith(support), "cursor-1");
+  ])(
+    "says the number of rows on screen when the server has more: %i",
+    async (support, sentence) => {
+      const { rows, said } = await read(pageWith(support), "cursor-1");
 
-    expect(rows).toBe(support);
-    expect(said).toBe(sentence);
-  });
+      expect(rows).toBe(support);
+      expect(said).toBe(sentence);
+    }
+  );
 
-  it("does not say the store has no case open when the whole page was of data requests", async () => {
-    const { said, table } = await listed(pageWith(0), "cursor-1");
+  it("says why there is no row and what to do next when the whole page was of data requests", async () => {
+    const { said, table } = await read(pageWith(0), "cursor-1");
 
-    expect(said).toBe(
-      "Nenhum atendimento de suporte entre os 50 casos abertos mais recentes desta loja."
-    );
+    expect(said).toBe(`${ONLY_DATA_REQUESTS} ${nextStep}`);
     expect(table?.hasAttribute("hidden")).toBe(true);
   });
-});
 
-describe("the count of a store's cases when the server has no more", () => {
   it.each([
-    [
-      0,
-      "Nenhum atendimento aberto desta loja. Abra um atendimento para ler a cobrança.",
-    ],
+    [0, none],
     [1, "1 atendimento aberto."],
     [2, "2 atendimentos abertos."],
-  ])("counts %i rows and promises no other", async (support, sentence) => {
-    const { said } = await listed(pageWith(support), null);
+  ])(
+    "counts %i rows and promises no other when the server has no more",
+    async (support, sentence) => {
+      const { said } = await read(pageWith(support), null);
 
-    expect(said).toBe(sentence);
-  });
+      expect(said).toBe(sentence);
+    }
+  );
 });
