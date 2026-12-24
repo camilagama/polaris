@@ -139,12 +139,15 @@ describe("data e ajustes fechados com um erro dentro", () => {
 });
 
 describe("os campos de data e ajuste", () => {
-  it("o acréscimo pode ser informado em percentual", () => {
+  it("o acréscimo pode ser informado em percentual", async () => {
+    const user = userEvent.setup();
     render(
       <Section initial={baseForm({ adjustments: [adjustment("surcharge")] })} />
     );
+    await user.click(screen.getByRole("combobox", { name: "Como informar" }));
+
     expect(
-      screen.getByRole("combobox", { name: "Como informar" })
+      await screen.findByRole("option", { name: "Percentual (%)" })
     ).toBeTruthy();
   });
 
