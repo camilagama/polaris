@@ -78,6 +78,11 @@ export interface AccessMessage {
 }
 
 export interface AccessView {
+  /**
+   * The case was closed, and the access with it: what was read is thrown away, the section leaves the screen and an
+   * answer still on its way no longer reads the case again, so it cannot take the place of the read after the close.
+   */
+  closeWithCase: () => void;
   /** Throws away what was read (the case is shown again, or the page leaves): nothing of a customer stays in memory. */
   discard: () => void;
   element: HTMLElement;
@@ -198,6 +203,7 @@ export function accessView(
   let listed = false;
   let busy = false;
   let writing = false;
+  let closedWithCase = false;
   let turn = 0;
   let minutes = DEFAULT_MINUTES;
 
@@ -449,7 +455,7 @@ export function accessView(
     again: () => Promise<void>,
     failedText: string
   ) => {
-    if (await hooks.reload(message)) {
+    if (closedWithCase || (await hooks.reload(message))) {
       return;
     }
     writing = false;
@@ -760,10 +766,16 @@ export function accessView(
       rereadButton(rereadHiddenPage)
     );
   };
+  const closeWithCase = () => {
+    closedWithCase = true;
+    discard();
+    section.setAttribute("hidden", "");
+  };
   dom.document.defaultView?.addEventListener("pagehide", onHide);
   dom.document.defaultView?.addEventListener("focus", onFocus);
   dom.document.addEventListener("visibilitychange", onVisible);
   return {
+    closeWithCase,
     discard,
     element: section,
     say: (message) => {

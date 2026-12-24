@@ -489,6 +489,8 @@ export function caseView(tools: ScreenTools): HTMLElement {
         const said = answer.data.changed
           ? "Atendimento fechado. Os acessos temporários dele foram revogados."
           : "Este atendimento já estava fechado.";
+        // the access ended with the case, so taking it off the screen must not depend on the read below, which may fail
+        access?.closeWithCase();
         if (!(await load(() => notice.success(said)))) {
           onlyReload(buttons);
           notice.alert(CLOSED_NOT_SHOWN);
