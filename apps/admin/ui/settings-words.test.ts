@@ -58,14 +58,17 @@ describe("Configurações: the permissions", () => {
     );
   });
 
-  it("puts the list under the heading Permissões, with the class of its style", async () => {
+  it("puts the list right under the heading Permissões, with the class of its style", async () => {
     const { root } = await screen();
 
-    expect(byTag(root, "h3").map((heading) => heading.textContent)).toContain(
-      "Permissões"
+    const heading = byTag(root, "h3").find(
+      (element) => element.textContent === "Permissões"
     );
-    expect(
-      byTag(root, "ul").map((list) => list.getAttribute("class"))
-    ).toContain("permissions");
+    const siblings = heading?.parent?.children ?? [];
+    const list =
+      siblings[siblings.indexOf(heading as (typeof siblings)[number]) + 1];
+
+    expect(list?.tagName).toBe("ul");
+    expect(list?.getAttribute("class")).toBe("permissions");
   });
 });

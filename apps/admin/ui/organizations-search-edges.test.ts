@@ -46,7 +46,7 @@ const lojas = (answers: Answer[], entry: Answer = page([])) =>
   mount(answers, json(OWNER), undefined, screenContext(), entry);
 
 const focusedText = (root: FakeElement) =>
-  root.ownerDocument.activeElement?.textContent;
+  root.ownerDocument.activeElement?.textContent ?? null;
 
 const shownHints = (root: FakeElement) =>
   allElements(root).filter(
@@ -79,12 +79,12 @@ describe("Lojas at its edges", () => {
 
   it("leaves the focus where it was when a search, or the read on opening, brings stores", async () => {
     const { root, search } = await lojas([page(["Loja B"])], page(["Loja A"]));
-    expect(focusedText(root)).not.toBe("Ver loja");
+    expect(focusedText(root)).toBeNull();
 
     await search("loja");
 
     expect(visibleText(root)).toContain("Loja B");
-    expect(focusedText(root)).not.toBe("Ver loja");
+    expect(focusedText(root)).toBeNull();
   });
 
   it("sends a text of exactly the longest length the server takes", async () => {

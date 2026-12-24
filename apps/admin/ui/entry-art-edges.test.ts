@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PROBLEM_TEXT } from "./api";
-import { buttons, byTag, type FakeElement } from "./test-dom";
+import { buttons, byTag, type FakeElement, visibleText } from "./test-dom";
 import { fakeImaging, photo } from "./test-imaging";
 import {
   type Answer,
@@ -193,6 +193,7 @@ describe("the list at its edges", () => {
   it("closes the removal under review when a picture is moved", async () => {
     const mounted = await open([list([A, B]), picture, picture, never]);
     named(mounted.root, "Remover imagem 2").click();
+    expect(headings(mounted.root)).toContain("Remover a imagem 2?");
 
     named(mounted.root, "Descer imagem 1").click();
 
@@ -217,6 +218,9 @@ describe("the send at its edges", () => {
     const mounted = await open([list([A, B]), picture, picture, never]);
     await choose(mounted, photo(2000, 2500));
     named(mounted.root, "Descer imagem 1").click();
+    expect(button(mounted.root, "Revisar").getAttribute("aria-disabled")).toBe(
+      "false"
+    );
 
     button(mounted.root, "Revisar").click();
 
@@ -234,6 +238,9 @@ describe("the send at its edges", () => {
     frame(mounted, "top");
     await settle();
     await publish(mounted);
+    const [sent] = callsOf(mounted, "POST", "/api/entry-art");
+    const form = sent?.init.body as FormData | undefined;
+    expect(form?.get("focus")).toBe("top");
 
     await choose(mounted, photo(2000, 2500));
     button(mounted.root, "Revisar").click();
@@ -292,6 +299,7 @@ describe("the send at its edges", () => {
 
     await publish(mounted);
 
+    expect(visibleText(mounted.root)).toContain("Imagem publicada.");
     expect(
       button(mounted.root, "Escolher arquivo").getAttribute("aria-disabled")
     ).toBe("true");

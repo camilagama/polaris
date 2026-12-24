@@ -142,6 +142,7 @@ describe("the report of a store at its edges", () => {
     const { document, view } = setup(first.reply);
     const shownStore = view.show(FIRST);
     const elsewhere = document.createElement("input");
+    document.body.append(elsewhere);
     elsewhere.focus();
 
     first.release(json(diagnostics({ id: "org-a", name: "Loja A" })));
@@ -163,6 +164,7 @@ describe("the report of a store at its edges", () => {
     await flush();
 
     expect(visibleText(root)).toContain("Loja B");
+    expect(visibleText(root)).not.toContain("Loja A");
     expect(visibleText(root)).not.toContain("Uso e limites");
   });
 
