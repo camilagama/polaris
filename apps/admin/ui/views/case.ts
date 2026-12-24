@@ -483,6 +483,10 @@ export function caseView(tools: ScreenTools): HTMLElement {
         const said = answer.data.changed
           ? "Atendimento fechado. Os acessos temporários dele foram revogados."
           : "Este atendimento já estava fechado.";
+        // the access ended with the case, so it must not depend on the read below, which may fail; hidden, not only
+        // emptied, so that an answer still on its way has nowhere visible to be written
+        access?.discard();
+        access?.element.setAttribute("hidden", "");
         if (!(await load(() => notice.success(said)))) {
           onlyReload(buttons);
           notice.alert(CLOSED_NOT_SHOWN);
