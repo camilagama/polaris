@@ -1,13 +1,18 @@
 /// <reference lib="dom" />
 import { expect, test } from "@playwright/test";
-import { historyStates, WORST_CUSTOMER_NAME } from "./ui-history-states";
+import {
+  historyStates,
+  LONG_ITEM_NAME,
+  WORST_CUSTOMER_NAME,
+} from "./ui-history-states";
 
 /**
  * The row of a sale in the history: the customer is the title ("Sem cliente" when there is none) with the badges of
- * the sale beside it, and under it one line of support, "data · hora · forma de pagamento · itens". With a connection
+ * the sale beside it, and under it one line of support, "data · hora · forma de pagamento · o que foi vendido" (the
+ * name of the first item and "e mais N itens"; only the count when the read has no name). With a connection
  * the row is a link that ends in a chevron. On a phone the support line wraps instead of cutting, every piece keeping
- * the dot that follows it (a line never starts with the dot), and only the end of a name wider than the line is cut
- * with an ellipsis. Nothing reaches the total. The date and the time are one piece in `RowBody`
+ * the dot that follows it (a line never starts with the dot), and only the end of a customer's or item's name wider
+ * than the line is cut with an ellipsis. Nothing reaches the total. The date and the time are one piece in `RowBody`
  * (`sale-history-list.tsx`) joined by a comma and a no-break space, so a dot never starts a line and the
  * date and the time never split at 320 to 360 px with the usual total. Without a connection the row is plain text, with no link and no
  * chevron. A row without a customer keeps the avatar place with a person icon.
@@ -18,10 +23,13 @@ const DATE_AND_TIME = /^\d\d\/\d\d\/\d{4},\s\d\d:\d\d\s·$/;
 const DATE_WITH_NBSP = /^\d\d\/\d\d\/\d{4},\u00A0\d\d:\d\d\u00A0·$/;
 const WIDTHS = [320, 359, 360];
 const ROW_NAMES = [
-  /^Ângela Souza Confirmada 14\/10\/2026,\s\d\d:\d\d\s·\sPix · 2 itens/,
-  /^Sem cliente Cancelada 14\/10\/2026,\s\d\d:\d\d\s·\sDinheiro · 1 item/,
-  /^Maria Aparecida.* Confirmada Com devoluções 14\/10\/2026,\s\d\d:\d\d/,
-  /^Sem cliente Confirmada Retroativa 10\/10\/2026,\s\d\d:\d\d/,
+  /^Ângela Souza Confirmada 14\/10\/2026,\s\d\d:\d\d\s·\sPix · Boné R\$/,
+  /^Sem cliente Cancelada 14\/10\/2026,\s\d\d:\d\d\s·\sDinheiro · Camiseta · Azul \/ M e mais 1 item R\$/,
+  // the whole name of the item, the part the ellipsis hides included
+  new RegExp(
+    `^Maria Aparecida.* Confirmada Com devoluções 14/10/2026,\\s\\d\\d:\\d\\d\\s·\\sCrédito · ${LONG_ITEM_NAME} e mais 2 itens`
+  ),
+  /^Sem cliente Confirmada Retroativa 10\/10\/2026,\s\d\d:\d\d\s·\sPix · 2 itens/,
 ];
 const DASH_ALONE = /(?:^|\s)[–—-](?:\s|$)/u;
 
@@ -36,7 +44,7 @@ for (const width of WIDTHS) {
   test.describe(`${width} px`, () => {
     test.use({ viewport: { height: 740, width } });
 
-    test("com conexão, só o fim do nome longo é cortado, o método e os itens ficam inteiros e antes do total, e a linha termina no chevron", async ({
+    test("com conexão, só o fim dos nomes longos (cliente e item) é cortado, o método e os itens ficam inteiros e antes do total, e a linha termina no chevron", async ({
       page,
     }) => {
       await historyStates.list(page);
@@ -44,10 +52,16 @@ for (const width of WIDTHS) {
       const name = row.getByText(LONG_NAME, { exact: true });
       await expect(name).toBeVisible();
       const method = row.getByText("Crédito ·", { exact: true });
-      const items = row.getByText("2 itens", { exact: true });
-      expect(await name.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(
-        true
+      const items = row.getByText("e mais 2 itens", { exact: true });
+      const itemName = row.getByText(LONG_ITEM_NAME, { exact: true });
+      const cuts = await Promise.all(
+        [name, itemName].map((text) =>
+          text.evaluate((el) => el.scrollWidth > el.clientWidth)
+        )
       );
+      expect(cuts).toEqual([true, true]);
+      const itemLine = await itemName.evaluate(lineCount);
+      expect(itemLine.lines).toBeLessThan(1.05);
       const whole = await Promise.all(
         [method, items].map((piece) =>
           piece.evaluate((el) => el.scrollWidth <= el.clientWidth)
@@ -66,7 +80,7 @@ for (const width of WIDTHS) {
       const right = (box: typeof nameBox) => (box?.x ?? 0) + (box?.width ?? 0);
       expect(right(nameBox)).toBeLessThanOrEqual(totalBox?.x ?? 0);
       const pieceBoxes = await Promise.all(
-        [method, items].map((piece) => piece.boundingBox())
+        [method, itemName, items].map((piece) => piece.boundingBox())
       );
       for (const box of pieceBoxes) {
         expect(right(box)).toBeLessThanOrEqual(totalBox?.x ?? 0);
@@ -75,7 +89,7 @@ for (const width of WIDTHS) {
     });
 
     for (const customer of [WORST_CUSTOMER_NAME, "Ana Lima"]) {
-      test(`no pior caso (${customer.split(" ")[0]}, Transferência, 12 itens, R$ 12.345,67) a linha de apoio não toca o valor nem o chevron (só o nome é cortado; o método e os itens ficam inteiros)`, async ({
+      test(`no pior caso (${customer.split(" ")[0]}, Transferência, 12 itens, R$ 12.345,67) a linha de apoio não toca o valor nem o chevron (só os nomes são cortados; o método e os itens ficam inteiros)`, async ({
         page,
       }) => {
         await historyStates.worstCase(page);
@@ -85,7 +99,7 @@ for (const width of WIDTHS) {
           .filter({ hasText: "Transferência" });
         const name = row.getByText(customer, { exact: true });
         const method = row.getByText("Transferência ·", { exact: true });
-        const items = row.getByText("12 itens", { exact: true });
+        const items = row.getByText("e mais 11 itens", { exact: true });
         await expect(method).toBeVisible();
         const whole = await Promise.all(
           [method, items].map((piece) =>

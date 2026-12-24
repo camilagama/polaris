@@ -3853,4 +3853,10 @@ O comportamento está no `DESIGN.md` ("Peças de padrão"); aqui fica o estado d
 | --- | --- | --- |
 | Leitura | Em revisão | `product.list` aceita `withVariants` e devolve `variants` (preço, SKU e valores das opções), opcional por produto, com `catalog:read` e uma consulta a mais por lista; só a tela Produtos pede. Gate `product-list-variants`. |
 | Tela | Em revisão | A linha de apoio abre com o preço, do servidor ou da cópia do aparelho ([DESIGN.md](../DESIGN.md), Produtos). |
-| Fora | Pendente | A busca de Produtos por variante e SKU (CQ), que usa o mesmo campo. |
+| Fora | Outro item | A busca de Produtos por variante e SKU (CQ), na seção seguinte. |
+
+### Busca de Produtos por variante e SKU (corte de 24/12/2026, CQ; sem migration)
+
+| Item | Estado | Detalhe |
+| --- | --- | --- |
+| Tela | Em revisão | A busca de Produtos acha por nome, valor de variante e SKU, por palavras, no aparelho, sobre o campo `variants` de `product.list` ou da cópia local; o campo diz "Produto, variante ou SKU" ([DESIGN.md](../DESIGN.md), Produtos). O Catálogo público não mudou. |
