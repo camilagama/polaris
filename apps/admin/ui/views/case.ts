@@ -153,13 +153,22 @@ export function caseView(tools: ScreenTools): HTMLElement {
     { class: "notice" },
     reloadButton(dom, reread, () => false)
   );
+  const withdrawReload = () => {
+    if (reloadOffered) {
+      reloadOffered = false;
+      placeReload(null);
+    }
+  };
   /** After a close whose outcome the screen cannot show, the only way on is to read the case again. */
   const showOnlyReload = ({ back, confirm, reload }: CloseButtons) => {
     confirm.setAttribute("hidden", "");
     back.setAttribute("hidden", "");
     reload.removeAttribute("hidden");
     // another answer may have redrawn the case meanwhile, taking this review off the screen
-    if (!body.contains(reload)) {
+    if (body.contains(reload)) {
+      // one button is enough: the one by the notice, from an earlier close, goes
+      withdrawReload();
+    } else {
       reloadOffered = true;
       placeReload(reloadByNotice);
     }
@@ -371,10 +380,7 @@ export function caseView(tools: ScreenTools): HTMLElement {
 
   const render = (detail: SupportCaseDetail) => {
     closedBy = null;
-    if (reloadOffered) {
-      reloadOffered = false;
-      placeReload(null);
-    }
+    withdrawReload();
     dom.fill(body, header(detail.case), actions(detail), history(detail));
   };
 

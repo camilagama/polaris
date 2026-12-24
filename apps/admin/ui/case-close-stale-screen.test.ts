@@ -223,6 +223,14 @@ describe("fechamento confirmado e releitura com falha", () => {
     expectOnlyWhatIsStillTrue(screen);
   });
 
+  it("releitura 200 sem os campos esperados: a tela antiga sai e o botão fica", async () => {
+    const screen = await open([closed(), json({})]);
+
+    await screen.close();
+
+    expectOnlyWhatIsStillTrue(screen);
+  });
+
   it("a releitura que depois dá certo mostra o atendimento fechado, sem o botão", async () => {
     const screen = await open([closed(), unreadable(), closedDetail()]);
     await screen.close();
@@ -398,6 +406,25 @@ describe("comando da loja ainda sem resposta no fechamento", () => {
     }
   );
 
+  it("enviado com o fechamento em voo: o painel fica e diz a resposta que chega depois", async () => {
+    const close = pending();
+    const command = pending();
+    const screen = await open([close.answer, command.answer, unreadable()]);
+    await screen.close();
+    await screen.press("Suspender a loja");
+    await screen.press("Confirmar suspensão da loja");
+
+    close.release(closed());
+    await flush();
+    command.release(json({ error: "invalid" }, 400));
+    await flush();
+
+    expect(hiddenPanels(screen)).toEqual(
+      STORE_PANELS.filter((id) => id !== "loja-acoes-titulo")
+    );
+    expect(screen.shown()).toContain(SUSPEND_REFUSED);
+  });
+
   it("já respondido: o painel sai", async () => {
     const screen = await open([
       json({ changed: true, internal: true }),
@@ -486,6 +513,26 @@ describe("acesso respondido antes do fechamento, que redesenha a tela", () => {
     expect(screen.shown()).toContain("Atendimento fechado em");
     expect(buttons(screen.root, RELOAD)).toHaveLength(0);
   });
+
+  it.each([
+    ["confirmado", [closed(), unreadable()], CLOSED_NOT_SHOWN],
+    ["sem resposta certa", [unreadable()], CLOSE_UNKNOWN],
+  ])(
+    "fechar de novo pelo painel redesenhado, %s e sem releitura: um botão só",
+    async (_, second, said) => {
+      const screen = await redrawn(
+        unreadable(),
+        detail({}, inForce),
+        ...second.map((response) => () => response)
+      );
+
+      await screen.close();
+
+      expect(seen(screen.root, RELOAD)).toHaveLength(1);
+      expect(alertOf(screen.root)?.textContent).toBe(said);
+      expect(screen.document.activeElement).toBe(alertOf(screen.root));
+    }
+  );
 });
 
 describe("resposta 200 que não diz fechado", () => {
