@@ -52,6 +52,8 @@ export interface SaleListEntry {
   confirmedAt: Date;
   customerId: string | null;
   customerName: string | null;
+  /** The label stored in the sale for its item at the lowest position: the name it was sold under. */
+  firstItemLabel?: string;
   hasReturns: boolean;
   id: string;
   itemCount: number;
@@ -183,6 +185,8 @@ export async function listSales(
       transaction
         .select({
           chargedUnitPrice: saleItems.chargedUnitPrice,
+          position: saleItems.position,
+          productLabel: saleItems.productLabel,
           quantity: saleItems.quantity,
           saleId: saleItems.saleId,
         })
@@ -192,7 +196,8 @@ export async function listSales(
             eq(saleItems.organizationId, identity.organizationId),
             inArray(saleItems.saleId, ids)
           )
-        ),
+        )
+        .orderBy(asc(saleItems.position)),
       transaction
         .select({
           amount: saleAdjustments.amount,
@@ -295,12 +300,14 @@ export async function listSales(
     sales: headers.map((header) => {
       const cancelledAt = cancelledAtBySale.get(header.id) ?? null;
       const customerId = customerBySale.get(header.id) ?? null;
+      const firstItem = itemsBySale.get(header.id)?.[0];
       return {
         cancelledAt,
         confirmedAt: header.confirmedAt,
         customerId,
         customerName:
           customerId === null ? null : (customerNames.get(customerId) ?? null),
+        ...(firstItem && { firstItemLabel: firstItem.productLabel }),
         hasReturns: salesWithReturns.has(header.id),
         id: header.id,
         itemCount: header.itemCount,

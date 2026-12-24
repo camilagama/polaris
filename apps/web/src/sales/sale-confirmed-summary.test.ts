@@ -85,7 +85,7 @@ describe("the figure beside the total of the receipt", () => {
     expect(Object.keys(view.summary)).toEqual(["itemCount"]);
   });
 
-  it("shows the same number as the history row of the same sale: one line of quantity 2 is 1", () => {
+  it("shows the same number as the history row of a sale read without the item's name: one line of quantity 2 is 1", () => {
     const detail = confirmedSaleView(sale([2], "20.00"));
     const [row] = historyRows(
       historyLoaded(

@@ -32,13 +32,23 @@ const entry = (n: number, overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
+export const LONG_ITEM_NAME =
+  "Relógio de pulso analógico com pulseira de couro legítimo · Marrom";
+const LONG_ITEM_LABEL = LONG_ITEM_NAME.replace(" · ", " — ");
+
 // a customer, a long customer name, a cancelled sale, one with returns and one dated before it was confirmed,
-// so the row shows every badge that is still one (the ordinary state, confirmed, has none in the list) and the long text
+// so the row shows every badge that is still one (the ordinary state, confirmed, has none in the list) and the long text.
+// What was sold comes in its four forms: one item, two, three, and a row kept from before the list named the item
 const SALES = [
-  entry(1, { customerId: id(90), customerName: "Ângela Souza" }),
+  entry(1, {
+    customerId: id(90),
+    customerName: "Ângela Souza",
+    firstItemLabel: "Boné",
+    itemCount: 1,
+  }),
   entry(2, {
     cancelledAt: "2026-10-13T12:00:00.000Z",
-    itemCount: 1,
+    firstItemLabel: "Camiseta — Azul / M",
     paymentMethod: "cash",
     status: "cancelled",
     totalDue: "20.00",
@@ -47,7 +57,9 @@ const SALES = [
     customerId: id(91),
     customerName:
       "Maria Aparecida da Conceição Albuquerque de Oliveira Santos Filho",
+    firstItemLabel: LONG_ITEM_LABEL,
     hasReturns: true,
+    itemCount: 3,
     paymentMethod: "credit_card",
     totalDue: "1234.50",
   }),
@@ -67,6 +79,7 @@ const WORST_SALES = [
   entry(5, {
     customerId: id(92),
     customerName: WORST_NAME,
+    firstItemLabel: LONG_ITEM_LABEL,
     hasReturns: true,
     itemCount: 12,
     paymentMethod: "bank_transfer",
@@ -75,6 +88,7 @@ const WORST_SALES = [
   entry(6, {
     customerId: id(93),
     customerName: "Ana Lima",
+    firstItemLabel: LONG_ITEM_LABEL,
     itemCount: 12,
     paymentMethod: "bank_transfer",
     totalDue: "12345.67",

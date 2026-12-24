@@ -3141,7 +3141,7 @@ interface ConfirmedSaleItemView {
 
 /** The figure beside the total at the top of the receipt, from what the sale already carries. */
 interface ConfirmedSaleSummary {
-  /** Number of lines of the sale, the same figure the history list shows. */
+  /** Number of lines of the sale, the count the history list gives (as "e mais N itens" after the first item's name). */
   itemCount: number;
 }
 

@@ -1291,6 +1291,11 @@ const saleListEntry = z.object({
   customerId: z.string().uuid().nullable(),
   // The current customer's name, so the history needs no customer list.
   customerName: z.string().nullable(),
+  /**
+   * The label stored in the sale for its first item (product and variant as sold).
+   * The server always sends it; optional for what a device kept from an older one.
+   */
+  firstItemLabel: z.string().min(1).optional(),
   hasReturns: z.boolean(),
   id: z.string().uuid(),
   itemCount: z.number().int().positive(),

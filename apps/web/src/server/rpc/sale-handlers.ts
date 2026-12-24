@@ -147,6 +147,9 @@ function saleListEntryReadModel(entry: SaleListEntry): SaleListEntryReadModel {
     confirmedAt: entry.confirmedAt.toISOString(),
     customerId: entry.customerId,
     customerName: entry.customerName,
+    ...(entry.firstItemLabel === undefined
+      ? {}
+      : { firstItemLabel: entry.firstItemLabel }),
     hasReturns: entry.hasReturns,
     id: entry.id,
     itemCount: entry.itemCount,

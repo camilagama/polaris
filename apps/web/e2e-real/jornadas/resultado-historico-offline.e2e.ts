@@ -1,7 +1,9 @@
 /// <reference lib="dom" />
 
 import { expect, openJourney, test } from "../fixtures";
+import { waitForOfflineShell } from "../pages/casca-offline";
 import {
+  historyRows,
   makePro,
   monthToToday,
   periodPill,
@@ -39,6 +41,8 @@ test("sem conexão os dois links somem e voltam com a conexão", async ({
     salesCard(page).getByRole("button", { name: SALES_LINK })
   ).toBeVisible({ timeout: 30_000 });
 
+  // before the first cut: an install the connection drops in the middle of is discarded, and only a page load retries
+  await waitForOfflineShell(page);
   await page.context().setOffline(true);
   await expect(status(OFFLINE_STATUS)).toBeVisible({ timeout: 15_000 });
   await expect(
@@ -54,6 +58,7 @@ test("sem conexão os dois links somem e voltam com a conexão", async ({
   await expect(periodPill(page, label)).toBeVisible();
   const toResult = page.getByRole("button", { name: RESULT_LINK });
   await expect(toResult).toBeVisible();
+  await expect(historyRows(page).first()).toContainText("Vela aromática");
 
   await page.context().setOffline(true);
   await expect(status(OFFLINE_STATUS)).toBeVisible({ timeout: 15_000 });
@@ -62,4 +67,17 @@ test("sem conexão os dois links somem e voltam com a conexão", async ({
 
   await page.context().setOffline(false);
   await expect(toResult).toBeVisible({ timeout: 30_000 });
+
+  // away and back with no connection: the list is read from the device alone, and still names what was sold
+  await page.context().setOffline(true);
+  await expect(status(OFFLINE_STATUS)).toBeVisible({ timeout: 15_000 });
+  await page.getByRole("link", { exact: true, name: "Resultado" }).click();
+  await expect(
+    page.getByRole("heading", { exact: true, level: 1, name: "Resultado" })
+  ).toBeVisible();
+  await page.getByRole("link", { exact: true, name: "Histórico" }).click();
+  await expect(historyRows(page).first()).toContainText("Vela aromática");
+  await expect(
+    page.getByRole("list", { name: "Vendas" }).getByRole("link")
+  ).toHaveCount(0);
 });
