@@ -177,6 +177,7 @@ export function supportCasesView(
     refreshButtons();
     notice.status("Buscando atendimentos abertos…");
     const parameters = new URLSearchParams({
+      kind: "support",
       limit: CASES_PAGE,
       organizationId,
       status: "open",
@@ -200,7 +201,7 @@ export function supportCasesView(
       notice.alert(PROBLEM_TEXT.failed);
       return;
     }
-    // the server filters by store and state; a case of another store or not open is never offered, whatever came.
+    // the server filters by store, state and kind; a case that does not match is never offered, whatever came.
     // A privacy case has its own workflow and capability: its reason is not shown here, nor is it offered for the read
     const cases = answer.data.cases.filter(
       (item: SupportCaseSummary) =>

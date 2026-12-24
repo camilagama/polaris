@@ -318,8 +318,9 @@ export function caseKindText(kind: string): string {
 export const CASES_PAGE = "50";
 
 /**
- * The sentence about a store's open support cases. `count` is of the rows on screen: the data requests leave the page
- * after the server cut it, so with `more` there the page may hold fewer support cases than its size, or none.
+ * The sentence about a store's open support cases. `count` is of the rows on screen. The server is asked for support
+ * cases only; a data request that came all the same leaves the page after it was cut, so with `more` there the page may
+ * hold fewer support cases than its size, or none.
  */
 export function openCasesText(
   count: number,
