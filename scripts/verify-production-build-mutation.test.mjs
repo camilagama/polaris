@@ -29,7 +29,9 @@ const readConfig = (app) =>
       .replace(TRAILING_COMMA, (_match, text) => text ?? "")
   );
 
-const md5 = (text) => createHash("md5").update(text).digest("hex");
+// A Cloudflare id is 32 hex digits, and each name needs its own.
+const cloudflareId = (name) =>
+  createHash("sha256").update(name).digest("hex").slice(0, 32);
 
 /** What the responsible writes at the go-live in place of each placeholder of production. */
 function fill(value) {
@@ -41,7 +43,7 @@ function fill(value) {
     return ACCOUNT;
   }
   if (name.includes("-hyperdrive-")) {
-    return md5(name.split("-hyperdrive-")[1]);
+    return cloudflareId(name.split("-hyperdrive-")[1]);
   }
   if (name.endsWith("-access-audience")) {
     return "a".repeat(64);
