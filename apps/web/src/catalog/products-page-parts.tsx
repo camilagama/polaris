@@ -231,16 +231,23 @@ export function LoadErrorNotice({
 interface SearchProps {
   fill?: boolean;
   onChange: (value: string) => void;
+  /** What the screen's search looks into; by default the name alone, as the public catalog panel searches. */
+  placeholder?: string;
   value: string;
 }
 
-export function ProductSearch({ fill = false, onChange, value }: SearchProps) {
+export function ProductSearch({
+  fill = false,
+  onChange,
+  placeholder = "Nome do produto",
+  value,
+}: SearchProps) {
   return (
     <SearchField
       className={fill ? "" : "md:max-w-sm"}
       label="Buscar produto"
       onValueChange={onChange}
-      placeholder="Nome do produto"
+      placeholder={placeholder}
       value={value}
     />
   );

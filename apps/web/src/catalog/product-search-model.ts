@@ -21,6 +21,38 @@ export function filterByName<T extends { name: string }>(
   return products.filter((product) => searchKey(product.name).includes(key));
 }
 
+const WORD_BREAK = /\s+/;
+
+interface SearchableProduct {
+  name: string;
+  variants?: readonly { sku: string | null; values: readonly string[] }[];
+}
+
+/**
+ * The search of the products screen, the rule of the stock search: every typed word is in the name, in an option value
+ * or in the SKU of one same variant. A product whose variants were not read is searched as `filterByName` does.
+ */
+export function filterProducts<T extends SearchableProduct>(
+  products: readonly T[],
+  query: string
+): T[] {
+  const key = searchKey(query);
+  if (key === "") {
+    return [...products];
+  }
+  const words = key.split(WORD_BREAK);
+  return products.filter(({ name, variants }) => {
+    if (!variants?.length) {
+      return searchKey(name).includes(key);
+    }
+    return variants.some(({ sku, values }) => {
+      // joined by a space, which no word has: a word never spans two fields
+      const text = searchKey([name, ...values, sku ?? ""].join(" "));
+      return words.every((word) => text.includes(word));
+    });
+  });
+}
+
 /** The two letters of the circle of a product: the first two of its name ("Calça jeans" → "CA"). */
 export function productInitials(name: string): string {
   return Array.from(name.trim())
