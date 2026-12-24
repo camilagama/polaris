@@ -30,13 +30,22 @@ export interface SupportCasesView {
   show: (organizationId: string) => void;
 }
 
+/**
+ * What the list says of itself. `count` is of the rows on screen: the data requests leave the page after the server
+ * cut it, so with `more` there the page asked for may hold fewer support cases than its size, or none.
+ */
 function countText(count: number, more: boolean): string {
   if (count === 0) {
-    return "Nenhum atendimento aberto desta loja. Abra um atendimento para ler a cobrança.";
+    return more
+      ? `Nenhum atendimento de suporte entre os ${CASES_PAGE} casos abertos mais recentes desta loja.`
+      : "Nenhum atendimento aberto desta loja. Abra um atendimento para ler a cobrança.";
   }
-  const found =
-    count === 1 ? "1 atendimento aberto." : `${count} atendimentos abertos.`;
-  return more ? `${found} Mostrando os ${CASES_PAGE} mais recentes.` : found;
+  if (count === 1) {
+    const found = "1 atendimento aberto.";
+    return more ? `${found} Mostrando o mais recente.` : found;
+  }
+  const found = `${count} atendimentos abertos.`;
+  return more ? `${found} Mostrando os ${count} mais recentes.` : found;
 }
 
 /**
