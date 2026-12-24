@@ -20,6 +20,7 @@ import {
   type Ref,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -597,7 +598,9 @@ export function ProductMediaPanel({
 
   // Moves focus after a command or a confirmation step, once the buttons it
   // targets are enabled again (a disabled button cannot take focus).
-  useEffect(() => {
+  // A layout effect: a passive one, left pending by an earlier commit, runs after a tap that came in between and
+  // spends the request before the command changes the screen.
+  useLayoutEffect(() => {
     const request = focusRequest.current;
     if (!request || focusBlocked) {
       return;
