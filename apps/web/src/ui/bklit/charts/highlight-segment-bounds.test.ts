@@ -37,7 +37,7 @@ describe("the highlight band of a series", () => {
     expect(bounds(4)).toEqual({ x: 310, width: 100, isActive: true });
   });
 
-  it("is off for a day read before the data shrank", () => {
+  it("is off for a day read well past the end of the data", () => {
     expect(bounds(9)).toMatchObject({ isActive: false });
   });
 

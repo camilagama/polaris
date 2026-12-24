@@ -17,7 +17,7 @@ describe("the stretch of a series drawn dashed", () => {
     expect(resolveDashTailBounds(0, 2)).toBe(true);
   });
 
-  it("does not exist without a second day after its start, or without a start", () => {
+  it("does not exist without a day after its start, or without a start", () => {
     expect(resolveDashTailBounds(0, 1)).toBe(false);
     expect(resolveDashTailBounds(6, 7)).toBe(false);
     expect(resolveDashTailBounds(undefined, 7)).toBe(false);
