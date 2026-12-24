@@ -1,7 +1,16 @@
 // @vitest-environment happy-dom
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ComponentType } from "react";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 const productList = vi.fn();
 const categoryList = vi.fn();
@@ -31,8 +40,21 @@ vi.mock("../lib/browser-connection", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../lib/browser-connection")>()),
   useConnectionOnline: () => true,
 }));
+// Counted where the screen asks for the chunk: the factory below runs once, and an import made while it is pending gets the real module without going through it.
+vi.mock("@/ui/use-lazy-dialog", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/ui/use-lazy-dialog")>();
+  return {
+    useLazyDialog: <Props,>(
+      load: () => Promise<ComponentType<Props>>,
+      onFailed: () => void
+    ) =>
+      real.useLazyDialog(() => {
+        chunk.loads += 1;
+        return load();
+      }, onFailed),
+  };
+});
 vi.mock("./product-import/product-import-dialog", async (importOriginal) => {
-  chunk.loads += 1;
   await chunk.waiting;
   return importOriginal();
 });
@@ -40,6 +62,11 @@ vi.mock("./product-import/product-import-dialog", async (importOriginal) => {
 import { TabPanelScope } from "../app-shell/screen-title";
 import { StaticOrganizationProvider } from "../lib/current-organization";
 import { ProductsPage } from "./products-page";
+
+// The first import of the real dialog transforms and runs its whole module graph, which takes about as long as the whole wait for the dialog: it happens before the test, so that wait measures the screen.
+beforeAll(async () => {
+  await vi.importActual("./product-import/product-import-dialog");
+}, 60_000);
 
 beforeEach(() => {
   chunk.loads = 0;

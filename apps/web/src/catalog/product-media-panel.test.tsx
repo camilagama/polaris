@@ -107,6 +107,29 @@ const actionOf = (image: ProductMediaAssetReadModel, action: string) =>
     `[data-asset-id="${image.assetId}"] [data-media-action="${action}"]`
   );
 
+// The observer answers in the microtask after React's commit, ahead of the passive effects that commit left pending. `act` would flush them first, so the act environment is off while waiting.
+async function tapAsSoonAsDrawn(find: () => HTMLButtonElement | null) {
+  const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+  const before = env.IS_REACT_ACT_ENVIRONMENT;
+  env.IS_REACT_ACT_ENVIRONMENT = false;
+  try {
+    await new Promise<void>((done) => {
+      const observer = new MutationObserver(() => {
+        const button = find();
+        if (button) {
+          observer.disconnect();
+          button.focus();
+          button.click();
+          done();
+        }
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+    });
+  } finally {
+    env.IS_REACT_ACT_ENVIRONMENT = before;
+  }
+}
+
 describe("a espera das imagens do produto", () => {
   it("guarda a linha de uma imagem no esqueleto escondido e diz a frase só ao leitor de tela, num status", () => {
     listProductMedia.mockReturnValue(new Promise(() => undefined));
@@ -265,6 +288,19 @@ describe("o foco depois de um comando das imagens", () => {
     });
     later.focus();
     fireEvent.click(later);
+    await screen.findByText("Imagem 1 movida para a posição 2.");
+    await waitFor(() => {
+      const target = actionOf(first, "moveEarlier");
+      expect(target).not.toBeNull();
+      expect(document.activeElement).toBe(target);
+    });
+  });
+
+  it("mover: um toque dado assim que a lista aparece, antes dos efeitos dela, não perde o foco", async () => {
+    listProductMedia.mockResolvedValue({ media: [first, second] });
+    reorderProductMedia.mockResolvedValue({ media: [second, first] });
+    drawPanel();
+    await tapAsSoonAsDrawn(() => actionOf(first, "moveLater"));
     await screen.findByText("Imagem 1 movida para a posição 2.");
     await waitFor(() => {
       const target = actionOf(first, "moveEarlier");
