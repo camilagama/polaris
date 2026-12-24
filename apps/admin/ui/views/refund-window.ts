@@ -140,7 +140,13 @@ export function refundWindowView(
   // the answers of a panel that left the screen have their own line, which no status of a read covers and which
   // never takes the focus from what the operator is doing
   const elsewhere = dom.el("p", { class: "alert", hidden: "", role: "alert" });
-  const forgetElsewhere = () => {
+  // an answer that left its command open stays until the operator reads or chooses: nothing else says it
+  let openElsewhere = false;
+  const forgetElsewhere = (asked: boolean) => {
+    if (!asked && openElsewhere) {
+      return;
+    }
+    openElsewhere = false;
     elsewhere.textContent = "";
     elsewhere.setAttribute("hidden", "");
   };
@@ -204,7 +210,8 @@ export function refundWindowView(
   ): BillingActions | null => {
     const builtFor = turn;
     const away = organization;
-    const sayAway = (text: string) => {
+    const sayAway = (text: string, open = false) => {
+      openElsewhere = open;
       elsewhere.textContent = `Loja ${labelName(away.name)}: ${text}`;
       elsewhere.removeAttribute("hidden");
     };
@@ -253,7 +260,7 @@ export function refundWindowView(
           if (builtFor === turn) {
             notice.alert(text);
           } else {
-            sayAway(text);
+            sayAway(text, true);
           }
         },
         view,
@@ -281,7 +288,7 @@ export function refundWindowView(
     const mine = turn;
     reading = true;
     cases.busy(true);
-    forgetElsewhere();
+    forgetElsewhere(after === null);
     result.replaceChildren();
     notice.status(
       after === null ? "Consultando a cobrança…" : "Lendo a cobrança de novo…"
@@ -374,7 +381,7 @@ export function refundWindowView(
         storeName(dom, next.name, next.id)
       );
       notice.clear();
-      forgetElsewhere();
+      forgetElsewhere(true);
       result.replaceChildren();
       dom.fill(openCase, openCaseLink(dom, next.id));
       cases.show(next.id);

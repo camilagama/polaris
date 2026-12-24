@@ -37,6 +37,7 @@ const STORE_A = "org-pro-1";
 const STORE_B = "org-pro-2";
 const CASE_A = "0199b0b0-0000-7000-8000-00000000000a";
 const CASE_B = "0199b0b0-0000-7000-8000-00000000000b";
+const OTHER_CASE_A = "0199b0b0-0000-7000-8000-00000000000c";
 const READ = "Ler a cobrança";
 const CANCEL = "Cancelar a renovação";
 const CANCEL_CONFIRM = "Confirmar o cancelamento da renovação";
@@ -44,18 +45,20 @@ const REFUND = "Reembolsar R$ 249,00";
 const REASON = "Pedido do dono";
 const DONE = RESULT_TEXT.cancelled({ accessUntil: null, amount: "" });
 
-const cases = (organizationId: string, id: string) => {
-  const supportCase: SupportCaseSummary = {
-    closedAt: null,
-    id,
-    kind: "support",
-    openedAt: "2026-10-28T13:05:00.000Z",
-    organizationId,
-    organizationName: "Loja",
-    reason: "Dono pediu o cancelamento por e-mail",
-    status: "open",
-  };
-  return json({ cases: [supportCase], next: null });
+const cases = (organizationId: string, ...ids: string[]) => {
+  const listed = ids.map(
+    (id): SupportCaseSummary => ({
+      closedAt: null,
+      id,
+      kind: "support",
+      openedAt: "2026-10-28T13:05:00.000Z",
+      organizationId,
+      organizationName: "Loja",
+      reason: "Dono pediu o cancelamento por e-mail",
+      status: "open",
+    })
+  );
+  return json({ cases: listed, next: null });
 };
 
 const billing = (amount = "249.00") =>
@@ -407,6 +410,41 @@ describe("an answer that arrives while a read is on its way", () => {
   });
 });
 
+describe("an answer of the store left behind and a command of the one on the screen", () => {
+  for (const [name, late, said] of [
+    ["leaves the command open", unknown, UNKNOWN_OUTCOME],
+  ] as const) {
+    it(`keeps it through the read that follows that command, until the operator reads, when it ${name}`, async () => {
+      const commandA = pending();
+      const commandB = pending();
+      const page = await open([
+        ...visitA(),
+        commandA.answer,
+        ...visitB(),
+        commandB.answer,
+        billing(),
+        billing(),
+      ]);
+      await page.visit(0);
+      await page.cancel();
+      await page.visit(1);
+      await page.cancel();
+      commandA.release(late());
+      await flush();
+
+      commandB.release(cancelled());
+      await flush();
+
+      expect(page.commands()).toHaveLength(2);
+      expect(visibleText(page.section)).toContain(DONE);
+      expect(page.alertText()).toBe(`Loja Loja do Bruno: ${said}`);
+
+      await page.click(READ);
+      expect(page.alertText()).toBeUndefined();
+    });
+  }
+});
+
 describe("the command ID of a request with no certain answer", () => {
   it("is the same after leaving the store and coming back", async () => {
     const page = await open([
@@ -487,6 +525,43 @@ describe("the command ID of a request with no certain answer", () => {
     expect(new Set(page.ids()).size).toBe(4);
   });
 
+  it("is not shared by two cases of the same store", async () => {
+    const visitBothCases = (): Answer[] => [
+      unavailable(),
+      cases(STORE_A, CASE_A, OTHER_CASE_A),
+      billing(),
+    ];
+    const page = await open([
+      ...visitBothCases(),
+      unknown(),
+      ...visitB(),
+      ...visitBothCases(),
+      unknown(),
+      ...visitB(),
+      ...visitBothCases(),
+      unknown(),
+    ]);
+    await page.visit(0);
+    await page.refund();
+    await page.visit(1);
+    await page.choose(0);
+    await page.click("Ver atendimentos abertos desta loja");
+    await page.click(READ, 1);
+    await page.refund();
+    await page.visit(1);
+    await page.visit(0);
+    await page.refund();
+
+    expect(page.commands().map((call) => call.path)).toEqual([
+      `/api/support-cases/${CASE_A}/billing/refund`,
+      `/api/support-cases/${OTHER_CASE_A}/billing/refund`,
+      `/api/support-cases/${CASE_A}/billing/refund`,
+    ]);
+    const [first, otherCase, again] = page.ids();
+    expect(otherCase).not.toBe(first);
+    expect(again).toBe(first);
+  });
+
   it("is forgotten by the answer that closes the command", async () => {
     const page = await open([
       ...visitA(),
@@ -551,6 +626,18 @@ describe("the command ID of a request with no certain answer", () => {
     await page.refund();
 
     expect(new Set(page.ids()).size).toBe(1);
+  });
+
+  it("is kept by a refusal that follows command_in_progress", async () => {
+    const page = await open([...visitA(), inProgress(), limited(), unknown()]);
+    await page.visit(0);
+    await page.refund();
+    await page.click(REFUND, 1);
+    await page.click(REFUND, 1);
+
+    const [first, second, third] = page.ids();
+    expect(second).toBe(first);
+    expect(third).toBe(first);
   });
 
   it("is dropped by a refusal of the first send, which did not run", async () => {
