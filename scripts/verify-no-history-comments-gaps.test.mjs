@@ -2,6 +2,7 @@ import {
   copyFileSync,
   mkdirSync,
   mkdtempSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -81,7 +82,9 @@ describe("the YAML reader", () => {
 describe("the exit code of verify-no-history-comments", () => {
   // the script judges the repository it sits in, so the case runs a copy of it inside a planted tree
   const run = (files) => {
-    const base = mkdtempSync(path.join(tmpdir(), "history-comments-exit-"));
+    const base = realpathSync(
+      mkdtempSync(path.join(tmpdir(), "history-comments-exit-"))
+    );
     try {
       mkdirSync(path.join(base, "scripts"));
       const copy = path.join(base, "scripts", path.basename(SCRIPT));
