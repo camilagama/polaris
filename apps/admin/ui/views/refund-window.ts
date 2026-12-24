@@ -142,8 +142,9 @@ export function refundWindowView(
   const elsewhere = dom.el("p", { class: "alert", hidden: "", role: "alert" });
   // an answer that left its command open stays until the operator reads or chooses: nothing else says it
   let openElsewhere = false;
-  const forgetElsewhere = (asked: boolean) => {
-    if (!asked && openElsewhere) {
+  const forgetElsewhere = (after: After | null) => {
+    const byItself = after !== null && after.asked !== true;
+    if (byItself && openElsewhere) {
       return;
     }
     openElsewhere = false;
@@ -288,7 +289,7 @@ export function refundWindowView(
     const mine = turn;
     reading = true;
     cases.busy(true);
-    forgetElsewhere(after === null);
+    forgetElsewhere(after);
     result.replaceChildren();
     notice.status(
       after === null ? "Consultando a cobrança…" : "Lendo a cobrança de novo…"
@@ -381,7 +382,7 @@ export function refundWindowView(
         storeName(dom, next.name, next.id)
       );
       notice.clear();
-      forgetElsewhere(true);
+      forgetElsewhere(null);
       result.replaceChildren();
       dom.fill(openCase, openCaseLink(dom, next.id));
       cases.show(next.id);

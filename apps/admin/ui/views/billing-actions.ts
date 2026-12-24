@@ -71,6 +71,8 @@ type Kind = "cancel" | "refund";
 
 /** What the area says after it reads the billing again, which every definite answer does. */
 export interface After {
+  /** The operator asked for this read: it is not the one that follows an answer by itself. */
+  asked?: boolean;
   /**
    * The refund stays off for this store until the page is loaded again: the server found a divergence
    * (`amount_mismatch`), and another click would only spend one of the operator's 3 refunds an hour on it.
@@ -506,7 +508,11 @@ export function billingActionsView(
         dom.el("p", { class: "hint", id: "cobranca-incerto" }, hint),
         button(REREAD_BUTTON, true, () => {
           options.sent.clear();
-          options.settled({ kind: "success", text: "Cobrança lida de novo." });
+          options.settled({
+            asked: true,
+            kind: "success",
+            text: "Cobrança lida de novo.",
+          });
         })
       );
     }

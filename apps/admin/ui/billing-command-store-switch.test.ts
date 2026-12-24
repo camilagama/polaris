@@ -445,6 +445,29 @@ describe("an answer of the store left behind and a command of the one on the scr
   }
 });
 
+describe("the button that reads again, under an answer with no certain outcome", () => {
+  it("takes the line of the store left behind off the page, as any read the operator asks", async () => {
+    const commandA = pending();
+    const page = await open([
+      ...visitA(),
+      commandA.answer,
+      ...visitB(),
+      unknown(),
+      billing(),
+    ]);
+    await page.visit(0);
+    await page.cancel();
+    await page.visit(1);
+    commandA.release(unknown());
+    await flush();
+    await page.cancel();
+    expect(visibleText(page.section)).toContain("Loja Loja do Bruno:");
+
+    await page.click(REREAD_BUTTON);
+    expect(visibleText(page.section)).not.toContain("Loja Loja do Bruno:");
+  });
+});
+
 describe("the command ID of a request with no certain answer", () => {
   it("is the same after leaving the store and coming back", async () => {
     const page = await open([
