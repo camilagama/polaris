@@ -11,8 +11,8 @@ import {
 } from "./sparkline-geometry";
 
 /**
- * The geometry of the miniature inside a card with a number: a box of 100 by 32 pixels with the 4 pixels of padding of
- * the area sparkline, so the drawing runs from x 4 to 96 and from y 4 to 28.
+ * The geometry of the miniature inside a card with a number. The box here is 100 by 32 pixels (a card measures its own),
+ * with the 4 pixels of padding of the area sparkline, so the drawing runs from x 4 to 96 and from y 4 to 28.
  */
 const WIDTH = 100;
 const HEIGHT = 32;
