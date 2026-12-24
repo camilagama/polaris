@@ -42,6 +42,7 @@ const CANCEL = "Cancelar a renovação";
 const CANCEL_CONFIRM = "Confirmar o cancelamento da renovação";
 const REFUND = "Reembolsar R$ 249,00";
 const REASON = "Pedido do dono";
+const DONE = RESULT_TEXT.cancelled({ accessUntil: null, amount: "" });
 
 const cases = (organizationId: string, id: string) => {
   const supportCase: SupportCaseSummary = {
@@ -269,9 +270,7 @@ describe("back to the store whose command is still on its way", () => {
     held.release(cancelled());
     await flush();
 
-    expect(page.alertText()).toBe(
-      `Loja Loja do Bruno: ${RESULT_TEXT.cancelled({ accessUntil: null, amount: "" })}`
-    );
+    expect(page.alertText()).toBe(`Loja Loja do Bruno: ${DONE}`);
     expect(buttons(page.section, CANCEL)).toHaveLength(0);
     expect(buttons(page.section, READ)).toHaveLength(1);
   });
@@ -286,6 +285,125 @@ describe("back to the store whose command is still on its way", () => {
     expect(page.offOf(CANCEL)).toBeNull();
     expect(page.offOf(REFUND)).toBeNull();
     expect(visibleText(page.section)).not.toContain(WAITING_ANSWER);
+  });
+});
+
+describe("an answer that arrives while a read is on its way", () => {
+  for (const [name, late, said] of [
+    ["closes the command", cancelled, DONE],
+    ["leaves the command open", unknown, UNKNOWN_OUTCOME],
+  ] as const) {
+    it(`stays on the screen after the other store's read, when it ${name}`, async () => {
+      const command = pending();
+      const readB = pending();
+      const page = await open([
+        ...visitA(),
+        command.answer,
+        unavailable(),
+        cases(STORE_B, CASE_B),
+        readB.answer,
+      ]);
+      await page.visit(0);
+      await page.cancel();
+      await page.visit(1);
+
+      command.release(late());
+      await flush();
+      readB.release(billing());
+      await flush();
+
+      expect(page.alertText()).toBe(`Loja Loja do Bruno: ${said}`);
+      expect(page.offOf(CANCEL)).toBeNull();
+    });
+  }
+
+  it("drops the read of its own store asked before the answer that closes the command", async () => {
+    const command = pending();
+    const readA = pending();
+    const page = await open([
+      ...visitA(),
+      command.answer,
+      ...visitB(),
+      unavailable(),
+      cases(STORE_A, CASE_A),
+      readA.answer,
+      billing(),
+    ]);
+    await page.visit(0);
+    await page.cancel();
+    await page.visit(1);
+    await page.visit(0);
+
+    command.release(cancelled());
+    await flush();
+    readA.release(billing());
+    await flush();
+
+    expect(page.alertText()).toBe(`Loja Loja do Bruno: ${DONE}`);
+    expect(buttons(page.section, CANCEL)).toHaveLength(0);
+    expect(page.offOf(READ)).toBe("false");
+    await page.click(READ);
+    expect(page.offOf(CANCEL)).toBeNull();
+    expect(page.alertText()).toBeUndefined();
+  });
+
+  it("keeps the read of its own store when the answer leaves the command open", async () => {
+    const command = pending();
+    const readA = pending();
+    const page = await open([
+      ...visitA(),
+      command.answer,
+      ...visitB(),
+      unavailable(),
+      cases(STORE_A, CASE_A),
+      readA.answer,
+    ]);
+    await page.visit(0);
+    await page.cancel();
+    await page.visit(1);
+    await page.visit(0);
+
+    command.release(unknown());
+    await flush();
+    readA.release(billing());
+    await flush();
+
+    expect(page.alertText()).toBe(`Loja Loja do Bruno: ${UNKNOWN_OUTCOME}`);
+    expect(page.offOf(CANCEL)).toBeNull();
+  });
+
+  it("does not take the focus from the confirmation just opened", async () => {
+    const command = pending();
+    const page = await open([...visitA(), command.answer, ...visitB()]);
+    await page.visit(0);
+    await page.cancel();
+    await page.visit(1);
+    await page.click(CANCEL);
+    const heading = byId(page.section, "cobranca-revisao");
+
+    command.release(unknown());
+    await flush();
+
+    expect(page.document.activeElement).toBe(heading);
+  });
+
+  it("is gone when another store is chosen", async () => {
+    const command = pending();
+    const page = await open([
+      ...visitA(),
+      command.answer,
+      ...visitB(),
+      unavailable(),
+    ]);
+    await page.visit(0);
+    await page.cancel();
+    await page.visit(1);
+    command.release(unknown());
+    await flush();
+
+    await page.choose(0);
+
+    expect(page.alertText()).toBeUndefined();
   });
 });
 
@@ -464,6 +582,24 @@ describe("reading the billing again", () => {
 
     const [first, second] = page.ids();
     expect(second).not.toBe(first);
+  });
+
+  it("forgets every command of the store from the button under the uncertain answer", async () => {
+    const page = await open([
+      ...visitA(),
+      unknown(),
+      unknown(),
+      billing(),
+      unknown(),
+    ]);
+    await page.visit(0);
+    await page.refund();
+    await page.cancel();
+    await page.click(REREAD_BUTTON);
+    await page.refund();
+
+    const [first, , third] = page.ids();
+    expect(third).not.toBe(first);
   });
 
   it("starts another command from the case's read button, once the store is on the screen", async () => {

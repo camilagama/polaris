@@ -205,8 +205,9 @@ export { renewalLine };
  * The two actions of the billing of a support case (ADR 0105), each reviewed in a step of its
  * own: cancel the renewal, and refund the period in force at the amount of the charge in force (which cancels the renewal first). The page offers only
  * what the read says is possible and the operator may do; the server decides again at every command. The command ID is
- * made when a content is first sent and kept in `sent` until an answer closes the command, so a repeat after "we do not
- * know" is the same command; "Voltar" and "Reler a cobrança" give it up to start another. The amount sent is the amount read and shown, never one typed or worked
+ * made when a content is first sent and kept in `sent` until an answer closes the command (or refuses that first send),
+ * so a repeat after "we do not know" is the same command; "Voltar" gives up the one just sent and reading the billing
+ * again gives up the store's, to start another. The amount sent is the amount read and shown, never one typed or worked
  * out. One request per click: the buttons answer `aria-disabled` while it is on its way.
  */
 export function billingActionsView(
@@ -504,7 +505,7 @@ export function billingActionsView(
       box.append(
         dom.el("p", { class: "hint", id: "cobranca-incerto" }, hint),
         button(REREAD_BUTTON, true, () => {
-          giveUp(current);
+          options.sent.clear();
           options.settled({ kind: "success", text: "Cobrança lida de novo." });
         })
       );

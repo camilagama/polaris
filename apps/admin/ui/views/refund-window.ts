@@ -137,6 +137,13 @@ export function refundWindowView(
     readWindow: can("billing:operate"),
   };
   const notice = createNotice(dom);
+  // the answers of a panel that left the screen have their own line, which no status of a read covers and which
+  // never takes the focus from what the operator is doing
+  const elsewhere = dom.el("p", { class: "alert", hidden: "", role: "alert" });
+  const forgetElsewhere = () => {
+    elsewhere.textContent = "";
+    elsewhere.setAttribute("hidden", "");
+  };
   const title = dom.el(
     inside ? "h3" : "h2",
     { id: "reembolso-titulo", tabindex: "-1" },
@@ -197,10 +204,9 @@ export function refundWindowView(
   ): BillingActions | null => {
     const builtFor = turn;
     const away = organization;
-    // an answer of a panel that left the screen is said with its store's name, without taking the operator out of
-    // the field they are on
     const sayAway = (text: string) => {
-      notice.readFailed(`Loja ${labelName(away.name)}: ${text}`);
+      elsewhere.textContent = `Loja ${labelName(away.name)}: ${text}`;
+      elsewhere.removeAttribute("hidden");
     };
     try {
       const shown = windowFacts(dom, view, choice);
@@ -233,9 +239,12 @@ export function refundWindowView(
           if (next.holdRefund) {
             held.add(away.id);
           }
-          // the command changed what a read of this store made before the answer shows
+          // what was read of this store before the answer, on the screen or still on its way, is stale
           if (away.id === organization.id) {
-            actionsShown = null;
+            turn += 1;
+            reading = false;
+            cases.busy(locked);
+            notice.clear();
             result.replaceChildren();
           }
           sayAway(awayText(next));
@@ -272,7 +281,7 @@ export function refundWindowView(
     const mine = turn;
     reading = true;
     cases.busy(true);
-    actionsShown = null;
+    forgetElsewhere();
     result.replaceChildren();
     notice.status(
       after === null ? "Consultando a cobrança…" : "Lendo a cobrança de novo…"
@@ -336,6 +345,7 @@ export function refundWindowView(
       cases.element,
       openCase,
       notice.element,
+      dom.el("div", { class: "notice" }, elsewhere),
       result,
     ];
   } else {
@@ -356,7 +366,6 @@ export function refundWindowView(
       organization = next;
       reading = false;
       locked = false;
-      actionsShown = null;
       readSinceChosen = false;
       element.removeAttribute("hidden");
       dom.fill(
@@ -365,6 +374,7 @@ export function refundWindowView(
         storeName(dom, next.name, next.id)
       );
       notice.clear();
+      forgetElsewhere();
       result.replaceChildren();
       dom.fill(openCase, openCaseLink(dom, next.id));
       cases.show(next.id);
