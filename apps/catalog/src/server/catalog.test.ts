@@ -179,7 +179,9 @@ describe("a failure on our side", () => {
     expect(log).toHaveBeenCalledWith(
       expect.objectContaining({ event: "catalog_read_failed" })
     );
-    expect(JSON.stringify(log.mock.calls)).not.toContain("s3cret-pass");
+    const logged = JSON.stringify(log.mock.calls);
+    expect(logged).not.toContain("s3cret-pass");
+    expect(logged).not.toContain("password authentication failed");
   });
 });
 
