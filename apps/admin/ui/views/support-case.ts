@@ -31,8 +31,8 @@ export interface SupportCasesView {
 }
 
 /**
- * What the list says of itself. `count` is of the rows on screen: the data requests leave the page after the server
- * cut it, so with `more` there the page asked for may hold fewer support cases than its size, or none.
+ * `count` is of the rows on screen: the data requests leave the page after the server cut it, so with `more` there the
+ * page asked for may hold fewer support cases than its size, or none.
  */
 function countText(count: number, more: boolean): string {
   if (count === 0) {
