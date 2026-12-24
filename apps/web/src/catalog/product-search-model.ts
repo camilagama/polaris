@@ -1,3 +1,5 @@
+import type { ProductReadModel } from "@polaris/contracts";
+
 const COMBINING_MARKS = /\p{M}/gu;
 
 /** Lower case and without accents: "Calça" is found by "calca" and by "CALÇ". */
@@ -23,19 +25,13 @@ export function filterByName<T extends { name: string }>(
 
 const WORD_BREAK = /\s+/;
 
-interface SearchableProduct {
-  name: string;
-  variants?: readonly { sku: string | null; values: readonly string[] }[];
-}
-
 /**
  * The search of the products screen, the rule of the stock search: every typed word is in the name, in an option value
  * or in the SKU of one same variant. A product whose variants were not read is searched as `filterByName` does.
  */
-export function filterProducts<T extends SearchableProduct>(
-  products: readonly T[],
-  query: string
-): T[] {
+export function filterProducts<
+  T extends Pick<ProductReadModel, "name" | "variants">,
+>(products: readonly T[], query: string): T[] {
   const key = searchKey(query);
   if (key === "") {
     return [...products];
