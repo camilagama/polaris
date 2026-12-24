@@ -45,6 +45,16 @@ interface CloseButtons {
   reload: HTMLButtonElement;
 }
 
+type StorePanel = "internal" | "plan" | "suspension";
+
+/** The store panel that sends a command to this path, and says its answer. */
+function panelOf(path: string): StorePanel {
+  if (path.includes("/entitlement-grants")) {
+    return "plan";
+  }
+  return path.endsWith("/classification") ? "internal" : "suspension";
+}
+
 /** Why a resolution typed here would be refused by the server, or null when it would be taken. */
 function resolutionProblem(text: string): string | null {
   if ([...text].length > MAX_RESOLUTION_LENGTH) {
@@ -92,27 +102,47 @@ export function caseView(tools: ScreenTools): HTMLElement {
 
   const reread = () => load(undefined, true);
 
-  // what of the case on screen a close makes false, and the store commands that have no answer yet
+  // what of the case on screen a close makes false
   let openState: Element | undefined;
   let drawnGrants: HTMLElement | null = null;
   let drawnClose: HTMLElement | null = null;
-  let storePanels: (HTMLElement | null)[] = [];
-  let unanswered = 0;
-  const counted = async <T>(command: Promise<T>): Promise<T> => {
-    unanswered += 1;
+  const storePanels: Record<StorePanel, HTMLElement | null> = {
+    internal: null,
+    plan: null,
+    suspension: null,
+  };
+  // the panels with an answer to say: unanswered when the close was sent, or sending after it
+  const unanswered: Record<StorePanel, number> = {
+    internal: 0,
+    plan: 0,
+    suspension: 0,
+  };
+  const owed = new Set<StorePanel>();
+  const owedFromNow = () => {
+    owed.clear();
+    for (const [panel, count] of Object.entries(unanswered)) {
+      if (count > 0) {
+        owed.add(panel as StorePanel);
+      }
+    }
+  };
+  const counted = async <T>(path: string, command: () => Promise<T>) => {
+    const panel = panelOf(path);
+    unanswered[panel] += 1;
+    owed.add(panel);
     try {
-      return await command;
+      return await command();
     } finally {
-      unanswered -= 1;
+      unanswered[panel] -= 1;
     }
   };
   const storeTools: ScreenTools = {
     ...tools,
     api: {
       ...api,
-      delete: <T>(path: string) => counted(api.delete<T>(path)),
+      delete: <T>(path: string) => counted(path, () => api.delete<T>(path)),
       post: <T>(...request: Parameters<Api["post"]>) =>
-        counted(api.post<T>(...request)),
+        counted(request[0], () => api.post<T>(...request)),
     },
   };
 
@@ -142,8 +172,10 @@ export function caseView(tools: ScreenTools): HTMLElement {
       return;
     }
     const { reload } = closedBy;
-    // a panel says the answer of its command: hiding it before the answer arrives would lose it
-    const idlePanels = unanswered > 0 ? [] : storePanels;
+    // a panel says the answer of its command: hiding it would lose an answer not yet read
+    const idlePanels = Object.entries(storePanels)
+      .filter(([panel]) => !owed.has(panel as StorePanel))
+      .map(([, element]) => element);
     // of the close panel on screen only the reload button stays, when it is the one that sent the close
     const closeParts = drawnClose?.contains(reload)
       ? [...drawnClose.children].filter((part) => !part.contains(reload))
@@ -293,7 +325,9 @@ export function caseView(tools: ScreenTools): HTMLElement {
     const item = detail.case;
     access?.discard();
     access = null;
-    storePanels = [];
+    storePanels.internal = null;
+    storePanels.plan = null;
+    storePanels.suspension = null;
     drawnClose = null;
     if (item.kind !== "support") {
       return dom.el(
@@ -320,11 +354,9 @@ export function caseView(tools: ScreenTools): HTMLElement {
     const entitlements = can("billing:operate")
       ? entitlementsView(storeTools, item, reread, grantScreen)
       : null;
-    storePanels = [
-      store?.suspension ?? null,
-      entitlements,
-      store?.internal ?? null,
-    ];
+    storePanels.internal = store?.internal ?? null;
+    storePanels.plan = entitlements;
+    storePanels.suspension = store?.suspension ?? null;
     drawnClose = closePanel(item);
     return dom.el(
       "div",
@@ -562,6 +594,7 @@ export function caseView(tools: ScreenTools): HTMLElement {
       sending = true;
       buttons.confirm.setAttribute("aria-disabled", "true");
       buttons.back.setAttribute("aria-disabled", "true");
+      owedFromNow();
       notice.status("Fechando o atendimento…");
       const answer = await api.post<ClosedSupportCase>(
         `/api/support-cases/${encodeURIComponent(item.id)}/close`,

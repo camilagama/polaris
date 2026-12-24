@@ -173,12 +173,13 @@ function expectNothingSaysOpen(screen: Screen) {
   expect(text).not.toContain("Revise antes de fechar");
   expect(seen(screen.root, "Fechar atendimento")).toHaveLength(0);
   expect(seen(screen.root, CONFIRM_CLOSE)).toHaveLength(0);
-  expect(seen(screen.root, RELOAD)).toHaveLength(1);
+  expect(seen(screen.root, RELOAD).length).toBeGreaterThan(0);
 }
 
 /** The case's facts that are still true, its history of events, the notice and the button: no panel acts. */
 function expectOnlyWhatIsStillTrue(screen: Screen) {
   expectNothingSaysOpen(screen);
+  expect(seen(screen.root, RELOAD)).toHaveLength(1);
   for (const action of [...STORE_ACTIONS, "Voltar"]) {
     expect(seen(screen.root, action)).toHaveLength(0);
   }
@@ -284,6 +285,24 @@ async function sendGrant(screen: Screen) {
   await screen.press("Confirmar liberação temporária");
 }
 
+const STORE_PANELS = PANELS.filter((id) => id !== "acesso-titulo");
+
+const activeGrant = () =>
+  json({
+    ...diagnostics({ id: STORE, status: "active" }),
+    grants: [
+      {
+        expiresAt: "2026-11-02T15:00:00.000Z",
+        flagValue: null,
+        id: "0199c0c0-0000-7000-8000-0000000000a1",
+        key: "variants.active.max",
+        limitValue: 2000,
+        revokedAt: null,
+        startsAt: NOW,
+      },
+    ],
+  });
+
 const commands = [
   {
     answer: () => json({ error: "invalid" }, 400),
@@ -310,25 +329,71 @@ const commands = [
     send: (screen: Screen) =>
       screen.press("Marcar como loja interna do Polaris"),
   },
+  {
+    answer: () => json({ error: "invalid" }, 400),
+    before: [activeGrant],
+    name: "encerrar liberação temporária",
+    panelId: "plano-titulo",
+    said: GRANT_REFUSED,
+    send: async (screen: Screen) => {
+      await screen.press("Ver liberações temporárias em vigor");
+      await screen.press("Encerrar liberação temporária");
+      await screen.press("Confirmar encerramento da liberação temporária");
+    },
+  },
 ];
+
+const hiddenPanels = (screen: Screen) =>
+  STORE_PANELS.filter((id) => panel(screen, id).hasAttribute("hidden"));
 
 describe("comando da loja ainda sem resposta no fechamento", () => {
   it.each(commands)(
-    "$name: o painel fica e diz a resposta quando ela chega",
-    async ({ answer, panelId, said, send }) => {
+    "$name: só o painel dele fica, e diz a resposta quando ela chega",
+    async ({ answer, before = [], panelId, said, send }) => {
       const command = pending();
-      const screen = await open([command.answer, closed(), unreadable()]);
+      const screen = await open([
+        ...before.map((read) => read()),
+        command.answer,
+        closed(),
+        unreadable(),
+      ]);
       await send(screen);
 
       await screen.close();
 
       expectNothingSaysOpen(screen);
-      expect(visibleText(panel(screen, panelId))).not.toBe("");
+      expect(hiddenPanels(screen)).toEqual(
+        STORE_PANELS.filter((id) => id !== panelId)
+      );
       expect(alertOf(screen.root)?.textContent).toBe(CLOSED_NOT_SHOWN);
 
       command.release(answer());
       await flush();
 
+      expect(screen.shown()).toContain(said);
+    }
+  );
+
+  it.each(commands)(
+    "$name: a resposta que chega antes de a releitura falhar não se perde",
+    async ({ answer, before = [], said, send }) => {
+      const command = pending();
+      const reread = pending();
+      const screen = await open([
+        ...before.map((read) => read()),
+        command.answer,
+        closed(),
+        reread.answer,
+      ]);
+      await send(screen);
+      await screen.close();
+
+      command.release(answer());
+      await flush();
+      reread.release(unreadable());
+      await flush();
+
+      expectNothingSaysOpen(screen);
       expect(screen.shown()).toContain(said);
     }
   );
