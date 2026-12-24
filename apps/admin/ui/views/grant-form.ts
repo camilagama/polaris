@@ -113,7 +113,7 @@ export function grantForm(
   dom: Dom,
   context: ScreenContext,
   options: GrantFormOptions
-): { element: HTMLElement; focus: () => void } {
+): { element: HTMLElement; error: HTMLElement; focus: () => void } {
   const keys = [...context.limitKeys, ...context.flagKeys];
   const key = dom.el(
     "select",
@@ -271,6 +271,7 @@ export function grantForm(
   }
   return {
     element: dom.el("div", {}, heading, form),
+    error,
     focus: () => (options.refusal === "" ? key : error).focus(),
   };
 }
