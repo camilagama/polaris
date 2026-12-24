@@ -81,7 +81,33 @@ interface ListedGrant {
  * The latest send of each content, kept until that send certainly succeeds; its command ID is also the grant's ID.
  * Each send is a new object, so a success can tell whether it answers the latest one.
  */
-export type SentGrantIds = Map<string, { readonly commandId: string }>;
+type SentGrantIds = Map<string, { readonly commandId: string }>;
+
+/** How a command ended, as a panel other than the one that sent it says it. */
+interface Answer {
+  /** The grant the answer is about: the ID sent, or the one being ended. */
+  grantId: string;
+  problem: boolean;
+  /** What is in force may have changed: the list is read again. */
+  reread: boolean;
+  text: string;
+}
+
+/**
+ * What the case screen keeps across the panels it makes, so that a command answered after its panel was replaced is
+ * still said.
+ */
+export interface GrantScreen {
+  /** The number of the read that drew the panel made last. */
+  drawn: number;
+  /** The latest answer and the latest case read by then: a panel drawn by a newer read than the one before says it. */
+  latest: { answer: Answer; read: number } | null;
+  /** Says an answer on the panel made last, which is the one on screen. */
+  say: ((answer: Answer) => void) | null;
+  /** The number of the latest read of the case. */
+  read: () => number;
+  sentIds: SentGrantIds;
+}
 
 interface Buttons {
   back: HTMLElement;
@@ -176,8 +202,9 @@ function isEnded(data: unknown): data is EndedEntitlement {
  * give the case's store a temporary entitlement and end one. Both are reviewed in two steps and send one request per
  * click. A content's `commandId` is made when it is first sent and kept in `sentIds` until its latest send certainly
  * succeeds or its grant is known to have been ended, so a repeat after a lost answer is one grant. An ended grant must be
- * forgotten: the server refuses its ID from then on. The caller owns `sentIds` because this panel is remade at every
- * read of the case. The grants in force are read when asked and once after each answer,
+ * forgotten: the server refuses its ID from then on. The caller owns `screen` because this panel is remade at every
+ * read of the case: an answer that reaches a replaced panel is said by the one on screen, on a line of its own, without
+ * taking the focus or touching what is being filled in. The grants in force are read when asked and once after each answer,
  * from the diagnostics (not audited); ending goes by the ID the diagnostics give, and with none there is no way to
  * end. The page checks the form's shape and length only: what a grant may be is the server's to say, and its refusal
  * is said in words.
@@ -186,9 +213,15 @@ export function entitlementsView(
   tools: ScreenTools,
   item: StoreActionsCase,
   reload: () => Promise<boolean>,
-  sentIds: SentGrantIds
+  screen: GrantScreen
 ): HTMLElement {
   const { api, context, dom, now } = tools;
+  const { sentIds } = screen;
+  const mayDiagnose = tools.can("organization:diagnose");
+  // not the panel's notice: that one takes the focus, and every line said there covers the one before
+  const lateStatus = dom.el("p", { class: "status", role: "status" });
+  const lateAlert = dom.el("p", { class: "alert", hidden: "", role: "alert" });
+  let lateGrantId: string | null = null;
   let sending = false;
   const refused = reloadNotice(dom, reload, () => sending);
   const { notice } = refused;
@@ -268,8 +301,7 @@ export function entitlementsView(
     buttons.back.setAttribute("aria-disabled", String(locked));
   };
 
-  const renderList = () => {
-    endButtons.clear();
+  const drawList = () => {
     if (grants === null) {
       dom.fill(listBox);
       return;
@@ -316,9 +348,36 @@ export function entitlementsView(
     );
   };
 
-  const readGrants = async (focusResult = false): Promise<void> => {
+  const renderList = () => {
+    const focused = [...endButtons].find(
+      ([, element]) => element === dom.document.activeElement
+    )?.[0];
+    endButtons.clear();
+    drawList();
+    // a read that starts by itself removes the focused button: without a new target the focus falls to the body
+    if (focused !== undefined) {
+      (endButtons.get(focused) ?? readControl).focus();
+    }
+  };
+
+  // the reading line hides the alert of a failed read, and hiding the focused element drops the focus to the body
+  const leaveFailedReadAlert = () => {
+    const active = dom.document.activeElement;
+    if (
+      active?.getAttribute("role") === "alert" &&
+      listNotice.element.contains(active)
+    ) {
+      readControl.focus();
+    }
+  };
+
+  const readGrants = async (
+    focusResult = false,
+    fail: (text: string) => void = listNotice.alert
+  ): Promise<void> => {
     reading += 1;
     const mine = reading;
+    leaveFailedReadAlert();
     listNotice.status("Lendo as liberações temporárias em vigor…");
     const answer = await api.get<OrganizationDiagnostics>(
       `/api/organizations/${encodeURIComponent(item.organizationId)}/diagnostics`
@@ -335,7 +394,7 @@ export function entitlementsView(
       grants = null;
       situation.textContent = "Liberações temporárias em vigor: não lidas.";
       renderList();
-      listNotice.alert(
+      fail(
         answer.ok
           ? PROBLEM_TEXT.failed
           : PROBLEM_TEXT[
@@ -357,21 +416,116 @@ export function entitlementsView(
     }
   };
 
-  const afterWrite = async (said: string, outcomeRecorded: boolean) => {
+  const forgetLate = () => {
+    lateGrantId = null;
+    lateStatus.textContent = "";
+    lateAlert.textContent = "";
+    lateAlert.setAttribute("hidden", "");
+  };
+
+  const sayLate = ({ grantId, problem, reread, text }: Answer) => {
+    forgetLate();
+    lateGrantId = grantId;
+    if (problem) {
+      lateAlert.textContent = text;
+      lateAlert.removeAttribute("hidden");
+    } else {
+      lateStatus.textContent = text;
+    }
+    if (reread && mayDiagnose) {
+      // nobody asked for this read here: its failure is announced where the focus is, not moved to
+      readGrants(false, listNotice.status);
+    }
+  };
+
+  /** True when this panel was replaced, and the one on screen said the answer. */
+  const saidElsewhere = (answer: Answer): boolean => {
+    screen.latest = { answer, read: screen.read() };
+    if (screen.say === sayLate) {
+      return false;
+    }
+    screen.say?.(answer);
+    return true;
+  };
+
+  /** A certain answer about this grant takes away the earlier line about it, which it contradicts or repeats. */
+  const settleLate = (grantId: string) => {
+    if (lateGrantId === grantId) {
+      forgetLate();
+    }
+  };
+
+  /** Says a write that was answered for certain and reads the list again, here or on the panel on screen. */
+  const afterWrite = async (
+    grantId: string,
+    said: string,
+    outcomeRecorded: boolean
+  ) => {
+    settleLate(grantId);
+    const text = outcomeRecorded ? said : OUTCOME_NOT_RECORDED;
+    const problem = !outcomeRecorded;
+    if (saidElsewhere({ grantId, problem, reread: true, text })) {
+      return;
+    }
     start();
     if (outcomeRecorded) {
       notice.success(said);
     } else {
       notice.alert(OUTCOME_NOT_RECORDED);
     }
-    if (tools.can("organization:diagnose")) {
+    if (mayDiagnose) {
       await readGrants();
+    }
+  };
+
+  const nothingEnded = async (grantId: string) => {
+    settleLate(grantId);
+    const text = NOTHING_ENDED;
+    if (saidElsewhere({ grantId, problem: true, reread: true, text })) {
+      return;
+    }
+    start();
+    notice.alert(text);
+    await readGrants();
+  };
+
+  const endUnknown = (grantId: string, buttons: Buttons) => {
+    const text = END_UNKNOWN;
+    if (saidElsewhere({ grantId, problem: true, reread: false, text })) {
+      return;
+    }
+    lockButtons(buttons, false);
+    notice.alert(text);
+    dom.fill(
+      actionBox,
+      button("Reler as liberações temporárias", true, () => {
+        start();
+        readGrants(true);
+      })
+    );
+  };
+
+  const endRefused = (
+    grantId: string,
+    failure: ApiFailure,
+    buttons: Buttons
+  ) => {
+    const text = refusalText(failure, NOTHING_ENDED);
+    if (saidElsewhere({ grantId, problem: true, reread: false, text })) {
+      return;
+    }
+    lockButtons(buttons, false);
+    if (offersReload(failure)) {
+      refused.offer(text);
+    } else {
+      notice.alert(text);
     }
   };
 
   const sendEnd = async (grantId: string, buttons: Buttons) => {
     sending = true;
     lockButtons(buttons, true);
+    forgetLate();
     notice.status("Encerrando a liberação temporária…");
     const answer = await api.delete<unknown>(
       `${grantsPath}/${encodeURIComponent(grantId)}`
@@ -381,35 +535,20 @@ export function entitlementsView(
       forgetEnded(grantId);
       if (answer.data.revoked) {
         await afterWrite(
+          grantId,
           `Liberação temporária encerrada às ${brasiliaTime(now())}.`,
           answer.data.outcomeRecorded
         );
-        return;
+      } else {
+        await nothingEnded(grantId);
       }
     } else if (answer.ok || writeMayHaveHappened(answer)) {
-      lockButtons(buttons, false);
-      notice.alert(END_UNKNOWN);
-      dom.fill(
-        actionBox,
-        button("Reler as liberações temporárias", true, () => {
-          start();
-          readGrants(true);
-        })
-      );
-      return;
-    } else if (answer.problem !== "not_found") {
-      lockButtons(buttons, false);
-      const text = refusalText(answer, NOTHING_ENDED);
-      if (offersReload(answer)) {
-        refused.offer(text);
-      } else {
-        notice.alert(text);
-      }
-      return;
+      endUnknown(grantId, buttons);
+    } else if (answer.problem === "not_found") {
+      await nothingEnded(grantId);
+    } else {
+      endRefused(grantId, answer, buttons);
     }
-    start();
-    notice.alert(NOTHING_ENDED);
-    await readGrants();
   };
 
   function reviewEnd(grant: ListedGrant, grantId: string) {
@@ -451,6 +590,51 @@ export function entitlementsView(
     heading.focus();
   }
 
+  /** The send got no certain answer: the list and the form, as sent, are the ways on. */
+  const notGivenForSure = (fields: GrantFields) => {
+    notice.alert(GRANT_UNKNOWN);
+    dom.fill(
+      actionBox,
+      dom.el(
+        "div",
+        { class: "button-row" },
+        button("Reler as liberações temporárias", true, () => {
+          readGrants();
+        }),
+        button("Voltar ao formulário", true, () => {
+          openForm(fields);
+        })
+      )
+    );
+  };
+
+  /**
+   * A send of a grant that did not certainly succeed; `failure` is null when there is no certain answer, and `openId`
+   * is null when a later send of the content leaves nothing true to say about this one elsewhere.
+   */
+  const grantNotGiven = (
+    failure: ApiFailure | null,
+    fields: GrantFields,
+    buttons: Buttons,
+    openId: string | null
+  ) => {
+    const text =
+      failure === null ? GRANT_UNKNOWN : refusalText(failure, GRANT_CASE_GONE);
+    const about = { problem: true, reread: false, text };
+    if (openId !== null && saidElsewhere({ ...about, grantId: openId })) {
+      return;
+    }
+    lockButtons(buttons, false);
+    if (failure === null) {
+      notGivenForSure(fields);
+    } else if (failure.problem === "invalid") {
+      notice.clear();
+      openForm(fields, text, offersReload(failure));
+    } else {
+      notice.alert(text);
+    }
+  };
+
   const sendGrant = async (fields: GrantFields, buttons: Buttons) => {
     // the same ID only for the same content: another one under it would be refused as a different grant
     const fingerprint = fingerprintOf(fields);
@@ -460,6 +644,7 @@ export function entitlementsView(
     sentIds.set(fingerprint, sent);
     sending = true;
     lockButtons(buttons, true);
+    forgetLate();
     notice.status("Dando a liberação temporária…");
     const answer = await api.post<unknown>(grantsPath, {
       commandId,
@@ -475,6 +660,7 @@ export function entitlementsView(
         sentIds.delete(fingerprint);
       }
       await afterWrite(
+        commandId,
         answer.data.created
           ? `Liberação temporária dada às ${brasiliaTime(now())}. A data em que acaba é a da lista.`
           : GRANT_REPEATED,
@@ -482,32 +668,13 @@ export function entitlementsView(
       );
       return;
     }
-    lockButtons(buttons, false);
-    if (answer.ok || writeMayHaveHappened(answer)) {
-      notice.alert(GRANT_UNKNOWN);
-      dom.fill(
-        actionBox,
-        dom.el(
-          "div",
-          { class: "button-row" },
-          button("Reler as liberações temporárias", true, () => {
-            readGrants();
-          }),
-          button("Voltar ao formulário", true, () => {
-            openForm(fields);
-          })
-        )
-      );
-    } else if (answer.problem === "invalid") {
-      notice.clear();
-      openForm(
-        fields,
-        refusalText(answer, GRANT_CASE_GONE),
-        offersReload(answer)
-      );
-    } else {
-      notice.alert(refusalText(answer, GRANT_CASE_GONE));
-    }
+    const failure = answer.ok || writeMayHaveHappened(answer) ? null : answer;
+    // left open while the ID is kept: a later certain success drops it. A refusal ("Nada foi dado") speaks only for the
+    // latest send, or it would deny a newer one still without a certain answer
+    const latest = sentIds.get(fingerprint);
+    const open =
+      failure === null ? latest?.commandId === commandId : latest === sent;
+    grantNotGiven(failure, fields, buttons, open ? commandId : null);
   };
 
   function reviewGrant(fields: GrantFields) {
@@ -587,7 +754,12 @@ export function entitlementsView(
   }
 
   start();
-  const mayDiagnose = tools.can("organization:diagnose");
+  screen.say = sayLate;
+  // answered while a newer read of the case was on its way: the panel it replaced said it and is gone
+  if (screen.latest !== null && screen.latest.read > screen.drawn) {
+    sayLate(screen.latest.answer);
+  }
+  screen.drawn = screen.read();
   return dom.el(
     "section",
     { "aria-labelledby": "plano-titulo", class: "action-panel" },
@@ -603,6 +775,7 @@ export function entitlementsView(
     actionBox,
     recordLine(dom, GRANT_AUDIT),
     refused.element,
+    dom.el("div", { class: "notice" }, lateStatus, lateAlert),
     mayDiagnose
       ? dom.el(
           "div",

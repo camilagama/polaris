@@ -139,7 +139,7 @@ describe("two refusals of the billing area point at the button that is on the sc
     await flush();
 
     expect(page.callsAfter(before)).toEqual([
-      `GET /api/support-cases?limit=50&organizationId=${STORE}&status=open`,
+      `GET /api/support-cases?kind=support&limit=50&organizationId=${STORE}&status=open`,
     ]);
     expect(page.commands()).toHaveLength(1);
     expect(visibleText(page.section)).toContain(
