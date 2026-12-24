@@ -664,3 +664,153 @@ describe("a destination that carries an `error` of its own", () => {
     }
   );
 });
+
+// Better Auth reads the callback's `error` by its truthiness: an empty one is no error from Google.
+describe("a Google callback with an empty `error`", () => {
+  function callbackWith(state: string, error?: string): string {
+    const query = new URLSearchParams({
+      code: "secret-code",
+      state,
+      ...(error === undefined ? {} : { error }),
+    });
+    return `${callbackURL}?${query}`;
+  }
+
+  function cookieNames(response: Response): string[] {
+    return response.headers
+      .getSetCookie()
+      .map((value) => value.slice(0, value.indexOf("=")))
+      .sort();
+  }
+
+  async function signIn(error: string | undefined) {
+    const app = createCallbackApp();
+    const flow = await app.begin("sign-in/social");
+    const response = await app.get(
+      callbackWith(flow.state, error),
+      flow.cookie
+    );
+    return { app, flow, response };
+  }
+
+  it("answers the sign-in as it does without the parameter, and records a success", async () => {
+    const plain = await signIn(undefined);
+    const { app, flow, response } = await signIn("");
+
+    expect(response.status).toBe(plain.response.status);
+    expect(response.headers.get("location")).toBe("/dashboard");
+    expect(cookieNames(response)).toEqual(cookieNames(plain.response));
+    const session = await app.get(
+      "/api/auth/get-session",
+      cookiesOf(response.headers)
+    );
+    const { user } = (await session.json()) as { user: { id: string } };
+    expect(outcomes(app.auditEvents)).toEqual([
+      {
+        actorId: user.id,
+        errorCode: null,
+        eventType: "google_callback_succeeded",
+      },
+    ]);
+    expect(app.accessEntries.map(({ event }) => event)).not.toContain(
+      "login_failed"
+    );
+    const written = serialized([
+      app.auditEvents,
+      app.accessEntries,
+      consoleOutput,
+    ]);
+    expect(written).not.toContain("secret-code");
+    expect(written).not.toContain(flow.state);
+  });
+
+  it("records an account linking as a success of the signed-in user", async () => {
+    const { accessEntries, auditEvents, begin, get, signedInUser } =
+      createCallbackApp();
+    const session = await signedInUser();
+    const flow = await begin("link-social", session.cookie);
+
+    const response = await get(callbackWith(flow.state, ""), flow.cookie);
+
+    expect(response.headers.get("location")).toBe("/dashboard");
+    expect(accessEntries).toEqual([]);
+    expect(outcomes(auditEvents)).toEqual([
+      {
+        actorId: session.id,
+        errorCode: null,
+        eventType: "google_callback_succeeded",
+      },
+    ]);
+  });
+
+  it("records a success after a POST relayed it to the GET", async () => {
+    const { accessEntries, auditEvents, begin, get, post } =
+      createCallbackApp();
+    const flow = await begin("sign-in/social");
+
+    const relay = await post(
+      { body: { code: "secret-code", error: "", state: flow.state } },
+      flow.cookie
+    );
+    const target = relayTarget(relay);
+    await get(target, flow.cookie);
+
+    expect(new URL(target).searchParams.get("error")).toBe("");
+    expect(auditEvents.map(({ eventType }) => eventType)).toEqual([
+      "google_callback_succeeded",
+    ]);
+    expect(accessEntries.map(({ event }) => event)).not.toContain(
+      "login_failed"
+    );
+  });
+
+  describe.each(sessions)("$name", ({ ageInDays, signedIn }) => {
+    it.each([
+      { name: "no state", query: "code=secret-code&error=" },
+      { name: "a forged state", query: "code=secret-code&error=&state=forged" },
+    ])(
+      "stays a failure of the callback, not of the provider, with $name",
+      async ({ query }) => {
+        const { accessEntries, auditEvents, get, signedInUser } =
+          createCallbackApp();
+        const session = signedIn ? await signedInUser() : undefined;
+        vi.setSystemTime(signedInAt.getTime() + ageInDays * dayInMs);
+
+        await get(`${callbackURL}?${query}`, session?.cookie ?? "");
+
+        expect(outcomes(auditEvents)).toEqual([
+          {
+            actorId: session?.id ?? null,
+            errorCode: "invalid_callback",
+            eventType: "google_callback_failed",
+          },
+        ]);
+        expect(
+          accessEntries.filter(({ event }) => event === "login_failed")
+        ).toHaveLength(1);
+      }
+    );
+  });
+
+  it("keeps provider_error for a filled `error` on a state that would have signed in", async () => {
+    const { accessEntries, auditEvents, begin, get } = createCallbackApp();
+    const flow = await begin("sign-in/social");
+
+    const response = await get(
+      callbackWith(flow.state, "access_denied"),
+      flow.cookie
+    );
+
+    expect(response.headers.get("location")).toBe(
+      "/auth-error?error=access_denied"
+    );
+    expect(outcomes(auditEvents)).toEqual([
+      {
+        actorId: null,
+        errorCode: "provider_error",
+        eventType: "google_callback_failed",
+      },
+    ]);
+    expect(accessEntries.map(({ event }) => event)).toEqual(["login_failed"]);
+  });
+});
