@@ -59,6 +59,22 @@ const rules = [
       /\bDROP\s+COLUMN\b|\bALTER\s+TABLE\b[^;]*?\bDROP\s+(?!CONSTRAINT\b|DEFAULT\b|NOT\b|IDENTITY\b|EXPRESSION\b)(?:IF\s+EXISTS\s+)?"?\w/i,
     what: "DROP COLUMN",
   },
+  // the previous Worker may not send a column that the database fills
+  {
+    id: "drop-default",
+    pattern: /\bDROP\s+DEFAULT\b/i,
+    what: "ALTER COLUMN ... DROP DEFAULT",
+  },
+  {
+    id: "drop-identity",
+    pattern: /\bDROP\s+IDENTITY\b/i,
+    what: "ALTER COLUMN ... DROP IDENTITY",
+  },
+  {
+    id: "drop-expression",
+    pattern: /\bDROP\s+EXPRESSION\b/i,
+    what: "ALTER COLUMN ... DROP EXPRESSION",
+  },
   { id: "drop-table", pattern: /\bDROP\s+TABLE\b/i, what: "DROP TABLE" },
   {
     id: "drop-function",
