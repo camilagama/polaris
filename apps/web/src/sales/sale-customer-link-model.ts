@@ -3,6 +3,7 @@ import type {
   SaleCustomerLinkReadModel,
 } from "@polaris/contracts";
 import { isUuid } from "@polaris/domain/ids/uuid";
+import { formatCustomerPhone } from "../customers/customers-model";
 import { formatInstant } from "../lib/format";
 import { NOTHING_CHANGED_TEXT } from "../lib/nothing-changed-text";
 import {
@@ -14,7 +15,6 @@ import {
 } from "../lib/rpc-error";
 import { SAVING_TEXT } from "../lib/save-text";
 import {
-  type ChoiceOption,
   type Loadable,
   loadErrorMessage,
   SALE_NOT_FOUND_TEXT,
@@ -807,11 +807,22 @@ export function currentCustomerView(
   return { detail, kind: "loading", label: LOADING_CUSTOMER_LABEL };
 }
 
+/** A customer that can be picked, with what the search of the picker reads. */
+export type CustomerOption = Pick<
+  CustomerReadModel,
+  "email" | "id" | "name" | "phone"
+>;
+
+/** The line that tells apart two customers of the same name: the phone, or the e-mail when there is none. */
+export function customerContact({ email, phone }: CustomerOption): string {
+  return phone ? formatCustomerPhone(phone) : (email ?? "");
+}
+
 export type PickerView =
   | { kind: "loading"; message: string }
   | { kind: "error"; message: string }
   | { href: string; kind: "empty"; message: string }
-  | { kind: "ready"; options: ChoiceOption[] };
+  | { kind: "ready"; options: CustomerOption[] };
 
 /** Only active customers can be newly linked; the current one is left out. */
 export function pickerView(state: LinkPanelState): PickerView {
@@ -829,8 +840,8 @@ export function pickerView(state: LinkPanelState): PickerView {
   const active = activeCustomers(state);
   const options = active
     .filter((customer) => customer.id !== currentId)
-    .map((customer) => ({ id: customer.id, label: customer.name }))
-    .sort((left, right) => left.label.localeCompare(right.label, "pt-BR"));
+    .map(({ email, id, name, phone }) => ({ email, id, name, phone }))
+    .sort((left, right) => left.name.localeCompare(right.name, "pt-BR"));
   if (options.length === 0) {
     return {
       href: "/customers",

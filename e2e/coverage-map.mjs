@@ -926,6 +926,11 @@ export const SPEC_SCREENS = {
     "inventory",
   ],
   "apps/web/e2e/carregando-so-leitor.e2e.ts": ["home", "customers", "expenses"],
+  "apps/web/e2e/cliente-da-venda-busca.e2e.ts": [
+    "home",
+    "inventory",
+    "sale-detail",
+  ],
   "apps/web/e2e/cliente-da-venda-reflow.e2e.ts": [
     "home",
     "inventory",

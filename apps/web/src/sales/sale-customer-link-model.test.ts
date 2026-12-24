@@ -724,13 +724,13 @@ describe("views", () => {
     expect(pickerView(neverAssigned())).toEqual({
       kind: "ready",
       options: [
-        { id: ana, label: "Ana" },
-        { id: bruno, label: "Bruno" },
+        expect.objectContaining({ id: ana, name: "Ana" }),
+        expect.objectContaining({ id: bruno, name: "Bruno" }),
       ],
     });
     expect(pickerView(assignedToAna())).toEqual({
       kind: "ready",
-      options: [{ id: bruno, label: "Bruno" }],
+      options: [expect.objectContaining({ id: bruno, name: "Bruno" })],
     });
   });
 
@@ -787,7 +787,7 @@ describe("selection after a reload", () => {
     expect(reloaded.selectedCustomerId).toBe("");
     expect(pickerView(reloaded)).toEqual({
       kind: "ready",
-      options: [{ id: ana, label: "Ana" }],
+      options: [expect.objectContaining({ id: ana, name: "Ana" })],
     });
     expect(availableActions(reloaded)[0]?.hint).toBe(
       "Escolha um cliente ativo."

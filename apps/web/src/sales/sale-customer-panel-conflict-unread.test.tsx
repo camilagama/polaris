@@ -121,7 +121,7 @@ async function refuseSwitchToBruno(): Promise<HTMLElement> {
   await userEvent.click(
     await within(dialog).findByRole("combobox", { name: "Cliente" })
   );
-  await userEvent.click(await screen.findByRole("option", { name: "Bruno" }));
+  await userEvent.click(await screen.findByRole("option", { name: /^Bruno / }));
   await userEvent.click(within(dialog).getByRole("button", { name: SWITCH }));
   return dialog;
 }

@@ -102,7 +102,7 @@ async function chooseBrunoAndSubmit(): Promise<void> {
   await userEvent.click(
     await within(dialog).findByRole("combobox", { name: "Cliente" })
   );
-  await userEvent.click(await screen.findByRole("option", { name: "Bruno" }));
+  await userEvent.click(await screen.findByRole("option", { name: /^Bruno / }));
   await userEvent.click(within(dialog).getByRole("button", { name: SWITCH }));
 }
 
@@ -150,8 +150,10 @@ describe("o diálogo de escolha depois de uma releitura do vínculo que falhou",
     await userEvent.click(screen.getByRole("button", { name: SWITCH }));
     const dialog = await screen.findByRole("dialog");
     expect(
-      within(dialog).getByRole("combobox", { name: "Cliente" }).textContent
-    ).toContain("Bruno");
+      within(dialog).getByRole<HTMLInputElement>("combobox", {
+        name: "Cliente",
+      }).value
+    ).toBe("Bruno");
   });
 
   it("sem a falha de leitura, a recusa mantém o diálogo aberto com o erro dentro", async () => {

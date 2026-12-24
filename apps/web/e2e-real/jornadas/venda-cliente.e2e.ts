@@ -2,7 +2,7 @@ import { localDate } from "../calendar";
 import { expect, openJourney, testNow, test } from "../fixtures";
 import { cents, numericCents } from "../oracle";
 import { openSaleAction } from "../pages/detalhe-da-venda";
-import { choose, termValue } from "../pages/venda";
+import { chooseCustomer, customerOption, termValue } from "../pages/venda";
 import { nextCommandId, seedCashSale, seedProduct, seedStock } from "../seed";
 
 const ZONE = "America/Sao_Paulo";
@@ -129,7 +129,7 @@ async function pickCustomer(
 ) {
   await openSaleAction(page, action);
   const dialog = page.getByRole("dialog", { name: action });
-  await choose(page, dialog, "Cliente", name);
+  await chooseCustomer(page, dialog, name);
   await dialog.getByRole("button", { exact: true, name: action }).click();
   await expect(dialog).toBeHidden();
 }
@@ -338,20 +338,14 @@ test("venda e cliente: o cliente arquivado continua na venda, pode ser trocado e
   // the choice lists active customers only: not the archived one, not the archived one of the sale
   const dialog = page.getByRole("dialog", { name: "Trocar cliente" });
   await dialog.getByRole("combobox", { exact: true, name: "Cliente" }).click();
-  await expect(
-    page.getByRole("option", { exact: true, name: active.name })
-  ).toBeVisible();
-  await expect(
-    page.getByRole("option", { exact: true, name: archivedOther.name })
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole("option", { exact: true, name: linked.name })
-  ).toHaveCount(0);
+  await expect(customerOption(page, active.name)).toBeVisible();
+  await expect(customerOption(page, archivedOther.name)).toHaveCount(0);
+  await expect(customerOption(page, linked.name)).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("option")).toHaveCount(0);
   await expect(dialog).toBeVisible();
 
-  await choose(page, dialog, "Cliente", active.name);
+  await chooseCustomer(page, dialog, active.name);
   await dialog
     .getByRole("button", { exact: true, name: "Trocar cliente" })
     .click();
