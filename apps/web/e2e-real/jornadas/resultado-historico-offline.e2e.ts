@@ -61,12 +61,20 @@ test("sem conexão os dois links somem e voltam com a conexão", async ({
   await expect(status(OFFLINE_STATUS)).toBeVisible({ timeout: 15_000 });
   await expect(toResult).toHaveCount(0);
   await expect(periodPill(page, label)).toBeVisible();
-  // the rows are now the device's copy (plain text, no link): they still name what was sold
-  await expect(
-    page.getByRole("list", { name: "Vendas" }).getByRole("link")
-  ).toHaveCount(0);
-  await expect(historyRows(page).first()).toContainText("Vela aromática");
 
   await page.context().setOffline(false);
   await expect(toResult).toBeVisible({ timeout: 30_000 });
+
+  // away and back with no connection: the list is read from the device alone, and still names what was sold
+  await page.context().setOffline(true);
+  await expect(status(OFFLINE_STATUS)).toBeVisible({ timeout: 15_000 });
+  await page.getByRole("link", { exact: true, name: "Estoque" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Estoque" })
+  ).toBeVisible();
+  await page.getByRole("link", { exact: true, name: "Histórico" }).click();
+  await expect(historyRows(page).first()).toContainText("Vela aromática");
+  await expect(
+    page.getByRole("list", { name: "Vendas" }).getByRole("link")
+  ).toHaveCount(0);
 });

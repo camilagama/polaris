@@ -54,11 +54,12 @@ for (const width of WIDTHS) {
       const method = row.getByText("Crédito ·", { exact: true });
       const items = row.getByText("e mais 2 itens", { exact: true });
       const itemName = row.getByText(LONG_ITEM_NAME, { exact: true });
-      for (const cut of [name, itemName]) {
-        expect(await cut.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(
-          true
-        );
-      }
+      const cuts = await Promise.all(
+        [name, itemName].map((text) =>
+          text.evaluate((el) => el.scrollWidth > el.clientWidth)
+        )
+      );
+      expect(cuts).toEqual([true, true]);
       const itemLine = await itemName.evaluate(lineCount);
       expect(itemLine.lines).toBeLessThan(1.05);
       const whole = await Promise.all(

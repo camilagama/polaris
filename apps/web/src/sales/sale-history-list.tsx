@@ -95,7 +95,11 @@ function supportPieces(row: HistoryRow): { text: string; whole: boolean }[] {
  */
 function SoldItems({ row }: { row: HistoryRow }) {
   if (row.itemName === null) {
-    return <span className="min-w-0 max-w-full">{row.itemCountText}</span>;
+    return (
+      <span className="min-w-0 max-w-full tabular-nums">
+        {row.itemCountText}
+      </span>
+    );
   }
   return (
     <span
@@ -109,7 +113,9 @@ function SoldItems({ row }: { row: HistoryRow }) {
         {row.itemName}
       </span>{" "}
       {row.itemCountText === "" ? null : (
-        <span data-whole="">{row.itemCountText}</span>
+        <span className="tabular-nums" data-whole="">
+          {row.itemCountText}
+        </span>
       )}
     </span>
   );
