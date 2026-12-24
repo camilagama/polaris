@@ -59,6 +59,16 @@ import type {
 
 export interface ProductListOptions {
   status?: "active" | "archived" | "deleted" | "all";
+  /** Adds the price, the SKU and the option values of each product's variants, in one more query. */
+  withVariants?: boolean;
+}
+
+/** What the list carries of each variant when it is asked `withVariants`. */
+export interface ProductListVariant {
+  listPrice: string | null;
+  sku: string | null;
+  /** The names of its option values, in the order of the options. */
+  values: string[];
 }
 
 export interface ProductMutationInput {
@@ -158,15 +168,33 @@ export async function listProducts(
   identity: TenantRequestIdentity,
   options: ProductListOptions = {}
 ) {
-  return await productListQuery(transaction, identity, options);
+  const rows: (Awaited<ReturnType<typeof productListQuery>>[number] & {
+    variants?: ProductListVariant[];
+  })[] = await productListQuery(transaction, identity, options);
+  if (!options.withVariants || rows.length === 0) {
+    return rows;
+  }
+  const byProduct = new Map<string, ProductListVariant[]>();
+  for (const row of await productListVariantsQuery(
+    transaction,
+    identity,
+    options
+  )) {
+    const variants = byProduct.get(row.productId) ?? [];
+    variants.push({
+      listPrice: normalizeVariantListPrice(row.listPrice),
+      sku: row.sku,
+      values: row.values,
+    });
+    byProduct.set(row.productId, variants);
+  }
+  return rows.map((row) => ({ ...row, variants: byProduct.get(row.id) ?? [] }));
 }
 
-/** The query of `listProducts`, unexecuted, so a gate can read its plan. */
-export function productListQuery(
-  transaction: TenantRequestTransaction,
+function productListConditions(
   identity: TenantRequestIdentity,
-  options: ProductListOptions = {}
-) {
+  options: ProductListOptions
+): SQL[] {
   const conditions = [eq(products.organizationId, identity.organizationId)];
   switch (options.status ?? "active") {
     case "active":
@@ -186,14 +214,83 @@ export function productListQuery(
     default:
       break;
   }
+  return conditions;
+}
 
+/** The query of `listProducts`, unexecuted, so a gate can read its plan. */
+export function productListQuery(
+  transaction: TenantRequestTransaction,
+  identity: TenantRequestIdentity,
+  options: ProductListOptions = {}
+) {
   const cover = productCoverSubquery(transaction);
   return transaction
     .select({ ...productColumns, coverAssetId: cover.coverAssetId })
     .from(products)
     .leftJoinLateral(cover, sql`true`)
-    .where(and(...conditions))
+    .where(and(...productListConditions(identity, options)))
     .orderBy(asc(products.name), asc(products.id));
+}
+
+/** The variants of every product `productListQuery` reads, unexecuted, so a gate can ask it without the list. */
+export function productListVariantsQuery(
+  transaction: TenantRequestTransaction,
+  identity: TenantRequestIdentity,
+  options: ProductListOptions = {}
+) {
+  const values = transaction
+    .select({
+      names: sql<
+        string[]
+      >`array_agg(${productOptionValues.name} ORDER BY ${productOptions.position})`.as(
+        "names"
+      ),
+      variantId: variantOptionValues.variantId,
+    })
+    .from(variantOptionValues)
+    .innerJoin(
+      productOptions,
+      and(
+        eq(productOptions.organizationId, variantOptionValues.organizationId),
+        eq(productOptions.id, variantOptionValues.optionId)
+      )
+    )
+    .innerJoin(
+      productOptionValues,
+      and(
+        eq(
+          productOptionValues.organizationId,
+          variantOptionValues.organizationId
+        ),
+        eq(productOptionValues.id, variantOptionValues.optionValueId)
+      )
+    )
+    .where(eq(variantOptionValues.organizationId, identity.organizationId))
+    .groupBy(variantOptionValues.variantId)
+    .as("variant_values");
+  return transaction
+    .select({
+      listPrice: productVariants.listPrice,
+      productId: productVariants.productId,
+      sku: productVariants.sku,
+      values: sql<string[]>`coalesce(${values.names}, '{}')`,
+    })
+    .from(productVariants)
+    .innerJoin(
+      products,
+      and(
+        eq(products.organizationId, productVariants.organizationId),
+        eq(products.id, productVariants.productId)
+      )
+    )
+    .leftJoin(values, eq(values.variantId, productVariants.id))
+    .where(
+      and(
+        eq(productVariants.organizationId, identity.organizationId),
+        ...productListConditions(identity, options)
+      )
+    )
+    .orderBy(asc(productVariants.position), asc(productVariants.id));
 }
 
 /**

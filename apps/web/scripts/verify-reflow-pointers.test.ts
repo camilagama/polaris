@@ -112,6 +112,12 @@ const SPECS: Readonly<Record<string, SpecRule>> = {
   },
   "money-nowrap-reflow.e2e.ts": { bare: 0, coarse: 0, why: "" },
   "parar-dicas-reflow.e2e.ts": { bare: 0, coarse: 0, why: "" },
+  "produtos-preco-na-lista.e2e.ts": {
+    bare: 0,
+    coarse: 0,
+    from: 'test.describe("a 320 px com letra de 20 px"',
+    why: "",
+  },
   "pendencias-reflow.e2e.ts": {
     bare: 0,
     coarse: 1,
