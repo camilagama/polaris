@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 
 import { expect, openJourney, test } from "../fixtures";
+import { waitForOfflineShell } from "../pages/casca-offline";
 import {
   historyRows,
   makePro,
@@ -66,9 +67,9 @@ test("sem conexão os dois links somem e voltam com a conexão", async ({
   await expect(toResult).toBeVisible({ timeout: 30_000 });
 
   // away and back with no connection: the list is read from the device alone, and still names what was sold
+  await waitForOfflineShell(page);
   await page.context().setOffline(true);
   await expect(status(OFFLINE_STATUS)).toBeVisible({ timeout: 15_000 });
-  // by the Resultado, a screen this tab already opened: with no connection a screen never loaded may not open
   await page.getByRole("link", { exact: true, name: "Resultado" }).click();
   await expect(
     page.getByRole("heading", { exact: true, level: 1, name: "Resultado" })
