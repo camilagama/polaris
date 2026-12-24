@@ -86,6 +86,19 @@ export type CategoryReadModel = z.infer<typeof category>;
  */
 const coverAssetId = z.string().uuid().nullable().optional();
 
+/** A BRL list price as the server writes it: whole reais and two decimals. */
+const listPriceText = z.string().regex(/^\d{1,18}\.\d{2}$/);
+
+/** What the list of products shows and searches of each variant: never a cost nor a stock. */
+const productListVariant = z.object({
+  listPrice: listPriceText.nullable(),
+  sku: z.string().nullable(),
+  // the names of its option values, in the order of the options ("Preta", "M"); empty for the default variant
+  values: z.array(z.string()),
+});
+
+export type ProductListVariantReadModel = z.infer<typeof productListVariant>;
+
 const product = z.object({
   archivedAt: z.string().nullable(),
   categoryId: z.string().uuid().nullable(),
@@ -98,6 +111,8 @@ const product = z.object({
   organizationId: z.string().min(1),
   status: z.enum(["active", "archived", "deleted"]),
   updatedAt: z.string(),
+  // only when the list was asked `withVariants`; without it the prices are "not read", never "no price"
+  variants: z.array(productListVariant).optional(),
   version: z.number().int().positive(),
 });
 
@@ -853,9 +868,6 @@ const productVariantOptionAssignment = z.object({
   optionValueId: z.string().uuid(),
   optionValueName: z.string().min(1),
 });
-
-/** A BRL list price as the server writes it: whole reais and two decimals. */
-const listPriceText = z.string().regex(/^\d{1,18}\.\d{2}$/);
 
 const productVariant = z.object({
   id: z.string().uuid(),
@@ -2849,6 +2861,8 @@ export const polarisContract = {
           status: z
             .enum(["active", "archived", "deleted", "all"])
             .default("active"),
+          // adds `variants` to each product; a caller that shows no price leaves it out and pays nothing for it
+          withVariants: z.boolean().optional(),
         })
       )
       .output(z.object({ products: z.array(product) })),

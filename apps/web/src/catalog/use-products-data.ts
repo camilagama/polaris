@@ -71,7 +71,10 @@ export function useProductsData(
     Promise.all([
       readWithRetry(
         (signal) =>
-          orpcClient.product.list({ organizationId, status }, { signal }),
+          orpcClient.product.list(
+            { organizationId, status, withVariants: true },
+            { signal }
+          ),
         { isCurrent: () => current }
       ),
       readWithRetry(
@@ -124,13 +127,16 @@ export function useProductsData(
     Promise.all([
       writer.rows("products"),
       writer.rows("categories"),
+      writer.rows("variants"),
       pendingProducts(outbox),
     ])
-      .then(([productRows, categoryRows, pending]) => {
+      .then(([productRows, categoryRows, variantRows, pending]) => {
         if (!current) {
           return;
         }
-        setProducts(listLocalProducts(productRows, organizationId, status));
+        setProducts(
+          listLocalProducts(productRows, organizationId, status, variantRows)
+        );
         setCategories(listLocalCategories(categoryRows, organizationId));
         setSyncStates(new Map(pending.map((item) => [item.productId, item])));
         setLoadError(null);
