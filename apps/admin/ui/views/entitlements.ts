@@ -510,6 +510,8 @@ export function entitlementsView(
       // a replaced one stays quiet, or the panel on screen could say it twice
       if (screen.say === sayLate) {
         await afterWrite(grantId, success.said, success.outcomeRecorded);
+      } else {
+        screen.answered(null);
       }
       return;
     }

@@ -750,3 +750,193 @@ describe("releitura pedida antes do fechamento sem resposta certa", () => {
     expectNoticeAndReload(screen);
   });
 });
+
+describe("o último encerramento devido chega calado", () => {
+  const ENDED = "Liberação temporária encerrada às 12:07.";
+  const ended = (revoked: boolean) => json({ outcomeRecorded: true, revoked });
+  const NOTHING_LEFT = [
+    ["revoked: false", () => ended(false)],
+    ["não encontrada", () => json({ error: "not_found" }, 404)],
+  ] as const;
+
+  /** Two ends of the same grant in flight, the first one sent by a panel that was replaced. */
+  async function endedTwice() {
+    const first = pending();
+    const second = pending();
+    const screen = await open([
+      withGrant(),
+      first.answer,
+      json({ expiresAt: NOW, id: "0199d0d0-0000-7000-8000-0000000000a1" }),
+      json(detail()),
+      state(),
+      withGrant(),
+      second.answer,
+    ]);
+    await endGrant(screen);
+    await screen.press("Dar acesso aos clientes");
+    await screen.press("Revisar o acesso");
+    await screen.press("Confirmar acesso");
+    await endGrant(screen);
+    return { first, screen, second };
+  }
+
+  const expectOnlyTitleAndSuccess = (screen: Screen) => {
+    expectOnlyTitleAndAnswer(screen, {
+      panel: PLAN,
+      said: ENDED,
+    } as Case);
+    expectAnnounced(screen, { panel: PLAN, said: ENDED } as Case);
+  };
+
+  it.each(NOTHING_LEFT)(
+    "%s: o painel fica só com o título e o sucesso",
+    async (_, nothing) => {
+      const { first, screen, second } = await endedTwice();
+      screen.queue.push(closed(), unreadable(), state());
+      await screen.close();
+      await screen.respond(second, ended(true));
+
+      await screen.respond(first, nothing());
+
+      expectOnlyTitleAndSuccess(screen);
+    }
+  );
+
+  it.each(NOTHING_LEFT)(
+    "%s, com o sucesso dito antes do envio do fechamento: o mesmo",
+    async (_, nothing) => {
+      const { first, screen, second } = await endedTwice();
+      screen.queue.push(state());
+      await screen.respond(second, ended(true));
+      screen.queue.push(closed(), unreadable());
+      await screen.close();
+
+      await screen.respond(first, nothing());
+
+      expectOnlyTitleAndSuccess(screen);
+    }
+  );
+
+  it("o foco em controle que saiu vai para a frase do sucesso", async () => {
+    const { first, screen, second } = await endedTwice();
+    screen.queue.push(closed(), unreadable(), state());
+    await screen.close();
+    await screen.respond(second, ended(true));
+    const [control] = seen(screen.panel(PLAN), "Dar uma liberação temporária");
+    control?.focus();
+    expect(screen.document.activeElement).toBe(control);
+
+    await screen.respond(first, ended(false));
+
+    expect(screen.document.activeElement?.textContent).toBe(ENDED);
+    // the line itself: the box around it takes no focus in a browser
+    expect(screen.document.activeElement?.getAttribute("role")).toBe("status");
+  });
+
+  /** The second end succeeded, and the panel that said it was replaced before the close was sent. */
+  async function successOnReplacedPanel() {
+    const sent = await endedTwice();
+    const { screen, second } = sent;
+    screen.queue.push(state());
+    await screen.respond(second, ended(true));
+    screen.queue.push(
+      json({ expiresAt: NOW, id: "0199d0d0-0000-7000-8000-0000000000a2" }),
+      json(detail()),
+      state()
+    );
+    await screen.press("Dar acesso aos clientes");
+    await screen.press("Revisar o acesso");
+    await screen.press("Confirmar acesso");
+    screen.queue.push(closed(), unreadable());
+    await screen.close();
+    return sent;
+  }
+
+  it("sem frase nenhuma no painel da tela: fica só o título, e o foco não se perde", async () => {
+    const { first, screen } = await successOnReplacedPanel();
+    const [control] = seen(screen.panel(PLAN), "Dar uma liberação temporária");
+    control?.focus();
+
+    await screen.respond(first, ended(false));
+
+    expect(visibleText(screen.panel(PLAN))).toBe(TITLES[PLAN]);
+    expect(seenTags(screen.panel(PLAN), ["button"])).toEqual([]);
+    expect(seen(screen.root, RELOAD)).toHaveLength(1);
+    expect(screen.document.activeElement?.textContent).toBe(
+      "Dados do atendimento"
+    );
+  });
+
+  it("recusa antiga que não se diz na tela: o painel fica só com o sucesso", async () => {
+    const older = pending();
+    const screen = await open([
+      older.answer,
+      json({ expiresAt: NOW, id: "0199d0d0-0000-7000-8000-0000000000a1" }),
+      json(detail()),
+      state(),
+      json({ created: true, id: GRANT, outcomeRecorded: true }),
+      withGrant(),
+      closed(),
+      unreadable(),
+    ]);
+    await giveGrant(screen);
+    await screen.press("Dar acesso aos clientes");
+    await screen.press("Revisar o acesso");
+    await screen.press("Confirmar acesso");
+    // the same content again: its success drops the ID, so the older refusal has nothing true to say on screen
+    await giveGrant(screen);
+    await screen.close();
+
+    await screen.respond(older, refused());
+
+    const said =
+      "Liberação temporária dada às 12:07. A data em que acaba é a da lista.";
+    expectOnlyTitleAndAnswer(screen, { panel: PLAN, said } as Case);
+  });
+
+  it("recusa antiga que não se diz e painel da tela sem frase: fica só o título", async () => {
+    const older = pending();
+    const given = (id: string) => [
+      json({ expiresAt: NOW, id }),
+      json(detail()),
+      state(),
+    ];
+    const screen = await open([
+      older.answer,
+      ...given("0199d0d0-0000-7000-8000-0000000000a1"),
+      json({ created: true, id: GRANT, outcomeRecorded: true }),
+      withGrant(),
+      ...given("0199d0d0-0000-7000-8000-0000000000a2"),
+      closed(),
+      unreadable(),
+    ]);
+    const access = async () => {
+      await screen.press("Dar acesso aos clientes");
+      await screen.press("Revisar o acesso");
+      await screen.press("Confirmar acesso");
+    };
+    await giveGrant(screen);
+    await access();
+    await giveGrant(screen);
+    await access();
+    await screen.close();
+
+    await screen.respond(older, refused());
+
+    expect(visibleText(screen.panel(PLAN))).toBe(TITLES[PLAN]);
+    expect(seenTags(screen.panel(PLAN), ["button"])).toEqual([]);
+  });
+
+  it("com o foco fora do painel, ele não se mexe", async () => {
+    const { first, screen, second } = await endedTwice();
+    screen.queue.push(closed(), unreadable(), state());
+    await screen.close();
+    await screen.respond(second, ended(true));
+    const [reload] = seen(screen.root, RELOAD);
+    reload?.focus();
+
+    await screen.respond(first, ended(false));
+
+    expect(screen.document.activeElement).toBe(reload);
+  });
+});

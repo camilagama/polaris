@@ -125,7 +125,12 @@ export function caseView(tools: ScreenTools): HTMLElement {
   const owed = new Set<StorePanel>();
   // where a store panel said the answer of a command, since the close was sent
   const answers = new Set<HTMLElement>();
+  // said before the close was sent
+  const earlier = new Set<HTMLElement>();
   const owedFromNow = () => {
+    for (const line of answers) {
+      earlier.add(line);
+    }
     answers.clear();
     owed.clear();
     for (const [panel, count] of Object.entries(unanswered)) {
@@ -155,35 +160,61 @@ export function caseView(tools: ScreenTools): HTMLElement {
   };
 
   // after a close the screen cannot show: its own reload button is the only one, and, once the case is known to be
-  // closed, a panel that said its answers keeps nothing but its title and those sentences
+  // closed, a panel that has had every answer it was owed keeps nothing but its title and what it said
   let onlyReloadShown = false;
   let closedNotShown = false;
-  /** True when a part taken off the screen had the focus. */
-  const trimPanels = (): boolean => {
+  // a notice is a box around its two lines, and only a line takes the focus
+  const lineWithText = (said: HTMLElement[]) =>
+    said
+      .flatMap((element) =>
+        element.hasAttribute("tabindex")
+          ? [element]
+          : ([...element.children] as HTMLElement[])
+      )
+      .filter((line) => line.textContent !== "")
+      .at(-1);
+  /** Where the focus goes when a part taken off the screen had it; null when none did. */
+  const trimPanels = (): HTMLElement | null => {
     if (!onlyReloadShown) {
-      return false;
+      return null;
     }
     const focused = dom.document.activeElement;
-    let lost = false;
+    let refuge: HTMLElement | null = null;
     for (const [name, panel] of Object.entries(storePanels)) {
       if (panel === null) {
         continue;
       }
       hideReloads(panel);
-      const said = [...answers].filter((line) => panel.contains(line));
+      const standing = (lines: Set<HTMLElement>) =>
+        [...lines].filter((line) => panel.contains(line));
+      // only the plan panel can have its last answer say nothing on screen: what it had said then stays
+      const plan = name === "plan";
+      const since = standing(answers);
+      const said = plan && since.length === 0 ? standing(earlier) : since;
       const [title] = panel.children;
       // a panel still owed another answer is not trimmed yet: that sentence would be said into a hidden part
-      const owing = unanswered[name as StorePanel] > 0;
-      if (closedNotShown && !owing && title && said.length > 0) {
-        lost = keepOnly(panel, [title, ...said], focused) || lost;
+      const answeredAll =
+        owed.has(name as StorePanel) && unanswered[name as StorePanel] === 0;
+      if (
+        closedNotShown &&
+        answeredAll &&
+        title &&
+        (plan || said.length > 0) &&
+        keepOnly(panel, [title, ...said], focused)
+      ) {
+        refuge = lineWithText(said) ?? screenTitle;
       }
     }
-    return lost;
+    return refuge;
   };
-  const answered = (line: HTMLElement) => {
-    answers.add(line);
-    if (trimPanels()) {
-      line.focus();
+  const answered = (line: HTMLElement | null) => {
+    if (line !== null) {
+      answers.add(line);
+    }
+    const refuge = trimPanels();
+    if (refuge !== null) {
+      // a line said on a replaced panel is not on screen to take it
+      (line !== null && body.contains(line) ? line : refuge).focus();
     }
   };
 
@@ -450,6 +481,7 @@ export function caseView(tools: ScreenTools): HTMLElement {
     closedNotShown = false;
     onlyReloadShown = false;
     answers.clear();
+    earlier.clear();
     withdrawReload();
     dom.fill(body, header(detail.case), actions(detail), history(detail));
   };
