@@ -41,6 +41,8 @@ test("sem conexão os dois links somem e voltam com a conexão", async ({
     salesCard(page).getByRole("button", { name: SALES_LINK })
   ).toBeVisible({ timeout: 30_000 });
 
+  // before the first cut: an install the connection drops in the middle of is discarded, and only a page load retries
+  await waitForOfflineShell(page);
   await page.context().setOffline(true);
   await expect(status(OFFLINE_STATUS)).toBeVisible({ timeout: 15_000 });
   await expect(
@@ -67,7 +69,6 @@ test("sem conexão os dois links somem e voltam com a conexão", async ({
   await expect(toResult).toBeVisible({ timeout: 30_000 });
 
   // away and back with no connection: the list is read from the device alone, and still names what was sold
-  await waitForOfflineShell(page);
   await page.context().setOffline(true);
   await expect(status(OFFLINE_STATUS)).toBeVisible({ timeout: 15_000 });
   await page.getByRole("link", { exact: true, name: "Resultado" }).click();
