@@ -41,7 +41,6 @@ function caseOf(
 const privacyCase = (index: number) =>
   caseOf(index, { kind: "privacy", reason: PRIVACY_REASON });
 
-/** Newest first, as the server orders them: 50 data requests opened after the only support case. */
 const STORED = [
   ...Array.from({ length: 50 }, (_, index) => privacyCase(index + 1)),
   caseOf(99),
