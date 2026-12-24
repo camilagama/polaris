@@ -45,15 +45,28 @@ const granted = (created = true) =>
   json({ created, id: GRANT, outcomeRecorded: true });
 const report = (grants: unknown[] = []) =>
   json({ ...diagnostics({ id: STORE }), grants });
-const inForce = {
+const listedGrant = (id: string, revokedAt: string | null = null) => ({
   expiresAt: "2026-11-02T15:00:00.000Z",
   flagValue: null,
-  id: GRANT,
+  id,
   key: "variants.active.max",
-  limitValue: 1500,
-  revokedAt: null,
+  limitValue: 2000,
+  revokedAt,
   startsAt: "2026-10-28T12:00:00.000Z",
-};
+});
+const ended = () => json({ outcomeRecorded: true, revoked: true });
+const SEE_AGAIN = "Reler as liberações temporárias";
+const END = "Encerrar liberação temporária";
+const CONFIRM_END = "Confirmar encerramento da liberação temporária";
+
+function pending() {
+  let release: (response: Response) => void = () => undefined;
+  const answer: Answer = () =>
+    new Promise<Response>((resolve) => {
+      release = resolve;
+    });
+  return { answer, release: (response: Response) => release(response) };
+}
 
 const A = "2000";
 const B = "3000";
@@ -89,13 +102,22 @@ async function open(answers: Answer[]) {
   };
   const ids = () =>
     page.calls
-      .filter((call) => call.init.method === "POST")
+      .filter(
+        (call) =>
+          call.init.method === "POST" &&
+          call.path.endsWith("/entitlement-grants")
+      )
       .map(
         (call) =>
           (JSON.parse(String(call.init.body)) as { commandId: string })
             .commandId
       );
-  return { ...page, cancel, click, ids, send };
+  /** The report listing the grant written under the first ID the page sent. */
+  const listsFirst =
+    (revokedAt: string | null = null): Answer =>
+    () =>
+      Promise.resolve(report([listedGrant(ids()[0] ?? "", revokedAt)]));
+  return { ...page, cancel, click, ids, listsFirst, send };
 }
 
 describe("the command ID of a grant sent without a certain answer", () => {
@@ -112,17 +134,13 @@ describe("the command ID of a grant sent without a certain answer", () => {
     expect(second).toBe(first);
   });
 
-  it("stays when the opening button is used without cancelling", async () => {
-    const page = await open([
-      unavailable(),
-      report([inForce]),
-      granted(false),
-      report(),
-    ]);
+  it("stays when the opening button is used without cancelling, with the grant listed in force", async () => {
+    const page = await open([]);
+    page.queue.push(unavailable(), page.listsFirst(), granted(false), report());
     await page.click(GIVE);
     await page.send(A);
-    await page.click("Reler as liberações temporárias");
-    await page.click("Encerrar liberação temporária");
+    await page.click(SEE_AGAIN);
+    await page.click(END);
     await page.click("Voltar");
     await page.click(GIVE);
     await page.send(A);
@@ -215,6 +233,87 @@ describe("a content that succeeded", () => {
       expect(third).not.toBe(first);
     });
   }
+});
+
+describe("a grant known to have been ended", () => {
+  it("frees its content when this screen ends it, even if the list cannot be read after", async () => {
+    const page = await open([]);
+    page.queue.push(
+      unavailable(),
+      page.listsFirst(),
+      ended(),
+      unavailable(),
+      granted(),
+      report()
+    );
+    await page.click(GIVE);
+    await page.send(A);
+    await page.click(SEE_AGAIN);
+    await page.click(END);
+    await page.click(CONFIRM_END);
+    await page.click(GIVE);
+    await page.send(A);
+
+    const [first, second] = page.ids();
+    expect(page.ids()).toHaveLength(2);
+    expect(second).not.toBe(first);
+  });
+
+  it("frees its content when the list read shows it ended", async () => {
+    const page = await open([]);
+    page.queue.push(
+      unavailable(),
+      page.listsFirst("2026-10-28T15:06:00.000Z"),
+      granted(),
+      report()
+    );
+    await page.click(GIVE);
+    await page.send(A);
+    await page.click(SEE_AGAIN);
+    await page.click("Voltar ao formulário");
+    await page.send(A);
+
+    const [first, second] = page.ids();
+    expect(page.ids()).toHaveLength(2);
+    expect(second).not.toBe(first);
+  });
+});
+
+describe("a success that arrives after the case was read again", () => {
+  it("does not drop the ID a newer send of the same content went with", async () => {
+    const older = pending();
+    const page = await open([
+      older.answer,
+      unavailable(),
+      json(detail()),
+      granted(false),
+      report(),
+      unavailable(),
+      report(),
+      granted(false),
+      report(),
+    ]);
+    await page.click(GIVE);
+    await page.send(A);
+    await page.click("Fechar atendimento");
+    await page.click("Revisar o fechamento");
+    await page.click("Confirmar o fechamento do atendimento");
+    await page.click("Recarregar o atendimento");
+    await page.click(GIVE);
+    await page.send(A);
+    await page.click(GIVE);
+    await page.send(A);
+    older.release(granted());
+    await flush();
+    await page.click("Voltar ao formulário");
+    await page.send(A);
+
+    const [first, resent, intended, repeated] = page.ids();
+    expect(page.ids()).toHaveLength(4);
+    expect(resent).toBe(first);
+    expect(intended).not.toBe(first);
+    expect(repeated).toBe(intended);
+  });
 });
 
 describe("a new form after a grant left without a certain answer", () => {

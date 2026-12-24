@@ -77,7 +77,7 @@ interface ListedGrant {
   limitValue: number | null;
 }
 
-/** The command ID of each content sent and not yet certainly granted. */
+/** The command ID, which is also the grant's ID, of each content sent and not yet known to be granted. */
 export type SentGrantIds = Map<string, string>;
 
 interface Buttons {
@@ -171,9 +171,10 @@ function isEnded(data: unknown): data is EndedEntitlement {
 /**
  * Plano e cobrança (corte admin-v2, Parte 4; AC-P4.1 to AC-P4.4, AC-P4.6): on the screen of an open support case,
  * give the case's store a temporary entitlement and end one. Both are reviewed in two steps and send one request per
- * click. A content's `commandId` is made when it is first sent and kept in `sentIds` until it certainly succeeds, so a
- * repeat after a lost answer is one grant; the caller owns `sentIds` because this panel is remade at every read of the
- * case. The grants in force are read when asked and once after each answer,
+ * click. A content's `commandId` is made when it is first sent and kept in `sentIds` until it certainly succeeds or
+ * its grant is known to have been ended, so a repeat after a lost answer is one grant. An ended grant must be
+ * forgotten: the server refuses its ID from then on. The caller owns `sentIds` because this panel is remade at every
+ * read of the case. The grants in force are read when asked and once after each answer,
  * from the diagnostics (not audited); ending goes by the ID the diagnostics give, and with none there is no way to
  * end. The page checks the form's shape and length only: what a grant may be is the server's to say, and its refusal
  * is said in words.
@@ -242,6 +243,22 @@ export function entitlementsView(
     }
   );
   readControl.setAttribute("class", "ghost");
+
+  const forgetEnded = (grantId: string | null) => {
+    for (const [content, commandId] of sentIds) {
+      if (commandId === grantId) {
+        sentIds.delete(content);
+      }
+    }
+  };
+
+  const forgetListedAsEnded = (read: OrganizationDiagnostics["grants"]) => {
+    for (const grant of read) {
+      if (grant.revokedAt !== null) {
+        forgetEnded(grant.id);
+      }
+    }
+  };
 
   const lockButtons = (buttons: Buttons, locked: boolean) => {
     buttons.confirm.setAttribute("aria-disabled", String(locked));
@@ -324,6 +341,7 @@ export function entitlementsView(
       );
       return;
     }
+    forgetListedAsEnded(read.grants);
     grants = listedGrants(read, now());
     readControl.textContent = "Atualizar liberações temporárias";
     renderList();
@@ -357,6 +375,7 @@ export function entitlementsView(
     );
     sending = false;
     if (answer.ok && isEnded(answer.data)) {
+      forgetEnded(grantId);
       if (answer.data.revoked) {
         await afterWrite(
           `Liberação temporária encerrada às ${brasiliaTime(now())}.`,
@@ -446,7 +465,10 @@ export function entitlementsView(
     });
     sending = false;
     if (answer.ok && isGranted(answer.data)) {
-      sentIds.delete(fingerprint);
+      // a late answer of an older panel must not drop the ID a newer send of the same content went with
+      if (sentIds.get(fingerprint) === commandId) {
+        sentIds.delete(fingerprint);
+      }
       await afterWrite(
         answer.data.created
           ? `Liberação temporária dada às ${brasiliaTime(now())}. A data em que acaba é a da lista.`
