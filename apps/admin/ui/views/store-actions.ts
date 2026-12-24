@@ -2,13 +2,13 @@ import { type ApiFailure, PROBLEM_TEXT } from "../api";
 import { environmentText, type ScreenTools } from "../app";
 import { facts } from "../blocks";
 import { labelName, storeName } from "../dom";
-import { brasiliaMomentText, brasiliaTime, storeStatusText } from "../format";
 import {
   buttonRow,
   type EffectKey,
   effectLine,
   recordLine,
 } from "../effect-lines";
+import { brasiliaMomentText, brasiliaTime, storeStatusText } from "../format";
 import { createNotice } from "../notice";
 import { RECORD_LABEL } from "../record-label";
 import { limitText, writeMayHaveHappened } from "../refusal";
@@ -158,7 +158,8 @@ function refusalText(failure: ApiFailure): string {
 export function storeActionsView(
   tools: ScreenTools,
   item: StoreActionsCase,
-  reload: () => Promise<boolean>
+  reload: () => Promise<boolean>,
+  answered: (line: HTMLElement) => void
 ): StoreActionPanels {
   const { api, can, context, dom, now } = tools;
   const stateNotice = createNotice(dom);
@@ -271,6 +272,7 @@ export function storeActionsView(
       status = null;
       stateNotice.status("Situação da loja não confirmada.");
       dom.fill(suspensionBox, rereadButton());
+      answered(notice.element);
       return;
     }
     sending = false;
@@ -278,9 +280,10 @@ export function storeActionsView(
     buttons.back.setAttribute("aria-disabled", "false");
     if (answer.problem === "invalid") {
       refused.offer(refusalText(answer));
-      return;
+    } else {
+      notice.alert(refusalText(answer));
     }
-    notice.alert(refusalText(answer));
+    answered(notice.element);
   };
 
   const afterAnswer = async (text: OperationText, data: Answer) => {
@@ -291,6 +294,7 @@ export function storeActionsView(
       said += ` ${data.revokedLeases === 1 ? "1 autorização offline revogada" : `${data.revokedLeases} autorizações offline revogadas`}.`;
     }
     notice.success(said);
+    answered(notice.element);
     await readState();
   };
 
@@ -394,6 +398,7 @@ export function storeActionsView(
       internalNotice.success(
         answer.data.changed ? marked : `Nada mudou: já era assim. ${marked}`
       );
+      answered(internalNotice.element);
       return;
     }
     button.setAttribute("aria-disabled", "false");
@@ -408,6 +413,7 @@ export function storeActionsView(
     } else {
       internalNotice.alert(refusalText(answer));
     }
+    answered(internalNotice.element);
   };
 
   const classifyButton = (target: boolean, ghost = false) => {

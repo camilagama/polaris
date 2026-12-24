@@ -2,18 +2,18 @@ import { type ApiFailure, PROBLEM_TEXT } from "../api";
 import { environmentText, type ScreenTools } from "../app";
 import { facts, table } from "../blocks";
 import { labelName, storeName } from "../dom";
+import { buttonRow, effectLine, recordLine } from "../effect-lines";
 import {
   brasiliaMomentText,
   brasiliaTime,
   entitlementText,
   grantValueText,
 } from "../format";
-import { buttonRow, effectLine, recordLine } from "../effect-lines";
 import { MAX_HOURS, MAX_REASON_LENGTH } from "../grant-limits";
 import { createNotice } from "../notice";
-import { reloadButton, reloadNotice } from "../refused-reload";
 import { RECORD_LABEL } from "../record-label";
 import { limitText, writeMayHaveHappened } from "../refusal";
+import { reloadButton, reloadNotice } from "../refused-reload";
 import type {
   EndedEntitlement,
   GrantedEntitlement,
@@ -104,6 +104,8 @@ interface Ended {
  * still said.
  */
 export interface GrantScreen {
+  /** A panel's command ended: it said the answer on `line`, or says nothing (null). */
+  answered: (line: HTMLElement | null) => void;
   /** The number of the read that drew the panel made last. */
   drawn: number;
   /** The ends that succeeded from this screen, by grant. */
@@ -113,10 +115,10 @@ export interface GrantScreen {
    * the one before says it.
    */
   latest: { answer: Answer; read: number } | null;
-  /** Says an answer on the panel made last, which is the one on screen. */
-  say: ((answer: Answer) => void) | null;
   /** The number of the latest read of the case. */
   read: () => number;
+  /** Says an answer on the panel made last, which is the one on screen. */
+  say: ((answer: Answer) => void) | null;
   sentIds: SentGrantIds;
 }
 
@@ -215,9 +217,9 @@ function isEnded(data: unknown): data is EndedEntitlement {
  * succeeds or its grant is known to have been ended, so a repeat after a lost answer is one grant. An ended grant must be
  * forgotten: the server refuses its ID from then on. The caller owns `screen` because this panel is remade at every
  * read of the case: an answer that reaches a replaced panel is said by the one on screen, on a line of its own, without
- * taking the focus or touching what is being filled in (but see `nothingEnded` for an end this screen already saw
- * succeed). The grants in force are read when asked and once after each answer,
- * from the diagnostics (not audited); ending goes by the ID the diagnostics give, and with none there is no way to
+ * taking the focus (unless the case screen took the focused control away) or touching what is being filled in (but see
+ * `nothingEnded` for an end this screen already saw succeed). The grants in force are read when asked and once after
+ * each answer, from the diagnostics (not audited); ending goes by the ID the diagnostics give, and with none there is no way to
  * end. The page checks the form's shape and length only: what a grant may be is the server's to say, and its refusal
  * is said in words.
  */
@@ -231,8 +233,17 @@ export function entitlementsView(
   const { sentIds } = screen;
   const mayDiagnose = tools.can("organization:diagnose");
   // not the panel's notice: that one takes the focus, and every line said there covers the one before
-  const lateStatus = dom.el("p", { class: "status", role: "status" });
-  const lateAlert = dom.el("p", { class: "alert", hidden: "", role: "alert" });
+  const lateStatus = dom.el("p", {
+    class: "status",
+    role: "status",
+    tabindex: "-1",
+  });
+  const lateAlert = dom.el("p", {
+    class: "alert",
+    hidden: "",
+    role: "alert",
+    tabindex: "-1",
+  });
   let lateGrantId: string | null = null;
   let sending = false;
   const refused = reloadNotice(dom, reload, () => sending);
@@ -448,6 +459,7 @@ export function entitlementsView(
       // nobody asked for this read here: its failure is announced where the focus is, not moved to
       readGrants(false, listNotice.status);
     }
+    screen.answered(problem ? lateAlert : lateStatus);
   };
 
   /** True when this panel was replaced, and the one on screen said the answer. */
@@ -485,6 +497,7 @@ export function entitlementsView(
     } else {
       notice.alert(OUTCOME_NOT_RECORDED);
     }
+    screen.answered(notice.element);
     if (mayDiagnose) {
       await readGrants();
     }
@@ -497,6 +510,8 @@ export function entitlementsView(
       // a replaced one stays quiet, or the panel on screen could say it twice
       if (screen.say === sayLate) {
         await afterWrite(grantId, success.said, success.outcomeRecorded);
+      } else {
+        screen.answered(null);
       }
       return;
     }
@@ -507,6 +522,7 @@ export function entitlementsView(
     }
     start();
     notice.alert(text);
+    screen.answered(notice.element);
     await readGrants();
   };
 
@@ -524,6 +540,7 @@ export function entitlementsView(
         readGrants(true);
       })
     );
+    screen.answered(notice.element);
   };
 
   const endRefused = (
@@ -541,6 +558,7 @@ export function entitlementsView(
     } else {
       notice.alert(text);
     }
+    screen.answered(notice.element);
   };
 
   const sendEnd = async (grantId: string, buttons: Buttons) => {
@@ -646,14 +664,18 @@ export function entitlementsView(
       return;
     }
     lockButtons(buttons, false);
+    if (failure?.problem === "invalid") {
+      notice.clear();
+      // this refusal is said inside the form, not on the panel's notice
+      screen.answered(openForm(fields, text, offersReload(failure)));
+      return;
+    }
     if (failure === null) {
       notGivenForSure(fields);
-    } else if (failure.problem === "invalid") {
-      notice.clear();
-      openForm(fields, text, offersReload(failure));
     } else {
       notice.alert(text);
     }
+    screen.answered(notice.element);
   };
 
   const sendGrant = async (fields: GrantFields, buttons: Buttons) => {
@@ -760,6 +782,7 @@ export function entitlementsView(
     });
     dom.fill(actionBox, form.element);
     form.focus();
+    return form.error;
   }
 
   function start() {

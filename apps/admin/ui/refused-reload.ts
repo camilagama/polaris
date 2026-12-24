@@ -2,6 +2,8 @@ import type { Dom } from "./dom";
 import { buttonRow } from "./effect-lines";
 import { createNotice, type Notice } from "./notice";
 
+export const RELOAD_CASE = "Recarregar o atendimento";
+
 /**
  * "Recarregar o atendimento" next to a refusal that says the case is no longer what the screen shows. Touching it
  * only reads the case again (`reload`); while a command is in flight (`busy`) or a read it started has not answered,
@@ -15,7 +17,7 @@ export function reloadButton(
   const button = dom.el(
     "button",
     { class: "secondary", type: "button" },
-    "Recarregar o atendimento"
+    RELOAD_CASE
   );
   let reading = false;
   button.addEventListener("click", async () => {
