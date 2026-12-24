@@ -418,12 +418,14 @@ export function billingActionsView(
   };
 
   const send = async (current: Draft, buttons: HTMLElement[]) => {
-    const expectedAmount =
-      current.kind === "refund" && amount !== null ? amount : undefined;
+    const charged: { expectedAmount?: string } =
+      current.kind === "refund" && amount !== null
+        ? { expectedAmount: amount }
+        : {};
     const content = JSON.stringify([
       choice.id,
       current.kind,
-      expectedAmount,
+      charged.expectedAmount,
       current.reason,
     ]);
     const command = options.sent.get(content) ?? {
@@ -441,7 +443,7 @@ export function billingActionsView(
     );
     const outcome = await sendProviderCommand(api, pathOf(current.kind), {
       commandId: command.commandId,
-      expectedAmount,
+      ...charged,
       reason: current.reason,
     });
     sending = false;
