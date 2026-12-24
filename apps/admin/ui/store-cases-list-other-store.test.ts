@@ -69,7 +69,11 @@ function shown(answers: (Response | Promise<Response>)[]) {
 }
 
 const listCases = async (root: FakeElement) => {
-  buttons(root, LIST)[0]?.click();
+  const [button] = buttons(root, LIST);
+  if (button === undefined) {
+    throw new Error("no button to list the cases");
+  }
+  button.click();
   await flush();
 };
 
@@ -90,12 +94,13 @@ describe("a case of the list", () => {
   });
 
   it("says that only the most recent are shown when there are more", async () => {
-    const { root } = shown([casesPage([caseOf()], "cursor-1")]);
+    const full = Array.from({ length: 50 }, () => caseOf());
+    const { root } = shown([casesPage(full, "cursor-1")]);
 
     await listCases(root);
 
     expect(visibleText(root)).toContain(
-      "1 atendimento aberto. Mostrando os 50 mais recentes."
+      "50 atendimentos abertos. Mostrando os 50 mais recentes."
     );
   });
 
@@ -127,14 +132,16 @@ describe("another store shown", () => {
     view.show(OTHER_STORE);
 
     expect(table(root)?.hasAttribute("hidden")).toBe(true);
+    expect(byTag(root, "tbody")[0]?.children).toHaveLength(0);
     expect(visibleText(root)).not.toContain(HINT);
     expect(visibleText(root)).not.toContain("1 atendimento aberto.");
   });
 
   it("is not told it has no case by the late answer about the store before", async () => {
     const late = pending();
-    const { root, view } = shown([late.promise]);
+    const { paths, root, view } = shown([late.promise]);
     await listCases(root);
+    expect(paths).toHaveLength(1);
 
     view.show(OTHER_STORE);
     late.release(casesPage([caseOf()]));

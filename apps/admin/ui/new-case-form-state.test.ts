@@ -44,7 +44,11 @@ const type = (root: FakeElement, text: string) => {
 };
 
 const submit = async (root: FakeElement) => {
-  buttons(root, OPEN)[0]?.click();
+  const [button] = buttons(root, OPEN);
+  if (button === undefined) {
+    throw new Error("no open button");
+  }
+  button.click();
   await flush();
 };
 
@@ -61,6 +65,7 @@ describe("the refusal of a reason", () => {
   it("goes away as soon as the reason is changed", async () => {
     const { root } = await fromStore([]);
     await submit(root);
+    expect(fieldError(root).invalid).toBe("true");
 
     type(root, REASON);
 
@@ -74,6 +79,7 @@ describe("the refusal of a reason", () => {
     ]);
     type(root, REASON);
     await submit(root);
+    expect(fieldError(root).invalid).toBe("true");
 
     await submit(root);
 
@@ -84,6 +90,9 @@ describe("the refusal of a reason", () => {
     const { root } = await fromStore([new Error("offline")]);
     type(root, REASON);
     await submit(root);
+
+    expect(alertOf(root)).toBeDefined();
+    expect(visibleText(root)).toContain(LINK);
 
     type(root, " ");
     await submit(root);
@@ -125,7 +134,7 @@ describe("the store of the case", () => {
   });
 
   it("asks for no name without permission to search stores", async () => {
-    const { calls } = await mount(
+    const { calls, root } = await mount(
       [],
       json({
         ...OWNER,
@@ -135,6 +144,7 @@ describe("the store of the case", () => {
       screenContext({ screen: "caso-novo", store: STORE })
     );
 
+    expect(buttons(root, OPEN)).toHaveLength(1);
     expect(
       calls.filter((call) => call.path.startsWith("/api/organizations"))
     ).toEqual([]);
@@ -149,11 +159,11 @@ describe("the store of the case", () => {
     );
     await search("Loja");
 
-    allElements(root)
-      .find((element) =>
-        element.getAttribute("aria-label")?.startsWith("Escolher loja ")
-      )
-      ?.click();
+    const pick = allElements(root).find((element) =>
+      element.getAttribute("aria-label")?.startsWith("Escolher loja ")
+    );
+    expect(pick).toBeDefined();
+    pick?.click();
 
     expect(document.activeElement).toBe(byId(root, "motivo"));
   });

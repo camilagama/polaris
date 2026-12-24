@@ -62,8 +62,16 @@ const open = (answers: Answer[] = [], body: unknown = detail()) =>
     screenContext({ id: CASE, screen: "caso" })
   );
 
+const button = (root: FakeElement, text: string): FakeElement => {
+  const [found] = buttons(root, text);
+  if (found === undefined) {
+    throw new Error(`no button "${text}"`);
+  }
+  return found;
+};
+
 const click = async (root: FakeElement, text: string) => {
-  buttons(root, text)[0]?.click();
+  button(root, text).click();
   await flush();
 };
 
@@ -109,6 +117,7 @@ describe("the facts of a case", () => {
     const privacy = await open([], detail({ context, kind: "privacy" }));
 
     expect(factOf(support.root, "Contexto")).toBe(context);
+    expect(factOf(privacy.root, "Motivo")).toContain("pedido de dados");
     expect(factOf(privacy.root, "Contexto")).toBeUndefined();
   });
 
@@ -140,6 +149,7 @@ describe("reading the case", () => {
   it("takes the loading line away once the case is shown", async () => {
     const { root } = await open();
 
+    expect(factOf(root, "Estado")).toBeDefined();
     expect(visibleText(root)).not.toContain("Carregando o atendimento");
   });
 
@@ -179,14 +189,13 @@ describe("the resolution form", () => {
     await click(root, "Fechar atendimento");
     await click(root, "Cancelar");
 
-    expect(document.activeElement).toBe(
-      buttons(root, "Fechar atendimento")[0] ?? null
-    );
+    expect(document.activeElement).toBe(button(root, "Fechar atendimento"));
   });
 
   it("opens clean again after a refused text was cancelled", async () => {
     const { root } = await open();
     await reviewClose(root, tooLong);
+    expect(byId(root, "resolucao").getAttribute("aria-invalid")).toBe("true");
 
     await click(root, "Cancelar");
     await click(root, "Fechar atendimento");
@@ -199,7 +208,7 @@ describe("the resolution form", () => {
     const { document, root } = await open();
     await click(root, "Fechar atendimento");
     byId(root, "resolucao").value = tooLong;
-    buttons(root, "Revisar o fechamento")[0]?.focus();
+    button(root, "Revisar o fechamento").focus();
 
     await click(root, "Revisar o fechamento");
 
@@ -209,6 +218,7 @@ describe("the resolution form", () => {
   it("takes the refusal away as soon as the text is changed", async () => {
     const { root } = await open();
     await reviewClose(root, tooLong);
+    expect(byId(root, "resolucao").getAttribute("aria-invalid")).toBe("true");
 
     byId(root, "resolucao").value = "Resolvido";
     byId(root, "resolucao").dispatch("input");

@@ -72,7 +72,11 @@ const list = (
   );
 
 const click = async (root: FakeElement, text: string) => {
-  buttons(root, text)[0]?.click();
+  const [button] = buttons(root, text);
+  if (button === undefined) {
+    throw new Error(`no button "${text}"`);
+  }
+  button.click();
   await flush();
 };
 
@@ -132,7 +136,7 @@ describe("what a row and the field say", () => {
       "O filtro não foi aceito: use o ID da loja, até 128 caracteres.",
     ],
   ])("says the filter was refused when it is by %s", async (_by, who, said) => {
-    const { root } = await list([json({}, 400)], {}, who);
+    const { root } = await list([json({}, 400)], { store: STORE }, who);
 
     expect(alertOf(root)?.textContent).toBe(said);
   });
