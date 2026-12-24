@@ -77,8 +77,11 @@ interface ListedGrant {
   limitValue: number | null;
 }
 
-/** The command ID, which is also the grant's ID, of each content sent and not yet known to be granted. */
-export type SentGrantIds = Map<string, string>;
+/**
+ * The latest send of each content not yet known to be granted; its command ID is also the grant's ID. Each send is a
+ * new object, so a success can tell whether it answers the latest one.
+ */
+export type SentGrantIds = Map<string, { readonly commandId: string }>;
 
 interface Buttons {
   back: HTMLElement;
@@ -171,8 +174,8 @@ function isEnded(data: unknown): data is EndedEntitlement {
 /**
  * Plano e cobrança (corte admin-v2, Parte 4; AC-P4.1 to AC-P4.4, AC-P4.6): on the screen of an open support case,
  * give the case's store a temporary entitlement and end one. Both are reviewed in two steps and send one request per
- * click. A content's `commandId` is made when it is first sent and kept in `sentIds` until it certainly succeeds or
- * its grant is known to have been ended, so a repeat after a lost answer is one grant. An ended grant must be
+ * click. A content's `commandId` is made when it is first sent and kept in `sentIds` until its latest send certainly
+ * succeeds or its grant is known to have been ended, so a repeat after a lost answer is one grant. An ended grant must be
  * forgotten: the server refuses its ID from then on. The caller owns `sentIds` because this panel is remade at every
  * read of the case. The grants in force are read when asked and once after each answer,
  * from the diagnostics (not audited); ending goes by the ID the diagnostics give, and with none there is no way to
@@ -245,7 +248,7 @@ export function entitlementsView(
   readControl.setAttribute("class", "ghost");
 
   const forgetEnded = (grantId: string | null) => {
-    for (const [content, commandId] of sentIds) {
+    for (const [content, { commandId }] of sentIds) {
       if (commandId === grantId) {
         sentIds.delete(content);
       }
@@ -451,8 +454,10 @@ export function entitlementsView(
   const sendGrant = async (fields: GrantFields, buttons: Buttons) => {
     // the same ID only for the same content: another one under it would be refused as a different grant
     const fingerprint = fingerprintOf(fields);
-    const commandId = sentIds.get(fingerprint) ?? crypto.randomUUID();
-    sentIds.set(fingerprint, commandId);
+    const commandId =
+      sentIds.get(fingerprint)?.commandId ?? crypto.randomUUID();
+    const sent = { commandId };
+    sentIds.set(fingerprint, sent);
     sending = true;
     lockButtons(buttons, true);
     notice.status("Dando a liberação temporária…");
@@ -465,8 +470,8 @@ export function entitlementsView(
     });
     sending = false;
     if (answer.ok && isGranted(answer.data)) {
-      // a late answer of an older panel must not drop the ID a newer send of the same content went with
-      if (sentIds.get(fingerprint) === commandId) {
+      // an older panel's late success keeps the ID: the newer send of this content may end without a certain answer
+      if (sentIds.get(fingerprint) === sent) {
         sentIds.delete(fingerprint);
       }
       await afterWrite(
