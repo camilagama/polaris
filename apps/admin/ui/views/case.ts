@@ -1,4 +1,4 @@
-import { PROBLEM_TEXT } from "../api";
+import { type Api, PROBLEM_TEXT } from "../api";
 import { environmentText, type ScreenTools } from "../app";
 import { facts } from "../blocks";
 import { hasControlCharacter, labelName, storeName } from "../dom";
@@ -13,6 +13,7 @@ import {
 import { createNotice } from "../notice";
 import { RECORD_LABEL } from "../record-label";
 import { caseProblemText, writeMayHaveHappened } from "../refusal";
+import { reloadButton } from "../refused-reload";
 import { textCount } from "../text-count";
 import type { ClosedSupportCase, SupportCaseDetail } from "../types";
 import { type AccessMessage, type AccessView, accessView } from "./access";
@@ -36,6 +37,23 @@ const RESOLUTION_REFUSED =
   "A resolução não foi aceita: use até 500 caracteres, sem caracteres de controle nem quebra de linha.";
 
 type Case = SupportCaseDetail["case"];
+
+/** The buttons of the review a close is sent from. */
+interface CloseButtons {
+  back: HTMLButtonElement;
+  confirm: HTMLButtonElement;
+  reload: HTMLButtonElement;
+}
+
+type StorePanel = "internal" | "plan" | "suspension";
+
+/** The store panel that sends a command to this path, and says its answer. */
+function panelOf(path: string): StorePanel {
+  if (path.includes("/entitlement-grants")) {
+    return "plan";
+  }
+  return path.endsWith("/classification") ? "internal" : "suspension";
+}
 
 /** Why a resolution typed here would be refused by the server, or null when it would be taken. */
 function resolutionProblem(text: string): string | null {
@@ -67,6 +85,7 @@ export function caseView(tools: ScreenTools): HTMLElement {
   let access: AccessView | null = null;
   const grantScreen: GrantScreen = {
     drawn: 0,
+    ended: new Map(),
     latest: null,
     read: () => turn,
     say: null,
@@ -76,13 +95,113 @@ export function caseView(tools: ScreenTools): HTMLElement {
     "aria-labelledby": "caso-titulo",
     class: "area",
   });
-  const placeReload = (button: HTMLButtonElement | null) =>
+  const placeReload = (button: HTMLElement | null) =>
     dom.fill(area, screenTitle, notice.element, button, body);
   const firstRead = firstReadReload(dom, placeReload, () =>
     load(undefined, true)
   );
 
   const reread = () => load(undefined, true);
+
+  // what of the case on screen a close makes false
+  let openState: Element | undefined;
+  let drawnGrants: HTMLElement | null = null;
+  let drawnClose: HTMLElement | null = null;
+  const storePanels: Record<StorePanel, HTMLElement | null> = {
+    internal: null,
+    plan: null,
+    suspension: null,
+  };
+  // the panels with an answer to say: unanswered when the close was sent, or sending after it
+  const unanswered: Record<StorePanel, number> = {
+    internal: 0,
+    plan: 0,
+    suspension: 0,
+  };
+  const owed = new Set<StorePanel>();
+  const owedFromNow = () => {
+    owed.clear();
+    for (const [panel, count] of Object.entries(unanswered)) {
+      if (count > 0) {
+        owed.add(panel as StorePanel);
+      }
+    }
+  };
+  const counted = async <T>(path: string, command: () => Promise<T>) => {
+    const panel = panelOf(path);
+    unanswered[panel] += 1;
+    owed.add(panel);
+    try {
+      return await command();
+    } finally {
+      unanswered[panel] -= 1;
+    }
+  };
+  const storeTools: ScreenTools = {
+    ...tools,
+    api: {
+      ...api,
+      delete: <T>(path: string) => counted(path, () => api.delete<T>(path)),
+      post: <T>(...request: Parameters<Api["post"]>) =>
+        counted(request[0], () => api.post<T>(...request)),
+    },
+  };
+
+  let reloadOffered = false;
+  // the button last shown inside a review; with two closes in flight, not the one of the answer being handled
+  let reloadInReview: HTMLElement | null = null;
+  // the notice's own spacing keeps the button off the case's facts below it
+  const reloadByNotice = dom.el(
+    "div",
+    { class: "notice" },
+    reloadButton(dom, reread, () => false)
+  );
+  const withdrawReload = () => {
+    if (reloadOffered) {
+      reloadOffered = false;
+      placeReload(null);
+    }
+  };
+  /** After a close whose outcome the screen cannot show, the only way on is to read the case again. */
+  const showOnlyReload = ({ back, confirm, reload }: CloseButtons) => {
+    confirm.setAttribute("hidden", "");
+    back.setAttribute("hidden", "");
+    reload.removeAttribute("hidden");
+    // another answer may have redrawn the case meanwhile, taking this review off the screen
+    if (body.contains(reload)) {
+      reloadInReview = reload;
+    }
+    // exactly one on screen: a confirmed close may also have hidden the whole panel of a later review
+    if (body.contains(reloadInReview) && !drawnClose?.hasAttribute("hidden")) {
+      withdrawReload();
+    } else {
+      reloadOffered = true;
+      placeReload(reloadByNotice);
+    }
+  };
+
+  // set from a confirmed close until the case is drawn again
+  let closedBy: CloseButtons | null = null;
+  const takeStaleOff = () => {
+    if (closedBy === null) {
+      return;
+    }
+    const { reload } = closedBy;
+    // a panel says the answer of its command: hiding it would lose an answer not yet read
+    const idlePanels = Object.entries(storePanels)
+      .filter(([panel]) => !owed.has(panel as StorePanel))
+      .map(([, element]) => element);
+    // of the close panel on screen only the reload button stays, when it is the one that sent the close
+    const closeParts = drawnClose?.contains(reload)
+      ? [...drawnClose.children].filter((part) => !part.contains(reload))
+      : [drawnClose];
+    // a case already drawn as closed says nothing false about itself
+    const openFacts = openState ? [openState, drawnGrants] : [];
+    for (const part of [...openFacts, ...idlePanels, ...closeParts]) {
+      part?.setAttribute("hidden", "");
+    }
+    showOnlyReload(closedBy);
+  };
 
   const byWhom = (principalId: string) =>
     principalId === who.principal.id ? "você" : "outro operador";
@@ -129,7 +248,10 @@ export function caseView(tools: ScreenTools): HTMLElement {
       pairs.push(["Fechado em", brasiliaMomentText(item.closedAt)]);
       pairs.push(["Resolução", item.resolution ?? "Sem resolução escrita."]);
     }
-    return facts(dom, pairs);
+    const list = facts(dom, pairs);
+    const stateRow = pairs.findIndex(([name]) => name === "Estado");
+    openState = item.status === "open" ? list.children[stateRow] : undefined;
+    return list;
   };
 
   const noGrantNextStep = (item: Case): (HTMLElement | string)[] => {
@@ -179,6 +301,15 @@ export function caseView(tools: ScreenTools): HTMLElement {
         `${brasiliaMomentText(entry.createdAt)} · ${auditEventText(entry.eventType)} · por ${byWhom(entry.principalId)}`
       )
     );
+    drawnGrants =
+      grants.length === 0
+        ? dom.el(
+            "p",
+            {},
+            "Nenhum acesso temporário neste atendimento. ",
+            ...noGrantNextStep(detail.case)
+          )
+        : dom.el("ul", {}, ...grants);
     return dom.el(
       "section",
       { "aria-labelledby": "historico-titulo", class: "history" },
@@ -187,14 +318,7 @@ export function caseView(tools: ScreenTools): HTMLElement {
         { id: "historico-titulo" },
         "O que foi feito neste atendimento"
       ),
-      grants.length === 0
-        ? dom.el(
-            "p",
-            {},
-            "Nenhum acesso temporário neste atendimento. ",
-            ...noGrantNextStep(detail.case)
-          )
-        : dom.el("ul", {}, ...grants),
+      drawnGrants,
       events.length === 0
         ? dom.el(
             "p",
@@ -216,6 +340,10 @@ export function caseView(tools: ScreenTools): HTMLElement {
     const item = detail.case;
     access?.discard();
     access = null;
+    storePanels.internal = null;
+    storePanels.plan = null;
+    storePanels.suspension = null;
+    drawnClose = null;
     if (item.kind !== "support") {
       return dom.el(
         "p",
@@ -237,21 +365,28 @@ export function caseView(tools: ScreenTools): HTMLElement {
       );
     }
     const mayAct = can("organization:suspend") || can("organization:classify");
-    const store = mayAct ? storeActionsView(tools, item, reread) : null;
+    const store = mayAct ? storeActionsView(storeTools, item, reread) : null;
+    const entitlements = can("billing:operate")
+      ? entitlementsView(storeTools, item, reread, grantScreen)
+      : null;
+    storePanels.internal = store?.internal ?? null;
+    storePanels.plan = entitlements;
+    storePanels.suspension = store?.suspension ?? null;
+    drawnClose = closePanel(item);
     return dom.el(
       "div",
       { class: "case-actions" },
       store?.suspension,
-      can("billing:operate")
-        ? entitlementsView(tools, item, reread, grantScreen)
-        : null,
+      entitlements,
       accessSection(detail),
       store?.internal,
-      closePanel(item)
+      drawnClose
     );
   };
 
   const render = (detail: SupportCaseDetail) => {
+    closedBy = null;
+    withdrawReload();
     dom.fill(body, header(detail.case), actions(detail), history(detail));
   };
 
@@ -276,6 +411,7 @@ export function caseView(tools: ScreenTools): HTMLElement {
     }
     if (!answer.ok) {
       firstRead.failed(answer.problem);
+      takeStaleOff();
       notice.alert(caseProblemText(answer.problem));
       return false;
     }
@@ -285,6 +421,7 @@ export function caseView(tools: ScreenTools): HTMLElement {
       !Array.isArray(answer.data.grants)
     ) {
       firstRead.failed("failed");
+      takeStaleOff();
       notice.alert(PROBLEM_TEXT.failed);
       return false;
     }
@@ -460,26 +597,16 @@ export function caseView(tools: ScreenTools): HTMLElement {
       heading.focus();
     };
 
-    /** After a close whose outcome the screen cannot show, the only way on is to read the case again. */
-    const onlyReload = (buttons: {
-      back: HTMLButtonElement;
-      confirm: HTMLButtonElement;
-      reload: HTMLButtonElement;
-    }) => {
+    const onlyReload = (buttons: CloseButtons) => {
       sending = true;
-      buttons.confirm.setAttribute("hidden", "");
-      buttons.back.setAttribute("hidden", "");
-      buttons.reload.removeAttribute("hidden");
+      showOnlyReload(buttons);
     };
 
-    const close = async (buttons: {
-      back: HTMLButtonElement;
-      confirm: HTMLButtonElement;
-      reload: HTMLButtonElement;
-    }) => {
+    const close = async (buttons: CloseButtons) => {
       sending = true;
       buttons.confirm.setAttribute("aria-disabled", "true");
       buttons.back.setAttribute("aria-disabled", "true");
+      owedFromNow();
       notice.status("Fechando o atendimento…");
       const answer = await api.post<ClosedSupportCase>(
         `/api/support-cases/${encodeURIComponent(item.id)}/close`,
@@ -491,6 +618,7 @@ export function caseView(tools: ScreenTools): HTMLElement {
           : "Este atendimento já estava fechado.";
         // the access ended with the case, so taking it off the screen must not depend on the read below, which may fail
         access?.closeWithCase();
+        closedBy = buttons;
         if (!(await load(() => notice.success(said)))) {
           onlyReload(buttons);
           notice.alert(CLOSED_NOT_SHOWN);

@@ -65,6 +65,12 @@ Itens marcados como "decidido na revisão do checkpoint Gate 4 (13/10/2026)" sã
 - Cada mudança grava um evento de auditoria na mesma transação (`sale_customer_link.assigned`, `.reassigned` ou `.unassigned`) contendo apenas o tipo da entidade e o UUID da versão; nome, contatos e observações do cliente não vão para auditoria nem logs. O histórico guarda somente IDs.
 - A atribuição continua permitida em uma venda cancelada, porque nunca altera a economia da venda; o histórico é preservado.
 
+## Busca no histórico
+
+- "Cliente" e "Produto vendido" ignoram acentos e maiúsculas, no texto digitado e no guardado, como a [busca de variante](inventory.md#busca-de-variante), e têm no máximo 100 caracteres cada um.
+- "Produto vendido" procura no rótulo gravado na venda, não no nome atual do produto: todas as palavras precisam estar no rótulo do mesmo item, em qualquer ordem. Palavras em itens diferentes da mesma venda não contam.
+- "Cliente" procura a frase inteira no nome do cliente atual da venda.
+
 ## Cancelamento da venda
 
 - O cancelamento total é uma operação compensatória (`sale.cancel`): a venda confirmada, seus itens, ajustes, pagamento e seus movimentos de estoque originais nunca são editados nem apagados. O cancelamento grava um registro próprio e um movimento inverso de ledger (`sale_cancellation`) por item, com a quantidade do item de volta ao saldo, tudo na mesma transação.

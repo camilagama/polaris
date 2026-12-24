@@ -120,6 +120,8 @@ const gates: Gate[] = [
   ["home-writes", "verify-home-writes-gate.ts"],
   // lives in apps/web: the Início's derivation from one wide stock list equals its four filtered reads (home-inventory.ts)
   ["home-inventory", "../../../apps/web/scripts/verify-home-inventory-gate.ts"],
+  // lives in apps/web: the text searches of stock and sales find what the device's own search finds (fold-text.ts)
+  ["text-search", "../../../apps/web/scripts/verify-text-search-gate.ts"],
   ["billing-catalog", "verify-billing-catalog-gate.ts"],
   ["entitlements", "verify-entitlements-gate.ts"],
   ["billing-lifecycle", "verify-billing-lifecycle-gate.ts"],
@@ -452,6 +454,7 @@ const suites: Record<string, string[]> = {
     "low-stock-filter",
     "home-writes",
     "home-inventory",
+    "text-search",
     "billing-catalog",
     "entitlements",
     "billing-lifecycle",
