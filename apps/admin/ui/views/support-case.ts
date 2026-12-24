@@ -2,16 +2,23 @@ import type { Api, Problem } from "../api";
 import { PROBLEM_TEXT } from "../api";
 import { sectionTitle, tableRow } from "../blocks";
 import { type Dom, hasControlCharacter, labelName } from "../dom";
-import { brasiliaMomentText, caseKindText } from "../format";
+import {
+  brasiliaMomentText,
+  CASES_PAGE,
+  caseKindText,
+  openCasesText,
+} from "../format";
 import { createNotice } from "../notice";
 import { writeMayHaveHappened } from "../refusal";
 import type { SupportCasePage, SupportCaseSummary } from "../types";
 
 /** The server's limit for a case's reason (`MAX_CASE_REASON_LENGTH`), in characters as a person counts them. */
 export const MAX_REASON_LENGTH = 500;
-/** The most open cases of one store the list asks for; the server's page holds at most 50. */
-const CASES_PAGE = "50";
 const REASON_SHOWN = 120;
+const COUNT_TEXTS = {
+  nextStep: "Abra um atendimento para ler a cobrança.",
+  none: "Nenhum atendimento aberto desta loja. Abra um atendimento para ler a cobrança.",
+};
 
 const HEADERS = ["Aberto em", "Tipo", "Motivo", "Ação"] as const;
 
@@ -28,15 +35,6 @@ export interface SupportCasesView {
   element: HTMLElement;
   /** Starts over for another store: nothing of the one before stays, and nothing is read until asked. */
   show: (organizationId: string) => void;
-}
-
-function countText(count: number, more: boolean): string {
-  if (count === 0) {
-    return "Nenhum atendimento aberto desta loja. Abra um atendimento para ler a cobrança.";
-  }
-  const found =
-    count === 1 ? "1 atendimento aberto." : `${count} atendimentos abertos.`;
-  return more ? `${found} Mostrando os ${CASES_PAGE} mais recentes.` : found;
 }
 
 /**
@@ -216,7 +214,7 @@ export function supportCasesView(
     shown = cases.length;
     showRows();
     refreshButtons();
-    notice.status(countText(shown, answer.data.next !== null));
+    notice.status(openCasesText(shown, answer.data.next !== null, COUNT_TEXTS));
   };
 
   listButton.addEventListener("click", () => {
