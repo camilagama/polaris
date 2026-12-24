@@ -138,11 +138,11 @@ describe("the query of the check", () => {
   });
 });
 
-describe("a server that never answers", () => {
+describe("the deadline of each request", () => {
   it.each([
     ["sending", SEND],
     ["checking", CHECK],
-  ])("is given up on after 20 seconds when %s", async (_, argv) => {
+  ])("is 20 seconds when %s", async (_, argv) => {
     const deadline = new AbortController().signal;
     const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(deadline);
     const { calls, fetchImpl } = answering({ status: 500 });

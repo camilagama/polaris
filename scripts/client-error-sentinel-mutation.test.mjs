@@ -1,11 +1,5 @@
 import { spawnSync } from "node:child_process";
-import {
-  existsSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -89,7 +83,10 @@ describe("the watermark of lines that share an instant", () => {
     const { output } = await sentinel([same, same, same, same]);
 
     expect(output.wake).toBe(false);
-    expect(readFileSync(seen, "utf8")).toContain("T14:59~4\n");
+    const row = readFileSync(seen, "utf8")
+      .split("\n")
+      .find((entry) => entry.startsWith(FINGERPRINT));
+    expect(row.endsWith(",2026-10-28T14:59~4")).toBe(true);
   });
 });
 
@@ -118,6 +115,7 @@ describe("the state of an announced signature", () => {
 
 describe("a failure while the rules run", () => {
   it("exits with a code that is not success and leaves the state alone", async () => {
+    // a minute out of the range of Date is only the way to make the rules throw
     const { code, output } = await sentinel([
       line(NOW - MINUTE, {
         count: 1,
@@ -132,8 +130,8 @@ describe("a failure while the rules run", () => {
   });
 });
 
-describe("a telemetry API that never answers", () => {
-  it("is given up on after 20 seconds in each of the two queries", async () => {
+describe("the deadline of the telemetry queries", () => {
+  it("is 20 seconds for each of the two", async () => {
     const deadline = new AbortController().signal;
     const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(deadline);
     const signals = [];
@@ -149,8 +147,6 @@ describe("the command the cron runs", () => {
   it(
     "prints the verdict as one JSON line and leaves with its exit code",
     () => {
-      writeFileSync(seen, "");
-
       const child = spawnSync(process.execPath, [SCRIPT], {
         encoding: "utf8",
         env: {},

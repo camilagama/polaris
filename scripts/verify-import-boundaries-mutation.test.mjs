@@ -110,10 +110,21 @@ const consoleOverride = (copy) =>
   );
 const domain = (copy) => imports(copy, "packages/domain/**");
 
+// not the whole root: a recursive listing follows the `node_modules` link into hundreds of thousands of entries
 const fixtureFiles = () =>
-  readdirSync(root, { recursive: true }).filter((file) =>
-    path.basename(file).startsWith(FIXTURE_PREFIX)
+  ["apps", "packages"]
+    .flatMap((tree) => readdirSync(path.join(root, tree), { recursive: true }))
+    .filter((file) => path.basename(file).startsWith(FIXTURE_PREFIX));
+
+const group = (copy, include, entry) => {
+  const found = imports(copy, include).options.patterns.find((pattern) =>
+    pattern.group.includes(entry)
   );
+  if (!found) {
+    throw new Error(`biome.jsonc no longer has ${entry}: update this test`);
+  }
+  return found;
+};
 
 describe("verify-import-boundaries over the real config", () => {
   it(
@@ -148,14 +159,15 @@ describe("a weakened config verify-import-boundaries has to reject", () => {
     [
       "a boundary that rejects with another message",
       (copy) => {
-        domain(copy).options.patterns[0].message = "Not here.";
+        group(copy, "packages/domain/**", "hono").message = "Not here.";
       },
       "Biome did not reject",
     ],
     [
       "a domain that may import hono",
       (copy) => {
-        without(domain(copy).options.patterns[0].group, "hono", "hono/**");
+        const { group: entries } = group(copy, "packages/domain/**", "hono");
+        without(entries, "hono", "hono/**");
       },
       'the forbidden "hono"',
     ],
@@ -187,7 +199,7 @@ describe("a weakened config verify-import-boundaries has to reject", () => {
       "the Admin without its one door to billing",
       (copy) => {
         without(
-          imports(copy, "apps/admin/src/**").options.patterns[1].group,
+          group(copy, "apps/admin/src/**", "@polaris/billing").group,
           "!@polaris/billing/operator-commands"
         );
       },
