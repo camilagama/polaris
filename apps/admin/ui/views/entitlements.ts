@@ -109,7 +109,7 @@ export interface GrantScreen {
   /** The ends that succeeded from this screen, by grant. */
   ended: Map<string, Ended>;
   /**
-   * The latest answer not overtaken by a send, and the latest case read by then: a panel drawn by a newer read than
+   * The latest answer since the last send, and the latest case read by then: a panel drawn by a newer read than
    * the one before says it.
    */
   latest: { answer: Answer; read: number } | null;
@@ -215,7 +215,8 @@ function isEnded(data: unknown): data is EndedEntitlement {
  * succeeds or its grant is known to have been ended, so a repeat after a lost answer is one grant. An ended grant must be
  * forgotten: the server refuses its ID from then on. The caller owns `screen` because this panel is remade at every
  * read of the case: an answer that reaches a replaced panel is said by the one on screen, on a line of its own, without
- * taking the focus or touching what is being filled in. The grants in force are read when asked and once after each answer,
+ * taking the focus or touching what is being filled in (but see `nothingEnded` for an end this screen already saw
+ * succeed). The grants in force are read when asked and once after each answer,
  * from the diagnostics (not audited); ending goes by the ID the diagnostics give, and with none there is no way to
  * end. The page checks the form's shape and length only: what a grant may be is the server's to say, and its refusal
  * is said in words.
@@ -492,8 +493,8 @@ export function entitlementsView(
   const nothingEnded = async (grantId: string) => {
     const success = screen.ended.get(grantId);
     if (success !== undefined) {
-      // "Nada foi encerrado." would deny it. The panel that sent says the success again, since its send took the
-      // line away; a replaced one stays quiet, or the panel on screen could say it twice
+      // "Nada foi encerrado." would deny it. The panel that sent still says it is ending, so it says the success;
+      // a replaced one stays quiet, or the panel on screen could say it twice
       if (screen.say === sayLate) {
         await afterWrite(grantId, success.said, success.outcomeRecorded);
       }

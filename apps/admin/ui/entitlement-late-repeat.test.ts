@@ -316,9 +316,12 @@ describe("two ends of the same grant in flight", () => {
 
   it("says that nothing was ended when no end of this screen succeeded", async () => {
     const page = await endedTwice();
-    await page.first.release(ended(false));
     page.queue.push(reportOf(OTHER_GRANT));
     await page.second.release(ended(false));
+    // said by the panel that sent, before the older answer arrives
+    expect(page.said()).toContain(NOTHING_ENDED);
+    page.queue.push(reportOf(OTHER_GRANT));
+    await page.first.release(ended(false));
 
     expect(page.said()).toContain(NOTHING_ENDED);
   });
