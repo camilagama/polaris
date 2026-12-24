@@ -158,6 +158,7 @@ describe("o movimento confirmado sem conexão", () => {
 
   it("o aviso de guardado não traz a linha de saldo e custo, que o aparelho não sabe", async () => {
     await confirmOnDevice();
+    expect(screen.getByText(KEPT)).toBeTruthy();
     expect(screen.queryByText(SERVER_BALANCE_LINE)).toBeNull();
   });
 

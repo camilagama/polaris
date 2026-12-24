@@ -94,7 +94,7 @@ async function confirmWithoutAnswer(props: Props = {}) {
 }
 
 describe("os botões enquanto o movimento é enviado", () => {
-  it("o botão do envio fica desligado e não há Fechar até a resposta", () => {
+  it("o botão do envio fica desligado e não há Fechar durante o envio", () => {
     rpc.inventoryCount.mockReturnValue(new Promise(() => undefined));
     review();
     press("Confirmar contagem");
@@ -105,6 +105,7 @@ describe("os botões enquanto o movimento é enviado", () => {
   it("com o resultado incerto restam tentar de novo e descartar: sem Voltar nem Fechar", async () => {
     await confirmWithoutAnswer();
     expect(button("Tentar novamente").hasAttribute("disabled")).toBe(false);
+    expect(button("Descartar esta tentativa")).toBeTruthy();
     expect(queryButton("Voltar")).toBeNull();
     expect(queryButton("Fechar")).toBeNull();
   });

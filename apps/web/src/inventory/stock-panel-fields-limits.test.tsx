@@ -14,6 +14,9 @@ afterEach(cleanup);
 
 const COST_LABEL = /^Custo de cada unidade/;
 const DATE_NAME = /^Data,/;
+/** The first load of the real calendar module is slow on a small machine. */
+const SLOW_IMPORT = 10_000;
+const TEST_TIMEOUT = 20_000;
 
 const unknownCost: StockTarget = {
   archived: false,
@@ -63,16 +66,22 @@ describe("o + da quantidade soma uma unidade", () => {
 });
 
 describe("o calendário da data do movimento", () => {
-  it("não deixa escolher um dia depois de hoje", async () => {
-    const user = userEvent.setup();
-    const onChange = show("receive");
-    await user.click(screen.getByRole("button", { name: DATE_NAME }));
-    const day = (iso: string) =>
-      document.querySelector<HTMLElement>(`button[data-day="${iso}"]`);
-    await vi.waitFor(() => expect(day("2026-11-04")).not.toBeNull());
-    expect(day("2026-11-04")?.getAttribute("aria-disabled")).toBe("true");
-    expect(day("2026-11-03")?.getAttribute("aria-disabled")).not.toBe("true");
-    await user.click(day("2026-11-04") as HTMLElement);
-    expect(onChange).not.toHaveBeenCalled();
-  });
+  it(
+    "não deixa escolher um dia depois de hoje",
+    async () => {
+      const user = userEvent.setup();
+      const onChange = show("receive");
+      await user.click(screen.getByRole("button", { name: DATE_NAME }));
+      const day = (iso: string) =>
+        document.querySelector<HTMLElement>(`button[data-day="${iso}"]`);
+      await vi.waitFor(() => expect(day("2026-11-04")).not.toBeNull(), {
+        timeout: SLOW_IMPORT,
+      });
+      expect(day("2026-11-04")?.getAttribute("aria-disabled")).toBe("true");
+      expect(day("2026-11-03")?.getAttribute("aria-disabled")).not.toBe("true");
+      await user.click(day("2026-11-04") as HTMLElement);
+      expect(onChange).not.toHaveBeenCalled();
+    },
+    TEST_TIMEOUT
+  );
 });

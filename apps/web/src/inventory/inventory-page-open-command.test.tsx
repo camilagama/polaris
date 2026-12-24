@@ -133,9 +133,11 @@ const OFFLINE = {
 };
 
 const COST_LABEL = /^Custo de cada unidade/;
+const UNKNOWN_COST = /sem\scusto/;
 const WITHOUT_STOCK = /1\svariante\ssem\ssaldo/;
 const UNKNOWN_COST_BLOCK =
   "Antes de receber, informe o custo das unidades que você já tem.";
+const ZERO_BALANCE = /^0(?!\d)/;
 const LIST_UPDATED = /Atualizamos a lista\./;
 const KEPT = /guardado neste aparelho/;
 
@@ -254,6 +256,7 @@ describe("com o painel aberto numa linha", () => {
   it("quando a busca tira a linha do painel, os botões das que ficam religam", async () => {
     await open();
     press(rowButton("Contar estoque de", "Camiseta"));
+    expect(off(rowButton("Receber estoque de", "Caneca"))).toBe(true);
     type("Buscar no estoque", "Caneca");
     await waitFor(() => expect(screen.queryByText("Camiseta")).toBeNull());
     expect(off(rowButton("Receber estoque de", "Caneca"))).toBe(false);
@@ -317,7 +320,12 @@ describe("o que muda na tela depois de um movimento", () => {
   });
 
   it("Atualizar relê a lista e os avisos do topo", async () => {
+    world.entries = [
+      stockEntry(SHIRT, "Camiseta"),
+      stockEntry(MUG, "Caneca", { movingAverageCost: null }),
+    ];
     await open();
+    await screen.findByRole("link", { name: UNKNOWN_COST });
     expect(screen.queryByRole("link", { name: WITHOUT_STOCK })).toBeNull();
     world.entries = [
       stockEntry(SHIRT, "Camiseta", { quantity: 0 }),
@@ -325,7 +333,7 @@ describe("o que muda na tela depois de um movimento", () => {
     ];
     press("Atualizar");
     await screen.findByRole("link", { name: WITHOUT_STOCK });
-    await waitFor(() => expect(balanceOf("Camiseta")).toContain("0"));
+    await waitFor(() => expect(balanceOf("Camiseta")).toMatch(ZERO_BALANCE));
   });
 
   it("a recusa de variante que sumiu relê a lista, e o aviso diz que atualizou", async () => {
