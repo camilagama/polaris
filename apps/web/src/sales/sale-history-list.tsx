@@ -95,11 +95,7 @@ function supportPieces(row: HistoryRow): { text: string; whole: boolean }[] {
  */
 function SoldItems({ row }: { row: HistoryRow }) {
   if (row.itemName === null) {
-    return (
-      <span className="min-w-0 max-w-full tabular-nums">
-        {row.itemCountText}
-      </span>
-    );
+    return <span className="min-w-0 max-w-full">{row.itemCountText}</span>;
   }
   return (
     <span
@@ -113,9 +109,7 @@ function SoldItems({ row }: { row: HistoryRow }) {
         {row.itemName}
       </span>{" "}
       {row.itemCountText === "" ? null : (
-        <span className="tabular-nums" data-whole="">
-          {row.itemCountText}
-        </span>
+        <span data-whole="">{row.itemCountText}</span>
       )}
     </span>
   );
@@ -164,7 +158,7 @@ function RowBody({ chevron, row }: { chevron: boolean; row: HistoryRow }) {
         </div>
         <p
           className={cn(
-            "flex min-w-0 flex-wrap gap-x-1",
+            "flex min-w-0 flex-wrap gap-x-1 tabular-nums",
             SUPPORT_CLASS,
             WRAPPED_LINE
           )}
@@ -172,7 +166,7 @@ function RowBody({ chevron, row }: { chevron: boolean; row: HistoryRow }) {
           {supportPieces(row).map((piece) => (
             <Fragment key={piece.text}>
               <span
-                className="min-w-0 max-w-full tabular-nums"
+                className="min-w-0 max-w-full"
                 data-whole={piece.whole ? "" : undefined}
               >
                 {piece.whole ? breakableAfterComma(piece.text) : piece.text}
