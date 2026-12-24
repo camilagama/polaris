@@ -376,13 +376,15 @@ export function storeActionsView(
         takeDoubtOff(confirms, line);
       }
     }
-    if (state === "reread") {
-      // with no line to take the focus, the new state takes it, or the way to read it again
-      rereadUnasked(focused && line === null);
-    } else if (state === "unknown") {
+    if (state === "unknown") {
       loseState();
     }
+    // a closed case can take the whole state off the panel here, and moves the focus itself
     screen.answered(line);
+    if (state === "reread") {
+      // with no line to take the focus, the new state takes it, or the way to read it again
+      rereadUnasked(focused && line === null && stateHasFocus());
+    }
   };
 
   const sayLateMark = ({ internal: mark, problem, text }: InternalAnswer) => {

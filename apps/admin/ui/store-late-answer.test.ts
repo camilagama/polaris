@@ -37,6 +37,8 @@ const SUSPEND_UNKNOWN =
   "Não deu para confirmar se a loja foi suspensa. Releia a situação antes de tentar de novo.";
 const REFUSED = "O atendimento não está mais aberto. Nada foi mudado.";
 const MARKED = "A loja está marcada como interna e saiu do funil de ativação.";
+const UNMARKED =
+  "A loja não está marcada como interna e voltou ao funil de ativação.";
 const MARK_UNKNOWN =
   "Não deu para confirmar se a marca foi gravada. Repetir é seguro: tente de novo.";
 
@@ -559,6 +561,23 @@ describe("an earlier success and the next command", () => {
     expect(page.document.activeElement?.textContent).toBe(REREAD);
   });
 
+  it("does not stand in for the doubt about a command sent after the next ones", async () => {
+    const { first, page, second } = await sentTwice("suspend");
+    page.queue.push(state("suspended"));
+    await first.release(changed("suspended"));
+    page.queue.push(state("suspended"));
+    await second.release(changed("suspended"));
+    page.queue.push(changed("active"), state("active"));
+    await page.reactivate();
+    page.queue.push(unavailable());
+    await page.suspend();
+
+    expect(said(page)).toContain(SUSPEND_UNKNOWN);
+    expect(said(page)).not.toContain(SUSPENDED_SAID);
+    expect(buttons(page.suspension(), REREAD)).toHaveLength(1);
+    expect(page.writes()).toHaveLength(4);
+  });
+
   it("is said on the panel drawn after the same command lost its answer on a replaced one", async () => {
     const { first, page, second } = await sentTwice("suspend");
     page.queue.push(state("suspended"));
@@ -616,6 +635,20 @@ describe("an internal mark answered on a replaced panel", () => {
     expect(buttons(page.internal(), UNMARK)).toHaveLength(1);
   });
 
+  it("takes its sentence off as soon as the next mark is sent", async () => {
+    const sent = pending();
+    const page = await mark(sent.answer);
+    await sent.release(marked(true));
+    expect(visibleText(page.internal())).toContain(MARKED);
+
+    page.queue.push(marked(false));
+    await page.click(UNMARK);
+
+    const text = visibleText(page.internal());
+    expect(text).toContain(UNMARKED);
+    expect(text).not.toContain(MARKED);
+  });
+
   it("does not put an older mark over a newer one", async () => {
     const first = pending();
     const page = await mark(first.answer);
@@ -654,4 +687,100 @@ describe("after a confirmed close whose read fails", () => {
     expect(visibleText(kept)).not.toContain(REACTIVATE);
     expect(buttons(page.root, RELOAD)).not.toHaveLength(0);
   });
+});
+
+describe("after a confirmed close, a last answer that says nothing", () => {
+  const PANELS = [
+    {
+      followUps: () => [state("suspended")],
+      name: "suspension",
+      panel: "suspension",
+      reply: () => changed("suspended"),
+      said: SUSPENDED_SAID,
+      send: (page: Awaited<ReturnType<typeof open>>) => page.suspend(),
+      still: REACTIVATE,
+      title: "Suspender ou reativar a loja",
+    },
+    {
+      followUps: () => [],
+      name: "internal mark",
+      panel: "internal",
+      reply: () => marked(true),
+      said: MARKED,
+      send: (page: Awaited<ReturnType<typeof open>>) => page.click(MARK),
+      still: UNMARK,
+      title: "Loja interna",
+    },
+  ] as const;
+
+  /**
+   * A command left unanswered by a replaced panel, the same one answered on the panel on screen, and the case closed
+   * with a read that fails. With `remade`, another access drops the sentence with the panel that said it.
+   */
+  const closedOwingTheFirst = async (
+    target: (typeof PANELS)[number],
+    remade: boolean
+  ) => {
+    const first = pending();
+    const page = await open([first.answer]);
+    await target.send(page);
+    await page.giveAccess();
+    page.queue.push(target.reply(), ...target.followUps());
+    await target.send(page);
+    if (remade) {
+      await page.giveAccess(
+        target.panel === "suspension" ? "suspended" : "active"
+      );
+    }
+    page.queue.push(
+      json({ changed: true, id: CASE, status: "closed" }),
+      unavailable()
+    );
+    await page.click("Fechar atendimento");
+    await page.click("Revisar o fechamento");
+    await page.click("Confirmar o fechamento do atendimento");
+    const answerFirst = async () => {
+      page.queue.push(...target.followUps());
+      await first.release(target.reply());
+    };
+    return { answerFirst, page };
+  };
+
+  const seenButtons = (root: FakeElement): string[] => {
+    if (root.hasAttribute("hidden")) {
+      return [];
+    }
+    return [
+      ...(root.tagName === "button" ? [root.textContent] : []),
+      ...root.children.flatMap(seenButtons),
+    ];
+  };
+
+  for (const target of PANELS) {
+    it(`${target.name}: keeps the title and the sentence said before the close`, async () => {
+      const { answerFirst, page } = await closedOwingTheFirst(target, false);
+      buttons(page[target.panel](), target.still)[0]?.focus();
+
+      await answerFirst();
+
+      expect(visibleText(page[target.panel]())).toBe(
+        `${target.title}${target.said}`
+      );
+      expect(seenButtons(page[target.panel]())).toEqual([]);
+      expect(page.document.activeElement?.textContent).toBe(target.said);
+    });
+
+    it(`${target.name}: keeps only the title when no sentence is on screen`, async () => {
+      const { answerFirst, page } = await closedOwingTheFirst(target, true);
+      buttons(page[target.panel](), target.still)[0]?.focus();
+
+      await answerFirst();
+
+      expect(visibleText(page[target.panel]())).toBe(target.title);
+      expect(seenButtons(page[target.panel]())).toEqual([]);
+      expect(page.document.activeElement?.textContent).toBe(
+        "Dados do atendimento"
+      );
+    });
+  }
 });

@@ -189,10 +189,9 @@ export function caseView(tools: ScreenTools): HTMLElement {
       hideReloads(panel);
       const standing = (lines: Set<HTMLElement>) =>
         [...lines].filter((line) => panel.contains(line));
-      // only the plan panel can have its last answer say nothing on screen: what it had said then stays
-      const plan = name === "plan";
+      // the last answer can say nothing on screen: what the panel had said then stays
       const since = standing(answers);
-      const said = plan && since.length === 0 ? standing(earlier) : since;
+      const said = since.length === 0 ? standing(earlier) : since;
       const [title] = panel.children;
       // a panel still owed another answer is not trimmed yet: that sentence would be said into a hidden part
       const answeredAll =
@@ -201,7 +200,6 @@ export function caseView(tools: ScreenTools): HTMLElement {
         closedNotShown &&
         answeredAll &&
         title &&
-        (plan || said.length > 0) &&
         keepOnly(panel, [title, ...said], focused)
       ) {
         refuge = lineWithText(said) ?? screenTitle;
