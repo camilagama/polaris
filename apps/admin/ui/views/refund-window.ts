@@ -25,6 +25,7 @@ import {
   type BillingActions,
   billingActionsView,
   renewalLine,
+  type SentCommands,
 } from "./billing-actions";
 import { openCaseLink } from "./case-links";
 import { type CaseChoice, supportCasesView } from "./support-case";
@@ -136,6 +137,20 @@ export function refundWindowView(
     readWindow: can("billing:operate"),
   };
   const notice = createNotice(dom);
+  // the answers of a panel that left the screen have their own line, which no status of a read covers and which
+  // never takes the focus from what the operator is doing
+  const elsewhere = dom.el("p", { class: "alert", hidden: "", role: "alert" });
+  // an answer that left its command open stays until the operator reads or chooses: nothing else says it
+  let openElsewhere = false;
+  const forgetElsewhere = (after: After | null) => {
+    const byItself = after !== null && after.asked !== true;
+    if (byItself && openElsewhere) {
+      return;
+    }
+    openElsewhere = false;
+    elsewhere.textContent = "";
+    elsewhere.setAttribute("hidden", "");
+  };
   const title = dom.el(
     inside ? "h3" : "h2",
     { id: "reembolso-titulo", tabindex: "-1" },
@@ -148,11 +163,28 @@ export function refundWindowView(
   let locked = false;
   /** Stores whose refund is held until the page is loaded again (`After.holdRefund`). */
   const held = new Set<string>();
+  /** The command IDs of each store not closed by an answer, for as long as this area exists. */
+  const sent = new Map<string, SentCommands>();
+  /** Stores with a command on its way, on the screen or not. */
+  const running = new Set<string>();
+  /** The actions on the screen, and whether the billing of the store on it was already read since it was chosen. */
+  let actionsShown: BillingActions | null = null;
+  let readSinceChosen = false;
+
+  const sentOf = (organizationId: string): SentCommands => {
+    const commands = sent.get(organizationId) ?? new Map();
+    sent.set(organizationId, commands);
+    return commands;
+  };
 
   const cases = supportCasesView(dom, api, {
     canRead: capabilities.readWindow,
     heading: inside ? "h4" : "h3",
     onRead: (choice) => {
+      // reading the billing again starts another command; the first read of a store that came back does not
+      if (readSinceChosen && !running.has(organization.id)) {
+        sent.delete(organization.id);
+      }
       read(choice);
     },
     readHint: capabilities.readWindow
@@ -179,20 +211,26 @@ export function refundWindowView(
   ): BillingActions | null => {
     const builtFor = turn;
     const away = organization;
-    const sayAway = (next: After) => {
-      if (next.holdRefund) {
-        held.add(away.id);
-      }
-      notice.alert(`Loja ${labelName(away.name)}: ${awayText(next)}`);
+    const sayAway = (text: string, open = false) => {
+      openElsewhere = open;
+      elsewhere.textContent = `Loja ${labelName(away.name)}: ${text}`;
+      elsewhere.removeAttribute("hidden");
     };
     try {
       const shown = windowFacts(dom, view, choice);
       const actions = billingActionsView(tools, {
         busy: (on) => {
+          if (on) {
+            running.add(away.id);
+          } else {
+            running.delete(away.id);
+          }
           // a late answer for the store left behind must not release the one on the screen
           if (builtFor === turn) {
             locked = on;
             cases.busy(on);
+          } else if (!on && away.id === organization.id) {
+            actionsShown?.release();
           }
         },
         choice,
@@ -200,14 +238,34 @@ export function refundWindowView(
         organization,
         refundHeld: held.has(organization.id),
         reviewHeading: inside ? "h5" : "h4",
+        sent: sentOf(organization.id),
         settled: (next) => {
           if (builtFor === turn) {
             read(choice, next);
+            return;
+          }
+          if (next.holdRefund) {
+            held.add(away.id);
+          }
+          // what was read of this store before the answer, on the screen or still on its way, is stale
+          if (away.id === organization.id) {
+            turn += 1;
+            reading = false;
+            cases.busy(locked);
+            notice.clear();
+            result.replaceChildren();
+          }
+          sayAway(awayText(next));
+        },
+        unclosed: (text) => {
+          if (builtFor === turn) {
+            notice.alert(text);
           } else {
-            sayAway(next);
+            sayAway(text, true);
           }
         },
         view,
+        waiting: running.has(organization.id),
       });
       dom.fill(
         result,
@@ -216,6 +274,8 @@ export function refundWindowView(
         dom.el("p", { class: "hint" }, SEPARATE_ACTIONS),
         actions.element
       );
+      actionsShown = actions;
+      readSinceChosen = true;
       return actions;
     } catch {
       return null;
@@ -229,6 +289,7 @@ export function refundWindowView(
     const mine = turn;
     reading = true;
     cases.busy(true);
+    forgetElsewhere(after);
     result.replaceChildren();
     notice.status(
       after === null ? "Consultando a cobrança…" : "Lendo a cobrança de novo…"
@@ -292,6 +353,7 @@ export function refundWindowView(
       cases.element,
       openCase,
       notice.element,
+      dom.el("div", { class: "notice" }, elsewhere),
       result,
     ];
   } else {
@@ -312,6 +374,7 @@ export function refundWindowView(
       organization = next;
       reading = false;
       locked = false;
+      readSinceChosen = false;
       element.removeAttribute("hidden");
       dom.fill(
         title,
@@ -319,6 +382,7 @@ export function refundWindowView(
         storeName(dom, next.name, next.id)
       );
       notice.clear();
+      forgetElsewhere(null);
       result.replaceChildren();
       dom.fill(openCase, openCaseLink(dom, next.id));
       cases.show(next.id);
