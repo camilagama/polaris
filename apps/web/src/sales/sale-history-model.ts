@@ -294,7 +294,10 @@ export interface HistoryRow {
   dateTimeText: string;
   detailHref: string;
   id: string;
+  /** Beside `itemName`, how many other items there are (empty with one item); without a name, the count of items. */
   itemCountText: string;
+  /** The first item of the sale as it was sold, or null when the read did not carry it. */
+  itemName: string | null;
   methodText: string;
   returnsBadge: string | null;
   /** The sale was paid in two or more parts: the list gives the methods a line of their own under the customer. */
@@ -324,6 +327,24 @@ function rowMethodText(sale: SaleListEntryReadModel): string {
     : methodLabel(sale.paymentMethod);
 }
 
+function rowItems({
+  firstItemLabel,
+  itemCount,
+}: SaleListEntryReadModel): Pick<HistoryRow, "itemCountText" | "itemName"> {
+  if (firstItemLabel === undefined) {
+    return {
+      itemCountText: quantityText(itemCount, "item", "itens"),
+      itemName: null,
+    };
+  }
+  const others = itemCount - 1;
+  return {
+    itemCountText:
+      others === 0 ? "" : `e mais ${quantityText(others, "item", "itens")}`,
+    itemName: displayItemLabel(firstItemLabel),
+  };
+}
+
 export function historyRows(state: HistoryState): HistoryRow[] {
   return state.sales.map((sale) => ({
     backdated: sale.occurredOn < localDay(sale.confirmedAt),
@@ -332,7 +353,7 @@ export function historyRows(state: HistoryState): HistoryRow[] {
     dateTimeText: formatCalendarDateTime(sale.occurredOn, sale.occurredAt),
     detailHref: saleDetailHref(sale.id),
     id: sale.id,
-    itemCountText: quantityText(sale.itemCount, "item", "itens"),
+    ...rowItems(sale),
     methodText: rowMethodText(sale),
     returnsBadge: sale.hasReturns ? RETURNS_BADGE : null,
     splitPayment: (sale.paymentMethods?.length ?? 0) > 1,

@@ -2,6 +2,7 @@
 
 import { expect, openJourney, test } from "../fixtures";
 import {
+  historyRows,
   makePro,
   monthToToday,
   periodPill,
@@ -54,11 +55,17 @@ test("sem conexão os dois links somem e voltam com a conexão", async ({
   await expect(periodPill(page, label)).toBeVisible();
   const toResult = page.getByRole("button", { name: RESULT_LINK });
   await expect(toResult).toBeVisible();
+  await expect(historyRows(page).first()).toContainText("Vela aromática");
 
   await page.context().setOffline(true);
   await expect(status(OFFLINE_STATUS)).toBeVisible({ timeout: 15_000 });
   await expect(toResult).toHaveCount(0);
   await expect(periodPill(page, label)).toBeVisible();
+  // the rows are now the device's copy (plain text, no link): they still name what was sold
+  await expect(
+    page.getByRole("list", { name: "Vendas" }).getByRole("link")
+  ).toHaveCount(0);
+  await expect(historyRows(page).first()).toContainText("Vela aromática");
 
   await page.context().setOffline(false);
   await expect(toResult).toBeVisible({ timeout: 30_000 });
