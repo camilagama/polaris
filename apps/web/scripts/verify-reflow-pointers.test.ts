@@ -59,7 +59,7 @@ const SPECS: Readonly<Record<string, SpecRule>> = {
   },
   "historico-reflow.e2e.ts": {
     bare: 0,
-    coarse: 3,
+    coarse: 4,
     why: "the window of 1280 px is not a phone",
   },
   "goals.e2e.ts": {
