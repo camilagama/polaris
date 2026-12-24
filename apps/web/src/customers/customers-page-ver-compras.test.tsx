@@ -42,6 +42,7 @@ import {
 } from "../sales/history-return";
 import { SaleHistoryPage } from "../sales/sale-history-page";
 import { CustomersPage } from "./customers-page";
+import { toLocalCustomerRow } from "./local-customers";
 
 const ORGANIZATION = {
   id: "0199c2d0-0000-7000-8000-00000000a001",
@@ -178,6 +179,24 @@ describe('"Ver compras" abre o Histórico daquele cliente', () => {
     expect(lastRequest()).not.toHaveProperty("customerId");
   });
 
+  it("escolher uma situação na barra mantém o cliente", async () => {
+    await viewPurchases();
+    inStore(<SaleHistoryPage />);
+    await screen.findByRole("button", EDIT_PILL);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Filtrar" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Situação" }));
+    await user.click(await screen.findByRole("button", { name: "Canceladas" }));
+
+    await waitFor(() =>
+      expect(lastRequest()).toMatchObject({
+        customerId: ANA_ID,
+        status: "cancelled",
+      })
+    );
+    expect(screen.getByRole("button", EDIT_PILL)).toBeTruthy();
+  });
+
   it("tirar a pílula mostra tudo", async () => {
     await viewPurchases();
     inStore(<SaleHistoryPage />);
@@ -245,6 +264,27 @@ describe('"Ver compras" abre o Histórico daquele cliente', () => {
         row.getAttribute("data-sale-id")
       )
     ).toEqual([SALE_ID]);
+    expect(api.sales).not.toHaveBeenCalled();
+  });
+
+  it("sai de Clientes também sem conexão, com o cliente lido da cópia do aparelho", async () => {
+    api.local.current = {
+      dataVersion: 1,
+      online: false,
+      stores: {
+        outbox: { snapshot: () => Promise.resolve({ commands: [] }) },
+        writer: {
+          recentSalesRows: () =>
+            Promise.resolve([sale(SALE_ID, ANA_ID, "Ana")]),
+          rows: () => Promise.resolve([toLocalCustomerRow(ana)]),
+        },
+      },
+    };
+    await viewPurchases();
+    inStore(<SaleHistoryPage />);
+    expect(await screen.findByRole("button", EDIT_PILL)).toBeTruthy();
+    expect(await screen.findByText("1 venda")).toBeTruthy();
+    expect(api.customers).not.toHaveBeenCalled();
     expect(api.sales).not.toHaveBeenCalled();
   });
 
