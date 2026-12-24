@@ -163,7 +163,7 @@ describe("a resource of another environment", () => {
     );
   });
 
-  it("refuses a queue of staging, produced, consumed or as dead letter", () => {
+  it("refuses a queue of staging or local, produced, consumed or as dead letter", () => {
     const problems = problemsWith("admin", (production) => {
       production.queues = {
         consumers: [

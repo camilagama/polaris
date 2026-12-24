@@ -91,11 +91,12 @@ describe("drift from staging in something that appears more than once", () => {
   });
 
   it("refuses a second copy of a shared step that runs something else", () => {
-    const step = "      - name: No offline lab in the build\n";
+    const step =
+      "      - name: No offline lab in the build\n        run: node scripts/verify-no-lab-in-build.mjs\n";
     const mutated = replaced(
       production,
       step,
-      `${step}        run: echo skipped\n${step}`
+      `${step}      - name: No offline lab in the build\n        run: echo skipped\n`
     );
     expect(problemsOf(mutated)).toContain(
       'drift: the step "No offline lab in the build" differs from the staging deploy'
