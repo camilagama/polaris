@@ -34,8 +34,9 @@ function matches(sale: SaleListEntryReadModel, filters: HistoryFilters) {
  * The sale history read from this device (no connection): the most recent sales
  * the server confirmed or cancelled, which the device keeps (the last 100,
  * refreshed on every sync that touches a sale), filtered like the server does.
- * The text search over the items sold is not available here (the local row does
- * not carry item labels), and neither is the detail of a sale.
+ * The text search over the items sold is not available here (the local row
+ * carries the label of the first item only), and neither is the detail of a
+ * sale.
  */
 export function filterLocalSales(
   rows: readonly SaleListEntryReadModel[],

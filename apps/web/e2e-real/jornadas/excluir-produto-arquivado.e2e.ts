@@ -185,6 +185,8 @@ test("excluir produto arquivado: sai da lista, libera a vaga, a venda antiga seg
   const saleLink = (id: string) =>
     sales.locator(`a[href="/sales/detail?saleId=${id}"]`);
   await expect(saleLink(saleId)).toContainText("Confirmada");
+  // the row names what was sold, as the sale kept it, with the product gone from the catalogue
+  await expect(saleLink(saleId)).toContainText("Garrafa térmica");
   await expect(saleLink(cancelledSaleId)).toContainText("Confirmada");
   await saleLink(cancelledSaleId).click();
   await expect(page).toHaveURL(new RegExp(`saleId=${cancelledSaleId}`));

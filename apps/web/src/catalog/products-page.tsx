@@ -62,7 +62,7 @@ import {
   type ProductListStatus,
 } from "./product-list";
 import { validateOpening } from "./product-opening-model";
-import { filterByName } from "./product-search-model";
+import { filterProducts } from "./product-search-model";
 import type { VariantConfigurationDraft } from "./product-variants-model";
 import {
   type ProductLinkFailure,
@@ -1036,7 +1036,7 @@ export function ProductsPage() {
     () => () => keepForReturn(returnKey(organizationId), toReturn.current),
     [organizationId]
   );
-  const visibleProducts = filterByName(products, query);
+  const visibleProducts = filterProducts(products, query);
   const page = useListPage(visibleProducts, `${status}\n${query}`);
   const isOffline = workspace !== null && !workspace.online;
   const listIsShown = !(isLoading || loadError);
@@ -1198,7 +1198,7 @@ export function ProductsPage() {
               className={`grid gap-4 min-[47.5rem]:flex min-[47.5rem]:items-center min-[47.5rem]:justify-between ${REGISTRY_LIST_WIDTH}`}
             >
               <div className="min-w-0 min-[47.5rem]:flex-1">
-                <ProductSearch onChange={setQuery} value={query} />
+                <ProductSearch byVariant onChange={setQuery} value={query} />
               </div>
               <SegmentedFilter
                 label="Estado dos produtos"
