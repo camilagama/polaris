@@ -342,6 +342,7 @@ export function createSaleRpcHandlers(dependencies: SaleRpcDependencies) {
         isolationLevel: "repeatable read",
         operation: (transaction, identity) =>
           listRepository(transaction, identity, {
+            customerId: input.customerId,
             customerQuery: input.customerQuery,
             limit: input.limit,
             occurredFrom: input.occurredFrom,

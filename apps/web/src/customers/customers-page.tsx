@@ -2,6 +2,7 @@ import type {
   CustomerDuplicateMatchReadModel,
   CustomerReadModel,
 } from "@polaris/contracts";
+import { hasCapabilityForRole } from "@polaris/domain/authorization/capabilities";
 import {
   type FormEvent,
   type MouseEvent,
@@ -71,7 +72,10 @@ import {
   listLocalCustomers,
   toLocalCustomerRow,
 } from "./local-customers";
+import { navigateInApp } from "../app-shell/address";
 import { OfflineNotice } from "../app-shell/offline-notice";
+import { rememberCustomerPurchases } from "../sales/history-return";
+import { sessionStorageOrNull } from "../sales/sale-attempt-storage";
 import {
   CustomerImportSlot,
   CustomerSearch,
@@ -790,6 +794,18 @@ export function CustomersPage() {
     [handleLifecycle]
   );
 
+  const handleViewPurchases = useCallback(
+    (customer: CustomerReadModel) => {
+      rememberCustomerPurchases(
+        sessionStorageOrNull(),
+        organizationId,
+        customer
+      );
+      navigateInApp("/sales/history");
+    },
+    [organizationId]
+  );
+
   const handleImportLoadFailed = useCallback(() => {
     setError(IMPORT_LOAD_FAILED);
     focusFeedback();
@@ -957,6 +973,11 @@ export function CustomersPage() {
           onArchive={handleArchive}
           onEdit={handleEdit}
           onRestore={handleRestore}
+          onViewPurchases={
+            hasCapabilityForRole(organization.role, "sale:read")
+              ? handleViewPurchases
+              : undefined
+          }
           pendingAction={pendingAction}
           query={query}
           status={status}

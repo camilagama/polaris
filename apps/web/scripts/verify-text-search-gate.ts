@@ -427,9 +427,89 @@ async function run() {
       );
       notes += 1;
 
-      assert.equal(notes, 12, "every check of the gate ran");
+      // ------------------------------------------------ the sales of one customer, by ID
+      const customerOf = (owner: TenantFixture, name: string, phone: string) =>
+        withTenantAs(database.db, owner, "customer:update", (tx, identity) =>
+          createCustomer(tx, identity, { name, phone, requestId: randomUUID() })
+        );
+      const namesake = await customerOf(
+        store,
+        "João da Silva",
+        "+55 11 98888-0003"
+      );
+      const longer = await customerOf(
+        store,
+        "João da Silva Neto",
+        "+55 11 98888-0004"
+      );
+      const link = (
+        action: "assign" | "reassign",
+        saleId: string,
+        customerId: string,
+        expectedVersion: number
+      ) =>
+        withTenantAs(
+          database.db,
+          store,
+          "sale:assign_customer",
+          (tx, identity) =>
+            changeSaleCustomerLink(tx, identity, {
+              action,
+              customerId,
+              expectedVersion,
+              saleId,
+            })
+        );
+      await link("assign", onlyCap.sale.id, namesake.id, 0);
+      assert.deepEqual(
+        await history({ customerQuery: "joao da silva" }),
+        bothSales,
+        "by name, the namesakes come together"
+      );
+      assert.deepEqual(await history({ customerId: customer.id }), [
+        both.sale.id,
+      ]);
+      assert.deepEqual(await history({ customerId: namesake.id }), [
+        onlyCap.sale.id,
+      ]);
+      assert.deepEqual(await history({ customerId: longer.id }), []);
+      notes += 1;
+
+      await link("reassign", onlyCap.sale.id, longer.id, 1);
+      assert.deepEqual(
+        await history({ customerId: namesake.id }),
+        [],
+        "a sale moved to another customer leaves the first one"
+      );
+      assert.deepEqual(await history({ customerId: longer.id }), [
+        onlyCap.sale.id,
+      ]);
+      notes += 1;
+
+      const stranger = await customerOf(
+        otherStore,
+        "João da Silva",
+        "+55 11 98888-0005"
+      );
+      assert.deepEqual(
+        await history({ customerId: stranger.id }),
+        [],
+        "the customer of another store finds no sale here"
+      );
+      assert.deepEqual(
+        await history({ customerId: customer.id }, otherStore),
+        [],
+        "another store does not reach the sales of this one"
+      );
+      assert.deepEqual(
+        await history({ customerId: customer.id, status: "cancelled" }),
+        []
+      );
+      notes += 1;
+
+      assert.equal(notes, 15, "every check of the gate ran");
       console.log(
-        `gate-note: ${notes} cases passed (folding equal to the device's; accents, words and literal wildcards in stock and sales; store, filters and pages; ${sameEverywhere.length} searches equal with and without connection)`
+        `gate-note: ${notes} cases passed (folding equal to the device's; accents, words and literal wildcards in stock and sales; store, filters and pages; the sales of one customer by ID; ${sameEverywhere.length} searches equal with and without connection)`
       );
       console.log(
         JSON.stringify(
