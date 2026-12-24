@@ -103,7 +103,7 @@ interface SuspensionAnswer {
 
 interface SuspensionScreen extends PanelScreen<SuspensionAnswer> {
   /** The success of a command sent before the last one, heard since the last one was sent. */
-  earlier: { operation: Operation; said: string } | null;
+  earlier: { operation: Operation; said: string; send: number } | null;
   /** How the last command sent ended: null while it has no answer, or when none was sent. */
   last: {
     ended: "refused" | "succeeded" | "unknown" | null;
@@ -352,6 +352,14 @@ export function storeActionsView(
     }
   };
 
+  /** A read nobody asked for here: its failure is announced, without moving the focus to it. */
+  const rereadUnasked = async (takesFocus: boolean) => {
+    const read = await readState(takesFocus, stateNotice.status);
+    if (takesFocus && !read) {
+      suspensionBox.querySelector("button")?.focus();
+    }
+  };
+
   const sayLateState = ({
     confirms,
     problem,
@@ -369,9 +377,8 @@ export function storeActionsView(
       }
     }
     if (state === "reread") {
-      // nobody asked for this read here: its failure is announced, without moving the focus to it. With no line to
-      // take the focus, the new state does
-      readState(focused && line === null, stateNotice.status);
+      // with no line to take the focus, the new state takes it, or the way to read it again
+      rereadUnasked(focused && line === null);
     } else if (state === "unknown") {
       loseState();
     }
@@ -390,6 +397,18 @@ export function storeActionsView(
     screen.answered(line);
   };
 
+  /** Records a command about to be sent: what was heard of the earlier ones goes. */
+  const startSend = (operation: Operation) => {
+    const isLast = newSend(screen.suspension);
+    const last: NonNullable<SuspensionScreen["last"]> = {
+      ended: null,
+      operation,
+    };
+    screen.suspension.earlier = null;
+    screen.suspension.last = last;
+    return { isLast, last, send: screen.suspension.sends };
+  };
+
   const sendOperation = async (
     operation: Operation,
     buttons: { back: HTMLElement; confirm: HTMLElement }
@@ -399,13 +418,7 @@ export function storeActionsView(
     buttons.confirm.setAttribute("aria-disabled", "true");
     buttons.back.setAttribute("aria-disabled", "true");
     lateState.forget();
-    const isLast = newSend(screen.suspension);
-    const last: NonNullable<SuspensionScreen["last"]> = {
-      ended: null,
-      operation,
-    };
-    screen.suspension.earlier = null;
-    screen.suspension.last = last;
+    const { isLast, last, send } = startSend(operation);
     notice.status(
       operation === "suspend" ? "Suspendendo a loja…" : "Reativando a loja…"
     );
@@ -419,7 +432,7 @@ export function storeActionsView(
         last.ended = "succeeded";
         await saySuccess(said);
       } else {
-        sayEarlier(operation, said);
+        sayEarlier({ operation, said, send });
       }
       sending = false;
       return;
@@ -505,10 +518,18 @@ export function storeActionsView(
    * The success of a command sent before the last one. The state is read again on the panel on screen; the sentence is
    * said only while it cannot pass for the latest fact.
    */
-  const sayEarlier = (operation: Operation, said: string) => {
-    const { last } = screen.suspension;
-    screen.suspension.earlier = { operation, said };
+  const sayEarlier = (
+    success: NonNullable<SuspensionScreen["earlier"]>
+  ): void => {
+    const { earlier, last } = screen.suspension;
+    const { operation, said, send } = success;
+    // answered after the success of a command sent later than it
+    const superseded = earlier !== null && earlier.send > send;
+    if (!superseded) {
+      screen.suspension.earlier = success;
+    }
     const outdated =
+      superseded ||
       last?.ended === "succeeded" ||
       (last?.ended === "unknown" && last.operation !== operation);
     const late: SuspensionAnswer = {

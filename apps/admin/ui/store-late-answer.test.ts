@@ -526,6 +526,39 @@ describe("an earlier success and the next command", () => {
     expect(said(page)).toContain("Situação da loja: Suspensa.");
   });
 
+  it("an older success does not take the place of a later one already heard", async () => {
+    const { first, page, second } = await sentTwice("reactivate");
+    await page.giveAccess("active");
+    const third = pending();
+    page.queue.push(third.answer);
+    await page.suspend();
+    page.queue.push(state("active"));
+    await second.release(changed("active"));
+    page.queue.push(state("active"));
+    await first.release(changed("suspended"));
+
+    expect(said(page)).toContain(REACTIVATED_SAID);
+    expect(said(page)).not.toContain(SUSPENDED_SAID);
+
+    await third.release(unavailable());
+
+    expect(said(page)).toContain(SUSPEND_UNKNOWN);
+    expect(said(page)).not.toContain(SUSPENDED_SAID);
+    expect(buttons(page.suspension(), REREAD)).toHaveLength(1);
+    expect(page.writes()).toHaveLength(3);
+  });
+
+  it("gives the focus to Reler a situação when the read it asks without a sentence fails", async () => {
+    const { first, page, second } = await sentTwice("reactivate");
+    page.queue.push(state("active"));
+    await second.release(changed("active"));
+    buttons(page.suspension(), SUSPEND)[0]?.focus();
+    page.queue.push(unavailable());
+    await first.release(changed("suspended"));
+
+    expect(page.document.activeElement?.textContent).toBe(REREAD);
+  });
+
   it("is said on the panel drawn after the same command lost its answer on a replaced one", async () => {
     const { first, page, second } = await sentTwice("suspend");
     page.queue.push(state("suspended"));
