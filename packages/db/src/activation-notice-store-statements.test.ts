@@ -25,11 +25,9 @@ const { createActivationNoticeStore, parseActivationNoticeReread } =
 const NOTICE = "0199f0aa-2b3c-7d4e-8f90-123456789abc";
 const ORG = "org_1";
 const NOW = new Date("2026-11-12T17:00:00.000Z");
-const STILL_OWED = [
-  "sent_at IS NULL",
-  "failed_at IS NULL",
-  "skipped_reason IS NULL",
-];
+const OWED_NOTICE_OF_THE_STORE =
+  "WHERE id = $1::uuid AND organization_id = $2 AND sent_at IS NULL AND failed_at IS NULL AND skipped_reason IS NULL";
+const SPACES = /\s+/g;
 
 function store() {
   return createActivationNoticeStore("postgres://gate:secret@127.0.0.1:1/none");
@@ -41,19 +39,11 @@ function sent() {
   const [statement, values] = mocks.query.mock.calls[0] as [string, unknown[]];
   const at = statement.indexOf("WHERE");
   return {
-    filter: statement.slice(at),
+    filter: statement.slice(at).replace(SPACES, " ").trim(),
     head: statement.slice(0, at),
     statement,
     values,
   };
-}
-
-function expectOwedNoticeOfTheStore(filter: string) {
-  expect(filter).toContain("id = $1::uuid");
-  expect(filter).toContain("organization_id = $2");
-  for (const condition of STILL_OWED) {
-    expect(filter).toContain(condition);
-  }
 }
 
 beforeEach(() => {
@@ -67,7 +57,7 @@ describe("the notice a store claims", () => {
     await store().claim(NOTICE, ORG);
 
     const { filter, values } = sent();
-    expectOwedNoticeOfTheStore(filter);
+    expect(filter).toBe(OWED_NOTICE_OF_THE_STORE);
     expect(values).toEqual([NOTICE, ORG]);
   });
 
@@ -93,7 +83,7 @@ describe("the outcome written on a notice", () => {
       "first_attempted_at = COALESCE(first_attempted_at, pg_catalog.clock_timestamp())"
     );
     expect(head).toContain("last_attempted_at = pg_catalog.clock_timestamp()");
-    expectOwedNoticeOfTheStore(filter);
+    expect(filter).toBe(OWED_NOTICE_OF_THE_STORE);
     expect(values).toEqual([NOTICE, ORG]);
   });
 
@@ -102,7 +92,7 @@ describe("the outcome written on a notice", () => {
 
     const { filter, head, values } = sent();
     expect(head).toContain("SET sent_at = pg_catalog.now()");
-    expectOwedNoticeOfTheStore(filter);
+    expect(filter).toBe(OWED_NOTICE_OF_THE_STORE);
     expect(values).toEqual([NOTICE, ORG]);
   });
 
@@ -112,7 +102,7 @@ describe("the outcome written on a notice", () => {
     const { filter, head, values } = sent();
     expect(head).toContain("failed_at = pg_catalog.now(), failure_code = $3");
     expect(head).not.toContain("sent_at");
-    expectOwedNoticeOfTheStore(filter);
+    expect(filter).toBe(OWED_NOTICE_OF_THE_STORE);
     expect(values).toEqual([NOTICE, ORG, "email_rejected"]);
   });
 
@@ -122,7 +112,7 @@ describe("the outcome written on a notice", () => {
     const { filter, head, values } = sent();
     expect(head).toContain("SET skipped_reason = $3");
     expect(head).not.toContain("sent_at");
-    expectOwedNoticeOfTheStore(filter);
+    expect(filter).toBe(OWED_NOTICE_OF_THE_STORE);
     expect(values).toEqual([NOTICE, ORG, "switched_off"]);
   });
 

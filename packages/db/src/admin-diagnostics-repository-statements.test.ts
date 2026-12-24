@@ -49,7 +49,7 @@ describe("the function each read of the Admin runs", () => {
 });
 
 describe("the limits of the funnel read", () => {
-  it("gives the database 2 s, under the connection's own 5 s", async () => {
+  it("gives the database 2 s", async () => {
     const { client: database, query } = answering({});
 
     await readActivationFunnel(database, PRINCIPAL, 4);

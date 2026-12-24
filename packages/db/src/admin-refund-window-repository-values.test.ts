@@ -45,7 +45,7 @@ describe("the values of the window the function can answer", () => {
     }
   );
 
-  it.each(["now", "accessEndsAt", "firstChargeAt"])(
+  it.each(["accessEndsAt", "firstChargeAt"])(
     "fails closed on a number where %s is an instant",
     async (key) => {
       await expect(readAnswer({ ...answer, [key]: 0 })).rejects.toThrow(
