@@ -18,7 +18,11 @@ import { brasiliaMomentText } from "../format";
 import { createNotice } from "../notice";
 import { RECORD_LABEL } from "../record-label";
 import { limitText, writeMayHaveHappened } from "../refusal";
-import type { MaskedCustomer, SupportCaseDetail } from "../types";
+import type {
+  MaskedCustomer,
+  MaskedCustomerPage,
+  SupportCaseDetail,
+} from "../types";
 import { createReveal, type Reveal } from "./reveal";
 import type { StoreActionsCase } from "./store-actions";
 
@@ -163,8 +167,9 @@ function failureText(failure: ApiFailure, notFound: string): string {
  * access in force is the one the case's own read says is the operator's (by the database's clock); the end shown is
  * the one the server answered. Reading is a click, a page of at most 50 at a time, and the pages stay only in this
  * page's memory: they leave the DOM when the access ends, is refused, is found past its end or the page is hidden. With
- * no timer for the list, "past its end" is checked, against the end the server gave, at every
- * interaction with the section; the server refuses the read of an access that ended whatever the page shows.
+ * no timer for the list, "past its end" is checked, against the end the server gave, at every interaction with the
+ * section and when a page of customers arrives, so one that arrives past the end is neither kept nor drawn; the server
+ * refuses the read of an access that ended whatever the page shows.
  * Revealing a field is `reveal.ts`, which holds the page's only timer and drops its value on its own.
  */
 export function accessView(
@@ -479,6 +484,20 @@ export function accessView(
     notice.alert(failureText(failure, "Este atendimento não foi encontrado."));
   };
 
+  const showPage = (page: MaskedCustomerPage, more: boolean) => {
+    if (!stillActive()) {
+      return;
+    }
+    customers = more ? [...customers, ...page.customers] : page.customers;
+    ({ next } = page);
+    listed = true;
+    renderState();
+    renderList();
+    notice.success(
+      more ? "Mais clientes lidos." : "Clientes lidos. Estão mascarados."
+    );
+  };
+
   async function readPage(more: boolean) {
     if (busy || !stillActive()) {
       return;
@@ -503,15 +522,7 @@ export function accessView(
       await readFailed(answer);
       return;
     }
-    const page = answer.data;
-    customers = more ? [...customers, ...page.customers] : page.customers;
-    ({ next } = page);
-    listed = true;
-    renderState();
-    renderList();
-    notice.success(
-      more ? "Mais clientes lidos." : "Clientes lidos. Estão mascarados."
-    );
+    showPage(answer.data, more);
   }
 
   const reviewFacts = (
