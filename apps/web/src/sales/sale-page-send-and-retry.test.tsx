@@ -8,7 +8,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { rememberFirstSteps } from "../app-shell/first-steps";
+import { clearFirstSteps, rememberFirstSteps } from "../app-shell/first-steps";
 import { StaticOrganizationProvider } from "../lib/current-organization";
 import { writeSaleDraft } from "./sale-draft-storage";
 import {
@@ -223,6 +223,8 @@ beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
   window.localStorage.clear();
   window.sessionStorage.clear();
+  // the steps also live in the page's memory, which outlives the storage
+  clearFirstSteps();
   mocks.confirm.mockReset();
   mocks.queue.mockReset();
   mocks.listBalances.mockReset();
@@ -305,6 +307,7 @@ describe("Vender: o envio da venda", () => {
   });
 
   it("numa loja que já vendeu, a venda não é anunciada como a primeira", async () => {
+    rememberFirstSteps(ORG, null);
     mocks.confirm.mockResolvedValue(confirmed());
     seedDraft();
     await mount();

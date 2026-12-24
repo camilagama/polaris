@@ -6,6 +6,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -231,7 +232,7 @@ describe("Vender: o que a tela escolhe e diz", () => {
     expect(view.container.textContent).not.toContain(NO_PROFILE_LABEL);
   });
 
-  it("o preço digitado fica na troca de variante, com o aviso, e o aviso sai quando um preço é editado", async () => {
+  it("o preço digitado fica na troca de variante, com o aviso, e o aviso sai quando o preço cobrado é editado", async () => {
     await mount();
     await pickVariant(BLUE_OPTION);
     type("Preço cobrado (un.)", "45,00");
@@ -279,6 +280,8 @@ describe("Vender: limpar a venda", () => {
 
     await clear();
 
+    // an open dialog hides the page from the role queries: without this the alert would be "gone" for free
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -299,9 +302,9 @@ describe("Vender: o foco ao dividir o pagamento", () => {
     await mount();
 
     await click(button("Dividir pagamento"));
-    await nextFrame();
-
-    expect(document.activeElement?.id).toBe("sale-part-1-amount");
+    await waitFor(() =>
+      expect(document.activeElement?.id).toBe("sale-part-1-amount")
+    );
   });
 
   it("confirmar com as partes sem fechar o total leva o foco à linha da diferença", async () => {
@@ -312,9 +315,10 @@ describe("Vender: o foco ao dividir o pagamento", () => {
     await nextFrame();
 
     await click(confirmButton());
-    await nextFrame();
 
+    await waitFor(() =>
+      expect(document.activeElement?.id).toBe("sale-split-balance")
+    );
     expect(mocks.confirm).not.toHaveBeenCalled();
-    expect(document.activeElement?.id).toBe("sale-split-balance");
   });
 });

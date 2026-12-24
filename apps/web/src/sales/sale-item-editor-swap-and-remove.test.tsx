@@ -236,14 +236,9 @@ describe("o item escolhido: o que a linha mostra", () => {
     expect(charged().getAttribute("aria-invalid")).not.toBe("true");
   });
 
-  it("o preço cobrado não aceita texto além do limite de um valor", async () => {
-    const { person } = renderItem({
-      item: { ...ITEM, chargedUnitPrice: "" },
-    });
-    const onScreen = charged();
+  it("o campo do preço cobrado tem o limite de tamanho de um valor", () => {
+    renderItem();
 
-    await person.type(onScreen, "9".repeat(MONEY_TEXT_MAX_LENGTH + 5));
-
-    expect(onScreen.maxLength).toBe(MONEY_TEXT_MAX_LENGTH);
+    expect(charged().maxLength).toBe(MONEY_TEXT_MAX_LENGTH);
   });
 });
