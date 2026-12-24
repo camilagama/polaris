@@ -45,6 +45,7 @@ scripts/backup/*.test.mjs
 scripts/verify-migration-compat.test.mjs
 scripts/verify-migration-compat-bypass.test.mjs
 scripts/verify-migration-compat-column-default.test.mjs
+scripts/verify-migration-compat-default-null.test.mjs
 packages/domain/scripts/*.test.ts
 
 # --- Classe: concorrência (locks, idempotência, filas, corrida de abas) ---

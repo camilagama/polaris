@@ -95,8 +95,11 @@ export interface AccessCase extends StoreActionsCase {
 }
 
 interface Hooks {
-  /** Reads the whole case again and shows it; false when it could not be shown. */
-  reload: (message: AccessMessage) => Promise<boolean>;
+  /**
+   * Reads the whole case again and shows it. "failed" when it could not be read; "setAside" when the screen chose not
+   * to draw what was read.
+   */
+  reload: (message: AccessMessage) => Promise<"failed" | "setAside" | "shown">;
 }
 
 interface ActiveAccess {
@@ -455,13 +458,24 @@ export function accessView(
     again: () => Promise<void>,
     failedText: string
   ) => {
-    if (closedWithCase || (await hooks.reload(message))) {
+    if (closedWithCase) {
+      return;
+    }
+    const read = await hooks.reload(message);
+    if (read === "shown") {
       return;
     }
     writing = false;
     leave();
     dom.fill(stateBox, rereadButton(again));
-    notice.alert(failedText);
+    if (read === "failed") {
+      notice.alert(failedText);
+    } else if (message.text === REREAD_DONE) {
+      notice.clear();
+    } else {
+      // nothing failed: what is left to say is how the command ended
+      notice[message.kind](message.text);
+    }
   };
 
   const reloadWith = (message: AccessMessage): Promise<void> =>
