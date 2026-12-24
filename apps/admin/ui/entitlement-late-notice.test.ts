@@ -223,19 +223,34 @@ describe("a grant answered after its panel was replaced", () => {
     });
   }
 
-  it("keeps the focus on the field when the read that follows fails", async () => {
-    const page = await sentAndReplaced();
-    await page.click(GIVE);
-    const reason = byId(page.root, "concessao-motivo");
-    reason.focus();
-    page.queue.push(unavailable());
-    await page.sent.release(granted());
+  for (const [where, id] of [
+    ["field", "concessao-motivo"],
+    ["heading", "concessao-formulario"],
+  ] as const) {
+    it(`keeps the focus on the ${where} when the read that follows fails`, async () => {
+      const page = await sentAndReplaced();
+      await page.click(GIVE);
+      const focused = byId(page.root, id);
+      focused.focus();
+      page.queue.push(unavailable());
+      await page.sent.release(granted());
 
-    expect(page.reads()).toBe(1);
-    expect(page.said()).toContain(
-      "Liberações temporárias em vigor: não lidas."
-    );
-    expect(page.document.activeElement).toBe(reason);
+      expect(page.reads()).toBe(1);
+      expect(page.said()).toContain(
+        "Liberações temporárias em vigor: não lidas."
+      );
+      expect(page.document.activeElement).toBe(focused);
+    });
+  }
+
+  it("does not deny with an older refusal a newer send still unanswered", async () => {
+    const page = await sentAndReplaced();
+    page.queue.push(pending().answer);
+    await page.click(GIVE);
+    await page.send();
+    await page.sent.release(json({ error: "invalid_value" }, 400));
+
+    expect(page.said()).not.toContain("Nada foi dado.");
   });
 
   it("shows a problem as an alert", async () => {
@@ -306,6 +321,21 @@ describe("a grant answered while the case is being read again", () => {
       expect(page.writes("POST")).toHaveLength(1);
     });
   }
+
+  it("says it on the panel drawn when a second read overtakes the first", async () => {
+    const sent = pending();
+    const page = await open([sent.answer, unavailable(), pending().answer]);
+    await page.click(GIVE);
+    await page.send();
+    await page.readCaseAgain();
+    page.queue.push(report());
+    await sent.release(granted());
+    page.queue.push(json(detail()), report());
+    await page.click("Recarregar o atendimento");
+
+    expect(page.said()).toContain(GIVEN);
+    expect(page.reads()).toBe(2);
+  });
 
   it("does not say again an answer already seen before the read", async () => {
     const page = await open([granted(), report()]);

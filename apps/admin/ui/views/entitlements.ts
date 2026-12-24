@@ -98,7 +98,9 @@ interface Answer {
  * still said.
  */
 export interface GrantScreen {
-  /** The latest answer and the latest case read by then: the panel that read draws says it again. */
+  /** The number of the read that drew the panel made last. */
+  drawn: number;
+  /** The latest answer and the latest case read by then: a panel drawn by a newer read than the one before says it. */
   latest: { answer: Answer; read: number } | null;
   /** Says an answer on the panel made last, which is the one on screen. */
   say: ((answer: Answer) => void) | null;
@@ -215,7 +217,6 @@ export function entitlementsView(
 ): HTMLElement {
   const { api, context, dom, now } = tools;
   const { sentIds } = screen;
-  const builtAt = screen.read();
   const mayDiagnose = tools.can("organization:diagnose");
   // not the panel's notice: that one takes the focus, and every line said there covers the one before
   const lateStatus = dom.el("p", { class: "status", role: "status" });
@@ -416,7 +417,8 @@ export function entitlementsView(
       lateStatus.textContent = text;
     }
     if (reread && mayDiagnose) {
-      readGrants(false, listNotice.readFailed);
+      // nobody asked for this read here: its failure is announced where the focus is, not moved to
+      readGrants(false, listNotice.status);
     }
   };
 
@@ -592,7 +594,7 @@ export function entitlementsView(
 
   /**
    * A send of a grant that did not certainly succeed; `failure` is null when there is no certain answer, and `openId`
-   * is null when a later send of the content already settled it.
+   * is null when a later send of the content leaves nothing true to say about this one elsewhere.
    */
   const grantNotGiven = (
     failure: ApiFailure | null,
@@ -651,8 +653,11 @@ export function entitlementsView(
       return;
     }
     const failure = answer.ok || writeMayHaveHappened(answer) ? null : answer;
-    // a later send of this content that certainly succeeded has settled what this one left open
-    const open = sentIds.get(fingerprint)?.commandId === commandId;
+    // left open while the ID is kept: a later certain success drops it. A refusal ("Nada foi dado") speaks only for the
+    // latest send, or it would deny a newer one still without a certain answer
+    const latest = sentIds.get(fingerprint);
+    const open =
+      failure === null ? latest?.commandId === commandId : latest === sent;
     grantNotGiven(failure, fields, buttons, open ? commandId : null);
   };
 
@@ -734,10 +739,11 @@ export function entitlementsView(
 
   start();
   screen.say = sayLate;
-  // answered while the read that made this panel was on its way: the panel it replaced said it and is gone
-  if (screen.latest?.read === builtAt) {
+  // answered while a newer read of the case was on its way: the panel it replaced said it and is gone
+  if (screen.latest !== null && screen.latest.read > screen.drawn) {
     sayLate(screen.latest.answer);
   }
+  screen.drawn = screen.read();
   return dom.el(
     "section",
     { "aria-labelledby": "plano-titulo", class: "action-panel" },
