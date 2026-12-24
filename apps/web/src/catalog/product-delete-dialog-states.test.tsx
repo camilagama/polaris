@@ -26,6 +26,7 @@ const REFUSAL: ProductDeleteRefusal = {
   toStock: false,
 };
 const UNKNOWN_COUNT = /Este produto libera as variantes dele do seu plano\./;
+const ONE_VARIANT = /Este produto libera 1 variante do seu plano\./;
 const ANY_COUNT = /Este produto libera/;
 const NAME_FIELD = /Digite o nome do produto/;
 const KEEP_ARCHIVED = "Manter arquivado";
@@ -115,10 +116,10 @@ describe("Excluir produto: enquanto as variantes são lidas", () => {
 
 describe("Excluir produto: sem conexão", () => {
   it("o botão fica desligado mesmo com o nome certo", async () => {
-    getVariants.mockResolvedValue({ variants: [] });
+    getVariants.mockResolvedValue({ variants: [{ id: "v1" }] });
     render(dialog({ isOffline: true }));
     await typeName();
-    await readSettled();
+    await screen.findByText(ONE_VARIANT);
 
     expect(deleteButton().getAttribute("aria-disabled")).toBe("true");
   });
@@ -131,7 +132,7 @@ describe("Excluir produto: depois da recusa", () => {
     await typeName();
 
     view.rerender(dialog({ pending: true }));
-    // the field is off during the call: the focus leaves it, here to the only other control
+    // the field is off during the call and loses the focus; happy-dom keeps it there, so the test moves it
     act(() => screen.getByRole("button", { name: KEEP_ARCHIVED }).focus());
     expect(document.activeElement).not.toBe(nameField());
     view.rerender(dialog({ refusal: REFUSAL }));

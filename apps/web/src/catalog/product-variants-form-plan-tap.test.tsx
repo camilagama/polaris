@@ -6,6 +6,7 @@ import {
   fireEvent,
   render,
   screen,
+  within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StaticOrganizationProvider } from "../lib/current-organization";
@@ -202,11 +203,11 @@ describe("o convite para o Pro aparece uma vez só", () => {
 
     await tap(addAll());
 
-    expect(
-      screen.getByText(overCapMessage(3, { max: 2, source: "plan" }), {
-        exact: false,
-      })
-    ).toBeTruthy();
+    const refusal = screen.getByText(
+      overCapMessage(3, { max: 2, source: "plan" }),
+      { exact: false }
+    );
+    expect(within(refusal).getByText(PRO_LINK)).toBeTruthy();
     expect(screen.getAllByText(PRO_LINK)).toHaveLength(1);
   });
 
@@ -226,7 +227,8 @@ describe("o convite para o Pro aparece uma vez só", () => {
 
     await tap(screen.getByRole("button", { name: "Salvar variantes" }));
 
-    expect(screen.getByText(VARIANT_LIMIT_REACHED)).toBeTruthy();
+    const refusal = screen.getByText(VARIANT_LIMIT_REACHED, { exact: false });
+    expect(within(refusal).getByText(PRO_LINK)).toBeTruthy();
     expect(screen.getAllByText(PRO_LINK)).toHaveLength(1);
   });
 });
