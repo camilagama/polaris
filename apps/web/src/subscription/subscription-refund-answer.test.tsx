@@ -126,6 +126,7 @@ describe("o reembolso pedido à espera da confirmação", () => {
       within(screen.getByRole("dialog")).getByRole("button", REFUND_BUTTON)
     );
     await advance(500);
+    expect(readPlan.mock.calls.length).toBeGreaterThan(1);
     expect(screen.getByText(REQUESTED)).toBeTruthy();
     expect(screen.queryByText(NOT_DONE)).toBeNull();
   });

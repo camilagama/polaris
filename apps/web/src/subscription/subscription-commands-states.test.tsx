@@ -93,6 +93,7 @@ beforeEach(() => {
   openOverduePayment.mockReset();
   onReread.mockReset();
   open.mockReset();
+  visibility = "visible";
   vi.spyOn(window, "open").mockImplementation(open);
   vi.spyOn(document, "visibilityState", "get").mockImplementation(
     () => visibility
@@ -128,6 +129,7 @@ describe("a página da cobrança pendente", () => {
     answerWith(PAGE);
     const view = render(actions(GRACE));
     await pay();
+    expect(open).toHaveBeenCalledTimes(1);
     view.rerender(actions(ACTIVE));
     turn("visible");
     expect(onReread).not.toHaveBeenCalled();
@@ -141,8 +143,8 @@ describe("o que cada estado da assinatura oferece", () => {
     expect(screen.getByText(NOT_PAID)).toBeTruthy();
   });
 
-  it("na carência sem página de cobrança, a frase da cobrança pendente não aparece", () => {
-    render(
+  it("na carência sem página de cobrança e com a renovação cancelada, o bloco não diz nada", () => {
+    const view = render(
       actions({
         ...GRACE,
         method: "pix_automatic",
@@ -150,25 +152,29 @@ describe("o que cada estado da assinatura oferece", () => {
         renewalCancelled: true,
       })
     );
-    expect(screen.queryByText(NOT_PAID)).toBeNull();
+    expect(view.container.textContent).toBe("");
   });
 
-  it("com o reembolso ainda não concluído, o botão de desistir não fica ao lado do de tentar de novo", () => {
+  it("com o reembolso ainda não concluído há só o botão de tentar de novo, sem o de desistir", () => {
+    const plan: BillingPlanView = {
+      ...ACTIVE,
+      refund: { amount: "24.90", until: UNTIL, via: "app" },
+      refundPending: true,
+      renewalCancelled: true,
+    };
     render(
-      actions({
-        ...ACTIVE,
-        refund: { amount: "24.90", until: UNTIL, via: "app" },
-        refundPending: true,
-        renewalCancelled: true,
-      })
+      <>
+        <RefundRetry onDialog={noop} plan={plan} />
+        {actions(plan)}
+      </>
     );
-    expect(
-      screen.queryByRole("button", { name: "Desistir e receber o reembolso" })
-    ).toBeNull();
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "Tentar o reembolso de novo",
+    ]);
   });
 
   it("o reembolso pendente que é do suporte não oferece tentar de novo pelo app", () => {
-    render(
+    const view = render(
       <RefundRetry
         onDialog={noop}
         plan={{
@@ -178,6 +184,6 @@ describe("o que cada estado da assinatura oferece", () => {
         }}
       />
     );
-    expect(screen.queryByRole("button")).toBeNull();
+    expect(view.container.textContent).toBe("");
   });
 });
