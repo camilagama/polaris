@@ -45,7 +45,9 @@ describe("what the deployed version check must not let through", () => {
   it.each(["api_key=abc123", "api-key: abc123", "APIKEY = abc123"])(
     "redacts the value of %s",
     (text) => {
-      expect(cleanStderr(text, {})).not.toContain("abc123");
+      const clean = cleanStderr(text, {});
+    expect(clean).toContain("[redacted]");
+    expect(clean).not.toContain("abc123");
     }
   );
 });

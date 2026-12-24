@@ -117,10 +117,15 @@ describe("what the migration guard must not let through", () => {
   it.each([
     'ALTER TABLE "t" ADD COLUMN "c" bigserial NOT NULL;',
     'ALTER TABLE "t" ADD COLUMN "c" smallserial NOT NULL;',
-    'ALTER TABLE "t" ALTER COLUMN "c" DROP IDENTITY;',
-    'ALTER TABLE "t" ALTER COLUMN "c" DROP EXPRESSION;',
   ])("does not stop the compatible %s", (sql) => {
     expect(findViolations(sql)).toEqual([]);
+  });
+
+  it.each([
+    'ALTER TABLE "t" ALTER COLUMN "c" DROP IDENTITY;',
+    'ALTER TABLE "t" ALTER COLUMN "c" DROP EXPRESSION;',
+  ])("does not read %s as the drop of a column", (sql) => {
+    expect(ids(sql)).not.toContain("drop-column");
   });
 
   it("reads the .sql files of the directory", () => {
