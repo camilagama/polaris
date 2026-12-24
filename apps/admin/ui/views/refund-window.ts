@@ -189,8 +189,11 @@ export function refundWindowView(
       const shown = windowFacts(dom, view, choice);
       const actions = billingActionsView(tools, {
         busy: (on) => {
-          locked = on;
-          cases.busy(on);
+          // a late answer for the store left behind must not release the one on the screen
+          if (builtFor === turn) {
+            locked = on;
+            cases.busy(on);
+          }
         },
         choice,
         notice,
