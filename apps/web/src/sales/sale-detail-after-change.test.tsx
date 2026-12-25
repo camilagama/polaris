@@ -133,6 +133,31 @@ const CANCELLED: SaleDetailReadModel = {
     saleId: SALE_ID,
   },
 };
+const ALL_RETURNED: SaleDetailReadModel = {
+  ...DETAIL,
+  returnSummary: DETAIL.returnSummary.map((line) => ({
+    ...line,
+    availableToReturn: 0,
+    restockedQuantity: 2,
+    returnedQuantity: 2,
+  })),
+  returns: [
+    {
+      commandId: "00000000-0000-4000-8000-000000000092",
+      id: "00000000-0000-4000-8000-000000000093",
+      items: DETAIL.returnSummary.map((line) => ({
+        position: line.position,
+        restockedQuantity: 2,
+        returnedQuantity: 2,
+      })),
+      reasonCode: null,
+      reasonNote: null,
+      returnedAt: "2026-06-11T12:00:00.000Z",
+      returnedBy: "Ana",
+      saleId: SALE_ID,
+    },
+  ],
+};
 const CANCEL_RESULT = {
   replayed: false,
   restocked: [{ position: 0, quantity: 2 }],
@@ -147,6 +172,8 @@ const CANCEL_SALE = { name: "Cancelar venda" };
 const REGISTER_RETURN = { name: "Registrar devolução" };
 const RETURNED_FIELD = { name: "Devolver agora: Camiseta (até 2)" };
 const UPDATING = "Atualizando a venda…";
+const RELOADED = "Recarregamos os dados";
+const NOTHING_LEFT = "Todas as unidades já foram devolvidas.";
 
 function renderPage() {
   window.history.replaceState(null, "", `/sales/detail?saleId=${SALE_ID}`);
@@ -243,8 +270,9 @@ describe("o Detalhe da venda depois de cancelar ou devolver", () => {
     renderPage();
 
     await confirmCancel();
-    await waitFor(() => expect(getSale).toHaveBeenCalledTimes(2));
+    await screen.findAllByText(RELOADED, { exact: false });
 
+    expect(getSale).toHaveBeenCalledTimes(2);
     expect(screen.queryByText(UPDATING)).toBeNull();
   });
 
@@ -263,7 +291,8 @@ describe("o Detalhe da venda depois de cancelar ou devolver", () => {
 
     await second.answer(CANCELLED);
 
-    expect(pageText()).toContain("Recarregamos os dados");
+    expect(screen.getByRole("note", { name: "Venda cancelada" })).toBeTruthy();
+    expect(pageText()).toContain(RELOADED);
   });
 
   it("uma leitura atrasada não passa por cima da mais nova", async () => {
@@ -271,36 +300,47 @@ describe("o Detalhe da venda depois de cancelar ou devolver", () => {
     getSale
       .mockResolvedValueOnce(DETAIL)
       .mockReturnValueOnce(slow.promise)
-      .mockResolvedValue(CANCELLED);
+      .mockResolvedValue(ALL_RETURNED);
     renderPage();
     await confirmReturn();
     await confirmReturn();
-    await screen.findByRole("note", { name: "Venda cancelada" });
+    await screen.findByText(NOTHING_LEFT);
 
     await slow.answer(DETAIL);
 
-    expect(screen.getByRole("note", { name: "Venda cancelada" })).toBeTruthy();
+    expect(screen.getByText(NOTHING_LEFT)).toBeTruthy();
   });
 
-  it("cancelar uma venda de mês fechado faz o Início deixar de usar a cópia dos dias anteriores", async () => {
-    const period = { from: "2026-05-01", to: "2026-05-31" };
-    const readAt = "2026-06-11T15:00:00.000Z";
-    const kept = () =>
-      reusablePreviousWindow(
-        null,
-        ORGANIZATION.id,
-        period,
-        "2026-06-11",
-        ORGANIZATION.timezone
-      );
-    rememberPreviousWindow(ORGANIZATION.id, previousDays(period, readAt));
-    expect(kept()).not.toBeNull();
-    renderPage();
+  it.each([
+    ["de um mês fechado, deixa de usar", "2026-05-10", false],
+    ["do mês aberto, segue usando", "2026-06-05", true],
+  ])(
+    "depois de cancelar uma venda %s a cópia dos dias anteriores no Início",
+    async (_name, occurredOn, stillKept) => {
+      const period = { from: "2026-05-01", to: "2026-05-31" };
+      const readAt = "2026-06-11T15:00:00.000Z";
+      const kept = () =>
+        reusablePreviousWindow(
+          null,
+          ORGANIZATION.id,
+          period,
+          "2026-06-11",
+          ORGANIZATION.timezone
+        );
+      rememberPreviousWindow(ORGANIZATION.id, previousDays(period, readAt));
+      expect(kept()).not.toBeNull();
+      getSale.mockResolvedValue({
+        ...DETAIL,
+        sale: { ...DETAIL.sale, sale: { ...DETAIL.sale.sale, occurredOn } },
+      });
+      renderPage();
 
-    await confirmCancel();
+      await confirmCancel();
+      await waitFor(() => expect(getSale).toHaveBeenCalledTimes(2));
 
-    await waitFor(() => expect(kept()).toBeNull());
-  });
+      expect(kept() !== null).toBe(stillKept);
+    }
+  );
 });
 
 /** The summary of the days before the open month, as the Início keeps it. */

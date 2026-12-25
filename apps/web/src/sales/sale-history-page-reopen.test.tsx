@@ -7,6 +7,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StaticOrganizationProvider } from "../lib/current-organization";
@@ -66,7 +67,10 @@ const NO_FILTERS = {
 };
 const SITUATION_PILL = { name: "Tirar o filtro Situação" };
 
+const CUSTOMER_PILL = { name: "Tirar o filtro Cliente" };
+
 const scrollTo = vi.fn();
+const scrollYBefore = Object.getOwnPropertyDescriptor(window, "scrollY");
 
 function open() {
   window.history.replaceState(null, "", "/sales/history");
@@ -78,16 +82,17 @@ function open() {
 }
 
 /** What a sale opened from the list and left by its "Voltar" keeps in the tab. */
-function leftASaleAt(scrollY: number, status = "") {
+function leftASaleAt(scrollY: number, filters = {}) {
   rememberHistoryReturn(sessionStorage, ORGANIZATION.id, SALE.id, {
-    filters: { ...NO_FILTERS, status },
+    filters: { ...NO_FILTERS, ...filters },
     scrollY,
   });
   armHistoryReturn(sessionStorage, SALE.id);
 }
 
 async function theRow() {
-  const row = await screen.findByText("Maria");
+  // the customer is named in the pill too: only the one inside the row's link counts
+  const row = await screen.findByText("Maria", { selector: "a span" });
   return row.closest("a") as HTMLAnchorElement;
 }
 
@@ -111,7 +116,9 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
-  Reflect.deleteProperty(window, "scrollY");
+  if (scrollYBefore) {
+    Object.defineProperty(window, "scrollY", scrollYBefore);
+  }
 });
 
 describe("abrir uma venda pelo Histórico e voltar", () => {
@@ -128,11 +135,11 @@ describe("abrir uma venda pelo Histórico e voltar", () => {
     open();
     await theRow();
 
-    expect(scrollTo).toHaveBeenCalledWith({ top: 420 });
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledWith({ top: 420 }));
   });
 
   it("volta com os filtros que valiam no toque, não com os da abertura", async () => {
-    leftASaleAt(0, "confirmed");
+    leftASaleAt(0, { customer: "Maria", status: "confirmed" });
     const first = open();
     await theRow();
     fireEvent.click(screen.getByRole("button", SITUATION_PILL));
@@ -142,6 +149,7 @@ describe("abrir uma venda pelo Histórico e voltar", () => {
     open();
     await theRow();
 
+    expect(screen.getByRole("button", CUSTOMER_PILL)).toBeTruthy();
     expect(screen.queryByRole("button", SITUATION_PILL)).toBeNull();
   });
 
@@ -159,7 +167,7 @@ describe("abrir uma venda pelo Histórico e voltar", () => {
     await act(async () => answer(PAGE));
     await theRow();
 
-    expect(scrollTo.mock.calls).toEqual([[{ top: 300 }]]);
+    await waitFor(() => expect(scrollTo.mock.calls).toEqual([[{ top: 300 }]]));
   });
 
   it("rola uma vez só: a lista que some e volta não leva a pessoa de volta", async () => {
@@ -167,16 +175,18 @@ describe("abrir uma venda pelo Histórico e voltar", () => {
       .mockResolvedValueOnce(PAGE)
       .mockRejectedValueOnce(new Error("rede"))
       .mockResolvedValue(PAGE);
-    leftASaleAt(300, "confirmed");
+    leftASaleAt(300, { status: "confirmed" });
     open();
     await theRow();
-    expect(scrollTo).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledTimes(1));
 
     fireEvent.click(screen.getByRole("button", SITUATION_PILL));
     fireEvent.click(
       await screen.findByRole("button", { name: "Tentar novamente" })
     );
     await theRow();
+    // the scroll is an effect: give it the chance to run before saying it did not
+    await act(async () => undefined);
 
     expect(scrollTo).toHaveBeenCalledTimes(1);
   });

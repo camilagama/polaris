@@ -98,12 +98,21 @@ afterEach(() => {
 
 describe("o total no fim do Histórico", () => {
   it("sem conexão soma o que está no aparelho, avisa e não pede o total do período", async () => {
-    // no local store: the rows still come from the mocked read
-    workspace.current = { online: false, stores: {} };
+    const kept = [
+      SALE,
+      {
+        ...SALE,
+        id: "00000000-0000-4000-8000-000000000002",
+        totalDue: "15.00",
+      },
+    ];
+    const writer = { recentSalesRows: () => Promise.resolve(kept) };
+    workspace.current = { dataVersion: 1, online: false, stores: { writer } };
     open(PERIOD);
 
-    await screen.findByText("Maria");
+    await waitFor(() => expect(screenText()).toContain("R$ 25,00"));
 
+    expect(list).not.toHaveBeenCalled();
     expect(periodSummary).not.toHaveBeenCalled();
     expect(screen.getByText(SCREEN_TOTAL_LABEL)).toBeTruthy();
     expect(screen.getByText(PERIOD_TOTAL_OFFLINE_NOTICE)).toBeTruthy();

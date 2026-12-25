@@ -228,14 +228,16 @@ describe("o cliente no Detalhe da venda", () => {
     }
   });
 
-  it("quando a remoção é recusada, a página diz o que houve", async () => {
+  it("quando a remoção falha, a página diz o que houve", async () => {
     unassignCustomer.mockRejectedValue(new Error("rede"));
     renderPage();
 
     await removeTheCustomer();
 
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).not.toBe("");
+    expect(alert.textContent).toBe(
+      "Não foi possível concluir agora. Recarregamos o estado da venda para você conferir antes de tentar novamente."
+    );
     expect(customerLine().textContent).toContain("Bruno");
   });
 });

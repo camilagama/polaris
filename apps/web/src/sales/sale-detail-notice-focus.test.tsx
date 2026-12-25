@@ -118,6 +118,7 @@ const RETURN_RESULT = {
   replayed: false,
 };
 
+const NOTICE_START = /^Devolução registrada/;
 const ACTIONS_MENU = { name: /^Ações/ };
 const REGISTER_RETURN = { name: "Registrar devolução" };
 const RETURNED_FIELD = { name: "Devolver agora: Camiseta (até 2)" };
@@ -164,9 +165,7 @@ describe("o foco no Detalhe da venda", () => {
     await openReturn();
     await sendReturn();
     await waitFor(() =>
-      expect(document.activeElement?.textContent).toContain(
-        "Devolução registrada"
-      )
+      expect(document.activeElement?.textContent).toMatch(NOTICE_START)
     );
 
     const user = await openReturn();
