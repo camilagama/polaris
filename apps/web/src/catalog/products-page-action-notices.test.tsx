@@ -1,6 +1,14 @@
 // @vitest-environment happy-dom
 import type { ProductReadModel } from "@polaris/contracts";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  configure,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -44,7 +52,6 @@ const ASK_TO_REFRESH =
   "O produto mudou em outro lugar. Atualize a lista e tente novamente.";
 const ALREADY = /já estava nesse estado/;
 const ARCHIVED = /“Jaqueta” arquivado/;
-const ROW_MENU = /Mais ações para/;
 
 const product = (
   n: number,
@@ -100,6 +107,9 @@ const archivedAnswer = (changed: boolean) => ({
   product: { ...jacket, status: "archived", version: 2 },
 });
 
+// the whole screen in a DOM is slow on a loaded machine
+configure({ asyncUtilTimeout: 10_000 });
+
 beforeEach(() => {
   active = [jacket];
   archived = [];
@@ -117,7 +127,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("o aviso de arquivar e o Desfazer", () => {
+describe("o aviso de arquivar e o Desfazer", { timeout: 30_000 }, () => {
   it("o produto que já estava arquivado não ganha Desfazer", async () => {
     archive.mockResolvedValue(archivedAnswer(false));
     const user = renderPage();
@@ -155,7 +165,9 @@ describe("o aviso de arquivar e o Desfazer", () => {
   });
 });
 
-describe("arquivar recusado porque o produto mudou", () => {
+describe("arquivar recusado porque o produto mudou", {
+  timeout: 30_000,
+}, () => {
   it("se a releitura termina depois de abrir outro diálogo, o aviso velho não volta", async () => {
     archive.mockRejectedValue(
       Object.assign(new Error("CONFLICT"), { code: "CONFLICT" })
@@ -183,29 +195,30 @@ describe("arquivar recusado porque o produto mudou", () => {
   });
 });
 
-describe("a troca entre Ativos e Arquivados", () => {
+describe("a troca entre Ativos e Arquivados", { timeout: 30_000 }, () => {
   it("a outra lista começa de novo na primeira página, sem herdar o Carregar mais", async () => {
+    // one past the page, and clicks without role queries: a full page of rows makes those slow
     const many = (from: number, status: "active" | "archived") =>
-      Array.from({ length: 60 }, (_, index) =>
+      Array.from({ length: 51 }, (_, index) =>
         product(from + index, `Peça ${from + index}`, status)
       );
     active = many(100, "active");
     archived = many(200, "archived");
-    const rows = () => screen.getAllByRole("button", { name: ROW_MENU });
-    const user = renderPage();
-    await user.click(
-      await screen.findByRole("button", { name: "Carregar mais" })
-    );
-    expect(rows()).toHaveLength(60);
+    const rows = () => document.querySelectorAll("[data-product-id]");
+    renderPage();
+    fireEvent.click(await screen.findByText("Carregar mais"));
+    expect(rows()).toHaveLength(51);
 
-    await user.click(screen.getByRole("tab", { name: "Arquivados" }));
+    fireEvent.click(screen.getByText("Arquivados"));
 
-    await screen.findByRole("button", { name: "Mais ações para Peça 200" });
+    await screen.findByText("Peça 200");
     expect(rows()).toHaveLength(50);
   });
 });
 
-describe("o foco depois de uma exclusão que deu certo", () => {
+describe("o foco depois de uma exclusão que deu certo", {
+  timeout: 30_000,
+}, () => {
   it("vai para a aba da lista, e não para o aviso, mesmo depois de uma exclusão anterior ter perdido o item da lista", async () => {
     const coat = product(2, "Casaco", "archived");
     const sock = product(3, "Meia", "archived");

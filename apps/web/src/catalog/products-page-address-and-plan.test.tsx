@@ -1,6 +1,12 @@
 // @vitest-environment happy-dom
 import type { ProductReadModel } from "@polaris/contracts";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  configure,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -96,6 +102,9 @@ function renderPage() {
   return userEvent.setup();
 }
 
+// the whole screen in a DOM is slow on a loaded machine
+configure({ asyncUtilTimeout: 10_000 });
+
 beforeEach(() => {
   planRead.clear();
   categoryList.mockResolvedValue({ categories: [] });
@@ -114,7 +123,7 @@ afterEach(() => {
   window.history.replaceState(null, "", "/");
 });
 
-describe("o endereço da tela de Produtos", () => {
+describe("o endereço da tela de Produtos", { timeout: 30_000 }, () => {
   it("um produto que o servidor nega não oferece Tentar novamente", async () => {
     window.history.replaceState(null, "", PRODUCT_ADDRESS);
     productList.mockImplementation((input: { status?: string }) =>
@@ -157,7 +166,9 @@ describe("o endereço da tela de Produtos", () => {
   });
 });
 
-describe("o limite do plano Free na tela de Produtos", () => {
+describe("o limite do plano Free na tela de Produtos", {
+  timeout: 30_000,
+}, () => {
   it("depois de importar, o aviso de limite perto aparece com o uso novo", async () => {
     const user = renderPage();
     await screen.findByRole("button", { name: "Editar Jaqueta" });

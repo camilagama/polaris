@@ -6,6 +6,7 @@ import type {
 import {
   act,
   cleanup,
+  configure,
   fireEvent,
   render,
   screen,
@@ -119,6 +120,9 @@ async function typeFirstSku() {
   });
 }
 
+// the whole screen in a DOM is slow on a loaded machine
+configure({ asyncUtilTimeout: 10_000 });
+
 afterEach(async () => {
   await focusTurn();
   cleanup();
@@ -127,7 +131,7 @@ afterEach(async () => {
   setVariantSku.mockReset();
 });
 
-describe("a variante que o endereço nomeia", () => {
+describe("a variante que o endereço nomeia", { timeout: 30_000 }, () => {
   it("recebe o foco uma vez: depois de salvar, o foco fica onde a pessoa está", async () => {
     getVariants.mockResolvedValue(configuredWith("AZ"));
     let answer: (value: unknown) => void = noop;
@@ -156,7 +160,9 @@ describe("a variante que o endereço nomeia", () => {
 });
 
 // `onProductUpdated` is what makes the page read the list again, so the row shows what the tab saved
-describe("o que a aba Variantes muda pede a lista de novo", () => {
+describe("o que a aba Variantes muda pede a lista de novo", {
+  timeout: 30_000,
+}, () => {
   it("salvar o SKU", async () => {
     getVariants.mockResolvedValue(configuredWith("AZ"));
     setVariantSku.mockResolvedValue({

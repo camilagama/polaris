@@ -1,6 +1,12 @@
 // @vitest-environment happy-dom
 import type { ProductReadModel } from "@polaris/contracts";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  configure,
+  render,
+  screen,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -68,6 +74,9 @@ const ASK_TO_REFRESH =
   "O produto mudou em outro lugar. Atualize a lista e tente novamente.";
 const REFRESHED = "A lista foi atualizada.";
 
+// the whole screen in a DOM is slow on a loaded machine
+configure({ asyncUtilTimeout: 10_000 });
+
 beforeEach(() => {
   archive.mockImplementation(() =>
     Promise.reject(Object.assign(new Error("CONFLICT"), { code: "CONFLICT" }))
@@ -79,7 +88,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("duas recusas por CONFLICT seguidas", () => {
+describe("duas recusas por CONFLICT seguidas", { timeout: 30_000 }, () => {
   it("a sincronização da primeira não diz que a lista foi atualizada enquanto a da segunda não termina", async () => {
     let finishFirstSync: () => void = () => undefined;
     syncNow

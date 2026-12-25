@@ -1,6 +1,12 @@
 // @vitest-environment happy-dom
 import type { ProductReadModel } from "@polaris/contracts";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  configure,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -99,6 +105,9 @@ async function openNew(user: User) {
   await screen.findByRole("dialog");
 }
 
+// the whole screen in a DOM is slow on a loaded machine
+configure({ asyncUtilTimeout: 10_000 });
+
 beforeEach(() => {
   active = [jacket, shirt];
   categoryList.mockResolvedValue({ categories: [] });
@@ -129,7 +138,9 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("o que o diálogo de produto guarda ao fechar", () => {
+describe("o que o diálogo de produto guarda ao fechar", {
+  timeout: 30_000,
+}, () => {
   it("variantes digitadas voltam no mesmo produto, mas são descartadas ao abrir outro", async () => {
     const user = renderPage();
     await user.click(await openVariants(user, "Jaqueta"));

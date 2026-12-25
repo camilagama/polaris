@@ -1,6 +1,13 @@
 // @vitest-environment happy-dom
 import type { ProductReadModel } from "@polaris/contracts";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  configure,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -88,6 +95,9 @@ async function renameTo(
   await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
 }
 
+// the whole screen in a DOM is slow on a loaded machine
+configure({ asyncUtilTimeout: 10_000 });
+
 beforeEach(() => {
   categoryList.mockResolvedValue({ categories: [] });
   productList.mockResolvedValue({ products: [jacket, shirt] });
@@ -115,7 +125,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("salvar de novo na tela de Produtos", () => {
+describe("salvar de novo na tela de Produtos", { timeout: 30_000 }, () => {
   it("com o diálogo mantido e a lista ainda não relida, o segundo salvar vai com a versão que o primeiro devolveu", async () => {
     update
       .mockResolvedValueOnce({

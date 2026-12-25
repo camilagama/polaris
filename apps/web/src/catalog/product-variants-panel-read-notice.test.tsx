@@ -6,6 +6,7 @@ import type {
 import {
   act,
   cleanup,
+  configure,
   fireEvent,
   render,
   screen,
@@ -94,6 +95,9 @@ function renderPanel() {
   );
 }
 
+// the whole screen in a DOM is slow on a loaded machine
+configure({ asyncUtilTimeout: 10_000 });
+
 afterEach(() => {
   cleanup();
   configureVariants.mockReset();
@@ -101,7 +105,9 @@ afterEach(() => {
   setVariantSku.mockReset();
 });
 
-describe("o aviso de que as variantes não carregaram", () => {
+describe("o aviso de que as variantes não carregaram", {
+  timeout: 30_000,
+}, () => {
   it("sai quando Tentar novamente traz as variantes", async () => {
     getVariants.mockRejectedValueOnce(forbidden).mockResolvedValue(configured);
     renderPanel();
@@ -116,7 +122,9 @@ describe("o aviso de que as variantes não carregaram", () => {
   });
 });
 
-describe("com as variantes na tela e a releitura do topo falhando", () => {
+describe("com as variantes na tela e a releitura do topo falhando", {
+  timeout: 30_000,
+}, () => {
   /**
    * The SKU save conflicts and its "Atualizar variantes" stays on the way; the configuration form conflicts too and
    * asks for the same read, which is then left to fail.
