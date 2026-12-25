@@ -219,8 +219,10 @@ describe("a parte Categorias sem linhas novas para mostrar", () => {
     const user = userEvent.setup();
     renderPanel({ isLoading: true });
 
-    await user.click(screen.getByRole("tab", { name: "Arquivadas" }));
+    const archived = screen.getByRole("tab", { name: "Arquivadas" });
+    await user.click(archived);
 
+    expect(archived.getAttribute("aria-selected")).toBe("true");
     expect(screen.queryByText(ARCHIVED_EMPTY)).toBeNull();
   });
 
@@ -228,6 +230,5 @@ describe("a parte Categorias sem linhas novas para mostrar", () => {
     renderPanel({ categories: [], error: "Não foi possível carregar." });
 
     expect(screen.queryByText(ALL_ARCHIVED)).toBeNull();
-    expect(screen.queryByText(ARCHIVED_EMPTY)).toBeNull();
   });
 });

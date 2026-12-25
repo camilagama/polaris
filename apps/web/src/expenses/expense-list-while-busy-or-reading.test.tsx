@@ -83,9 +83,14 @@ describe("a lista de Despesas relida por cima das linhas", () => {
   });
 
   it("mantém o total das linhas em tela enquanto há mais páginas", () => {
-    renderList({ isLoading: true, nextCursor: "next" });
+    renderList({
+      expenses: [expense, { ...expense, amount: "5.00", id: "e2" }],
+      isLoading: true,
+      nextCursor: "next",
+    });
 
-    expect(screen.getByText("1 despesa · há mais")).toBeTruthy();
+    expect(screen.getByText("2 despesas · há mais")).toBeTruthy();
+    expect(text()).toContain("15,00");
   });
 });
 
@@ -115,16 +120,18 @@ describe("o menu da linha sem conexão", () => {
     connection.online = false;
     const user = userEvent.setup();
     renderList();
-    await user.click(
-      screen.getByRole("button", { name: "Mais ações para Caixas" })
-    );
+    const trigger = screen.getByRole("button", {
+      name: "Mais ações para Caixas",
+    });
+    await user.click(trigger);
+    const item = await screen.findByRole("menuitem", {
+      name: "Anular despesa Caixas",
+    });
 
-    await user.click(
-      await screen.findByRole("menuitem", { name: "Anular despesa Caixas" })
-    );
+    await user.click(item);
 
-    expect(
-      screen.queryByRole("menuitem", { name: "Anular despesa Caixas" })
-    ).not.toBeNull();
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    expect(item.getAttribute("aria-disabled")).toBe("true");
+    expect(item.getAttribute("aria-describedby")).toBeTruthy();
   });
 });

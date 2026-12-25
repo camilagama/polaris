@@ -33,6 +33,7 @@ vi.mock("../lib/read-with-retry", () => ({
 
 import { browserConnection } from "../lib/browser-connection";
 import { StaticOrganizationProvider } from "../lib/current-organization";
+import { expenseErrorMessage } from "./expense-errors";
 import { ExpensesPage } from "./expenses-page";
 
 vi.setConfig({ testTimeout: 20_000 });
@@ -235,15 +236,13 @@ describe("o Desfazer da anulação", () => {
 
     await user.click(screen.getByRole("button", { name: "Desfazer" }));
 
-    await waitFor(() => expect(api.restore).toHaveBeenCalledTimes(1));
-    await waitFor(() =>
-      expect(screen.queryByText("Despesa “Caixas” anulada.")).toBeNull()
-    );
-    expect(undoLink()).not.toBeNull();
-    await waitFor(() =>
-      expect(document.activeElement?.contains(undoLink())).toBe(true)
-    );
-    expect(document.activeElement).not.toBe(document.body);
+    const refusal = expenseErrorMessage(refused(), "restore");
+    await screen.findByText(refusal);
+    expect(screen.queryByText("Despesa “Caixas” anulada.")).toBeNull();
+    await waitFor(() => {
+      expect(document.activeElement).not.toBe(document.body);
+      expect(document.activeElement?.contains(undoLink())).toBe(true);
+    });
   });
 
   it("fica desligado sem conexão", async () => {

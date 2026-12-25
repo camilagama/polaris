@@ -139,7 +139,9 @@ describe("Carregar mais de Despesas", () => {
     await renderFirstPage();
     const second = holdNextRead();
     await user.click(loadMore());
-    await user.click(screen.getByRole("button", { name: "Carregando…" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Carregando…" })
+    );
 
     second.resolve(pageOf("2"));
     await screen.findByText("Despesa 2");
