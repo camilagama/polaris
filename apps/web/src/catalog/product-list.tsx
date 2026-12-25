@@ -56,7 +56,7 @@ interface RowActions {
   onDelete: (product: ProductReadModel) => void;
   onEdit: (product: ProductReadModel) => void;
   onManageMedia: (product: ProductReadModel) => void;
-  onManageVariants: (product: ProductReadModel) => void;
+  onManageVariants: (product: ProductReadModel, focusPrice?: boolean) => void;
   onRestore: (product: ProductReadModel) => void;
 }
 
@@ -80,6 +80,10 @@ function ProductMenu({
   pending,
   product,
 }: ProductMenuProps) {
+  const handlePrice = useCallback(
+    () => onManageVariants(product, true),
+    [onManageVariants, product]
+  );
   const handleVariants = useCallback(
     () => onManageVariants(product),
     [onManageVariants, product]
@@ -103,6 +107,11 @@ function ProductMenu({
   const disabled = locked || pending;
   return (
     <RowMenu disabled={pending} label={`Mais ações para ${product.name}`}>
+      {product.status === "active" && product.variants?.length === 1 ? (
+        <DropdownMenuItem disabled={disabled} onClick={handlePrice}>
+          Alterar preço
+        </DropdownMenuItem>
+      ) : null}
       <DropdownMenuItem disabled={disabled} onClick={handleVariants}>
         Variantes
       </DropdownMenuItem>

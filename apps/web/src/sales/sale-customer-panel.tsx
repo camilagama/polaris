@@ -57,6 +57,7 @@ import {
   availableActions,
   beginLinkSubmission,
   buildLinkCommand,
+  CHOOSE_CUSTOMER_HINT,
   type CustomerOption,
   currentCustomerId,
   currentCustomerLoaded,
@@ -106,21 +107,35 @@ function sendCommand(command: LinkCommand): Promise<SaleCustomerLinkChange> {
   }
 }
 
+/** The dialog of a sale whose link is not read yet: there is nothing to send. */
+const UNREAD_ASSIGN: ActionState = {
+  action: "assign",
+  enabled: false,
+  hint: CHOOSE_CUSTOMER_HINT,
+  label: actionButtonLabels.assign,
+};
+
 /** Associate or change: the main action of the panel, which opens the dialog that picks the customer. */
 function ChooseButton({
   action,
   busy,
   onChoose,
+  ref,
+  variant,
 }: {
   action: ActionState;
   busy: boolean;
   onChoose: () => void;
+  ref: Ref<HTMLButtonElement>;
+  variant: ComponentProps<typeof Button>["variant"];
 }) {
   return (
     <Button
       aria-disabled={busy || undefined}
       onClick={busy ? undefined : onChoose}
+      ref={ref}
       type="button"
+      variant={variant}
     >
       {action.label}
     </Button>
@@ -818,6 +833,11 @@ function useLinkData({ onSaved, organizationId, saleId }: LinkDataInput) {
  * and not linked is dropped once the dialog has closed, not while it fades.
  */
 export function useSaleCustomerLink(input: {
+  /**
+   * The sale just confirmed: the choice opens at once, before the link is read, and while the sale never had a customer
+   * there is nothing on the page but the button that opens it.
+   */
+  afterSale?: boolean;
   /** Called with the sentence of the result once the link was saved. */
   onSaved?: (message: string) => void;
   organizationId: string;
@@ -842,6 +862,18 @@ export function useSaleCustomerLink(input: {
   const [choosing, setChoosing] = useState(false);
   const [asking, setAsking] = useState<LinkAction>("assign");
   const [removing, setRemoving] = useState(false);
+  const afterSale = input.afterSale ?? false;
+  const chooseButtonRef = useRef<HTMLButtonElement>(null);
+  // once true it stays: a link that cannot be read again must not turn the card of a customer back into the button
+  const [hadCustomer, setHadCustomer] = useState(false);
+  if (
+    !hadCustomer &&
+    state.link.status === "ready" &&
+    state.link.value.current.version > 0
+  ) {
+    setHadCustomer(true);
+  }
+  const buttonOnly = afterSale && !hadCustomer;
   const currentView = currentCustomerView(state);
   // "Tentar novamente" of the link leaves the page on the touch: the focus goes to the line of the name, which is drawn while it reads
   const linkRetryFocus = useFocusTitleWhenGone<HTMLElement>(
@@ -860,14 +892,33 @@ export function useSaleCustomerLink(input: {
   const chooseAction = actions.find((action) => action.action !== "unassign");
   const removeAction = actions.find((action) => action.action === "unassign");
   const status = submissionView(state);
+  const dialogAction = chooseAction ?? (buttonOnly ? UNREAD_ASSIGN : undefined);
 
   const openChoice = useCallback(() => {
     if (chooseAction) {
       setAsking(chooseAction.action);
     }
     setChoosing(true);
+    if (state.link.status === "error") {
+      handleRetry().catch(() => undefined);
+    }
     loadCustomers().catch(() => undefined);
-  }, [chooseAction, loadCustomers]);
+  }, [chooseAction, handleRetry, loadCustomers, state.link.status]);
+  // not through openChoice, which changes on every render; the link is being read since the mount
+  useEffect(() => {
+    if (afterSale) {
+      setChoosing(true);
+      loadCustomers().catch(() => undefined);
+    }
+  }, [afterSale, loadCustomers]);
+  // a customer the card was not showing (given elsewhere, or saved with the answer lost): "Associar" would change it unseen
+  const alreadyTaken =
+    afterSale && asking === "assign" && chooseAction?.action === "reassign";
+  useEffect(() => {
+    if (alreadyTaken) {
+      setChoosing(false);
+    }
+  }, [alreadyTaken]);
   // only "Cancelar" throws away the customer picked (once the dialog has closed) and what was typed in the form of a
   // new one; Esc and "Fechar" keep both
   const discard = useRef<boolean>(false);
@@ -879,7 +930,7 @@ export function useSaleCustomerLink(input: {
   const dismissChoice = useCallback(() => setChoosing(false), []);
   // the dialog is not drawn without an action (the link could not be read again): without this it would open by itself
   // when a later read works; the customer picked stays, as in Esc and "Fechar"
-  const dialogDrawn = chooseAction !== undefined;
+  const dialogDrawn = dialogAction !== undefined;
   useEffect(() => {
     if (!dialogDrawn) {
       setChoosing(false);
@@ -915,17 +966,30 @@ export function useSaleCustomerLink(input: {
     nameLine.current?.focus();
     handleRetryName();
   }, [handleRetryName]);
+  /** "Tentar novamente" inside the choice: whichever of its two reads failed. */
+  const retryChoice = useCallback(() => {
+    if (state.link.status === "error") {
+      handleRetry().catch(() => undefined);
+    }
+    if (state.customers.status === "error") {
+      loadCustomers().catch(() => undefined);
+    }
+  }, [handleRetry, loadCustomers, state.customers.status, state.link.status]);
 
   return {
+    afterSale,
     asking,
     askRemove,
+    buttonOnly,
     cancelChoice,
     cancelRemove,
     choiceClosed,
     chooseAction,
+    chooseButtonRef,
     choosing,
     confirmRemove,
     currentView,
+    dialogAction,
     dismissChoice,
     handleRefresh,
     handleRetry,
@@ -941,7 +1005,7 @@ export function useSaleCustomerLink(input: {
     ready: state.link.status === "ready",
     removeAction,
     removing,
-    retryCustomers: loadCustomers,
+    retryChoice,
     retryName,
     setRemoving,
     state,
@@ -956,7 +1020,7 @@ type DialogFinalFocus = ComponentProps<typeof DialogContent>["finalFocus"];
 
 /** What the last attempt said, when it did not go through and no dialog is drawn to say it (the dialog goes with the link that could not be read again). */
 export function CustomerSaveError({ link }: { link: SaleCustomerLink }) {
-  if (link.status.kind !== "error" || (link.choosing && link.chooseAction)) {
+  if (link.status.kind !== "error" || (link.choosing && link.dialogAction)) {
     return null;
   }
   return <ResultAlert tone="error">{link.status.message}</ResultAlert>;
@@ -973,16 +1037,19 @@ export function CustomerDialogs({
   const submitting = link.status.kind === "submitting";
   return (
     <>
-      {link.chooseAction ? (
+      {link.dialogAction ? (
         <ChooseDialog
-          action={link.chooseAction}
+          action={link.dialogAction}
           asking={link.asking}
           error={
             link.choosing && link.status.kind === "error"
               ? link.status.message
               : null
           }
-          finalFocus={finalFocus}
+          // opened from the mount, the dialog has no earlier button to give the focus back to
+          finalFocus={
+            finalFocus ?? (link.afterSale ? link.chooseButtonRef : undefined)
+          }
           hintId={link.hintId}
           newCustomer={link.newCustomer}
           onCancel={link.cancelChoice}
@@ -998,7 +1065,7 @@ export function CustomerDialogs({
               onNewCustomer={
                 link.newCustomer.allowed ? link.newCustomer.openForm : undefined
               }
-              onRetry={link.retryCustomers}
+              onRetry={link.retryChoice}
               selectedId={link.state.selectedCustomerId}
               view={link.picker}
             />
@@ -1021,11 +1088,13 @@ export function CustomerDialogs({
 function CustomerButtons({ link }: { link: SaleCustomerLink }) {
   return (
     <div className="flex flex-wrap gap-3">
-      {link.chooseAction ? (
+      {link.dialogAction ? (
         <ChooseButton
-          action={link.chooseAction}
+          action={link.dialogAction}
           busy={link.status.kind === "submitting"}
           onChoose={link.openChoice}
+          ref={link.chooseButtonRef}
+          variant={link.buttonOnly ? "outline" : "default"}
         />
       ) : null}
       {link.removeAction ? (
@@ -1103,22 +1172,19 @@ export function CustomerHistory({
 }
 
 interface SaleCustomerPanelProps {
-  /** In its own block (the detail and the customer page); inside another block (the confirmed sale) it has none. */
-  framed?: boolean;
+  /**
+   * Inside the card of the sale just confirmed: no card of its own and, as `useSaleCustomerLink` says, the choice
+   * first. Without it the panel has its own block.
+   */
+  afterSale?: boolean;
   headingLevel: 2 | 3;
   organizationId: string;
   saleId: string;
 }
 
-/** What the panel says once its title is drawn: the current customer, the buttons, the status and the history. */
-function CustomerPanelBody({
-  headingLevel,
-  link,
-}: {
-  headingLevel: 2 | 3;
-  link: SaleCustomerLink;
-}) {
-  const { currentView, status } = link;
+/** The line that names the current customer, or why it cannot, and the summary of that customer. */
+function CurrentCustomer({ link }: { link: SaleCustomerLink }) {
+  const { currentView } = link;
   const nameLineGone = useFocusTitleWhenGone<HTMLDivElement>(
     currentView.kind !== "error"
   );
@@ -1180,14 +1246,31 @@ function CustomerPanelBody({
         customerId={link.linkedCustomerId}
         load={link.state.currentCustomer}
       />
-      {link.ready ? (
+    </>
+  );
+}
+
+/** What the panel says once its title is drawn: the current customer, the buttons, the status and the history. */
+function CustomerPanelBody({
+  headingLevel,
+  link,
+}: {
+  headingLevel: 2 | 3;
+  link: SaleCustomerLink;
+}) {
+  const { buttonOnly, status } = link;
+  return (
+    <>
+      {buttonOnly ? null : <CurrentCustomer link={link} />}
+      {link.ready || buttonOnly ? (
         <>
           <CustomerButtons link={link} />
           <CustomerDialogs link={link} />
         </>
       ) : null}
       <CustomerSaveError link={link} />
-      <div aria-live="polite" role="status">
+      {/* on the page from the start, so that what it comes to say is announced; empty, it takes no room */}
+      <div aria-live="polite" className="empty:absolute" role="status">
         {status.kind === "success" || status.kind === "submitting" ? (
           <p
             className={
@@ -1201,7 +1284,7 @@ function CustomerPanelBody({
         ) : null}
       </div>
       <CustomerHistory level={headingLevel === 2 ? 3 : 4} link={link} />
-      {link.ready && link.history.length === 0 ? (
+      {link.ready && link.history.length === 0 && !buttonOnly ? (
         <p className={SUPPORT_CLASS}>
           Ainda não há histórico: esta venda nunca teve cliente associado.
         </p>
@@ -1215,14 +1298,14 @@ function CustomerPanelBody({
  * values: every change is a new version in a separate history.
  */
 export function SaleCustomerPanel({
-  framed = true,
+  afterSale = false,
   headingLevel,
   organizationId,
   saleId,
 }: SaleCustomerPanelProps) {
-  const link = useSaleCustomerLink({ organizationId, saleId });
+  const link = useSaleCustomerLink({ afterSale, organizationId, saleId });
   const note = <p className={SUPPORT_CLASS}>{VALUES_UNCHANGED_NOTE}</p>;
-  if (framed) {
+  if (!afterSale) {
     return (
       <Block aria-labelledby="sale-customer-title">
         <BlockHeader
@@ -1238,15 +1321,20 @@ export function SaleCustomerPanel({
     );
   }
   return (
-    <section aria-labelledby="sale-customer-title" className="grid gap-4">
-      <div className="grid gap-1">
-        <Heading
-          id="sale-customer-title"
-          level={headingLevel}
-          title={CUSTOMER_PANEL_TITLE}
-        />
-        {note}
-      </div>
+    <section
+      aria-labelledby={link.buttonOnly ? undefined : "sale-customer-title"}
+      className="grid w-full gap-4"
+    >
+      {link.buttonOnly ? null : (
+        <div className="grid gap-1">
+          <Heading
+            id="sale-customer-title"
+            level={headingLevel}
+            title={CUSTOMER_PANEL_TITLE}
+          />
+          {note}
+        </div>
+      )}
       <CustomerPanelBody headingLevel={headingLevel} link={link} />
     </section>
   );

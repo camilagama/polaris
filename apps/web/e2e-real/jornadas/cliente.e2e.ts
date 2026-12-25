@@ -77,10 +77,7 @@ test("cliente: cadastro, lista e escolha na venda", async ({
     []
   );
   const confirmed = await confirmSale(page);
-  await confirmed
-    .getByRole("button", { exact: true, name: "Associar cliente" })
-    .click();
-  // "Associar cliente" opens the dialog that picks the customer and sends the association
+  // one touch opens the dialog that picks the customer and sends the association
   await confirmed
     .getByRole("button", { exact: true, name: "Associar cliente" })
     .click();

@@ -337,11 +337,14 @@ export interface ActionState {
   label: string;
 }
 
+/** Why nothing can be sent while no customer is picked. */
+export const CHOOSE_CUSTOMER_HINT = "Escolha um cliente ativo.";
+
 function chooseHint(state: LinkPanelState): string | null {
   const current =
     state.link.status === "ready" ? state.link.value.current.customerId : null;
   if (!isSelectedActive(state)) {
-    return "Escolha um cliente ativo.";
+    return CHOOSE_CUSTOMER_HINT;
   }
   if (current !== null && current === state.selectedCustomerId) {
     return "Escolha um cliente diferente do atual.";
@@ -849,7 +852,12 @@ export type PickerView =
 
 /** Only active customers can be newly linked; the current one is left out. */
 export function pickerView(state: LinkPanelState): PickerView {
+  // the sale just confirmed opens the choice before its link is read, and there is nothing to choose for until then
+  if (state.link.status === "error") {
+    return { kind: "error", message: state.link.message };
+  }
   if (
+    state.link.status === "loading" ||
     state.customers.status === "loading" ||
     state.customers.status === "idle"
   ) {
