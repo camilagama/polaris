@@ -131,7 +131,8 @@ export function pickerOptions(
 export type PickerView =
   | { kind: "loading"; message: string }
   | { kind: "error"; message: string }
-  | { href: string | null; kind: "empty"; message: string }
+  | { href: string; kind: "empty"; message: string }
+  | { href: string; kind: "no-match"; message: string }
   | {
       kind: "ready";
       /** The options answer what is in the field now; false while they are the previous search's. */
@@ -172,12 +173,12 @@ export function pickerView(
     if (!current) {
       return { kind: "loading", message: "Buscando variantes…" };
     }
-    // a store with nothing to sell is taken to the form of a new product; a search with no match is not
+    // the address is fixed: what was typed never goes in it
     return text === ""
       ? { href: NEW_PRODUCT_HREF, kind: "empty", message: NO_PRODUCT_MESSAGE }
       : {
-          href: null,
-          kind: "empty",
+          href: NEW_PRODUCT_HREF,
+          kind: "no-match",
           message: `Nenhuma variante com “${text}”. Confira o nome, a variante ou o SKU.`,
         };
   }
@@ -201,8 +202,8 @@ export function pickerView(
  */
 export function storeHasNothingToSell(
   view: PickerView
-): view is Extract<PickerView, { kind: "empty" }> & { href: string } {
-  return view.kind === "empty" && view.href !== null;
+): view is Extract<PickerView, { kind: "empty" }> {
+  return view.kind === "empty";
 }
 
 export function pickerErrorMessage(error: unknown): string {

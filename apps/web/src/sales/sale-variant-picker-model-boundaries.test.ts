@@ -21,8 +21,8 @@ describe("pickerView: a busca sem resposta cita o texto que o servidor leu", () 
     );
 
     expect(view).toEqual({
-      href: null,
-      kind: "empty",
+      href: "/products?novo=1",
+      kind: "no-match",
       message: `Nenhuma variante com “${searched}”. Confira o nome, a variante ou o SKU.`,
     });
   });
