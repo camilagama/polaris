@@ -1,4 +1,9 @@
 import type { CustomerReadModel } from "@polaris/contracts";
+import {
+  MAX_CUSTOMER_EMAIL_LENGTH,
+  MAX_CUSTOMER_NAME_LENGTH,
+  MAX_CUSTOMER_PHONE_LENGTH,
+} from "@polaris/domain/customers/customer";
 import { searchKey } from "../catalog/product-search-model";
 import { SERVER_EMAIL_PATTERN } from "../lib/email-pattern";
 import { NOTHING_CHANGED_TEXT } from "../lib/nothing-changed-text";
@@ -20,7 +25,7 @@ import type { PendingCustomer } from "../offline/customer-create";
 import type { PendingCustomerUpdate } from "../offline/customer-update";
 import { isOutboxFull, OUTBOX_FULL_TEXT } from "../offline/outbox/outbox-full";
 import { EMAIL_INVALID } from "../sign-in/password-texts";
-import type { CustomerDraft } from "./customer-draft";
+import { type CustomerDraft, emptyCustomerDraft } from "./customer-draft";
 
 export type CustomerListStatus = "active" | "archived";
 export type CustomerAction = "anonymize" | "archive" | "restore";
@@ -118,6 +123,29 @@ export function filterCustomers<
         customer.phone !== null &&
         customer.phone.replace(NOT_DIGIT, "").includes(digits))
   );
+}
+
+const HAS_DIGIT = /\d/;
+
+/** A new customer's form started from what was searched: the text goes to the field it reads like. */
+export function customerDraftFromSearch(typed: string): CustomerDraft {
+  const text = typed.trim();
+  if (text.includes("@")) {
+    return {
+      ...emptyCustomerDraft,
+      email: text.slice(0, MAX_CUSTOMER_EMAIL_LENGTH),
+    };
+  }
+  if (PHONE_TYPED.test(text) && HAS_DIGIT.test(text)) {
+    return {
+      ...emptyCustomerDraft,
+      phone: text.slice(0, MAX_CUSTOMER_PHONE_LENGTH),
+    };
+  }
+  return {
+    ...emptyCustomerDraft,
+    name: text.slice(0, MAX_CUSTOMER_NAME_LENGTH),
+  };
 }
 
 /** A typed e-mail must be one the server accepts; an empty one is fine (the phone may be the contact). */

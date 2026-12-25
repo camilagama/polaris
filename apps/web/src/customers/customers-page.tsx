@@ -1,7 +1,4 @@
-import type {
-  CustomerDuplicateMatchReadModel,
-  CustomerReadModel,
-} from "@polaris/contracts";
+import type { CustomerReadModel } from "@polaris/contracts";
 import { hasCapabilityForRole } from "@polaris/domain/authorization/capabilities";
 import {
   type FormEvent,
@@ -21,7 +18,7 @@ import {
   useConnectionReturn,
   workerAnswers,
 } from "../lib/browser-connection";
-import { focusIsLost, focusLater } from "../lib/focus";
+import { focusLater } from "../lib/focus";
 import { formatQuantity } from "../lib/format";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { useCurrentOrganization } from "../lib/current-organization";
@@ -51,9 +48,6 @@ import {
 import { CustomerForm } from "./customer-form";
 import { CustomerList } from "./customer-list";
 import {
-  CONTACT_REQUIRED_TEXT,
-  type ContactError,
-  CUSTOMER_EMAIL_INVALID_TEXT,
   type CustomerAction,
   type CustomerFailure,
   type CustomerListStatus,
@@ -61,17 +55,16 @@ import {
   customerErrorMessage,
   editedCustomerNotice,
   filterCustomers,
-  hasCustomerContact,
-  hasMalformedCustomerEmail,
   lockedReasonFor,
   newCustomerSubject,
   STATUS_OPTIONS,
 } from "./customers-model";
+import { listLocalCustomers } from "./local-customers";
 import {
-  findLocalDuplicates,
-  listLocalCustomers,
-  toLocalCustomerRow,
-} from "./local-customers";
+  findDuplicateCustomers,
+  keepLocalRow,
+  useCustomerSave,
+} from "./use-customer-save";
 import { navigateInApp } from "../app-shell/address";
 import { OfflineNotice } from "../app-shell/offline-notice";
 import { rememberCustomerPurchases } from "../sales/history-return";
@@ -98,36 +91,16 @@ function importedNotice(entered: number): string | null {
   return `${formatQuantity(entered)} ${entered === 1 ? "cliente criado" : "clientes criados"} pela planilha.`;
 }
 
-/**
- * After the server changed a customer, the same row goes into the local
- * collection (when the runtime is on), so the list read from the device shows
- * it at once instead of waiting for the next pull; the pull later writes the
- * same version again.
- */
-async function keepLocalRow(
-  workspace: ReturnType<typeof useLocalWorkspace>,
-  customer: CustomerReadModel
-): Promise<void> {
-  if (workspace) {
-    await workspace.stores.writer.upsert("customers", [
-      toLocalCustomerRow(customer),
-    ]);
-  }
+interface RereadVersion {
+  id: string;
+  version: number;
 }
 
-/**
- * The submit button is disabled while the check runs, and the browser lets the focus go (to the body or to the dialog
- * itself). Someone who has already moved to another field keeps it there.
- */
-function focusDuplicatesHeadingIfLost(): void {
-  const active = document.activeElement;
-  const lost =
-    focusIsLost() ||
-    active?.getAttribute("role") === "dialog" ||
-    (active instanceof HTMLButtonElement && active.type === "submit");
-  if (lost) {
-    document.getElementById("customer-duplicate-heading")?.focus();
-  }
+function versionToSend(
+  reread: RereadVersion | null,
+  customer: CustomerReadModel
+): number {
+  return reread?.id === customer.id ? reread.version : customer.version;
 }
 
 /** Only an edit reads the list again on a conflict, so only an edit can tell whether that read happened. */
@@ -159,15 +132,11 @@ export function CustomersPage() {
   const [draft, setDraft] = useState<CustomerDraft>(emptyCustomerDraft);
   const [editingCustomer, setEditingCustomer] =
     useState<CustomerReadModel | null>(null);
-  const [duplicateMatches, setDuplicateMatches] = useState<
-    CustomerDuplicateMatchReadModel[]
-  >([]);
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [contactError, setContactError] = useState<ContactError | null>(null);
   // the form is a dialog: it opens for a new customer or for an edit, and the draft is only cleared once it has closed
   const [formOpen, setFormOpen] = useState(false);
   const customerLoadSequence = useRef(0);
@@ -182,14 +151,21 @@ export function CustomersPage() {
   const originRef = useRef<() => HTMLElement | null>(() => null);
   // the draft kept when the form was closed by Esc or "Fechar": "new", or the id of the customer being edited
   const keptRef = useRef<string | null>(null);
-  // the customer whose list row was read again after a conflict: the next save of it sends the list's version
-  const rereadVersionOfRef = useRef<string | null>(null);
+  // the customer's version as the reread of its own conflict brought it: the next save of it sends this one
+  const rereadVersionOfRef = useRef<RereadVersion | null>(null);
+  // the state only changes on a later render, and a conflict needs the rows of its reread as soon as it ends
+  const serverRowsRef = useRef<CustomerReadModel[]>([]);
   const noticeRef = useRef<string | null>(null);
   // a customer was just made: the notice offers "Cadastrar outro"
   const [justCreated, setJustCreated] = useState(false);
   useHoldSwap(isCustomerDraftChanged(draft, editingCustomer));
-  // any change of the form (typing, picking another customer, clearing) takes the contact error away
-  useEffect(() => setContactError(null), [draft]);
+  const {
+    contactError,
+    duplicateMatches,
+    saveCustomer: checkAndSave,
+    setContactError,
+    setDuplicateMatches,
+  } = useCustomerSave(draft);
 
   /**
    * What an action ended with is said at the top of the screen, and the focus goes there: the form, the menu or the
@@ -221,6 +197,7 @@ export function CustomersPage() {
           { isCurrent: () => requestSequence === customerLoadSequence.current }
         );
         if (requestSequence === customerLoadSequence.current) {
+          serverRowsRef.current = result.customers;
           setCustomers(result.customers);
           return true;
         }
@@ -359,9 +336,25 @@ export function CustomersPage() {
     []
   );
   /**
-   * A creation has no version to be stale: only an edit reads again on a conflict, and only then is the list's version
-   * the one the next save sends (any other read of the list may hold a change the person never saw in the form).
+   * Taken once, from the reread of the conflict: a later read of the list (another action, a sync of this device) may
+   * hold a change the person was never told about, and saving over it would erase it.
    */
+  const keepRereadVersion = useCallback(
+    async (id: string): Promise<void> => {
+      // the device's rows are read here: the screen only shows them after a later render
+      const rows = workspace
+        ? listLocalCustomers(
+            await workspace.stores.writer.rows("customers").catch(() => []),
+            organizationId,
+            status
+          )
+        : serverRowsRef.current;
+      const row = rows.find((candidate) => candidate.id === id);
+      rereadVersionOfRef.current = row ? { id, version: row.version } : null;
+    },
+    [organizationId, status, workspace]
+  );
+  /** A creation has no version to be stale: only an edit reads again on a conflict. */
   const rereadAfterSaveFailure = useCallback(
     async (
       caughtError: unknown,
@@ -369,13 +362,13 @@ export function CustomersPage() {
     ): Promise<boolean> => {
       let read = false;
       if (editingId && (await rereadAfterConflict(caughtError))) {
-        rereadVersionOfRef.current = editingId;
+        await keepRereadVersion(editingId);
         read = true;
       }
       rereadAfterCut(caughtError).catch(() => undefined);
       return read;
     },
-    [rereadAfterConflict, rereadAfterCut]
+    [keepRereadVersion, rereadAfterConflict, rereadAfterCut]
   );
   useConnectionReturn(() => {
     if (staleAfterCut) {
@@ -408,8 +401,8 @@ export function CustomersPage() {
       setError(null);
       setLoadError(null);
       setStatus(nextStatus);
-      // the switch reads the list again and that read may hold a change the person never saw in the form: a kept edit
-      // goes back to sending the version the form opened with
+      // leaving the list the conflict was read into drops its version: a kept edit sends the one the form opened
+      // with, so a change the person may no longer remember is warned about again
       rereadVersionOfRef.current = null;
       // what Esc or "Fechar" kept stays; a form closed untouched does not, or it would reopen an old record
       if (
@@ -477,6 +470,8 @@ export function CustomersPage() {
         return;
       }
       setStatus(customer.status);
+      // the form now shows the match's data, so its version is the one to send
+      rereadVersionOfRef.current = null;
       setEditingCustomer(customer);
       setDraft(draftOfCustomer(customer));
       setDuplicateMatches([]);
@@ -530,42 +525,6 @@ export function CustomersPage() {
     []
   );
 
-  const findDraftDuplicates = useCallback(async () => {
-    if (workspace) {
-      const [rows, snapshot] = await Promise.all([
-        workspace.stores.writer.rows("customers"),
-        workspace.stores.outbox.snapshot(),
-      ]);
-      return findLocalDuplicates(
-        // a phone or e-mail changed by an edit that is still waiting counts
-        overlayPendingCustomerEdits(rows, snapshot.commands),
-        organizationId,
-        { email: draft.email, phone: draft.phone }
-      );
-    }
-    const result = await readWithRetry((signal) =>
-      orpcClient.customer.findPossibleDuplicates(
-        {
-          email: draft.email,
-          organizationId,
-          phone: draft.phone,
-        },
-        { signal }
-      )
-    );
-    return result.matches;
-  }, [draft.email, draft.phone, organizationId, workspace]);
-
-  /** The version a save sends: the list's after a conflict read it again (the form's stays as the fallback), else the one the form opened with. */
-  const versionOf = useCallback(
-    (customer: CustomerReadModel) =>
-      rereadVersionOfRef.current === customer.id
-        ? (customers.find((row) => row.id === customer.id)?.version ??
-          customer.version)
-        : customer.version,
-    [customers]
-  );
-
   const persistCustomer = useCallback(async () => {
     const madeName = draft.name.trim();
     const profile = {
@@ -594,7 +553,10 @@ export function CustomersPage() {
     if (editingCustomer) {
       const updated = await orpcClient.customer.update({
         ...profile,
-        expectedVersion: versionOf(editingCustomer),
+        expectedVersion: versionToSend(
+          rereadVersionOfRef.current,
+          editingCustomer
+        ),
         id: editingCustomer.id,
       });
       await keepLocalRow(workspace, updated.customer);
@@ -623,102 +585,52 @@ export function CustomersPage() {
     }
     await orpcClient.customer.create(profile);
     return `${newCustomerSubject(madeName)} cadastrado.`;
-  }, [draft, editingCustomer, organizationId, versionOf, workspace]);
-
-  /**
-   * Where the focus goes when a save ends. A failure is said in the form, which is still open, and takes the person to
-   * the alert; a save closes the form, and the focus goes to the notice when it has closed (`finalFocus`); a panel of
-   * possible duplicates takes the focus to its heading only when the check let it go (the disabled submit button
-   * drops it), and never to a button that would choose for the person.
-   */
-  const settleFocus = useCallback(
-    (outcome: "duplicates" | "failed" | "saved") => {
-      if (outcome === "failed") {
-        focusFeedback();
-      } else if (outcome === "duplicates") {
-        focusLater(focusDuplicatesHeadingIfLost);
-      }
-    },
-    [focusFeedback]
-  );
+  }, [draft, editingCustomer, organizationId, workspace]);
 
   const saveCustomer = useCallback(
-    async (allowPossibleDuplicates = false) => {
-      if (!hasCustomerContact(draft)) {
-        // beside the button and on the fields, not at the top of the page (U-24)
-        setContactError({ field: "both", text: CONTACT_REQUIRED_TEXT });
-        setError(null);
-        setNotice(null);
-        focusLater(() => document.getElementById("customer-phone")?.focus());
-        return;
-      }
-      if (hasMalformedCustomerEmail(draft)) {
-        setContactError({ field: "email", text: CUSTOMER_EMAIL_INVALID_TEXT });
-        setError(null);
-        setNotice(null);
-        focusLater(() => document.getElementById("customer-email")?.focus());
-        return;
-      }
-      setContactError(null);
-
-      const needsDuplicateCheck = !(editingCustomer || allowPossibleDuplicates);
-      if (editingCustomer) {
-        setPendingAction(`update:${editingCustomer.id}`);
-      } else if (allowPossibleDuplicates) {
-        setPendingAction("create");
-      } else {
-        setPendingAction("duplicate-check");
-      }
-      setError(null);
-      setNotice(null);
-      setDuplicateMatches([]);
-      let failureAction: "duplicate-check" | "save" = "save";
-      if (needsDuplicateCheck) {
-        failureAction = "duplicate-check";
-      }
-      // the panel of the possible duplicates is read by its own live region (U-25); the focus goes to its heading only if lost
-      let outcome: "duplicates" | "failed" | "saved" = "failed";
-      try {
-        if (needsDuplicateCheck) {
-          const matches = await findDraftDuplicates();
-          if (matches.length > 0) {
-            outcome = "duplicates";
-            setDuplicateMatches(matches);
-            return;
+    (allowPossibleDuplicates = false) =>
+      checkAndSave({
+        allowPossibleDuplicates,
+        editingId: editingCustomer?.id ?? null,
+        findDuplicates: () =>
+          findDuplicateCustomers(draft, organizationId, workspace),
+        focusFailure: focusFeedback,
+        onFailure: async (caughtError, failureAction) => {
+          let read = false;
+          if (failureAction === "save") {
+            read = await rereadAfterSaveFailure(
+              caughtError,
+              editingCustomer?.id ?? null
+            );
           }
-          failureAction = "save";
-        }
-        setNotice(await persistCustomer());
-        setJustCreated(!editingCustomer);
-        keptRef.current = null;
-        rereadVersionOfRef.current = null;
-        setFormOpen(false);
-        await refreshList();
-        outcome = "saved";
-      } catch (caughtError) {
-        let read = false;
-        if (failureAction === "save") {
-          read = await rereadAfterSaveFailure(
-            caughtError,
-            editingCustomer?.id ?? null
+          setError(
+            saveFailureText(caughtError, failureAction, !!editingCustomer, read)
           );
-        }
-        setError(
-          saveFailureText(caughtError, failureAction, !!editingCustomer, read)
-        );
-      } finally {
-        setPendingAction(null);
-        settleFocus(outcome);
-      }
-    },
+        },
+        onStart: () => {
+          setError(null);
+          setNotice(null);
+        },
+        persist: async () => {
+          setNotice(await persistCustomer());
+          setJustCreated(!editingCustomer);
+          keptRef.current = null;
+          rereadVersionOfRef.current = null;
+          setFormOpen(false);
+          await refreshList();
+        },
+        setPendingAction,
+      }),
     [
+      checkAndSave,
       draft,
       editingCustomer,
-      findDraftDuplicates,
+      focusFeedback,
+      organizationId,
       persistCustomer,
       refreshList,
       rereadAfterSaveFailure,
-      settleFocus,
+      workspace,
     ]
   );
 

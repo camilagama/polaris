@@ -335,8 +335,11 @@ export const FILE_SCREENS = [
     ],
   },
   {
+    files: ["apps/web/src/catalog/product-fields.tsx"],
+    screens: ["customers", "products", "sale", "sale-detail", "settings"],
+  },
+  {
     files: [
-      "apps/web/src/catalog/product-fields.tsx",
       "apps/web/src/catalog/product-list.tsx",
       "apps/web/src/catalog/products-page-parts.tsx",
     ],
@@ -617,7 +620,10 @@ export const FILE_SCREENS = [
   {
     files: [
       "apps/web/src/customers/customer-draft.ts",
+      "apps/web/src/customers/customer-form.tsx",
       "apps/web/src/customers/customers-model.ts",
+      "apps/web/src/customers/local-customers.ts",
+      "apps/web/src/customers/use-customer-save.ts",
     ],
     screens: ["customers", "sale", "sale-detail"],
   },
@@ -950,6 +956,11 @@ export const SPEC_SCREENS = {
     "inventory",
     "sale-detail",
   ],
+  "apps/web/e2e/cliente-da-venda-novo.e2e.ts": [
+    "home",
+    "inventory",
+    "sale-detail",
+  ],
   "apps/web/e2e/cliente-da-venda-reflow.e2e.ts": [
     "home",
     "inventory",
@@ -1005,6 +1016,7 @@ export const SPEC_SCREENS = {
   "apps/web/e2e/expenses.e2e.ts": ["inventory", "expenses"],
   "apps/web/e2e/formas-de-receber-sem-conexao.e2e.ts": ["settings"],
   "apps/web/e2e/goals.e2e.ts": ["inventory", "dashboard"],
+  "apps/web/e2e/historico-mais-itens.e2e.ts": ["sale-history", "inventory"],
   "apps/web/e2e/historico-reflow.e2e.ts": ["sale-history", "inventory"],
   "apps/web/e2e/history-period-total.e2e.ts": ["sale-history"],
   "apps/web/e2e/history-period.e2e.ts": ["sale-history"],
