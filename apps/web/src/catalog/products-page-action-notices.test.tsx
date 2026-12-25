@@ -206,7 +206,7 @@ describe("a troca entre Ativos e Arquivados", () => {
 });
 
 describe("o foco depois de uma exclusão que deu certo", () => {
-  it("fica na lista e não vai para o aviso, mesmo depois de uma exclusão anterior ter perdido o item da lista", async () => {
+  it("vai para a aba da lista, e não para o aviso, mesmo depois de uma exclusão anterior ter perdido o item da lista", async () => {
     const coat = product(2, "Casaco", "archived");
     const sock = product(3, "Meia", "archived");
     archived = [product(1, "Jaqueta", "archived"), coat, sock];
@@ -221,7 +221,8 @@ describe("o foco depois de uma exclusão que deu certo", () => {
         );
       })
       .mockImplementation(() => {
-        archived = [sock];
+        // the reread stays on the way, so no row is on screen to take the focus
+        productList.mockReturnValue(new Promise(() => undefined));
         return Promise.resolve({ product: { ...coat, status: "deleted" } });
       });
     const user = renderPage();
@@ -240,7 +241,6 @@ describe("o foco depois de uma exclusão que deu certo", () => {
     await remove("Casaco");
 
     await screen.findByText("Produto “Casaco” excluído.");
-    // the rows are being read again as the dialog closes, so the tab of the list takes the focus
     await waitFor(() =>
       expect(document.activeElement).toBe(
         screen.getByRole("tab", { name: "Arquivados" })

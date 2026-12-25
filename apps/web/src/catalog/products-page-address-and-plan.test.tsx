@@ -145,6 +145,12 @@ describe("o endereço da tela de Produtos", () => {
     expect(
       await screen.findByText("Importar planilha precisa de conexão.")
     ).toBeTruthy();
+    // the button turns busy in the same render that starts opening the import, before its code arrives
+    expect(
+      screen
+        .getByRole("button", { name: "Importar planilha" })
+        .getAttribute("aria-busy")
+    ).toBeNull();
     expect(
       screen.queryByRole("button", { name: "Cadastrar a planilha" })
     ).toBeNull();

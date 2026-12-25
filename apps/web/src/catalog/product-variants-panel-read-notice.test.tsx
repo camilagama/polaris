@@ -13,6 +13,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StaticOrganizationProvider } from "../lib/current-organization";
+import { ACCESS_DENIED_TEXT } from "../lib/rpc-error";
 import { emptyConfigurationDraft } from "./product-variants-model";
 import { ProductVariantsPanel } from "./product-variants-panel";
 
@@ -27,7 +28,6 @@ vi.mock("../lib/orpc", () => ({
 }));
 
 const SKU_FIELD = /SKU ·/;
-const COULD_NOT_LOAD = /Não foi possível carregar/;
 const RETRY = "Tentar novamente";
 
 const conflict = { code: "CONFLICT", data: {}, defined: true, message: "x" };
@@ -106,10 +106,12 @@ describe("o aviso de que as variantes não carregaram", () => {
     getVariants.mockRejectedValueOnce(forbidden).mockResolvedValue(configured);
     renderPanel();
 
-    fireEvent.click(await screen.findByRole("button", { name: RETRY }));
+    const retry = await screen.findByRole("button", { name: RETRY });
+    expect(screen.getByText(ACCESS_DENIED_TEXT)).toBeTruthy();
+    fireEvent.click(retry);
 
     await screen.findByRole("list", { name: "Variantes cadastradas" });
-    expect(screen.queryByText(COULD_NOT_LOAD)).toBeNull();
+    expect(screen.queryByText(ACCESS_DENIED_TEXT)).toBeNull();
     expect(screen.queryByRole("button", { name: RETRY })).toBeNull();
   });
 });
@@ -149,7 +151,10 @@ describe("com as variantes na tela e a releitura do topo falhando", () => {
   it("diz o motivo também no topo, com Tentar novamente", async () => {
     await askFromSectionAndForm();
 
-    expect(await screen.findByRole("button", { name: RETRY })).toBeTruthy();
+    const retry = await screen.findByRole("button", { name: RETRY });
+    expect(retry.closest('[data-slot="alert"]')?.textContent).toContain(
+      ACCESS_DENIED_TEXT
+    );
   });
 
   it("o botão fica ocupado enquanto a nova leitura está no ar", async () => {
