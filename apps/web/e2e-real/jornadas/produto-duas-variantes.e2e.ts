@@ -8,6 +8,8 @@ const ZONE = "America/Sao_Paulo";
 const PRODUCT = "Camiseta de duas variantes";
 const PRICE = "40,00";
 const TWO_VARIANTS = /^2 de \d+ variantes/;
+const STOCK_HISTORY_REFUSED =
+  "Este produto já teve estoque, por isso não aceita variantes. Cadastre outro sem preencher “Quantos você tem agora” e crie as variantes nele. Depois zere o estoque deste e arquive.";
 const UNIT_COST_12_50 = /^12\.5(0+)?$/;
 const SALE_OPTION_P = new RegExp(`${PRODUCT}.*\\bP\\b`);
 
@@ -439,7 +441,7 @@ test("variantes: a variante padrão com SKU recusa 'Salvar variantes' até limpa
     });
 });
 
-/** The screen reloads the form silently on the refusal, so the proof is the 409 and the untouched database. */
+/** The screen says why and stays as typed; the 409 and the untouched database prove nothing was written. */
 test("variantes: a variante padrão com estoque recusa a configuração e o saldo segue como estava", async ({
   browser,
   sql,
@@ -475,6 +477,7 @@ test("variantes: a variante padrão com estoque recusa a configuração e o sald
   );
   await dialog.getByRole("button", { name: "Salvar variantes" }).click();
   expect((await answered).status()).toBe(409);
+  await expect(dialog.getByRole("alert")).toHaveText(STOCK_HISTORY_REFUSED);
   await expect(dialog.getByText(TWO_VARIANTS)).toHaveCount(0);
   expect(await productState(sql, organizationId, PRODUCT)).toEqual(before);
 
