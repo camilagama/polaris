@@ -302,6 +302,33 @@ export function selectCustomer(
   return { ...state, selectedCustomerId: customerId };
 }
 
+/**
+ * A customer just registered, or one taken from the possible duplicates, is chosen at once: it goes into the list
+ * already read (a list not read yet brings it when it arrives).
+ */
+export function customerPicked(
+  state: LinkPanelState,
+  customer: CustomerReadModel
+): LinkPanelState {
+  const customers: LinkPanelState["customers"] =
+    state.customers.status === "ready"
+      ? {
+          status: "ready",
+          value: [
+            ...state.customers.value.filter(
+              (other) => other.id !== customer.id
+            ),
+            customer,
+          ],
+        }
+      : state.customers;
+  return settleSelection({
+    ...state,
+    customers,
+    selectedCustomerId: customer.id,
+  });
+}
+
 /* -------------------------------------------------------------------------- */
 /* Allowed actions and commands                                               */
 /* -------------------------------------------------------------------------- */
@@ -848,8 +875,8 @@ export function pickerView(state: LinkPanelState): PickerView {
       kind: "empty",
       message:
         active.length === 0
-          ? "Você ainda não tem cliente ativo. Cadastre ou restaure um na tela de clientes."
-          : "Nenhum outro cliente ativo para escolher. Cadastre ou restaure um cliente na tela de clientes.",
+          ? "Você ainda não tem cliente ativo."
+          : "Nenhum outro cliente ativo para escolher.",
     };
   }
   return { kind: "ready", options };

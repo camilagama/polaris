@@ -335,8 +335,11 @@ export const FILE_SCREENS = [
     ],
   },
   {
+    files: ["apps/web/src/catalog/product-fields.tsx"],
+    screens: ["customers", "products", "sale", "sale-detail", "settings"],
+  },
+  {
     files: [
-      "apps/web/src/catalog/product-fields.tsx",
       "apps/web/src/catalog/product-list.tsx",
       "apps/web/src/catalog/products-page-parts.tsx",
     ],
@@ -617,7 +620,10 @@ export const FILE_SCREENS = [
   {
     files: [
       "apps/web/src/customers/customer-draft.ts",
+      "apps/web/src/customers/customer-form.tsx",
       "apps/web/src/customers/customers-model.ts",
+      "apps/web/src/customers/local-customers.ts",
+      "apps/web/src/customers/use-customer-save.ts",
     ],
     screens: ["customers", "sale", "sale-detail"],
   },
