@@ -80,7 +80,7 @@ Fluxos (cada passo falho pula os seguintes do mesmo fluxo):
 
 ### Guarda de deriva da suíte (roda no CI, sem BrowserStack)
 
-A suíte acima não roda no CI, então ela pode ficar defasada em relação à tela sem que ninguém perceba até alguém abrir o aparelho. `apps/web/real-devices/suite-drift.test.ts` roda no `bun run test` (e, portanto, num dos jobs `Unit tests (shard n/3)` do CI) e reprova quando a suíte espera algo que o código de produto ou do laboratório não tem mais. Ela lê `apps/web/real-devices/suite.ts` sem comentários, extrai o que cada chamada espera e procura no código de `apps/web/src`, `packages/domain/src` e `packages/contracts/src` (sem testes, sem comentários) e no `apps/web/index.html`.
+A suíte acima não roda no CI, então ela pode ficar defasada em relação à tela sem que ninguém perceba até alguém abrir o aparelho. `apps/web/real-devices/suite-drift.test.ts` roda no `bun run test` (e, portanto, num dos jobs `Unit tests (shard n/4)` do CI) e reprova quando a suíte espera algo que o código de produto ou do laboratório não tem mais. Ela lê `apps/web/real-devices/suite.ts` sem comentários, extrai o que cada chamada espera e procura no código de `apps/web/src`, `packages/domain/src` e `packages/contracts/src` (sem testes, sem comentários) e no `apps/web/index.html`.
 
 O que ela confere:
 
