@@ -483,6 +483,17 @@ export function addAllCombinationsLabel(missing: number): string {
 export const VARIANT_LIMIT_REACHED =
   "Seu plano chegou ao limite de variantes. Nada foi alterado.";
 
+const STOCK_HISTORY_REFUSED =
+  "Este produto já teve estoque, por isso não aceita variantes. Cadastre outro sem preencher “Quantos você tem agora” e crie as variantes nele. Depois zere o estoque deste e arquive.";
+
+/** A `CONFLICT` that reading the product again or trying again does not change. */
+export function isStockHistoryRefusal(error: unknown): boolean {
+  return (
+    rpcErrorCode(error) === "CONFLICT" &&
+    rpcErrorReason(error) === "product_default_variant_stock_history_conflict"
+  );
+}
+
 /**
  * A direct write the answer of which never came (no answer) or came as a 5xx: it may have been saved, so the screen
  * reads the variants again before anyone sends it a second time.
@@ -513,6 +524,9 @@ export function variantErrorMessage(error: unknown, subject?: string): string {
   }
   if (isLimitReached(error)) {
     return VARIANT_LIMIT_REACHED;
+  }
+  if (isStockHistoryRefusal(error)) {
+    return STOCK_HISTORY_REFUSED;
   }
   if (code === "CONFLICT") {
     return "O produto mudou ou as variantes já foram configuradas. Confira as variantes e tente novamente.";
