@@ -744,6 +744,7 @@ export const SPEC_SCREENS = {
   "apps/web/e2e-pwa/ui-filter-bar.e2e.ts": ["ui-gallery"],
   "apps/web/e2e-pwa/ui-filtro-segmentado.e2e.ts": ["ui-gallery"],
   "apps/web/e2e-pwa/ui-guardrails/catalogo-areas-de-toque.e2e.ts": "all",
+  "apps/web/e2e-pwa/ui-guardrails/catalogo-compartilhar.e2e.ts": "all",
   "apps/web/e2e-pwa/ui-guardrails/controle-medidas.e2e.ts": "all",
   "apps/web/e2e-pwa/ui-guardrails/controle-movimento.e2e.ts": "all",
   "apps/web/e2e-pwa/ui-guardrails/telas-01.e2e.ts": "all",
@@ -1140,6 +1141,7 @@ export const SPEC_SCREENS = {
     "products",
   ],
   "apps/web/e2e/venda-dividida-reflow.e2e.ts": ["sale", "inventory"],
+  "apps/web/e2e/venda-lista-falha-teclado.e2e.ts": ["sale"],
   "apps/web/e2e/venda-trocar-preco.e2e.ts": ["sale"],
 };
 
