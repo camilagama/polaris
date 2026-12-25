@@ -8,7 +8,7 @@ import { hasUnsentWork } from "../lib/unsent-work";
 import { CustomersPage } from "./customers-page";
 
 const api = vi.hoisted(() => ({
-  findPossibleDuplicates: vi.fn(),
+  archive: vi.fn(),
   list: vi.fn(),
   update: vi.fn(),
 }));
@@ -56,7 +56,7 @@ const PHONE_LABEL = /^Telefone/;
 const EDIT_ANA = /Editar Ana Lima/;
 const EDIT_ABEL = /Editar Abel Dias/;
 const EDIT_ANA_RENAMED = /Editar Ana Lima Prado/;
-const HEADING = "Já existe cliente parecido";
+const ARCHIVED_ABEL = "Cliente “Abel Dias” arquivado.";
 
 /** What the server holds for the active tab; a test changes it to stand for another device. */
 let active: CustomerReadModel[] = [];
@@ -233,22 +233,24 @@ describe("o rascunho de cliente através da troca de aba", () => {
     expect(sent).toEqual([3, 3, 6]);
   });
 
-  it("o quadro de parecidos da aba anterior sai na troca, e o que foi digitado fica", async () => {
-    api.findPossibleDuplicates.mockResolvedValue({
-      matches: [{ customer: ana, matchedBy: ["phone"] }],
+  it("a frase de resultado da aba anterior sai na troca, e o que foi digitado fica", async () => {
+    api.archive.mockResolvedValue({
+      customer: { ...abel, status: "archived" },
     });
     const user = renderPage();
     await openNew(user);
     await user.type(field(NAME_LABEL), "Bia");
-    await user.type(field(PHONE_LABEL), "11900000001");
-    await user.click(screen.getByRole("button", { name: "Cadastrar cliente" }));
-    await screen.findByText(HEADING);
     await pressEscape(user);
+    await user.click(
+      screen.getByRole("button", { name: "Mais ações para Abel Dias" })
+    );
+    await user.click(await screen.findByRole("menuitem", { name: "Arquivar" }));
+    await screen.findByText(ARCHIVED_ABEL);
 
     await goToArchivedAndBack(user);
-    await openNew(user);
 
-    expect(screen.queryByText(HEADING)).toBeNull();
+    expect(screen.queryByText(ARCHIVED_ABEL)).toBeNull();
+    await openNew(user);
     expect(field(NAME_LABEL).value).toBe("Bia");
   });
 });
