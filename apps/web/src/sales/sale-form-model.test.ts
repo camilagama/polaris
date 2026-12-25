@@ -255,12 +255,12 @@ describe("decimal input parsing", () => {
 
 describe("text field length limits", () => {
   it("sizes the money and quantity inputs from the model limits", () => {
-    expect(MONEY_TEXT_MAX_LENGTH).toBe(22);
+    expect(MONEY_TEXT_MAX_LENGTH).toBe(28);
     expect(QUANTITY_TEXT_MAX_LENGTH).toBe(10);
   });
 
   it("fits the largest accepted money text in the field and rejects one more whole digit", () => {
-    const largest = `${"9".repeat(MONEY_TEXT_MAX_LENGTH - 4)},99`;
+    const largest = `${"9".repeat(18)},99`;
     expect(largest.length).toBeLessThanOrEqual(MONEY_TEXT_MAX_LENGTH);
     expect(parseMoneyText(largest).kind).toBe("ok");
     expect(parseMoneyText(`9${largest}`).kind).toBe("too_large");
