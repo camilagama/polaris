@@ -15,6 +15,7 @@ import { type NewestRead, overtakenResult } from "../lib/newest-read";
 import { NOTHING_CHANGED_TEXT } from "../lib/nothing-changed-text";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
+import { useHoldSwap } from "../lib/unsent-work";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import {
   type CategoryAction,
@@ -119,8 +120,17 @@ export function CategoriesPage() {
     () => setRefreshVersion((version) => version + 1),
     []
   );
+  // a closed form holds nothing, so the screen holds for the draft it left, or the tab is dropped and the draft with
+  // it. A category known to be gone has no form to bring its draft back, so that one holds nothing
+  const [draftOf, setDraftOf] = useState<string | null>(null);
+  useHoldSwap(draftOf !== null);
+  const goneCategories = useRef(new Set<string>());
+  const forgetDraftOf = useCallback((categoryId: string) => {
+    goneCategories.current.add(categoryId);
+    setDraftOf((of) => (of === categoryId ? null : of));
+  }, []);
   const refusalMessage = useCallback(
-    async (cause: unknown, action: CategoryFailure) => {
+    async (cause: unknown, action: CategoryFailure, categoryId?: string) => {
       if (categoryWriteInDoubt(cause)) {
         // the sentence does not depend on the read, which retries for seconds when the server keeps failing
         setLoadError(null);
@@ -130,11 +140,14 @@ export function CategoriesPage() {
       if (!categoryErrorRereadsList(cause)) {
         return categoryErrorMessage(cause, action);
       }
+      if (categoryId) {
+        forgetDraftOf(categoryId);
+      }
       setLoadError(null);
       const listRead = await loadList();
       return categoryRefusalMessage(cause, action, listRead);
     },
-    [loadList]
+    [forgetDraftOf, loadList]
   );
 
   const clearFormError = useCallback(() => setFormError(null), []);
@@ -143,7 +156,21 @@ export function CategoriesPage() {
     onOpen: clearFormError,
     originOf: categoryFormOrigin,
   });
-  const { close: closeForm, editing, openForm } = form;
+  const { close, editing, onDraftChange, openForm } = form;
+  const formCategory = useRef("new");
+  formCategory.current = editing?.id ?? "new";
+  const handleDraftChange = useCallback(
+    (draft: CategoryDraft | null) => {
+      onDraftChange(draft);
+      const of = formCategory.current;
+      setDraftOf(draft && !goneCategories.current.has(of) ? of : null);
+    },
+    [onDraftChange]
+  );
+  const closeForm = useCallback(() => {
+    close();
+    setDraftOf(null);
+  }, [close]);
   const handleNew = useCallback(() => openForm("new"), [openForm]);
 
   const savingForm =
@@ -184,7 +211,7 @@ export function CategoriesPage() {
         keepRowsOnRead.current = true;
         refresh();
       } catch (cause: unknown) {
-        setFormError(await refusalMessage(cause, action));
+        setFormError(await refusalMessage(cause, action, editing?.id));
       } finally {
         setPendingAction(null);
       }
@@ -217,15 +244,25 @@ export function CategoriesPage() {
           categoryActionNotice(action, result.category.name, result.changed)
         );
         setPendingDeleteId(null);
+        if (action === "delete") {
+          forgetDraftOf(category.id);
+        }
         refresh();
       } catch (cause: unknown) {
-        setError(await refusalMessage(cause, action));
+        setError(await refusalMessage(cause, action, category.id));
       } finally {
         setPendingAction(null);
         focusFeedback();
       }
     },
-    [focusFeedback, online, organizationId, refresh, refusalMessage]
+    [
+      focusFeedback,
+      forgetDraftOf,
+      online,
+      organizationId,
+      refresh,
+      refusalMessage,
+    ]
   );
   const handleArchive = useCallback(
     (category: CategoryReadModel) => runAction(category, "archive"),
@@ -325,7 +362,7 @@ export function CategoriesPage() {
           keptDraft={form.keptDraft}
           key={form.formKey}
           onCancel={closeForm}
-          onDraftChange={form.onDraftChange}
+          onDraftChange={handleDraftChange}
           onSave={handleSave}
           saving={savingForm}
         />
