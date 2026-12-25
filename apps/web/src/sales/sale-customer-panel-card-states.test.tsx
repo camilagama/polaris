@@ -34,6 +34,7 @@ const organizationId = "org_1";
 const saleId = "77777777-7777-4777-8777-777777777777";
 const ana = "a0000000-0000-4000-8000-000000000001";
 const NEVER_HAD = /esta venda nunca teve cliente/;
+const ANY_NEVER_HAD = /nunca teve cliente/i;
 const HISTORY = "Histórico do cliente da venda";
 
 const ANA: CustomerReadModel = {
@@ -107,7 +108,7 @@ describe("o que o cartão do cliente diz em cada estado", () => {
       })
     );
     renderPanel();
-    expect(screen.queryByText(/nunca teve cliente/i)).toBeNull();
+    expect(screen.queryByText(ANY_NEVER_HAD)).toBeNull();
     answer(NO_CUSTOMER);
     expect(await screen.findByText(NEVER_HAD)).toBeTruthy();
   });
