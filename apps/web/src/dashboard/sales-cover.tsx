@@ -5,6 +5,7 @@ import {
   type RefObject,
   useCallback,
 } from "react";
+import { cn } from "@/lib/utils";
 import { salesCountText } from "../home/home-model";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 
@@ -29,17 +30,24 @@ interface SalesWay {
 function SalesCover({
   count,
   focus,
+  pairs,
   way,
 }: {
   count: number;
   focus: SalesCoverFocus;
+  pairs: boolean;
   way: SalesWay;
 }) {
   const label = count === 1 ? "Ver a venda" : `Ver as ${salesCountText(count)}`;
   return (
     <button
       aria-label={`${label} ${way.when} no Histórico`}
-      className="focus-ring -my-3.25 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground after:absolute after:inset-0 after:rounded-xl hover:text-foreground focus-visible:-outline-offset-2"
+      className={cn(
+        "focus-ring -my-3.25 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground after:absolute after:inset-0 after:rounded-xl hover:text-foreground focus-visible:-outline-offset-2",
+        // in a column of 150 px the (i) is next to the arrow: 4 px into the padding of the tile keep their touch areas
+        // apart without taking width from the name
+        pairs && "min-[22.5rem]:max-md:-mr-1 min-[22.5rem]:max-md:ml-1"
+      )}
       data-kpi-sales-link=""
       onBlur={focus.onBlur}
       onClick={way.onOpen}
@@ -58,11 +66,14 @@ function SalesCover({
 export function useSalesCover({
   count,
   outer,
+  pairs = false,
   title,
   way,
 }: {
   count: number;
   outer?: SalesCoverFocus | undefined;
+  /** The tile is one of two columns on a phone, as `pairs` of the `KpiTile`. */
+  pairs?: boolean;
   title: RefObject<HTMLHeadingElement | null> | undefined;
   /** null: no cover. */
   way: SalesWay | null;
@@ -80,6 +91,11 @@ export function useSalesCover({
     outer?.onFocus();
   }, [outer, own.onFocus]);
   return way ? (
-    <SalesCover count={count} focus={{ onBlur, onFocus }} way={way} />
+    <SalesCover
+      count={count}
+      focus={{ onBlur, onFocus }}
+      pairs={pairs}
+      way={way}
+    />
   ) : null;
 }

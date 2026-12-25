@@ -154,6 +154,7 @@ function TodayTile({
   const cover = useSalesCover({
     count: soldToday,
     outer: sales?.focus,
+    pairs: true,
     title: sales?.title,
     way:
       sales && index === null && soldToday > 0
