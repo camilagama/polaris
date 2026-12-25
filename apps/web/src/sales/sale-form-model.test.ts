@@ -230,11 +230,9 @@ describe("decimal input parsing", () => {
     expect(parseMoneyText(`${"9".repeat(19)}.00`).kind).toBe("too_large");
   });
 
-  it("refuses a dot as thousands separator with its own kind", () => {
+  it("accepts a dot as thousands separator with a comma for the cents", () => {
     for (const text of ["1.234,50", " 1.234,5 ", "12.345,00", "1.234.567,89"]) {
-      expect(parseMoneyText(text), text).toEqual({
-        kind: "thousands_separator",
-      });
+      expect(parseMoneyText(text).kind, text).toBe("ok");
     }
   });
 
@@ -257,12 +255,12 @@ describe("decimal input parsing", () => {
 
 describe("text field length limits", () => {
   it("sizes the money and quantity inputs from the model limits", () => {
-    expect(MONEY_TEXT_MAX_LENGTH).toBe(22);
+    expect(MONEY_TEXT_MAX_LENGTH).toBe(28);
     expect(QUANTITY_TEXT_MAX_LENGTH).toBe(10);
   });
 
   it("fits the largest accepted money text in the field and rejects one more whole digit", () => {
-    const largest = `${"9".repeat(MONEY_TEXT_MAX_LENGTH - 4)},99`;
+    const largest = `${"9".repeat(18)},99`;
     expect(largest.length).toBeLessThanOrEqual(MONEY_TEXT_MAX_LENGTH);
     expect(parseMoneyText(largest).kind).toBe("ok");
     expect(parseMoneyText(`9${largest}`).kind).toBe("too_large");
@@ -574,11 +572,9 @@ describe("exact totals and command body", () => {
       }
     });
 
-    it("refuses a fixed value typed with a thousands separator by name, not as a decimals error", () => {
+    it("reads a fixed value typed with a thousands separator, not as a decimals error", () => {
       const result = evaluate(withAdjustment("discount", "1.234,50", "fixed"));
-      expect(result.errors[adjustmentFieldKey("adj-cap")]).toBe(
-        "Digite sem ponto de milhar. Ex.: 1234,50."
-      );
+      expect(result.errors[adjustmentFieldKey("adj-cap")]).toBeUndefined();
       expect(result.body).toBeNull();
     });
 

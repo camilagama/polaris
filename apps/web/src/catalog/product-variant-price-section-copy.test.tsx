@@ -124,7 +124,7 @@ describe("Usar este preço em todas", () => {
     ["empty", ""],
     ["only spaces", "   "],
     ["not a price", "abc"],
-    ["with a thousands separator", "1.234,50"],
+    ["with a thousands separator", "1.234.567"],
   ])(
     "with the first field %s it is aria-disabled, says why and keeps the other prices",
     (_case, text) => {
