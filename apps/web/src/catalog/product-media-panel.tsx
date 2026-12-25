@@ -99,6 +99,14 @@ interface CropPoint {
   y: number;
 }
 
+/** A gesture on the photo, with what it puts back if the device cancels it. */
+interface CropDrag extends CropPoint {
+  before: {
+    crop: NormalizedMediaCropRect;
+    uploadCommandId: string | null;
+  };
+}
+
 interface ImageDimensions {
   height: number;
   width: number;
@@ -476,7 +484,7 @@ export function ProductMediaPanel({
   const [previewDimensions, setPreviewDimensions] =
     useState<ImageDimensions | null>(null);
   const [crop, setCrop] = useState<NormalizedMediaCropRect>(fullImageCrop);
-  const [dragStart, setDragStart] = useState<CropPoint | null>(null);
+  const [dragStart, setDragStart] = useState<CropDrag | null>(null);
   const [adjusting, setAdjusting] = useState(false);
   const [uploadCommandId, setUploadCommandId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -707,6 +715,8 @@ export function ProductMediaPanel({
         setPreviewUrl(objectUrl);
         setPreviewDimensions(dimensions);
         setCrop(fullImageCrop);
+        // a gesture left open on the photo replaced must not put its command id back on this one
+        setDragStart(null);
         setSelectedVariantIds([]);
         setUploadCommandId(crypto.randomUUID());
       } catch (cause: unknown) {
@@ -752,11 +762,13 @@ export function ProductMediaPanel({
       event.preventDefault();
       event.currentTarget.setPointerCapture(event.pointerId);
       const point = normalizedPointer(event);
-      setDragStart(point);
+      // a second finger (pinch) must not take the first one's half-drawn area as the one to put back
+      const before = dragStart?.before ?? { crop, uploadCommandId };
+      setDragStart({ ...point, before });
       setCrop({ height: 0.001, width: 0.001, x: point.x, y: point.y });
       setUploadCommandId(crypto.randomUUID());
     },
-    [isUploading, normalizedPointer]
+    [crop, dragStart, isUploading, normalizedPointer, uploadCommandId]
   );
 
   const handleCropPointerMove = useCallback(
@@ -770,7 +782,12 @@ export function ProductMediaPanel({
 
   const handleCropPointerUp = useCallback(
     (event: PointerEvent<HTMLButtonElement>) => {
-      if (dragStart && !isUploading) {
+      if (!dragStart) {
+        return;
+      }
+      // over even while sending: a later gesture must not put back what was there before this one
+      setDragStart(null);
+      if (!isUploading) {
         const end = normalizedPointer(event);
         const moved = Math.hypot(
           end.clientX - dragStart.clientX,
@@ -782,7 +799,6 @@ export function ProductMediaPanel({
             ? fullImageCrop
             : selection
         );
-        setDragStart(null);
         setUploadCommandId(crypto.randomUUID());
       }
     },
@@ -795,9 +811,16 @@ export function ProductMediaPanel({
   }, []);
 
   const handleCropPointerCancel = useCallback(() => {
+    if (!dragStart) {
+      return;
+    }
     setDragStart(null);
-    setCrop(fullImageCrop);
-  }, []);
+    // what a running send took stays as it is, so that trying again repeats it
+    if (!isUploading) {
+      setCrop(dragStart.before.crop);
+      setUploadCommandId(dragStart.before.uploadCommandId);
+    }
+  }, [dragStart, isUploading]);
 
   const handleCropPreviewKeyDown = useCallback(
     (event: KeyboardEvent<HTMLButtonElement>) => {
