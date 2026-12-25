@@ -16,7 +16,7 @@ import { ResultAlert } from "@/ui/result-notice";
 import { FieldSkeleton, SectionHeadSkeleton } from "@/ui/skeleton";
 import { SlowReadNote } from "@/ui/slow-read-note";
 import { SUPPORT_CLASS } from "@/ui/title-class";
-import { focusLater } from "../lib/focus";
+import { focusIsLost, focusLater } from "../lib/focus";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
@@ -32,6 +32,8 @@ import {
 } from "./product-variants-model";
 
 interface ProductVariantsPanelProps {
+  /** The list price of the first variant takes the focus once the variants are shown ("Alterar preço"). */
+  focusPrice?: boolean | undefined;
   /** The variant the address named: its SKU field takes the focus once the variants are shown. */
   focusVariantId: string | null;
   /** What was typed in the configuration before the dialog closed by Esc, × or the step back. */
@@ -46,6 +48,18 @@ interface ProductVariantsPanelProps {
 }
 
 type VariantShapeHelp = "long" | "short";
+
+/** Nobody took the focus elsewhere: it is lost, or still where opening the tab (or "Tentar novamente") left it. */
+function focusWasNotMoved(panel: HTMLElement | null): boolean {
+  return (
+    focusIsLost() ||
+    document.activeElement === panel ||
+    (document.activeElement?.matches(
+      '[data-slot="dialog-content"], [role="tab"][aria-selected="true"]'
+    ) ??
+      false)
+  );
+}
 
 /**
  * The SKU and the price of the default variant, the sections every product without a configuration shows: the head of
@@ -118,6 +132,7 @@ function ConfiguredVariants({
  */
 export function ProductVariantsPanel({
   configurationDraft,
+  focusPrice = false,
   focusVariantId,
   onConfigurationDraftChange,
   onProductUpdated,
@@ -238,23 +253,6 @@ export function ProductVariantsPanel({
     }
   }, [configurationDraft, configured, onConfigurationDraftChange, product.id]);
 
-  // the variant of the address, once: the field is in the page when the variants are shown
-  const focused = useRef<boolean>(false);
-  useEffect(() => {
-    if (focused.current || focusVariantId === null || !configuration) {
-      return;
-    }
-    if (
-      !configuration.variants.some((variant) => variant.id === focusVariantId)
-    ) {
-      return;
-    }
-    focused.current = true;
-    focusLater(() =>
-      document.getElementById(`product-variant-sku-${focusVariantId}`)?.focus()
-    );
-  }, [configuration, focusVariantId]);
-
   // the form that held the focus leaves with the save: the notice, in the page once this commits, takes it
   useEffect(() => {
     if (notice) {
@@ -299,6 +297,30 @@ export function ProductVariantsPanel({
   const firstRead = !configuration && (isLoading || loadError === null);
   const retryShown = loadError !== null && !firstRead;
   const focus = useFocusTitleWhenGone<HTMLDivElement>(retryShown);
+  // the field asked for, once: it is in the page when the variants are shown
+  const focused = useRef<boolean>(false);
+  useEffect(() => {
+    if (focused.current || !configuration) {
+      return;
+    }
+    // the list names no variant: the price is asked of a product that has one
+    const target = configuration.variants.find(
+      (variant, index) =>
+        (focusPrice && index === 0) || variant.id === focusVariantId
+    );
+    if (!target) {
+      return;
+    }
+    focused.current = true;
+    focusLater(() => {
+      // the price is asked from the menu, with the dialog open while it loads: whoever went elsewhere stays there
+      if (focusPrice && !focusWasNotMoved(focus.title.current)) {
+        return;
+      }
+      const field = focusPrice ? "price" : "sku";
+      document.getElementById(`product-variant-${field}-${target.id}`)?.focus();
+    });
+  }, [configuration, focus.title, focusPrice, focusVariantId]);
   // a conflict reads the variants again, and a product configured meanwhile swaps the form, with its failure notice and the focus in it, for the variants
   const formShown = configuration !== null && !configuration.configured;
   const formFocus = useFocusTitleWhenGone<HTMLDivElement>(

@@ -475,6 +475,7 @@ export function ProductsPage() {
   );
   const [dialogTab, setDialogTab] = useState<ProductTab>("dados");
   const [focusVariantId, setFocusVariantId] = useState<string | null>(null);
+  const [focusPrice, setFocusPrice] = useState(false);
   // the draft kept when the dialog was closed by Esc, "Fechar" or the step back: "new", or the id of the product
   const keptRef = useRef<string | null>(returned.keptKey);
   // the list the product of the kept draft was on when its dialog was dismissed: coming back to it keeps the draft
@@ -645,6 +646,7 @@ export function ProductsPage() {
       setDialogProductId(product?.id ?? null);
       setDialogTab(tab);
       setFocusVariantId(null);
+      setFocusPrice(false);
       clearMessages();
       setDialogOpen(true);
     },
@@ -829,7 +831,10 @@ export function ProductsPage() {
     [openDialog]
   );
   const handleManageVariants = useCallback(
-    (product: ProductReadModel) => openDialog(product, "variantes"),
+    (product: ProductReadModel, price?: boolean) => {
+      openDialog(product, "variantes");
+      setFocusPrice(price === true);
+    },
     [openDialog]
   );
   const handleManageMedia = useCallback(
@@ -1143,6 +1148,7 @@ export function ProductsPage() {
                 errorExtra={<LimitHelp help={shownLimitHelp} />}
                 feedbackRef={feedbackRef}
                 finalFocus={finalFocus}
+                focusPrice={focusPrice}
                 focusVariantId={focusVariantId}
                 isOffline={isOffline}
                 isPending={
