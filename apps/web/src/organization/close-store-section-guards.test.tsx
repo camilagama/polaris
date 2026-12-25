@@ -193,7 +193,9 @@ describe("Encerrar a loja: durante e depois do envio", () => {
       answer.reject(SERVER_FAULT);
       await answer.promise.catch(() => undefined);
     });
-    expect(fieldOf(dialog).value).toBe(STORE_NAME);
+    const open = screen.getByRole("dialog", TITLE);
+    expect(within(open).getByRole("alert")).toBeTruthy();
+    expect(fieldOf(open).value).toBe(STORE_NAME);
   });
 
   it("enviar de novo tira a recusa anterior enquanto espera a resposta", async () => {

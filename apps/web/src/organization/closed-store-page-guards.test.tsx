@@ -25,6 +25,7 @@ import {
   copyClosedText,
   justClosedText,
   PANEL_REFRESH_RETRY,
+  panelTitle,
   REFRESH_STATUS_BUTTON,
   SEE_COPY_LINK,
   UNDO_BACK,
@@ -175,6 +176,13 @@ async function sendUndoWithoutAnswer() {
   await click(inDialog(UNDO_CONFIRM));
 }
 
+/** Anchors an absence: the panel of the store is on screen, not the loading or the error state. */
+function expectPanelLoaded() {
+  expect(
+    screen.getByRole("heading", { name: panelTitle(OPEN_STORE) })
+  ).toBeTruthy();
+}
+
 function alertSaying(text: string) {
   const alert = screen
     .getAllByRole("alert")
@@ -255,6 +263,7 @@ describe("Loja encerrada: o que o painel lê e guarda", () => {
 
       await mountWith(store);
 
+      expectPanelLoaded();
       const delays = timeout.mock.calls.map(([, delay]) => delay ?? 0);
       expect(delays.filter((delay) => delay > BROWSER_MAX_DELAY_MS)).toEqual(
         []
@@ -265,6 +274,7 @@ describe("Loja encerrada: o que o painel lê e guarda", () => {
   it("loja com os dados apagados não oferece o link da cópia", async () => {
     await mountWith(PURGED_STORE);
 
+    expectPanelLoaded();
     expect(screen.queryByRole("link", { name: SEE_COPY_LINK })).toBeNull();
   });
 });
@@ -456,12 +466,14 @@ describe("Loja encerrada: chegada, sessão e foco", () => {
     render(<ClosedStorePage />);
     await pass(0);
 
+    expectPanelLoaded();
     expect(screen.queryByText(justClosedText(OPEN_STORE))).toBeNull();
   });
 
   it("quem só abriu o painel não lê o aviso de quem acabou de encerrar", async () => {
     await mountWith(OPEN_STORE);
 
+    expectPanelLoaded();
     expect(screen.queryByText(justClosedText(OPEN_STORE))).toBeNull();
   });
 
