@@ -517,7 +517,7 @@ export function CatalogNotice({
   );
 }
 
-/** The way out of a sale with nothing to sell: the form of a new product, as a button. */
+/** The way out of a sale with nothing to sell, or of a search with no match: the form of a new product, as a button. */
 export function NewProductLink({
   href,
   ...props
