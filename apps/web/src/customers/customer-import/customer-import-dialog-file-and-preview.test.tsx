@@ -35,6 +35,7 @@ vi.mock("../../lib/browser-connection", async (importOriginal) => ({
 const LINES_IN_FILE = /no arquivo$/;
 const DURATION = /leva cerca de/;
 const PREVIEW_START = /^6 linhas no arquivo/;
+const NEEDS_CONNECTION = /Importar precisa de conexão/;
 const EXISTS_TAB = /^Já existem/;
 const HEADER = "Nome;Telefone;E-mail;Observações";
 const MIXED = [
@@ -177,6 +178,12 @@ describe("o passo do arquivo", () => {
     connection.online = false;
     render(<CustomerImportDialog {...props()} />);
 
+    expect(
+      screen.getByRole("button", {
+        description: NEEDS_CONNECTION,
+        name: "Ver a prévia",
+      })
+    ).toBeTruthy();
     expect(screen.queryByText(NEEDS_FILE)).toBeNull();
   });
 
@@ -244,6 +251,7 @@ describe("a prévia", () => {
 
     expect(confirm.getAttribute("aria-disabled")).toBe("true");
     await userEvent.click(confirm);
+    expect(screen.getByText("Passo 2 de 4 · Prévia")).toBeTruthy();
     expect(api.create).not.toHaveBeenCalled();
   });
 });
