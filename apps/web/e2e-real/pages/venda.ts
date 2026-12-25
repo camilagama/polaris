@@ -74,6 +74,29 @@ export async function choose(
   await expect(choice).toHaveCount(0);
 }
 
+/** A suggestion of the customer search field: the option whose first line is exactly this name. */
+export function customerOption(page: Page, name: string): Locator {
+  return page
+    .getByRole("option")
+    .filter({ has: page.getByText(name, { exact: true }) });
+}
+
+/** Picks a customer in the search field "Cliente" of the dialog that associates or changes it. */
+export async function chooseCustomer(
+  page: Page,
+  scope: Page | Locator,
+  name: string
+): Promise<void> {
+  const field = scope.getByRole("combobox", { exact: true, name: "Cliente" });
+  await field.click();
+  const choice = customerOption(page, name);
+  await expect(choice).toBeVisible();
+  await animationsEnded(page);
+  await choice.click();
+  await expect(field).toHaveValue(name);
+  await expect(choice).toHaveCount(0);
+}
+
 /** The value (`<dd>`) of a row (`<dt>`) of a definition list inside `scope`. */
 export function termValue(scope: Locator, label: string | RegExp): Locator {
   const exact =

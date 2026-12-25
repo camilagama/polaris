@@ -52,7 +52,7 @@ const ASSOCIATE = "Associar cliente";
 const SWITCH = "Trocar cliente";
 const REMOVE = "Remover cliente";
 const KEEP = "Manter cliente";
-const CHOOSE_PLACEHOLDER = "Escolha um cliente";
+const CHOOSE_PLACEHOLDER = "Nome, telefone ou e-mail";
 const REMOVE_QUESTION = "Remover o cliente desta venda?";
 const CUSTOMER_FIELD = { name: "Cliente" };
 const ASSIGNED_MESSAGE = "Cliente associado à venda.";
@@ -160,7 +160,9 @@ async function pick(dialog: HTMLElement, name: string) {
   await userEvent.click(
     await within(dialog).findByRole("combobox", CUSTOMER_FIELD)
   );
-  await userEvent.click(await screen.findByRole("option", { name }));
+  await userEvent.click(
+    await screen.findByRole("option", { name: new RegExp(`^${name} `) })
+  );
 }
 
 async function waitForNoDialog() {
@@ -236,19 +238,21 @@ describe("the dialogs of the customer of a sale", () => {
     await waitForNoDialog();
     dialog = await openChoice(ASSOCIATE);
     expect(
-      within(within(dialog).getByRole("combobox", CUSTOMER_FIELD)).getByText(
-        "Ana"
-      )
-    ).toBeTruthy();
+      within(dialog).getByRole<HTMLInputElement>("combobox", CUSTOMER_FIELD)
+        .value
+    ).toBe("Ana");
 
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Cancelar" })
     );
     await waitForNoDialog();
     dialog = await openChoice(ASSOCIATE);
-    const select = within(dialog).getByRole("combobox", CUSTOMER_FIELD);
-    expect(within(select).getByText(CHOOSE_PLACEHOLDER)).toBeTruthy();
-    expect(within(select).queryByText("Ana")).toBeNull();
+    const select = within(dialog).getByRole<HTMLInputElement>(
+      "combobox",
+      CUSTOMER_FIELD
+    );
+    expect(select.placeholder).toBe(CHOOSE_PLACEHOLDER);
+    expect(select.value).toBe("");
   });
 
   it("changes the customer with reassign and never with assign", async () => {

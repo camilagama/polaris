@@ -1,7 +1,7 @@
 import { localDate } from "../calendar";
 import { expect, openJourney, testNow, test } from "../fixtures";
 import { cents, numericCents } from "../oracle";
-import { choose, confirmSale, fillSale } from "../pages/venda";
+import { chooseCustomer, confirmSale, fillSale } from "../pages/venda";
 import { seedCashSale, seedProduct, seedStock } from "../seed";
 
 const AGENDA = /Agenda 2027/;
@@ -85,7 +85,7 @@ test("cliente: cadastro, lista e escolha na venda", async ({
     .getByRole("button", { exact: true, name: "Associar cliente" })
     .click();
   const choosing = page.getByRole("dialog", { name: "Associar cliente" });
-  await choose(page, choosing, "Cliente", name);
+  await chooseCustomer(page, choosing, name);
   await choosing.getByRole("button", { name: "Associar cliente" }).click();
   await expect(confirmed.getByText("Cliente associado à venda.")).toBeVisible();
   await expect

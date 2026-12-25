@@ -240,7 +240,7 @@ for (const width of FORM_WIDTHS) {
     await openChoice();
     await expect(
       dialog.getByRole("combobox", { exact: true, name: "Cliente" })
-    ).toHaveText("Bruno Lima");
+    ).toHaveValue("Bruno Lima");
     await expect(send).not.toHaveAttribute("aria-disabled", "true");
 
     // "Cancelar": nothing is sent, the form closes, the focus goes back to the button that opened it and the choice is thrown away
