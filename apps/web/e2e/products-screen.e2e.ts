@@ -359,6 +359,10 @@ test("?produto=<uuid> no aparelho: abre o produto ativo e o arquivado na aba Var
   );
   await page.getByLabel("Usuário").fill(`user-${crypto.randomUUID()}`);
   await page.getByRole("button", { exact: true, name: "Iniciar" }).click();
+  await expect(page.getByTestId("message")).toContainText(
+    "Iniciar: ok (ready)",
+    { timeout: 20_000 }
+  );
   await expect(
     page.getByRole("dialog", { name: "Jaqueta de inverno" })
   ).toBeVisible();
