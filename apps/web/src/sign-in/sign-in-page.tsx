@@ -52,6 +52,11 @@ const SLOW_CHECK_MS = 400;
 
 type Phase = "checking" | "entering" | "ready";
 
+/** Nothing left to wait for. A late answer, or a drop, never takes back an entry that is under way. */
+function doneChecking(phase: Phase): Phase {
+  return phase === "entering" ? phase : "ready";
+}
+
 function isOnline(): boolean {
   return navigator.onLine;
 }
@@ -144,12 +149,12 @@ type Unverified = (unverified: {
   siteKey: string | null;
 }) => void;
 
-/** Whether the password form shows, and the key of its challenge; no answer means Google alone. */
-function passwordMethod(methods: AuthMethodsView | null): {
+/** Whether the password form shows, and the key of its challenge. */
+function passwordMethod(methods: AuthMethodsView): {
   on: boolean;
   siteKey: string | null;
 } {
-  return methods?.emailPassword
+  return methods.emailPassword
     ? { on: true, siteKey: methods.turnstileSiteKey }
     : { on: false, siteKey: null };
 }
@@ -175,8 +180,9 @@ function PasswordSection({
     (email: string) => onUnverified({ email, siteKey }),
     [onUnverified, siteKey]
   );
-  // only once the lookups are done: someone who is already in never sees the form flash
-  if (!password.on || phase !== "ready") {
+  // off until the first answer, so someone who is already in never sees the form flash; a new lookup keeps the form
+  // that is there, with what was typed
+  if (!password.on || phase === "entering") {
     return null;
   }
   return (
@@ -233,6 +239,8 @@ function SignInScreen({ onUnverified }: { onUnverified: Unverified }) {
     const goOffline = () => {
       setOnline(false);
       setReconnected(false);
+      // the lookup under way is dropped: the screen is the one of whoever opens with no connection
+      setPhase(doneChecking);
     };
     window.addEventListener("online", goOnline);
     window.addEventListener("offline", goOffline);
@@ -268,13 +276,16 @@ function SignInScreen({ onUnverified }: { onUnverified: Unverified }) {
           return;
         }
         setGoogleOff(methods?.google === false);
-        setPassword(passwordMethod(methods));
-        setPhase("ready");
+        // no answer says nothing about the password: what is on the screen stays, and at first that is Google alone
+        if (methods) {
+          setPassword(passwordMethod(methods));
+        }
+        setPhase(doneChecking);
       })
       .catch(() => {
         if (current) {
           clearTimeout(slowTimer);
-          setPhase("ready");
+          setPhase(doneChecking);
         }
       });
     return () => {
@@ -343,7 +354,7 @@ function SignInScreen({ onUnverified }: { onUnverified: Unverified }) {
           <GoogleButton
             disabled={!online || googleOff}
             onClick={google.start}
-            outline={passwordOpen}
+            outline={passwordOpen && password.on}
             pending={google.starting}
           />
           <p className={SUPPORT_CLASS}>{SIGN_IN_FIRST_TIME}</p>
