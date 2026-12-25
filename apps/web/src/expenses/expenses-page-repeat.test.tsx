@@ -58,7 +58,6 @@ const STORE_TODAY = "2026-11-14";
 const FRETE = "f0000000-0000-4000-8000-000000000001";
 const EMBALAGEM = "f0000000-0000-4000-8000-000000000002";
 const DESCRIPTION = "Entrega do motoboy";
-const REPEAT_NAME = `Lançar de novo a despesa ${DESCRIPTION}`;
 const TRIGGER_NAME = `Mais ações para ${DESCRIPTION}`;
 const TODAY_BUTTON = /^Data de competência, 14\/11\/2026/;
 const NEW_DRAFT = "Rascunho do botão";
@@ -136,9 +135,17 @@ function renderPage() {
   );
 }
 
-async function repeat(user: User) {
-  await user.click(await screen.findByRole("button", { name: TRIGGER_NAME }));
-  await user.click(await screen.findByRole("menuitem", { name: REPEAT_NAME }));
+async function repeat(user: User, description = DESCRIPTION) {
+  await user.click(
+    await screen.findByRole("button", {
+      name: `Mais ações para ${description}`,
+    })
+  );
+  await user.click(
+    await screen.findByRole("menuitem", {
+      name: `Lançar de novo a despesa ${description}`,
+    })
+  );
   await screen.findByRole("dialog", { name: "Nova despesa" });
 }
 
@@ -323,6 +330,45 @@ describe('"Lançar de novo" numa despesa', () => {
     await press(user, "Cancelar");
     await closed();
     expect(await draftOfNew(user)).toBe(NEW_DRAFT);
+  });
+
+  it("o que foi mudado numa linha não passa para outra, e abrir em outra o descarta", async () => {
+    // same version as the first row: only the id tells the two drafts apart
+    const other: ExpenseReadModel = {
+      ...source,
+      amount: "12.00",
+      categoryId: EMBALAGEM,
+      categoryName: "Embalagem",
+      description: "Caixas de papelão",
+      id: "e0000002-0000-4000-8000-000000000000",
+      payee: "Papelaria Sul",
+    };
+    api.list.mockResolvedValue({
+      ...listAnswer,
+      count: 2,
+      expenses: [source, other],
+      total: "47.50",
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await repeat(user);
+    await user.clear(field("Valor"));
+    await user.type(field("Valor"), "40,00");
+    await user.keyboard("{Escape}");
+    await closed();
+
+    await repeat(user, other.description);
+    expect(field("Valor").value).toBe("12,00");
+    expect(categoryField().textContent).toContain("Embalagem");
+    expect(screen.getByLabelText<HTMLInputElement>(PAYEE_LABEL).value).toBe(
+      "Papelaria Sul"
+    );
+    expect(field("Descrição").value).toBe(other.description);
+    await user.keyboard("{Escape}");
+    await closed();
+
+    await repeat(user);
+    expect(field("Valor").value).toBe("35,50");
   });
 
   it('o "Nova despesa" sem rascunho continua em branco depois de um lançar de novo', async () => {
