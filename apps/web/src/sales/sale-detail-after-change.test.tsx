@@ -125,10 +125,11 @@ const CANCELLED: SaleDetailReadModel = {
   ...DETAIL,
   cancellation: {
     cancelledAt: "2026-06-11T12:00:00.000Z",
+    cancelledBy: "Ana",
+    commandId: "00000000-0000-4000-8000-000000000091",
     id: "00000000-0000-4000-8000-000000000090",
-    note: null,
-    reason: "customer_gave_up",
-    restocked: [],
+    reasonCode: "customer_request",
+    reasonNote: null,
     saleId: SALE_ID,
   },
 };

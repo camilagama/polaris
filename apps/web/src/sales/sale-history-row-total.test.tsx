@@ -15,6 +15,7 @@ const ROW: HistoryRow = {
   itemName: "Camiseta",
   methodText: "Pix",
   returnsBadge: null,
+  splitPayment: false,
   statusLabel: "Confirmada",
   statusTone: "confirmed",
   totalText: "R$\u00A01.234,50",
