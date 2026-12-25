@@ -3,13 +3,7 @@ import type {
   ProductMediaAssetReadModel,
   ProductReadModel,
 } from "@polaris/contracts";
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StaticOrganizationProvider } from "../lib/current-organization";
 import { ProductMediaPanel } from "./product-media-panel";
@@ -200,7 +194,7 @@ describe("desenhar o recorte sobre a imagem", () => {
     expect(phrase()).toBe(FULL_IMAGE_PHRASE);
   });
 
-  it("durante o envio, nem o arrasto nem as setas mudam o recorte que foi enviado", async () => {
+  it("durante o envio, nem o arrasto nem as setas mudam o recorte na tela", async () => {
     uploadProductMedia.mockReturnValue(new Promise(noop));
     const area = await openArea();
     drag(area, { x: 20, y: 16 }, { x: 120, y: 96 });
@@ -208,11 +202,12 @@ describe("desenhar o recorte sobre a imagem", () => {
     await screen.findByRole("button", { name: "Processando…" });
 
     press(area, { x: 40, y: 40 });
+    move(area, { x: 180, y: 140 });
     expect(phrase()).toBe(HALF_PHRASE);
-    release(area, { x: 40, y: 40 });
+    release(area, { x: 180, y: 140 });
     fireEvent.keyDown(area, { key: "ArrowLeft" });
 
-    await waitFor(() => expect(uploadProductMedia).toHaveBeenCalledTimes(1));
     expect(phrase()).toBe(HALF_PHRASE);
+    expect(uploadProductMedia).toHaveBeenCalledTimes(1);
   });
 });
