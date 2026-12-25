@@ -667,7 +667,7 @@ test("AC-25 pela Venda: do botão 'Cadastrar produto' da Venda a um produto pron
   expect(actions).toBeLessThanOrEqual(MAX_ACTIONS);
 });
 
-test("AC-26: uma busca sem resultado não oferece o cadastro", async ({
+test("AC-26: uma busca sem resultado também oferece o cadastro, sem levar o texto buscado", async ({
   page,
 }) => {
   await openScreen(page, { path: "/sales" });
@@ -676,7 +676,7 @@ test("AC-26: uma busca sem resultado não oferece o cadastro", async ({
   await expect(page.getByText("Nenhuma variante com “zzz”.")).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Cadastrar produto" })
-  ).toHaveCount(0);
+  ).toHaveAttribute("href", "/products?novo=1");
 });
 
 /** No box of the screen ends beyond the right edge of the window. */
