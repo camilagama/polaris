@@ -79,10 +79,10 @@ describe("price and opening stock of a new product", () => {
     });
   });
 
-  it("refuses a list price typed with a thousands separator instead of dropping it", () => {
+  it("reads a list price typed with a thousands separator instead of dropping it", () => {
     expect(validateOpening(draft({ listPrice: "1.234,50" }))).toEqual({
-      errors: { listPrice: PRICE_INVALID },
-      value: null,
+      errors: {},
+      value: { initialStock: null, listPrice: "1234.50" },
     });
   });
 
@@ -116,7 +116,7 @@ describe("price and opening stock of a new product", () => {
   });
 
   it("uses the same texts of the stock form for a thousands separator and for a cost over the limit", () => {
-    expect(validateOpening(draft({ unitCost: "1.234,50" })).errors).toEqual({
+    expect(validateOpening(draft({ unitCost: "1.234.567" })).errors).toEqual({
       unitCost: "Digite sem ponto de milhar. Ex.: 1234,50.",
     });
     expect(

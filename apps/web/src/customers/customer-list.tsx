@@ -1,9 +1,10 @@
 import type { CustomerReadModel } from "@polaris/contracts";
 import UsersIcon from "lucide-react/dist/esm/icons/users";
-import { type ReactNode, useCallback, useState } from "react";
+import { type MouseEvent, type ReactNode, useCallback, useState } from "react";
 import { describedByIds } from "@/lib/described-by";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
+import { Button } from "@/ui/button";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/ui/dropdown-menu";
 import { EmptyState } from "@/ui/empty-state";
 import { InlineConfirm } from "@/ui/inline-confirm";
@@ -529,6 +530,10 @@ interface CustomerListProps extends RowActions {
   isLoading: boolean;
   /** Working from this device's collections while the connection is down. */
   isOffline: boolean;
+  /** Opens the form of a new customer from a search that found nothing; offered on the active ones only. */
+  onCreateFromSearch?:
+    | ((event: MouseEvent<HTMLButtonElement>) => void)
+    | undefined;
   pendingAction: string | null;
   /** The typed search; empty when none. */
   query: string;
@@ -553,6 +558,7 @@ export function CustomerList({
   customers,
   isLoading,
   isOffline,
+  onCreateFromSearch,
   pendingAction,
   query,
   status,
@@ -594,7 +600,19 @@ export function CustomerList({
         className={REGISTRY_LIST_WIDTH}
         count={count}
         emptyNotice={
-          <ListNoResult>Nenhum cliente com “{query.trim()}”.</ListNoResult>
+          <>
+            <ListNoResult>Nenhum cliente com “{query.trim()}”.</ListNoResult>
+            {status === "active" && onCreateFromSearch ? (
+              <Button
+                disabled={pendingAction !== null}
+                onClick={onCreateFromSearch}
+                type="button"
+                variant="outline"
+              >
+                Cadastrar cliente
+              </Button>
+            ) : null}
+          </>
         }
         state="filtered-empty"
         title={listTitle}

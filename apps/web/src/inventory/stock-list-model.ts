@@ -63,7 +63,7 @@ export const defaultStockFilters: StockFilters = {
 };
 
 /**
- * `/inventory?filtro=…`: the lists the Início links to. Any other value, or none, is the screen without a filter, and
+ * `/inventory?filtro=…`: the lists the Início and the Resultado link to. Any other value, or none, is the screen without a filter, and
  * the value is never shown; `saldo-baixo` is a list only while the warning is on.
  */
 export function readStockLinkFilters(

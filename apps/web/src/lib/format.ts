@@ -1,6 +1,7 @@
 const decimalTextPattern = /^(-?)(\d+)(?:\.(\d+))?$/;
 const thousandsPattern = /\B(?=(\d{3})+(?!\d))/g;
 const trailingZerosPattern = /0+$/;
+const digitsPattern = /^\d+$/;
 const shortInstantFormatter = new Intl.DateTimeFormat("pt-BR", {
   day: "2-digit",
   hour: "2-digit",
@@ -23,6 +24,22 @@ function joinDateAndTime(date: string, time: string): string {
 }
 
 export const MINUS_SIGN = "\u2212";
+
+/** The whole part of a typed amount with a dot at each thousand. A group never starts with 0: "0.125" is not a thousand. */
+export const DOT_GROUPED_WHOLE = /^[1-9]\d{0,2}(?:\.\d{3})+$/;
+
+/**
+ * "1.250,00" becomes "1250,00". Any other text comes back as it is: without a comma, the dot of "1.250" may be
+ * the decimal one.
+ */
+export function withoutThousandsDots(text: string): string {
+  const [whole = "", decimals = "", ...rest] = text.split(",");
+  return rest.length === 0 &&
+    digitsPattern.test(decimals) &&
+    DOT_GROUPED_WHOLE.test(whole)
+    ? `${whole.replaceAll(".", "")},${decimals}`
+    : text;
+}
 
 /** The typographic minus (U+2212) in place of the hyphen of a decimal text: one sign for every negative amount on screen. */
 function signText(sign: string): string {
