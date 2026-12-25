@@ -26,7 +26,7 @@ import {
   TitleLine,
 } from "../app-shell/screen-title";
 import { invalidatePreviousWindow } from "../home/previous-window-copy";
-import { useConnectionOnline } from "../lib/browser-connection";
+import { useConnectionReturn } from "../lib/browser-connection";
 import { focusLater } from "../lib/focus";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { browserStorage } from "../lib/current-organization-model";
@@ -215,7 +215,6 @@ function SaleDetailContent({
   const noticeRef = useRef<HTMLDivElement>(null);
   // where the focus goes when a dialog closes: the button that opened the menu, or the notice of a result
   const afterClose = useRef<"notice" | "trigger">("trigger");
-  const online = useConnectionOnline();
   const retryFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
     load.status === "error"
   );
@@ -312,6 +311,13 @@ function SaleDetailContent({
   const handleRetry = useCallback(() => {
     loadDetail().catch(() => undefined);
   }, [loadDetail]);
+  const online = useConnectionReturn(() => {
+    if (load.status === "error") {
+      handleRetry();
+      // the customer of the sale has a read of its own, cut by the same drop
+      link.handleRefresh();
+    }
+  });
   const handleSaleChanged = useCallback(
     ({ unreadMessage, ...change }: SaleChange) => {
       // also after a failure that asks to reload: the server may have taken the attempt, and a copy that may be old is
