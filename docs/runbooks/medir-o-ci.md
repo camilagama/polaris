@@ -30,7 +30,7 @@ Lê o `timeout-minutes` de cada job (o grupo é o `name` do job sem o sufixo `(s
 
 ### Conta do job `Checks (lint, types, knip, build, tests)`: 13 min
 
-Medida de 16/12/2026 (a `main` na `a4139091f`), com a API de jobs do GitHub (`filter=all`, todas as tentativas de cada execução): duração do job (`started_at` a `completed_at`), p95 por interpolação linear. O `timeout-minutes` do job único era 13 (veio de 9, que veio de 8 e de 6), e esta conta é a medida que a regra exigiu para o aumento. Depois dela o job foi dividido ([os testes unitários em 3 shards](#os-testes-unitários-em-3-shards)): o `Checks` virou o agregador, com 3 min, e esta conta fica como a base de antes da divisão.
+Medida de 16/12/2026 (a `main` na `a4139091f`), com a API de jobs do GitHub (`filter=all`, todas as tentativas de cada execução): duração do job (`started_at` a `completed_at`), p95 por interpolação linear. O `timeout-minutes` do job único era 13 (veio de 9, que veio de 8 e de 6), e esta conta é a medida que a regra exigiu para o aumento. Depois dela o job foi dividido ([os testes unitários em 4 shards](#os-testes-unitários-em-4-shards)): o `Checks` virou o agregador, com 3 min, e esta conta fica como a base de antes da divisão.
 
 | Amostra | Evento | n | p50 | p95 | p95 × 1,3 |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -66,33 +66,33 @@ As 55 amostras cortadas (conclusão `cancelled` com o job entre 9,03 e 9,30 min,
 
 O número de arquivos cresceu mais que o de testes (+59% contra +25%): vieram muitos arquivos pequenos, e cada arquivo paga a importação e o ambiente (no log de 16/12, importação 46%, testes 36%, ambiente 13% do tempo somado; em 03/12, 51%, 33% e 9%). Segue um crescimento difuso (cerca de 640 arquivos novos em 13 dias), não um arquivo lento, e nenhum teste foi mudado, apagado ou pulado. Ganho de verdade pede reduzir o custo de importação e de render por arquivo ou dividir o passo em jobs; esta conta só devolveu ao teto a folga que a regra pede, e a divisão veio depois, na seção seguinte.
 
-### Os testes unitários em 3 shards
+### Os testes unitários em 4 shards
 
 O job único `Checks` virou três peças ([ADR 0060](../adr/0060-ci-economico-em-minutos.md), emenda de 16/12/2026):
 
 | Job (grupo do `ci-timing`) | O que roda | `timeout-minutes` |
 | --- | --- | ---: |
 | `Static checks (lint, types, knip, build)` | os passos do job antigo menos `Unit tests`, na mesma ordem e condição; depois do build, `Tests that read the build` e `List every unit test file` | 3 |
-| `Unit tests` (cada shard, `Unit tests (shard n/3)`) | `bun run test --shard=n/3` com os relatores padrão do GitHub Actions e o `json` em `unit-tests-report/report.json`, artefato `unit-tests-report-shard-n` | 5 |
+| `Unit tests` (cada shard, `Unit tests (shard n/4)`) | `bun run test --shard=n/4` com os relatores padrão do GitHub Actions e o `json` em `unit-tests-report/report.json`, artefato `unit-tests-report-shard-n` | 5 |
 | `Checks (lint, types, knip, build, tests)` | o agregador: exige `success` nas duas peças e roda a guarda de cobertura | 3 |
 
-Os tetos do `Static checks` e do `Unit tests` saem da [conta dos três jobs](#conta-dos-três-jobs-depois-da-divisão), pela regra do p95 × 1,3; o do agregador fica em 3 min, acima da conta, pelo motivo escrito lá. Meta: p95 do shard até 3,5 min. Se o p95 do shard passar de 4 min, a saída é subir para 4 shards (trocar o 3 da matriz, do nome, do comando e do `--shards` da guarda; o teste confere que os quatro andam juntos), não subir o teto.
+Os tetos do `Static checks` e do `Unit tests` saem da [conta dos três jobs](#conta-dos-três-jobs-depois-da-divisão), pela regra do p95 × 1,3; o do agregador fica em 3 min, acima da conta, pelo motivo escrito lá. Meta: p95 do shard até 3,5 min. Se o p95 do shard passar de 4 min, a saída é mais um shard (trocar o número na matriz, no nome, no comando e no `--shards` da guarda; o teste confere que os quatro andam juntos), não subir o teto. Foi assim que os shards passaram de 3 para 4 ([medida de 24 e 25/12](#medida-de-24-e-2512-e-a-passagem-para-4-shards)).
 
-O `--budget` passa a medir no grupo `Checks (lint, types, knip, build, tests)` só o agregador, que espera as duas peças; não compare essa série com a do job único acima. As séries novas são `Static checks (lint, types, knip, build)` e `Unit tests` (os 3 shards num grupo, com a tabela por shard).
+O `--budget` passa a medir no grupo `Checks (lint, types, knip, build, tests)` só o agregador, que espera as duas peças; não compare essa série com a do job único acima. As séries novas são `Static checks (lint, types, knip, build)` e `Unit tests` (os 4 shards num grupo, com a tabela por shard).
 
 O agregador roda com `always()`, então numa execução cancelada (um push novo no mesmo PR, `cancel-in-progress`) ele roda uns segundos e fica vermelho, porque os `needs` foram cancelados. É esperado: com `!cancelled()` ou sem condição ele ficaria pulado, e pulado passa no automerge e no deploy.
 
-**A guarda de cobertura.** O agregador baixa a lista (`unit-tests-list/list.json`, de `vitest list --filesOnly --json`, que ignora `--shard`) e os 3 relatórios e roda:
+**A guarda de cobertura.** O agregador baixa a lista (`unit-tests-list/list.json`, de `vitest list --filesOnly --json`, que ignora `--shard`) e os 4 relatórios e roda:
 
 ```sh
-node scripts/ci-unit-coverage.mjs --list unit-tests-list/list.json --reports unit-tests-reports --shards 3
+node scripts/ci-unit-coverage.mjs --list unit-tests-list/list.json --reports unit-tests-reports --shards 4
 ```
 
 Ela imprime arquivos, testes e pulados por shard, a linha `total da lista N, união dos shards N, faltando 0, repetidos 0, testes T, apps/admin/src/worker.workerd.test.ts presente` e a lista dos testes pulados. Reprova relatório ausente, ilegível ou vazio, arquivo da lista que nenhum shard rodou, arquivo em dois shards (ou duas vezes no mesmo), arquivo rodado que a lista não tem, shard além do número esperado e a lista ou a união sem o arquivo do `admin-workerd` (ou com ele sem nenhum teste aprovado), cujo projeto some em silêncio se não casar nenhum arquivo. `scripts/ci-unit-coverage.test.mjs` planta cada uma dessas quebras, e também confere no `ci.yml` a matriz exatamente 1..n, o mesmo n no nome, no comando e na guarda, o comando sem filtro, nenhum `continue-on-error`, os passos do job antigo e os dois passos novos no `static-checks` com o mesmo comando, condição e ordem, e o agregador com o nome exigido, os dois `needs` e `always()`.
 
 **O que só roda no job estático.** Sem build, `apps/admin/src/access-mock-confinement.test.ts` pula, `scripts/workerd-db-confinement.test.mjs` pula os dois testes de pacote (`has a web build without the simulation` e `has a catalog build without the simulation`) e `apps/web/e2e-real/confinement.test.ts` lê uma lista vazia de pacotes. Nos shards eles continuam rodando assim (3 testes pulados a mais que no job único); o passo `Tests that read the build` roda os três de novo depois do `Build`, falha com `::error::` antes do vitest se não houver `.js` em `apps/admin/dist` (nível raiz), em `apps/web/dist` ou em `apps/catalog/dist` (em qualquer nível) e passa `E2E_REQUIRE_BUNDLES=1`, que reprova a falta de `apps/web/dist/polaris_web_local`. Teste novo que pule ou leia lista vazia sem o build entra na lista `BUILT_TEST_FILES` de `scripts/ci-unit-coverage.mjs` e no comando do passo: a guarda reprova o arquivo que sair do comando do passo, e o teste dela (`BUILT_TEST_FILES` literal) reprova o que sair da lista.
 
-**Ordem aleatória.** O corte vem antes do embaralhamento: o `vitest` ordena os arquivos pelo sha1 do caminho e corta em partes iguais, sem a semente. Para repetir a ordem de um shard: `bun run test --shard=n/3 --sequence.seed=<semente>`.
+**Ordem aleatória.** O corte vem antes do embaralhamento: o `vitest` ordena os arquivos pelo sha1 do caminho e corta em partes iguais, sem a semente. Para repetir a ordem de um shard: `bun run test --shard=n/4 --sequence.seed=<semente>`.
 
 ### Conta dos três jobs depois da divisão
 
@@ -120,6 +120,28 @@ p95 por shard (verdes): `pull_request` 3,43 (1/3), 3,58 (2/3) e 3,30 (3/3); `wor
 - Execução/tentativa de cada amostra de `pull_request` (114): 49952941660/1, 49957517490/1, 49957891184/1, 49963296180/1, 49967485497/1, 49974223978/1, 49974935205/1, 49975191403/1, 49975348063/1, 49976060144/1, 49979474850/1, 49980483225/1, 49981583787/1, 49981693909/1, 49981893109/1, 49983846076/1, 49984532728/1, 49984956043/1, 49985153777/1, 49989958217/1, 49990471227/1, 49990594912/1, 49990839259/1, 49991849672/1, 49995090921/1, 49995401449/1, 49996518210/1, 49996610939/1, 49998136827/1, 49998187949/1, 49998907080/1, 49999695764/1, 50001311527/1, 50002286419/1, 50002484989/1, 50002484989/2, 50002958753/1, 50003445906/1, 50003609465/1, 50006680330/1, 50007163620/1, 50010687787/1, 50012283153/1, 50012933305/1, 50013226899/1, 50014861385/1, 50016484472/1, 50019032258/1, 50019571574/1, 50019932625/1, 50021762974/1, 50022467019/1, 50022848550/1, 50024522745/1, 50024973876/1, 50027829146/1, 50031427580/1, 50031512948/1, 50031710015/1, 50033466624/1, 50034128987/1, 50035007736/1, 50037370230/1, 50037841055/1, 50037877201/1, 50042847680/1, 50043704262/1, 50044082423/1, 50044593678/1, 50046225924/1, 50047359447/1, 50049542646/1, 50050585214/1, 50051309269/1, 50058482571/1, 50058652823/1, 50058969429/1, 50063973370/1, 50064759033/1, 50065662175/1, 50066156167/1, 50069433681/1, 50075583739/1, 50076227237/1, 50076836846/1, 50077427415/1, 50082025888/1, 50082046132/1, 50089123628/1, 50091160181/1, 50093020129/1, 50094414943/1, 50098290545/1, 50102824313/1, 50104929684/1, 50106093344/1, 50106613092/1, 50107717698/1, 50108231349/1, 50112586401/1, 50114844965/1, 50116820923/1, 50123495945/1, 50123740026/1, 50123758275/1, 50124637569/1, 50130861488/1, 50131392848/1, 50132129003/1, 50133830582/1, 50133861057/1, 50138660037/1, 50140092653/1, 50141183797/1.
 - Execução/tentativa de cada amostra de `workflow_dispatch` (29): 49970852445/1, 49975018642/1, 49982848125/1, 49984296524/1, 49986304903/1, 49990544881/1, 49994895745/1, 49999257013/1, 50003634383/1, 50011707262/1, 50021179944/1, 50026720493/1, 50033878751/1, 50039177802/1, 50044456119/1, 50049647864/1, 50056066070/1, 50063506211/1, 50069224217/1, 50075443504/1, 50081659308/1, 50097244604/1, 50098476688/1, 50110239912/1, 50116782879/1, 50122906551/1, 50128933529/1, 50134868466/1, 50140934206/1.
 - Cada ID está em pelo menos um dos três grupos, e cada grupo usou as suas execuções verdes: `Static checks` 112 e 29, `Unit tests` 113 e 29 (com pelo menos um shard verde), `Checks` 111 e 29.
+
+### Medida de 24 e 25/12 e a passagem para 4 shards
+
+Medida de 25/12/2026 (coleta às 07:52Z), com a mesma regra de amostra da seção anterior: API de jobs do GitHub (`filter=all`, todas as tentativas), duração do job (`started_at` a `completed_at`), p95 por interpolação linear, p95 por shard sobre os verdes, tentativa copiada pelo `Re-run failed jobs` contada uma vez. A amostra são as execuções do `ci.yml` criadas desde 24/12 00:00Z (o último shard começou em 25/12 07:50Z), com 3 shards. Em minutos:
+
+| Evento | Shard | n | p50 | p95 | p95 × 1,3 | maior verde | p95 com as cortadas como piso |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `pull_request` | 1/3 | 99 | 3,73 | 4,88 | 6,35 | 4,97 | 4,90 |
+| `pull_request` | 2/3 | 101 | 3,58 | 4,72 | 6,13 | 4,78 | 4,72 |
+| `pull_request` | 3/3 | 101 | 3,40 | 4,48 | 5,83 | 4,90 | 4,48 |
+| `pull_request` | os 3 juntos | 301 | 3,55 | 4,75 | 6,17 | 4,97 | 4,78 |
+| `workflow_dispatch` | 1/3 | 39 | 3,60 | 4,74 | 6,16 | 4,95 | 5,04 |
+| `workflow_dispatch` | 2/3 | 40 | 3,54 | 4,77 | 6,20 | 4,97 | 4,77 |
+| `workflow_dispatch` | 3/3 | 41 | 3,43 | 4,53 | 5,89 | 4,80 | 4,53 |
+| `workflow_dispatch` | os 3 juntos | 120 | 3,50 | 4,73 | 6,15 | 4,97 | 4,78 |
+
+O p95 de cada shard passa dos 4 min nos dois eventos, então a regra pede 4 shards. 5 shards foram cortados pelo teto de 5 min: 51709751100/1 (shard 1/3, 5,05), 51711005148/1 (shard 1/3, 5,00), 51735414996/1 (shard 1/3, 5,07), 51738616962/1 (shard 1/3, 5,17), 51738616962/2 (shard 1/3, 5,27). Ficaram fora, por não serem amostra de duração, os shards com `failure` e os cancelados por concorrência.
+
+O passo `Unit tests` leva quase todo o shard: p50 3,10 e p95 4,30 min, contra p50 0,40 e p95 0,55 min do resto do job (nos 421 shards verdes). Se o passo encolher na proporção de 3 para 4, o shard fica em cerca de 3,67 min no p95: abaixo dos 4, mas ainda acima da meta de 3,5. É uma projeção, não uma medida; com 25 execuções verdes por evento em 4 shards, remeça.
+
+- Execução/tentativa com ao menos um shard verde, `pull_request` (104): 51474230457/1, 51484971185/1, 51485419044/1, 51487841463/1, 51489780001/1, 51491367216/1, 51496096523/1, 51496365766/1, 51501914626/1, 51502101283/1, 51502929793/1, 51503847812/1, 51513130126/1, 51516057606/1, 51519858857/1, 51523232547/1, 51524699149/1, 51530966272/1, 51536183524/1, 51536500868/1, 51538975371/1, 51540192138/1, 51540415797/1, 51540967809/1, 51549494399/1, 51558219534/1, 51562995364/1, 51571339122/1, 51571695314/1, 51572882210/1, 51582393912/1, 51585330086/1, 51585351885/1, 51588428740/1, 51589954732/1, 51590985167/1, 51594437104/1, 51594581593/1, 51597571254/1, 51598487287/1, 51599282012/1, 51605124755/1, 51605853338/1, 51605853338/2, 51612015940/1, 51622475674/1, 51623294909/1, 51624034488/1, 51624275725/1, 51628277754/1, 51628394093/1, 51630608522/1, 51631801712/1, 51632570178/1, 51635645352/1, 51639270314/1, 51643707365/1, 51644211797/1, 51644867843/1, 51648260835/1, 51648650784/1, 51649990220/1, 51651210518/1, 51653208898/1, 51654139059/1, 51662265253/1, 51666120401/1, 51666318773/1, 51669225059/1, 51671653777/1, 51671727739/1, 51673771571/1, 51673824927/1, 51677051122/1, 51680880136/1, 51682057068/1, 51687219912/1, 51694043495/1, 51696724015/1, 51698074438/1, 51698449064/1, 51698918785/1, 51700831161/1, 51706244970/1, 51707193082/1, 51711005148/1, 51711795811/2, 51713216965/1, 51714216712/1, 51715514550/1, 51717926014/1, 51721051308/1, 51724764911/1, 51727896694/1, 51735414996/1, 51735414996/2, 51738831717/1, 51738863571/1, 51739040730/1, 51740913954/1, 51746847147/1, 51748227069/1, 51748390638/1, 51748660485/1.
+- Execução/tentativa com ao menos um shard verde, `workflow_dispatch` (41): 51478374198/1, 51489067075/1, 51494425629/1, 51499533566/1, 51505306467/1, 51516759935/1, 51521961254/1, 51528010614/1, 51538901610/1, 51543726279/1, 51558498653/1, 51578916669/1, 51580489211/1, 51583528730/1, 51589375658/1, 51592879629/1, 51601678935/1, 51607820241/1, 51613637833/1, 51624491099/1, 51627713209/1, 51632560876/1, 51644678601/1, 51647992099/1, 51654039485/1, 51658439014/1, 51668263088/1, 51675503652/1, 51680760497/1, 51685431837/1, 51700814498/1, 51702823876/1, 51707033525/1, 51709751100/1, 51711788933/1, 51717503101/1, 51723575779/1, 51728714677/1, 51738616962/1, 51744966214/1, 51750408291/1.
 
 ### Orçamento dos jobs `e2e journeys on the real local stack` e `Offline browser gate`
 
