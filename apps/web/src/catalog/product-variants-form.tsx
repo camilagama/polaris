@@ -57,6 +57,7 @@ import {
   combinationCap,
   emptyConfigurationDraft,
   isConfigurationDraftEmpty,
+  isStockHistoryRefusal,
   isVariantWriteInDoubt,
   MAX_VARIANTS,
   missingCombinationCount,
@@ -745,7 +746,9 @@ export function ProductVariantConfigurationForm({
           // nothing changed on the server: the form stays as typed, with the way to the Pro
           limitHelp.show("variants");
         } else if (
-          rpcErrorCode(error) === "CONFLICT" ||
+          // the stock history refusal is not stale data: the sentence and what was typed stay
+          (rpcErrorCode(error) === "CONFLICT" &&
+            !isStockHistoryRefusal(error)) ||
           isVariantWriteInDoubt(error)
         ) {
           onConflict();

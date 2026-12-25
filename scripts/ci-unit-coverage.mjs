@@ -13,7 +13,7 @@ import { pathToFileURL } from "node:url";
  * (vitest.config.ts): without it in the list, the comparison would agree on a list that already lost it.
  *
  * Usage:
- *   node scripts/ci-unit-coverage.mjs --list unit-tests-list/list.json --reports unit-tests-reports --shards 3
+ *   node scripts/ci-unit-coverage.mjs --list unit-tests-list/list.json --reports unit-tests-reports --shards 4
  *     [--root <repository root; defaults to the current folder>]
  */
 
