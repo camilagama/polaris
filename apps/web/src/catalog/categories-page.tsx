@@ -15,6 +15,7 @@ import { type NewestRead, overtakenResult } from "../lib/newest-read";
 import { NOTHING_CHANGED_TEXT } from "../lib/nothing-changed-text";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
+import { useHoldSwap } from "../lib/unsent-work";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import {
   type CategoryAction,
@@ -143,7 +144,24 @@ export function CategoriesPage() {
     onOpen: clearFormError,
     originOf: categoryFormOrigin,
   });
-  const { close: closeForm, editing, openForm } = form;
+  const { close, editing, onDraftChange, openForm } = form;
+  // the closed form is gone and holds nothing: the screen holds for the draft it left, or the tab is dropped and the
+  // draft with it. It is named by its category (or "new"), to let go of one whose category was deleted
+  const [draftOf, setDraftOf] = useState<string | null>(null);
+  useHoldSwap(draftOf !== null);
+  const formCategory = useRef("new");
+  formCategory.current = editing?.id ?? "new";
+  const handleDraftChange = useCallback(
+    (draft: CategoryDraft | null) => {
+      onDraftChange(draft);
+      setDraftOf(draft && formCategory.current);
+    },
+    [onDraftChange]
+  );
+  const closeForm = useCallback(() => {
+    close();
+    setDraftOf(null);
+  }, [close]);
   const handleNew = useCallback(() => openForm("new"), [openForm]);
 
   const savingForm =
@@ -217,6 +235,9 @@ export function CategoriesPage() {
           categoryActionNotice(action, result.category.name, result.changed)
         );
         setPendingDeleteId(null);
+        if (action === "delete") {
+          setDraftOf((of) => (of === category.id ? null : of));
+        }
         refresh();
       } catch (cause: unknown) {
         setError(await refusalMessage(cause, action));
@@ -325,7 +346,7 @@ export function CategoriesPage() {
           keptDraft={form.keptDraft}
           key={form.formKey}
           onCancel={closeForm}
-          onDraftChange={form.onDraftChange}
+          onDraftChange={handleDraftChange}
           onSave={handleSave}
           saving={savingForm}
         />
