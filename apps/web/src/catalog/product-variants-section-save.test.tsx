@@ -16,6 +16,7 @@ import { UnsentWorkScope, useUnsentWorkScope } from "../lib/unsent-work";
 import { ProductVariantPriceSection } from "./product-variant-price-section";
 import { ProductVariantSkuSection } from "./product-variant-sku-section";
 import { editNotice } from "./products-page-parts";
+
 const reloaded = () => Promise.resolve({ ok: true as const });
 
 /**
@@ -240,7 +241,9 @@ describe("list price: one button for the section", () => {
       .mockResolvedValueOnce(answer(afterFirst))
       .mockResolvedValueOnce(answer(afterSecond));
     showPrice(start);
-    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(
+      screen.getAllByRole("button").map((button) => button.textContent)
+    ).toEqual(["Usar o primeiro preço em todas", "Salvar preços"]);
     fireEvent.change(screen.getByLabelText("Preço de tabela · Cor: Azul1"), {
       target: { value: "49,90" },
     });
