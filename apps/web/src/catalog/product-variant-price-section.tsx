@@ -3,6 +3,9 @@ import type {
   ProductVariantConfigurationReadModel,
 } from "@polaris/contracts";
 import { type FormEvent, useCallback, useState } from "react";
+import { cn } from "@/lib/utils";
+import { Button, WRAPPING_LINK_CLASS } from "@/ui/button";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { focusLater } from "../lib/focus";
 import { orpcClient } from "../lib/orpc";
 import { commonOrInDoubtMessage, rpcErrorCode } from "../lib/rpc-error";
@@ -12,8 +15,8 @@ import {
   changedIds,
   draftText,
   type FieldDrafts,
-  saveOneAfterAnother,
   savedSectionText,
+  saveOneAfterAnother,
   withDraft,
   withoutDraft,
 } from "./product-variant-drafts";
@@ -41,6 +44,8 @@ import {
 const PRICE_SECTION_TITLE = "Preço de tabela das variantes";
 
 const INVALID_PRICE = "Informe um valor em reais, como 59,90.";
+const COPIED_PRICE = "Preço copiado. Toque em “Salvar preços” para gravar.";
+const COPY_REASON_ID = "product-variant-price-copy-reason";
 
 export function priceErrorMessage(error: unknown): string {
   const head = commonOrInDoubtMessage(error, undefined);
@@ -107,6 +112,50 @@ function PriceRow({
   );
 }
 
+interface CopyFirstPriceProps {
+  copied: boolean;
+  disabled: boolean;
+  hasFirstPrice: boolean;
+  onCopy: () => void;
+}
+
+/** The status region stays mounted while empty, so a screen reader announces the text that arrives in it. */
+function CopyFirstPrice({
+  copied,
+  disabled,
+  onCopy,
+  hasFirstPrice,
+}: CopyFirstPriceProps) {
+  const blocked = !(hasFirstPrice || disabled);
+  return (
+    <div className="grid justify-items-start gap-2">
+      <Button
+        aria-describedby={blocked ? COPY_REASON_ID : undefined}
+        aria-disabled={blocked || undefined}
+        className={WRAPPING_LINK_CLASS}
+        disabled={disabled}
+        onClick={hasFirstPrice ? onCopy : undefined}
+        size="sm"
+        type="button"
+        variant="outline"
+      >
+        Usar este preço em todas
+      </Button>
+      {blocked ? (
+        <p className={cn(SUPPORT_CLASS, "text-pretty")} id={COPY_REASON_ID}>
+          Preencha o preço da primeira variante.
+        </p>
+      ) : null}
+      <p
+        className={copied ? cn(SUPPORT_CLASS, "text-pretty") : "sr-only"}
+        role="status"
+      >
+        {copied ? COPIED_PRICE : null}
+      </p>
+    </div>
+  );
+}
+
 interface PriceSectionProps {
   configuration: ProductVariantConfigurationReadModel;
   onReload: () => Promise<VariantReread>;
@@ -146,15 +195,40 @@ export function ProductVariantPriceSection({
   const saveLabel =
     configuration.variants.length === 1 ? "Salvar preço" : "Salvar preços";
   useHoldSwap(changed.length > 0, saveLabel);
+  const texts = rows.map((row) => draftText(drafts, row.id, row.saved));
+  const firstText = texts[0] ?? "";
+  const [copiedText, setCopiedText] = useState<string | null>(null);
+  // a new read of the variants can put other prices in the fields: the notice only stands while all hold the copy
+  const copied =
+    copiedText !== null && texts.every((text) => text === copiedText);
 
   const handleChange = useCallback(
     (variantId: string, saved: string, text: string) => {
       setDrafts((current) => withDraft(current, variantId, saved, text));
       setInvalidIds((current) => current.filter((id) => id !== variantId));
       setOutcome(null);
+      setCopiedText(null);
     },
     []
   );
+
+  const handleCopy = useCallback(() => {
+    setDrafts((current) =>
+      configuration.variants.reduce(
+        (next, variant) =>
+          withDraft(
+            next,
+            variant.id,
+            listPriceFieldText(variant.listPrice),
+            firstText
+          ),
+        current
+      )
+    );
+    setInvalidIds([]);
+    setOutcome(null);
+    setCopiedText(firstText);
+  }, [configuration.variants, firstText]);
 
   const handleSubmit = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
@@ -162,6 +236,7 @@ export function ProductVariantPriceSection({
       if (isPending) {
         return;
       }
+      setCopiedText(null);
       const toSave = configuration.variants.flatMap((variant) => {
         const saved = listPriceFieldText(variant.listPrice);
         const text = draftText(drafts, variant.id, saved);
@@ -244,7 +319,7 @@ export function ProductVariantPriceSection({
           {configuration.variants.map((variant, index) => {
             const saved = listPriceFieldText(variant.listPrice);
             return (
-              <li key={variant.id}>
+              <li className="grid gap-2" key={variant.id}>
                 <PriceRow
                   disabled={isPending}
                   invalid={invalidIds.includes(variant.id)}
@@ -254,6 +329,16 @@ export function ProductVariantPriceSection({
                   text={draftText(drafts, variant.id, saved)}
                   variant={variant}
                 />
+                {index === 0 && configuration.variants.length > 1 ? (
+                  <CopyFirstPrice
+                    copied={copied}
+                    disabled={isPending}
+                    hasFirstPrice={
+                      typeof listPriceFromField(firstText) === "string"
+                    }
+                    onCopy={handleCopy}
+                  />
+                ) : null}
               </li>
             );
           })}

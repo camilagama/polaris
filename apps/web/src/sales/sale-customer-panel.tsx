@@ -1,23 +1,29 @@
+import type { CustomerReadModel } from "@polaris/contracts";
+import SearchIcon from "lucide-react/dist/esm/icons/search";
 import {
   type ComponentProps,
   type FormEvent,
+  type KeyboardEvent,
   type ReactNode,
+  type Ref,
   useCallback,
   useEffect,
   useId,
   useRef,
   useState,
 } from "react";
-import SearchIcon from "lucide-react/dist/esm/icons/search";
 import { withoutRetryAsk } from "@/lib/retry-notice";
-import { Button } from "@/ui/button";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { BlockHeader as Heading } from "@/ui/block-header";
-import { ReadErrorNotice } from "@/ui/read-error-notice";
-import { ResultAlert } from "@/ui/result-notice";
-import { RetryButton } from "@/ui/retry-button";
-import { StatusLine } from "@/ui/status-line";
-import { TextLink } from "@/ui/text-link";
+import { Button } from "@/ui/button";
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+} from "@/ui/combobox";
 import {
   Dialog,
   DialogBody,
@@ -28,36 +34,37 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/ui/dialog";
-import { useGuardedDialog } from "@/ui/use-guarded-dialog";
-import {
-  Combobox,
-  ComboboxContent,
-  ComboboxEmpty,
-  ComboboxInput,
-  ComboboxItem,
-  ComboboxList,
-} from "@/ui/combobox";
 import { Field, FieldDescription, FieldLabel } from "@/ui/field";
 import { InputGroup, InputGroupAddon } from "@/ui/input-group";
+import { ReadErrorNotice } from "@/ui/read-error-notice";
+import { ResultAlert, ResultNotice } from "@/ui/result-notice";
+import { RetryButton } from "@/ui/retry-button";
+import { StatusLine } from "@/ui/status-line";
+import { TextLink } from "@/ui/text-link";
+import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
+import { useGuardedDialog } from "@/ui/use-guarded-dialog";
+import { CustomerForm } from "../customers/customer-form";
 import { filterCustomers } from "../customers/customers-model";
 import { type NewestRead, overtakenResult } from "../lib/newest-read";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
-import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { useHoldSwap } from "../lib/unsent-work";
+import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
+import { CurrentCustomerSummary } from "./customer-summary";
 import {
   type ActionState,
   actionButtonLabels,
   availableActions,
   beginLinkSubmission,
   buildLinkCommand,
+  type CustomerOption,
   currentCustomerId,
   currentCustomerLoaded,
   currentCustomerLoadFailed,
   currentCustomerLoading,
   currentCustomerView,
-  type CustomerOption,
   customerContact,
+  customerPicked,
   customersLoaded,
   customersLoadFailed,
   customersLoading,
@@ -84,8 +91,7 @@ import {
   submissionView,
   VALUES_UNCHANGED_NOTE,
 } from "./sale-customer-link-model";
-import { CurrentCustomerSummary } from "./customer-summary";
-import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
+import { useSaleNewCustomer } from "./use-sale-new-customer";
 
 const CUSTOMER_PANEL_TITLE = "Cliente da venda";
 
@@ -129,6 +135,7 @@ interface ChooseDialogProps {
   error: string | null;
   finalFocus: DialogFinalFocus | undefined;
   hintId: string;
+  newCustomer: SaleCustomerLink["newCustomer"];
   onCancel: () => void;
   onClosed: () => void;
   /** Esc and "Fechar": the dialog closes and the customer picked is kept for the next opening. */
@@ -150,6 +157,7 @@ function ChooseDialog({
   error,
   finalFocus,
   hintId,
+  newCustomer,
   onCancel,
   onClosed,
   onDismiss,
@@ -176,6 +184,10 @@ function ChooseDialog({
             <DialogTitle>{actionButtonLabels[asking]}</DialogTitle>
           </DialogHeader>
           <DialogBody>
+            <ResultNotice
+              notice={newCustomer.notice}
+              regionRef={newCustomer.noticeRef}
+            />
             {error ? <ResultAlert tone="error">{error}</ResultAlert> : null}
             {picker}
             {!action.enabled && action.hint ? (
@@ -206,6 +218,8 @@ function ChooseDialog({
             </Button>
           </DialogFooter>
         </DialogForm>
+        {/* outside the form of the choice (its submit would reach it) and inside its content, so Base UI nests the two */}
+        {newCustomer.allowed ? <CustomerForm {...newCustomer.form} /> : null}
       </DialogContent>
     </Dialog>
   );
@@ -298,8 +312,12 @@ function CustomerOptionText({ option }: { option: CustomerOption }) {
 interface CustomerSearchProps {
   disabled: boolean;
   onChange: (customerId: string) => void;
+  /** "Novo cliente" inside the list of a search with no match; absent for who cannot register a customer. */
+  onNewCustomer: (() => void) | undefined;
+  onTyped: (text: string) => void;
   options: CustomerOption[];
   selectedId: string;
+  typed: string;
 }
 
 /**
@@ -310,12 +328,16 @@ interface CustomerSearchProps {
 function CustomerSearch({
   disabled,
   onChange,
+  onNewCustomer,
+  onTyped,
   options,
   selectedId,
+  typed,
 }: CustomerSearchProps) {
-  const [typed, setTyped] = useState("");
   const [open, setOpen] = useState(false);
   const groupRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const newCustomerRef = useRef<HTMLButtonElement>(null);
   const fieldId = "sale-customer-select";
   const contactId = `${fieldId}-contact`;
   const labelId = `${fieldId}-label`;
@@ -327,18 +349,18 @@ function CustomerSearch({
   const handleInputValue = useCallback(
     (value: string, details: { reason: string }) => {
       if (TYPING_REASONS.has(details.reason)) {
-        setTyped(value);
+        onTyped(value);
         onChange("");
       }
     },
-    [onChange]
+    [onChange, onTyped]
   );
   const handleValue = useCallback(
     (option: CustomerOption | null) => {
-      setTyped("");
+      onTyped("");
       onChange(option?.id ?? "");
     },
-    [onChange]
+    [onChange, onTyped]
   );
   const handleKeyDown = useCallback(
     (event: BaseUIKeyboardEvent) => {
@@ -350,9 +372,29 @@ function CustomerSearch({
       if (event.key === "Escape" && !open) {
         event.preventBaseUIHandler();
       }
+      // The popup is portaled: the browser's Tab goes on to what follows the field and closes the list on the way
+      const inList = open ? newCustomerRef.current : null;
+      if (event.key === "Tab" && !event.shiftKey && inList) {
+        event.preventDefault();
+        inList.focus();
+      }
     },
     [open]
   );
+  // Leaving the button, the field takes the focus first; Tab forward is let through and goes on from the field
+  const handleNewCustomerKeyDown = useCallback((event: KeyboardEvent) => {
+    if (event.key === "Tab" || event.key === "Escape") {
+      if (event.shiftKey) {
+        event.preventDefault();
+      }
+      inputRef.current?.focus();
+    }
+  }, []);
+  // closed first: the list would stay open under the form
+  const handleNewCustomer = useCallback(() => {
+    setOpen(false);
+    onNewCustomer?.();
+  }, [onNewCustomer]);
 
   return (
     <Field>
@@ -385,12 +427,28 @@ function CustomerSearch({
             id={fieldId}
             onKeyDown={handleKeyDown}
             placeholder="Nome, telefone ou e-mail"
+            ref={inputRef}
             type="search"
           />
         </InputGroup>
         <ComboboxContent anchor={groupRef}>
-          <ComboboxEmpty className="[overflow-wrap:anywhere]">
-            Nenhum cliente com “{typed.trim()}”.
+          <ComboboxEmpty>
+            <div className="grid justify-items-start gap-2">
+              <p className="min-w-0 [overflow-wrap:anywhere]">
+                Nenhum cliente com “{typed.trim()}”.
+              </p>
+              {onNewCustomer ? (
+                <Button
+                  onClick={handleNewCustomer}
+                  onKeyDown={handleNewCustomerKeyDown}
+                  ref={newCustomerRef}
+                  type="button"
+                  variant="outline"
+                >
+                  Novo cliente
+                </Button>
+              ) : null}
+            </div>
           </ComboboxEmpty>
           <ComboboxList aria-labelledby={labelId}>
             {(option: CustomerOption) => (
@@ -412,7 +470,11 @@ function CustomerSearch({
 
 interface PickerProps {
   disabled: boolean;
+  /** The "Novo cliente" under the field: the focus comes back to it when the form closes. */
+  newCustomerRef: Ref<HTMLButtonElement>;
   onChange: (customerId: string) => void;
+  /** Absent for who cannot register a customer: there is no "Novo cliente". */
+  onNewCustomer: ((searched: string) => void) | undefined;
   onRetry: () => void;
   selectedId: string;
   view: PickerView;
@@ -423,10 +485,14 @@ function PickerContent({
   onBlur,
   onChange,
   onFocus,
+  onNewCustomer,
   onRetry,
+  onTyped,
   selectedId,
+  typed,
   view,
-}: PickerProps &
+}: Omit<PickerProps, "newCustomerRef" | "onNewCustomer"> &
+  Pick<CustomerSearchProps, "onNewCustomer" | "onTyped" | "typed"> &
   Pick<ComponentProps<typeof ReadErrorNotice>, "onBlur" | "onFocus">) {
   if (view.kind === "loading") {
     return <StatusLine>{view.message}</StatusLine>;
@@ -445,7 +511,7 @@ function PickerContent({
     return (
       <StatusLine>
         {view.message}{" "}
-        <TextLink inline className="text-foreground" href={view.href}>
+        <TextLink className="text-foreground" href={view.href} inline>
           Abrir clientes
         </TextLink>
       </StatusLine>
@@ -455,8 +521,11 @@ function PickerContent({
     <CustomerSearch
       disabled={disabled}
       onChange={onChange}
+      onNewCustomer={onNewCustomer}
+      onTyped={onTyped}
       options={view.options}
       selectedId={selectedId}
+      typed={typed}
     />
   );
 }
@@ -466,9 +535,21 @@ function PickerContent({
  * and the focus goes to the box, inside the dialog, instead of falling on the body. The box lives only while the dialog
  * is open, so a focus held in an earlier opening is never carried to the next one.
  */
-function CustomerPicker(props: PickerProps) {
+function CustomerPicker({
+  newCustomerRef,
+  onNewCustomer,
+  ...props
+}: PickerProps) {
   const focus = useFocusTitleWhenGone<HTMLDivElement>(
     props.view.kind === "error"
+  );
+  const [typed, setTyped] = useState("");
+  // with a customer picked the field holds its name, which is no search
+  const searched = props.selectedId ? "" : typed;
+  const listRead = props.view.kind === "ready" || props.view.kind === "empty";
+  const handleNew = useCallback(
+    () => onNewCustomer?.(searched),
+    [onNewCustomer, searched]
   );
   return (
     // A named box for the focus to land on, not a form section: no fieldset (it would also switch the retry button off).
@@ -480,7 +561,26 @@ function CustomerPicker(props: PickerProps) {
       role="group"
       tabIndex={-1}
     >
-      <PickerContent {...props} onBlur={focus.onBlur} onFocus={focus.onFocus} />
+      <PickerContent
+        {...props}
+        onBlur={focus.onBlur}
+        onFocus={focus.onFocus}
+        onNewCustomer={onNewCustomer ? handleNew : undefined}
+        onTyped={setTyped}
+        typed={typed}
+      />
+      {onNewCustomer && listRead ? (
+        <Button
+          className="md:justify-self-start"
+          disabled={props.disabled}
+          onClick={handleNew}
+          ref={newCustomerRef}
+          type="button"
+          variant="outline"
+        >
+          Novo cliente
+        </Button>
+      ) : null}
     </div>
   );
 }
@@ -680,6 +780,11 @@ function useLinkData({ onSaved, organizationId, saleId }: LinkDataInput) {
       setState((current) => selectCustomer(current, customerId)),
     []
   );
+  const handleChosen = useCallback((customer: CustomerReadModel) => {
+    // a read of the list started before may not have it
+    nextRequestToken(customersSequence.current);
+    setState((current) => customerPicked(current, customer));
+  }, []);
   const handleRetryName = useCallback(() => {
     if (linkedCustomerId !== null) {
       loadCurrentCustomer(linkedCustomerId).catch(() => undefined);
@@ -695,6 +800,7 @@ function useLinkData({ onSaved, organizationId, saleId }: LinkDataInput) {
 
   return {
     handleAction,
+    handleChosen,
     handleRefresh,
     handleRetry: loadLink,
     handleRetryName,
@@ -724,6 +830,7 @@ export function useSaleCustomerLink(input: {
   });
   const {
     handleAction,
+    handleChosen,
     handleRefresh,
     handleRetry,
     handleRetryName,
@@ -742,6 +849,13 @@ export function useSaleCustomerLink(input: {
   );
   const nameLine = linkRetryFocus.title;
   const hintId = useId();
+  const newCustomer = useSaleNewCustomer({
+    choosing,
+    currentCustomerId: linkedCustomerId,
+    onChosen: handleChosen,
+    organizationId: input.organizationId,
+  });
+  const { clearNotice, discardDraft } = newCustomer;
   const actions = availableActions(state);
   const chooseAction = actions.find((action) => action.action !== "unassign");
   const removeAction = actions.find((action) => action.action === "unassign");
@@ -754,12 +868,14 @@ export function useSaleCustomerLink(input: {
     setChoosing(true);
     loadCustomers().catch(() => undefined);
   }, [chooseAction, loadCustomers]);
-  // only "Cancelar" throws the customer picked away (once the dialog has closed); Esc and "Fechar" keep it
+  // only "Cancelar" throws away the customer picked (once the dialog has closed) and what was typed in the form of a
+  // new one; Esc and "Fechar" keep both
   const discard = useRef<boolean>(false);
   const cancelChoice = useCallback(() => {
     discard.current = true;
+    discardDraft();
     setChoosing(false);
-  }, []);
+  }, [discardDraft]);
   const dismissChoice = useCallback(() => setChoosing(false), []);
   // the dialog is not drawn without an action (the link could not be read again): without this it would open by itself
   // when a later read works; the customer picked stays, as in Esc and "Fechar"
@@ -782,11 +898,12 @@ export function useSaleCustomerLink(input: {
       if (!chooseAction?.enabled) {
         return;
       }
+      clearNotice();
       if (await handleAction(chooseAction.action)) {
         setChoosing(false);
       }
     },
-    [chooseAction, handleAction]
+    [chooseAction, clearNotice, handleAction]
   );
   const askRemove = useCallback(() => setRemoving(true), []);
   const cancelRemove = useCallback(() => setRemoving(false), []);
@@ -800,8 +917,8 @@ export function useSaleCustomerLink(input: {
   }, [handleRetryName]);
 
   return {
-    askRemove,
     asking,
+    askRemove,
     cancelChoice,
     cancelRemove,
     choiceClosed,
@@ -818,6 +935,7 @@ export function useSaleCustomerLink(input: {
     linkedCustomerId,
     linkRetryFocus,
     nameLine,
+    newCustomer,
     openChoice,
     picker: pickerView(state),
     ready: state.link.status === "ready",
@@ -866,6 +984,7 @@ export function CustomerDialogs({
           }
           finalFocus={finalFocus}
           hintId={link.hintId}
+          newCustomer={link.newCustomer}
           onCancel={link.cancelChoice}
           onClosed={link.choiceClosed}
           onDismiss={link.dismissChoice}
@@ -874,7 +993,11 @@ export function CustomerDialogs({
           picker={
             <CustomerPicker
               disabled={submitting}
+              newCustomerRef={link.newCustomer.buttonRef}
               onChange={link.handleSelect}
+              onNewCustomer={
+                link.newCustomer.allowed ? link.newCustomer.openForm : undefined
+              }
               onRetry={link.retryCustomers}
               selectedId={link.state.selectedCustomerId}
               view={link.picker}
