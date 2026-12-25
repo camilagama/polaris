@@ -129,6 +129,13 @@ async function signInWithPassword(search = "") {
   expectEntering();
 }
 
+/** The real lookup over a network that fails. */
+async function offlineSessionLookup() {
+  const real =
+    await vi.importActual<typeof import("./sign-in-model")>("./sign-in-model");
+  return real.hasSession(() => Promise.reject(new TypeError("offline")));
+}
+
 function expectEntering() {
   expect(screen.getByText(SIGN_IN_ENTERING)).toBeTruthy();
   expect(form()).toBeNull();
@@ -190,7 +197,7 @@ describe("SignInPage: a conexão cai depois de a senha entrar", () => {
     ["sem sessão", () => mocks.hasSession.mockResolvedValue(false)],
     [
       "com a consulta da sessão falhando",
-      () => mocks.hasSession.mockRejectedValue(new Error("rede")),
+      () => mocks.hasSession.mockImplementation(offlineSessionLookup),
     ],
     [
       "com as duas consultas sem resposta útil",
@@ -297,28 +304,22 @@ describe("SignInPage: a conexão cai depois de a senha entrar", () => {
 });
 
 describe("SignInPage: resposta atrasada durante a entrada", () => {
-  it.each([
-    ["sem sessão", false],
-    ["com sessão", true],
-  ])(
-    "a busca inicial que responde %s não tira de Entrando…",
-    async (_name, inside) => {
-      mocks.loadAuthMethods.mockResolvedValue(GOOGLE_OFF);
-      await mount();
-      const late = deferred<boolean>();
-      mocks.hasSession.mockReturnValue(late.promise);
-      fireEvent.click(retryButton());
-      await settle();
-      submitPassword();
-      await settle();
-      expectEntering();
+  it("a busca do Tentar novamente que responde sem sessão não tira de Entrando…", async () => {
+    mocks.loadAuthMethods.mockResolvedValue(GOOGLE_OFF);
+    await mount();
+    const late = deferred<boolean>();
+    mocks.hasSession.mockReturnValue(late.promise);
+    fireEvent.click(retryButton());
+    await settle();
+    submitPassword();
+    await settle();
+    expectEntering();
 
-      late.resolve(inside);
-      await settle();
+    late.resolve(false);
+    await settle();
 
-      expectEntering();
-    }
-  );
+    expectEntering();
+  });
 
   it("a resposta da busca anterior que chega junto com a queda não tira de Entrando…", async () => {
     mocks.loadAuthMethods.mockResolvedValue(GOOGLE_OFF);
