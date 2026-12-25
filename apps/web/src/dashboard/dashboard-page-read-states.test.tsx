@@ -156,7 +156,7 @@ describe("Resultado: a hora ao lado do título", () => {
 
 describe("Resultado: a primeira leitura", () => {
   it("guarda no esqueleto da cadeia o lugar de 'Ver despesas' para quem registra despesa", () => {
-    show({ isLoading: true, source: null, summary: null });
+    show({ isLoading: true, summary: null });
     const chainHeader = document
       .getElementById("dashboard-chain-title")
       ?.closest('[data-slot="block-header"]');
@@ -166,7 +166,7 @@ describe("Resultado: a primeira leitura", () => {
   });
 
   it("marca a área dos números como ocupada enquanto lê, e não depois", () => {
-    show({ isLoading: true, source: null, summary: null });
+    show({ isLoading: true, summary: null });
     const area = () => document.querySelector("div[aria-busy].grid");
     expect(area()?.textContent).toContain(LOADING_TEXT);
     expect(area()?.getAttribute("aria-busy")).toBe("true");
@@ -180,7 +180,6 @@ describe("Resultado: a primeira leitura", () => {
     show({
       error: "Não deu para carregar o resultado.",
       serverFailed: true,
-      source: null,
       summary: null,
     });
     expect(screen.queryByText(LOADING_TEXT)).toBeNull();
