@@ -1,5 +1,12 @@
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type RefObject,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { OnDemandSparkline } from "@/ui/charts/on-demand";
 import {
   DeltaChip,
@@ -16,6 +23,7 @@ import {
 } from "../dashboard/dashboard-model";
 import type { MissingDays } from "../dashboard/missing-input";
 import { resultKpis, untilText } from "../dashboard/result-kpis";
+import { type SalesCoverFocus, useSalesCover } from "../dashboard/sales-cover";
 import type {
   ComparisonDays,
   ComparisonSales,
@@ -93,11 +101,22 @@ function useReading(): [
 /** Leitor de tela não anuncia texto que muda no mesmo quadro em que a região vira `aria-live`: o texto volta depois desta espera. */
 const LIVE_RESTORE_MS = 100;
 
+/** The way from `Vendas hoje` to the Histórico, given only over the server's figures with a connection. */
+export interface TodaySales {
+  /** Follows the focus of the arrow for when the whole card leaves the page. */
+  focus: SalesCoverFocus;
+  onOpen: (day: string) => void;
+  /** The title of the screen: where the focus goes when the arrow leaves under it. */
+  title: RefObject<HTMLHeadingElement | null>;
+}
+
 function TodayTile({
   figures,
+  sales,
   still,
 }: {
   figures: HomeFigures;
+  sales: TodaySales | undefined;
   still: boolean;
 }) {
   const [hidden] = useHiddenValues();
@@ -130,6 +149,17 @@ function TodayTile({
     [series]
   );
   const quiet = todayIsQuiet(series);
+  const soldToday = series[last]?.salesCount ?? 0;
+  // none while a day is read: the number and the count on the card are that day's
+  const cover = useSalesCover({
+    count: soldToday,
+    outer: sales?.focus,
+    title: sales?.title,
+    way:
+      sales && index === null && soldToday > 0
+        ? { onOpen: () => sales.onOpen(figures.today), when: "de hoje" }
+        : null,
+  });
   const range: KpiRange = {
     label: TODAY_RANGE_LABEL,
     max: last,
@@ -149,6 +179,7 @@ function TodayTile({
   return (
     <KpiTile
       chip={chipOf(reading)}
+      cover={cover}
       date={index === null ? undefined : reading.date || undefined}
       entity="sales"
       help={{
@@ -557,10 +588,13 @@ function monthBody(
 export function KpiCards({
   figures,
   month = { kind: "figures" },
+  todaySales,
   todayShown = true,
 }: {
   figures: HomeFigures;
   month?: MonthPart;
+  /** Absent over a copy of the device: `Vendas hoje` leads nowhere. */
+  todaySales?: TodaySales | undefined;
   /** False when the figures are a copy of another day of the store (or have no series): never yesterday's as today's. */
   todayShown?: boolean;
 }) {
@@ -572,7 +606,7 @@ export function KpiCards({
   return (
     <div className={KPI_STRIP_PAIRS} data-kpi-row="">
       {todayShown ? (
-        <TodayTile figures={figures} still={still} />
+        <TodayTile figures={figures} sales={todaySales} still={still} />
       ) : (
         <KpiTile
           entity="sales"
