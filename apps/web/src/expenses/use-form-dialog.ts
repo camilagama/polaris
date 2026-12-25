@@ -6,7 +6,6 @@ interface Versioned {
   version?: number | undefined;
 }
 
-/** Where a draft is kept: the blank new form, an item being edited, a new one started from an item. */
 type DraftSlot = "copy" | "edit" | "new";
 
 /** The form is closed (null), creating one, or editing one. */

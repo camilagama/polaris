@@ -121,8 +121,7 @@ export function CategoriesPage() {
     []
   );
   // a closed form holds nothing, so the screen holds for the drafts it left, or the tab is dropped and they go with
-  // it. The new category and the renamed one are kept apart, as `useFormDialog` keeps them. A category known to be
-  // gone has no form to bring its draft back, so that one holds nothing
+  // it. A category known to be gone has no form to bring its draft back, so that one holds nothing
   const [hasNewDraft, setHasNewDraft] = useState(false);
   const [renameDraftOf, setRenameDraftOf] = useState<string | null>(null);
   useHoldSwap(hasNewDraft || renameDraftOf !== null);
@@ -159,13 +158,12 @@ export function CategoriesPage() {
     originOf: categoryFormOrigin,
   });
   const { close, editing, onDraftChange, openForm } = form;
-  // the category being renamed by the form; null in the new one
-  const formCategory = useRef<string | null>(null);
-  formCategory.current = editing?.id ?? null;
+  const renamingId = useRef<string | null>(null);
+  renamingId.current = editing?.id ?? null;
   const handleDraftChange = useCallback(
     (draft: CategoryDraft | null) => {
       onDraftChange(draft);
-      const of = formCategory.current;
+      const of = renamingId.current;
       if (of === null) {
         setHasNewDraft(draft !== null);
       } else {
@@ -176,7 +174,7 @@ export function CategoriesPage() {
   );
   const closeForm = useCallback(() => {
     close();
-    if (formCategory.current === null) {
+    if (renamingId.current === null) {
       setHasNewDraft(false);
     } else {
       setRenameDraftOf(null);
