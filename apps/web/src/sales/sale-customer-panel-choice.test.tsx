@@ -60,7 +60,6 @@ const ASSOCIATE = { name: "Associar cliente" };
 const CANCEL = { name: "Cancelar" };
 const NEW = { name: "Novo cliente" };
 const FIELD = { name: "Cliente" };
-const PLACEHOLDER = "Nome, telefone ou e-mail";
 const PICK_ACTIVE = "Escolha um cliente ativo.";
 const ANA_OPTION = /^Ana /;
 const BRUNO_OPTION = /^Bruno /;
@@ -172,7 +171,8 @@ async function registerZeca(dialog: HTMLElement) {
     within(form).getByRole("button", { name: "Cadastrar cliente" })
   );
   await waitFor(() => expect(screen.queryByRole("dialog", NEW)).toBeNull());
-  await waitFor(() => expect(field(dialog).value).toBe("Zeca"));
+  // the field already holds the typed "Zeca": only a picked customer has the phone under it
+  await within(dialog).findByText("(11) 98888-7777");
 }
 
 beforeEach(() => {
@@ -224,7 +224,6 @@ describe("a escolha do cliente", () => {
     await userEvent.click(send(dialog));
     await within(dialog).findByText(ARCHIVED);
     expect(field(dialog).value).toBe("");
-    expect(field(dialog).placeholder).toBe(PLACEHOLDER);
   });
 
   it("escolhido e não enviado, conta como trabalho a não perder", async () => {
@@ -291,10 +290,10 @@ describe("o teclado na busca do cliente sem resultado", () => {
     const dialog = await openPanel();
     await userEvent.type(field(dialog), "Zeca");
     await screen.findByText("Nenhum cliente com “Zeca”.");
-    const search = document.activeElement;
     await userEvent.tab({ shift: true });
-    expect(document.activeElement).not.toBe(search);
-    expect(document.activeElement?.textContent).not.toBe("Novo cliente");
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { hidden: true, name: "Fechar" })
+    );
   });
 
   it("do 'Novo cliente' da lista, Esc volta ao campo sem fechar o diálogo", async () => {

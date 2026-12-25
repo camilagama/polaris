@@ -107,7 +107,7 @@ describe("o que o cartão do cliente diz em cada estado", () => {
       })
     );
     renderPanel();
-    expect(screen.queryByText(NEVER_HAD)).toBeNull();
+    expect(screen.queryByText(/nunca teve cliente/i)).toBeNull();
     answer(NO_CUSTOMER);
     expect(await screen.findByText(NEVER_HAD)).toBeTruthy();
   });

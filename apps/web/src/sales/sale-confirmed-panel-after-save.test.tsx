@@ -214,8 +214,10 @@ describe("o cliente já salvo no cartão da venda confirmada", () => {
     getCustomerLink.mockResolvedValue(link(ana, 3));
     await pick(dialog, BRUNO_OPTION);
     await userEvent.click(within(dialog).getByRole("button", SWITCH));
-    await waitFor(() => expect(assignCustomer).toHaveBeenCalledTimes(2));
-    expect(await screen.findByRole("dialog", SWITCH)).toBe(dialog);
+    // the card under the dialog names the version of the second reread once it has landed
+    await screen.findByText("Versão 3 da atribuição.");
+    expect(assignCustomer).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole("dialog", SWITCH)).toBe(dialog);
     expect(within(dialog).getByText(HAS_CUSTOMER)).toBeTruthy();
   });
 });

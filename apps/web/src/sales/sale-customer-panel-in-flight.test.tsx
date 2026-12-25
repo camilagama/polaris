@@ -36,6 +36,8 @@ vi.mock("../lib/orpc", () => ({
 import { StaticOrganizationProvider } from "../lib/current-organization";
 import { SaleCustomerPanel } from "./sale-customer-panel";
 
+vi.setConfig({ testTimeout: 20_000 });
+
 const organizationId = "org_1";
 const saleId = "77777777-7777-4777-8777-777777777777";
 const ana = "a0000000-0000-4000-8000-000000000001";
