@@ -52,6 +52,8 @@ interface ExpenseFormProps {
   onDraftChange: (draft: ExpenseDraft | null) => void;
   /** Resolves true when the expense was saved. */
   onSave: (input: ExpenseInput) => Promise<boolean>;
+  /** The expense a new one starts from: its amount, category, payee and description, never its date. */
+  repeatOf?: ExpenseReadModel | null | undefined;
   /** This form is the command being sent. */
   saving: boolean;
   /** The organization's today, YYYY-MM-DD. */
@@ -60,23 +62,16 @@ interface ExpenseFormProps {
 
 function draftFrom(
   editing: ExpenseReadModel | null,
+  repeatOf: ExpenseReadModel | null,
   today: string
 ): ExpenseDraft {
-  if (editing) {
-    return {
-      amount: moneyInputText(editing.amount),
-      categoryId: editing.categoryId,
-      competenceOn: editing.competenceOn,
-      description: editing.description,
-      payee: editing.payee ?? "",
-    };
-  }
+  const from = editing ?? repeatOf;
   return {
-    amount: "",
-    categoryId: "",
-    competenceOn: today,
-    description: "",
-    payee: "",
+    amount: from ? moneyInputText(from.amount) : "",
+    categoryId: from?.categoryId ?? "",
+    competenceOn: editing?.competenceOn ?? today,
+    description: from?.description ?? "",
+    payee: from?.payee ?? "",
   };
 }
 
@@ -85,9 +80,9 @@ function fieldId(field: ExpenseDraftField): string {
 }
 
 /**
- * The content of the form dialog (the whole screen on a phone): creates an expense, or edits the one given. It lives
- * only while the dialog does, so each opening starts from the expense (or from a blank one); the parent also gives
- * it a new `key` for a different expense.
+ * The content of the form dialog (the whole screen on a phone): creates an expense, blank or starting from another
+ * one, or edits the one given. It lives only while the dialog does, so each opening starts from the expense (or from a
+ * blank one); the parent also gives it a new `key` for a different expense.
  */
 export function ExpenseForm({
   categories,
@@ -98,12 +93,13 @@ export function ExpenseForm({
   onCancel,
   onDraftChange,
   onSave,
+  repeatOf = null,
   saving,
   today,
 }: ExpenseFormProps) {
   const { draft, setDraft } = useKeptDraft({
     kept: keptDraft,
-    start: () => draftFrom(editing, today),
+    start: () => draftFrom(editing, repeatOf, today),
     onDraftChange,
     isChanged: isExpenseDraftChanged,
   });
@@ -116,6 +112,11 @@ export function ExpenseForm({
     () => selectableCategories(categories, keptCategoryId),
     [categories, keptCategoryId]
   );
+  // the category that came from another expense counts only while it can be picked: archived or unread, none is chosen
+  const chosenCategoryId =
+    repeatOf && !selectable.some((category) => category.id === draft.categoryId)
+      ? ""
+      : draft.categoryId;
 
   const handleChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = event.currentTarget;
@@ -139,7 +140,7 @@ export function ExpenseForm({
     async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
       const result = validateExpenseDraft(
-        draft,
+        { ...draft, categoryId: chosenCategoryId },
         today,
         editing?.competenceOn ?? null
       );
@@ -155,7 +156,7 @@ export function ExpenseForm({
       }
       await onSave(result.input);
     },
-    [draft, editing, onSave, today]
+    [chosenCategoryId, draft, editing, onSave, today]
   );
 
   return (
@@ -191,7 +192,7 @@ export function ExpenseForm({
           label="Categoria"
           onChange={handleCategory}
           placeholder="Escolha uma categoria"
-          value={draft.categoryId}
+          value={chosenCategoryId}
         />
         <DateField
           disabled={disabled}

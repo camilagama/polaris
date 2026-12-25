@@ -149,6 +149,12 @@ function expenseEditOrigin(id: string): HTMLElement | null {
   );
 }
 
+function expenseMenuTrigger(id: string): HTMLElement | null {
+  return document.querySelector<HTMLElement>(
+    `[data-expense-id="${id}"] [data-expense-menu]`
+  );
+}
+
 /** What opened the form (or, when its row left the list, the button of a new one): "Nova despesa" or the "Editar" of the expense. */
 function expenseFormOrigin(next: ExpenseReadModel | "new") {
   return next === "new"
@@ -254,7 +260,7 @@ export function ExpensesPage() {
     onOpen: clearFeedback,
     originOf: expenseFormOrigin,
   });
-  const { close: closeForm, editing, openForm } = form;
+  const { close: closeForm, editing, openCopy, openForm } = form;
 
   /**
    * A write that may have been saved: the totals of the other screens and the list are read again (the person checks
@@ -419,6 +425,11 @@ export function ExpensesPage() {
     },
     [openForm, selectView, view]
   );
+  const handleRepeat = useCallback(
+    (expense: ExpenseReadModel) =>
+      openCopy(expense, expenseMenuTrigger(expense.id)),
+    [openCopy]
+  );
   const handleMonth = useCallback(
     (month: string) =>
       setChoices((current) => ({ ...current, chosenMonth: month })),
@@ -544,6 +555,7 @@ export function ExpensesPage() {
               onCancel={closeForm}
               onDraftChange={form.onDraftChange}
               onSave={handleSave}
+              repeatOf={form.copyOf}
               saving={isSaving}
               today={today}
             />
@@ -562,6 +574,7 @@ export function ExpensesPage() {
             onClearFilters={handleClearFilters}
             onEdit={openForm}
             onLoadMore={loadMore}
+            onRepeat={handleRepeat}
             onRestore={handleRestore}
             onRetry={handleRetry}
             onVoid={handleVoid}

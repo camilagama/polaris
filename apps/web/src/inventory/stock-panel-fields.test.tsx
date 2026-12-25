@@ -526,10 +526,11 @@ describe("a confirmação do movimento", () => {
     const { container } = showConfirmation(state);
     const rows = rowsOf(container);
     expect(rows).toEqual(summaryOf(state));
-    expect(rows.map(([label]) => label).slice(0, 5)).toEqual([
+    expect(rows.map(([label]) => label).slice(0, 6)).toEqual([
       "Variante",
       "Quantidade recebida",
       "Custo unitário",
+      "Total da entrada",
       "Data do recebimento",
       "Saldo depois",
     ]);
