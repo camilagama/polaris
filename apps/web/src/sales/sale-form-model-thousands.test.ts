@@ -68,7 +68,7 @@ describe("ponto de milhar com vírgula na Nova venda", () => {
     expect(result.errors).toEqual({});
     expect(result.body?.items[0]?.chargedUnitPrice).toBe("1250.00");
     expect(result.body?.items[0]?.listedUnitPrice).toBe("1250.00");
-    expect(result.summary.totalDue).toBe("1250.00");
+    expect(result.summary?.totalDue).toBe("1250.00");
   });
 
   it("aceita 1.250,5 como 1250,50", () => {
@@ -84,7 +84,7 @@ describe("ponto de milhar com vírgula na Nova venda", () => {
     expect(result.body?.adjustments).toEqual([
       { kind: "discount", value: { amount: "1250.00", type: "fixed" } },
     ]);
-    expect(result.summary.totalDue).toBe("1250.00");
+    expect(result.summary?.totalDue).toBe("1250.00");
   });
 
   it("parte do pagamento de 1.250,00 entra como 1250.00 e as partes fecham o total", () => {
