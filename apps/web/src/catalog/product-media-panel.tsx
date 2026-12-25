@@ -99,6 +99,14 @@ interface CropPoint {
   y: number;
 }
 
+/** A gesture on the photo, with what it puts back if the device cancels it. */
+interface CropDrag extends CropPoint {
+  before: {
+    crop: NormalizedMediaCropRect;
+    uploadCommandId: string | null;
+  };
+}
+
 interface ImageDimensions {
   height: number;
   width: number;
@@ -476,7 +484,7 @@ export function ProductMediaPanel({
   const [previewDimensions, setPreviewDimensions] =
     useState<ImageDimensions | null>(null);
   const [crop, setCrop] = useState<NormalizedMediaCropRect>(fullImageCrop);
-  const [dragStart, setDragStart] = useState<CropPoint | null>(null);
+  const [dragStart, setDragStart] = useState<CropDrag | null>(null);
   const [adjusting, setAdjusting] = useState(false);
   const [uploadCommandId, setUploadCommandId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -707,6 +715,8 @@ export function ProductMediaPanel({
         setPreviewUrl(objectUrl);
         setPreviewDimensions(dimensions);
         setCrop(fullImageCrop);
+        // a gesture left open on the photo replaced must not put its command id back on this one
+        setDragStart(null);
         setSelectedVariantIds([]);
         setUploadCommandId(crypto.randomUUID());
       } catch (cause: unknown) {
@@ -752,11 +762,13 @@ export function ProductMediaPanel({
       event.preventDefault();
       event.currentTarget.setPointerCapture(event.pointerId);
       const point = normalizedPointer(event);
-      setDragStart(point);
+      // a second finger (pinch) must not take the first one's half-drawn area as the one to put back
+      const before = dragStart?.before ?? { crop, uploadCommandId };
+      setDragStart({ ...point, before });
       setCrop({ height: 0.001, width: 0.001, x: point.x, y: point.y });
       setUploadCommandId(crypto.randomUUID());
     },
-    [isUploading, normalizedPointer]
+    [crop, dragStart, isUploading, normalizedPointer, uploadCommandId]
   );
 
   const handleCropPointerMove = useCallback(
@@ -790,14 +802,18 @@ export function ProductMediaPanel({
   );
 
   const handleUseFullImage = useCallback(() => {
+    setDragStart(null);
     setCrop(fullImageCrop);
     setUploadCommandId(crypto.randomUUID());
   }, []);
 
   const handleCropPointerCancel = useCallback(() => {
-    setDragStart(null);
-    setCrop(fullImageCrop);
-  }, []);
+    if (dragStart) {
+      setDragStart(null);
+      setCrop(dragStart.before.crop);
+      setUploadCommandId(dragStart.before.uploadCommandId);
+    }
+  }, [dragStart]);
 
   const handleCropPreviewKeyDown = useCallback(
     (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -805,6 +821,7 @@ export function ProductMediaPanel({
         return;
       }
       event.preventDefault();
+      setDragStart(null);
       setCrop((current) =>
         adjustCropWithKey(current, event.key, {
           alt: event.altKey,
@@ -821,7 +838,16 @@ export function ProductMediaPanel({
   );
 
   const handleVariantToggle = useCallback((variantId: string) => {
-    setUploadCommandId(crypto.randomUUID());
+    const commandId = crypto.randomUUID();
+    setUploadCommandId(commandId);
+    // the finger is still drawing: a cancel puts the crop back, never the command id of the other variants
+    setDragStart(
+      (drag) =>
+        drag && {
+          ...drag,
+          before: { ...drag.before, uploadCommandId: commandId },
+        }
+    );
     setSelectedVariantIds((current) => {
       const next = current.includes(variantId)
         ? current.filter((value) => value !== variantId)
@@ -842,6 +868,8 @@ export function ProductMediaPanel({
         return;
       }
 
+      // what is sent is settled: a cancel arriving later must not bring back another crop or command id
+      setDragStart(null);
       setIsUploading(true);
       setError(null);
       setNotice(null);

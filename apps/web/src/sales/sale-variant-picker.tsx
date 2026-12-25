@@ -3,6 +3,7 @@ import SearchIcon from "lucide-react/dist/esm/icons/search";
 import ShoppingBagIcon from "lucide-react/dist/esm/icons/shopping-bag";
 import {
   type ComponentProps,
+  type KeyboardEvent,
   useCallback,
   useEffect,
   useRef,
@@ -219,6 +220,7 @@ export function VariantSearch({
   const open = requested && !nothingToSell;
   const groupRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const newProductRef = useRef<HTMLAnchorElement>(null);
   const searchId = searchFieldId(id);
   const errorId = `${id}-error`;
 
@@ -262,12 +264,29 @@ export function VariantSearch({
           event.preventBaseUIHandler();
         }
       }
+      // The popup is portaled: the browser's Tab goes on to what follows the field and closes the list on the way
+      const newProduct = open ? newProductRef.current : null;
+      if (event.key === "Tab" && !event.shiftKey && newProduct) {
+        event.preventDefault();
+        newProduct.focus();
+      }
       if (event.key === "Escape" && !open && onCancel) {
         onCancel();
       }
     },
     [answerIsCurrent, onCancel, open]
   );
+
+  // Leaving the button: from the end of the page the browser would lose the place, so the field takes the focus first.
+  // Tab forward is let through, and goes on from the field to what follows it.
+  const handleNewProductKeyDown = useCallback((event: KeyboardEvent) => {
+    if (event.key === "Tab" || event.key === "Escape") {
+      if (event.shiftKey) {
+        event.preventDefault();
+      }
+      inputRef.current?.focus();
+    }
+  }, []);
 
   return (
     <Field data-invalid={Boolean(error)}>
@@ -314,6 +333,19 @@ export function VariantSearch({
           <ComboboxEmpty>
             {view.kind === "loading" ? view.message : null}
             {view.kind === "empty" ? view.message : null}
+            {view.kind === "no-match" ? (
+              <div className="grid justify-items-start gap-2">
+                {/* a long word typed with no space must not push the list sideways */}
+                <p className="min-w-0 [overflow-wrap:anywhere]">
+                  {view.message}
+                </p>
+                <NewProductLink
+                  href={view.href}
+                  onKeyDown={handleNewProductKeyDown}
+                  ref={newProductRef}
+                />
+              </div>
+            ) : null}
             {view.kind === "error" ? (
               <div className="grid justify-items-start gap-2">
                 <FieldError live="polite">

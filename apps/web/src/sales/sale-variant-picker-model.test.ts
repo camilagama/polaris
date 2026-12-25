@@ -131,9 +131,9 @@ describe("pickerView", () => {
         " azul "
       )
     ).toEqual({
-      // a search with no match is not a store without products: no way to the form of a new one
-      href: null,
-      kind: "empty",
+      // a search with no match is not a store without products, and it also leads to the form of a new one
+      href: "/products?novo=1",
+      kind: "no-match",
       message:
         "Nenhuma variante com “azul”. Confira o nome, a variante ou o SKU.",
     });
