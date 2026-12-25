@@ -144,13 +144,11 @@ function SelectLabel({
   );
 }
 
-/* `wrap`: a long label (a store name) breaks into lines inside the menu instead of being cut at its edge. */
 function SelectItem({
   className,
   children,
-  wrap = false,
   ...props
-}: SelectPrimitive.Item.Props & { wrap?: boolean }) {
+}: SelectPrimitive.Item.Props) {
   return (
     <SelectPrimitive.Item
       className={cn(
@@ -161,12 +159,7 @@ function SelectItem({
       data-slot="select-item"
       {...props}
     >
-      <SelectPrimitive.ItemText
-        className={cn(
-          "flex flex-1 gap-2",
-          wrap ? "min-w-0 break-words" : "shrink-0 whitespace-nowrap"
-        )}
-      >
+      <SelectPrimitive.ItemText className="flex flex-1 shrink-0 gap-2 whitespace-nowrap">
         {children}
       </SelectPrimitive.ItemText>
       <SelectPrimitive.ItemIndicator

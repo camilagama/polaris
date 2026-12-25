@@ -165,9 +165,10 @@ describe("o inventário das telas que editam (troca de build)", () => {
 
   it("toda busca leva data-swap-ignore", () => {
     expect(searchFaults(files)).toEqual([]);
-    // the search field of the lists and the product search of the sale
+    // the search field of the lists, the customer search of a sale and the product search of the sale
     const searches = [...files].filter(([, text]) => HAS_SEARCH.test(text));
     expect(searches.map(([file]) => file).sort()).toEqual([
+      "sales/sale-customer-panel.tsx",
       "sales/sale-variant-picker.tsx",
       "ui/search-field.tsx",
     ]);

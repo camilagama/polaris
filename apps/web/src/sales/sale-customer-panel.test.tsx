@@ -13,6 +13,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const BRUNO_OPTION = /^Bruno /;
 const getCustomerLink = vi.fn();
 const getCustomer = vi.fn();
 const assignCustomer = vi.fn();
@@ -225,14 +226,16 @@ describe("the customer panel of a sale", () => {
     expect(getCustomer).not.toHaveBeenCalled();
   });
 
-  it("asks Escolha um cliente in the empty select once the list is read", async () => {
+  it("asks Nome, telefone ou e-mail in the empty field once the list is read", async () => {
     getCustomerLink.mockResolvedValue(link(null));
     renderPanel();
     await userEvent.click(
       await screen.findByRole("button", { name: "Associar cliente" })
     );
-    const select = await screen.findByRole("combobox", { name: "Cliente" });
-    expect(within(select).getByText("Escolha um cliente")).toBeTruthy();
+    const field = await screen.findByRole<HTMLInputElement>("combobox", {
+      name: "Cliente",
+    });
+    expect(field.placeholder).toBe("Nome, telefone ou e-mail");
   });
 
   it("says the read of the name failed on the name's own line, with Tentar novamente that reads only that customer again", async () => {
@@ -381,7 +384,9 @@ describe("the customer panel of a sale", () => {
     await userEvent.click(
       await within(dialog).findByRole("combobox", { name: "Cliente" })
     );
-    await userEvent.click(await screen.findByRole("option", { name: "Bruno" }));
+    await userEvent.click(
+      await screen.findByRole("option", { name: BRUNO_OPTION })
+    );
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Associar cliente" })
     );

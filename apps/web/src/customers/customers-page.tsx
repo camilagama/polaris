@@ -408,14 +408,22 @@ export function CustomersPage() {
       setError(null);
       setLoadError(null);
       setStatus(nextStatus);
-      keptRef.current = null;
+      // the switch reads the list again and that read may hold a change the person never saw in the form: a kept edit
+      // goes back to sending the version the form opened with
       rereadVersionOfRef.current = null;
-      setEditingCustomer(null);
-      setDraft(emptyCustomerDraft);
+      // what Esc or "Fechar" kept stays; a form closed untouched does not, or it would reopen an old record
+      if (
+        keptRef.current === null ||
+        !isCustomerDraftChanged(draft, editingCustomer)
+      ) {
+        keptRef.current = null;
+        setEditingCustomer(null);
+        setDraft(emptyCustomerDraft);
+      }
       setDuplicateMatches([]);
       setNotice(null);
     },
-    [status]
+    [draft, editingCustomer, status]
   );
 
   const handleNew = useCallback((event?: MouseEvent<HTMLElement>) => {
