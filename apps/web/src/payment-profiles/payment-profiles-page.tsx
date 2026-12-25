@@ -253,10 +253,13 @@ export function PaymentProfilesPage() {
       setListRead(true);
       return true;
     } catch (cause) {
+      const offline =
+        isLatest() && isConnectionFailure(cause) && !(await workerAnswers());
+      // asked after the probe: a newer read may have concluded while it was out
       if (!isLatest()) {
         return false;
       }
-      if (isConnectionFailure(cause) && !(await workerAnswers())) {
+      if (offline) {
         setNotLoaded(true);
       } else {
         setNotLoaded(false);
