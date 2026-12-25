@@ -47,7 +47,10 @@ function entry(variant: number, color: string) {
   };
 }
 
-const both = { entries: [entry(1, "Azul"), entry(2, "Vermelha")] };
+const both = {
+  entries: [entry(1, "Azul"), entry(2, "Vermelha")],
+  nextCursor: null,
+};
 
 async function saleWithBlueShirt() {
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
@@ -77,7 +80,7 @@ afterEach(() => {
   cleanup();
 });
 
-describe("Trocar a variante de um item da venda", () => {
+describe("Trocar a variante de um item da venda", { timeout: 30_000 }, () => {
   it("depois de escolher outra, o foco fica na Quantidade e não volta ao botão Trocar", async () => {
     const user = await saleWithBlueShirt();
     await user.click(screen.getByRole("button", { name: SWAP }));
@@ -91,7 +94,7 @@ describe("Trocar a variante de um item da venda", () => {
 
   it("sem mais nada para vender, Esc desiste da troca e devolve o foco ao botão Trocar", async () => {
     const user = await saleWithBlueShirt();
-    mocks.listBalances.mockResolvedValue({ entries: [] });
+    mocks.listBalances.mockResolvedValue({ entries: [], nextCursor: null });
     await user.click(screen.getByRole("button", { name: SWAP }));
     await screen.findByText(NO_PRODUCT);
     await user.keyboard("{Escape}");

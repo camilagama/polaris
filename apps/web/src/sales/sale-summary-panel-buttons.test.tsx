@@ -176,6 +176,7 @@ describe("a barra de baixo", () => {
         balance: { kind: "closed", text: "Fechou: R$ 90,00" } as SplitBalance,
       })
     );
+    expect(barText()).toContain("90,00");
     expect(barText()).not.toContain("Fechou");
   });
 
