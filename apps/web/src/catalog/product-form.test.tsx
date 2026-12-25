@@ -97,7 +97,9 @@ describe("form of a new product", () => {
   });
 
   it("says once what an empty quantity does, and where the variants and the images go", () => {
-    expect(markup).toContain("Deixe vazio se ainda não tem estoque.");
+    expect(markup).toContain(
+      "Deixe vazio se ainda não tem estoque ou se vai criar variantes (tamanho, cor)."
+    );
     expect(markup).toContain(
       "Variações (cor, tamanho), SKU e fotos ficam nas abas do produto depois de salvar."
     );
