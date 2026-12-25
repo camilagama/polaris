@@ -11,6 +11,7 @@ import {
   type FormEvent,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -646,7 +647,9 @@ export function ProductVariantConfigurationForm({
 
   // the index of the new row is only known after the render that draws it, so the focus leaves from an effect, not from the tap
   const focusNewRow = useRef<boolean>(false);
-  useEffect(() => {
+  // a layout effect: a passive one, left pending by an earlier commit, runs after a tap that came in between and
+  // spends the request before the new row is drawn
+  useLayoutEffect(() => {
     if (!focusNewRow.current) {
       return;
     }
