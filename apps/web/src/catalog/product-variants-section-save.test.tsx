@@ -20,8 +20,8 @@ import { editNotice } from "./products-page-parts";
 const reloaded = () => Promise.resolve({ ok: true as const });
 
 /**
- * Each section of the variants that saves one value per variant (the SKU, the list price) has one button at the end of
- * the list, not one per row: it sends only the values that changed, one after the other, each with the version the
+ * Each section of the variants that saves one value per variant (the SKU, the list price) has one save button at the end
+ * of the list, not one per row: it sends only the values that changed, one after the other, each with the version the
  * last answer brought.
  */
 const setVariantSku = vi.hoisted(() => vi.fn());

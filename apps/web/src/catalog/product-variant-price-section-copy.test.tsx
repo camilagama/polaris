@@ -192,6 +192,8 @@ describe("Usar o primeiro preço em todas", () => {
     type(1, "");
     fireEvent.click(saveButton());
     expect(copyButton().disabled).toBe(true);
+    expect(copyButton().getAttribute("aria-disabled")).toBeNull();
+    expect(copyButton().getAttribute("aria-describedby")).toBeNull();
     expect(field(1).disabled).toBe(true);
     expect(screen.queryByText(NEEDS_FIRST)).toBeNull();
     await act(async () => finish(answer(2, [null, "10.00"])));
