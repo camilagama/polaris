@@ -331,6 +331,32 @@ test.describe("controle: cada verificação pega a falha", () => {
     ]);
   });
 
+  test("6. por partes: o controle que devolve o foco no fim de uma parte reprova", async ({
+    page,
+  }) => {
+    await openScreen(gallery, page);
+    await page.evaluate(() => {
+      // header and two sections: cut in two, the seam is at the end of the first section
+      const sections = [...(document.querySelector("main")?.children ?? [])];
+      for (const later of sections.slice(3)) {
+        later.setAttribute("hidden", "");
+      }
+      const buttons = sections[1]?.querySelectorAll<HTMLButtonElement>(
+        "button:not(:disabled)"
+      );
+      const last = buttons?.[buttons.length - 1];
+      last?.addEventListener("keydown", (event) => {
+        if (event.key === "Tab") {
+          event.preventDefault();
+          buttons?.[0]?.focus();
+        }
+      });
+    });
+    expect(await focusPartFaults(page, 1, 2)).toEqual([
+      'o Tab não sai da parte 1 para a "Ir para Produtos"',
+    ]);
+  });
+
   test("6. um controle que o teclado não alcança é pego", async ({ page }) => {
     await openScreen(gallery, page);
     await page.evaluate(() => {

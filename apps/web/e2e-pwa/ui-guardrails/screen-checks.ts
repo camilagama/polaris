@@ -38,7 +38,7 @@ import {
  *   3. axe, WCAG 2.2 A and AA                              6. keyboard focus draws the 3 px ring
  */
 
-/** The distinct contexts of the map, each with the checks that run on it: one page load serves them all. */
+/** The distinct contexts of the map, each with the checks that run on it. */
 function contextsOfChecks() {
   const byKey = new Map<string, { checks: UiCheck[]; context: UiContext }>();
   for (const check of Object.keys(CHECK_CONTEXTS) as UiCheck[]) {

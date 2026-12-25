@@ -760,6 +760,11 @@ function tabbable(selector: string, within?: string) {
  * per control of the screen (each stop waits for the ring to fade in).
  */
 export async function focusFaults(page: Page, within?: string) {
+  return (await walkFocus(page, within)).faults;
+}
+
+/** The walk of `focusFaults`; `exit` names the element the focus left `within` for, when it did. */
+async function walkFocus(page: Page, within?: string) {
   await page.evaluate((scope) => {
     // an open modal has the focus inside it, and Tab goes round its controls: the walk starts at the popup
     const popup = scope
@@ -782,7 +787,12 @@ export async function focusFaults(page: Page, within?: string) {
     }
     const anchor = document.createElement("span");
     anchor.tabIndex = -1;
-    (root ?? document.body).prepend(anchor);
+    // before the root, not inside it: the root can be a stop itself
+    if (root) {
+      root.before(anchor);
+    } else {
+      document.body.prepend(anchor);
+    }
     anchor.focus();
     anchor.remove();
   }, within);
@@ -790,6 +800,7 @@ export async function focusFaults(page: Page, within?: string) {
   const faults: string[] = [];
   let ended = false;
   let previous: number | undefined;
+  let exit: number | undefined;
   for (let step = 0; step < MAX_TAB_STOPS && !ended; step += 1) {
     // biome-ignore lint/performance/noAwaitInLoops: the real keyboard moves one stop at a time
     await page.keyboard.press("Tab");
@@ -798,6 +809,7 @@ export async function focusFaults(page: Page, within?: string) {
       continue;
     }
     if (stop?.outside) {
+      exit = stop.key;
       ended = true;
       break;
     }
@@ -828,7 +840,7 @@ export async function focusFaults(page: Page, within?: string) {
       faults.push(`${label} está na ordem de Tab e o teclado não chega nele`);
     }
   }
-  return faults;
+  return { exit, faults };
 }
 
 /**
@@ -865,14 +877,35 @@ function tabStopsOutside(selector: string, within: string) {
     .map(labelOf);
 }
 
+/** In page: the first tab stop after the last element that matches `within`. */
+function firstStopAfter(selector: string, within: string) {
+  const last = [...document.querySelectorAll(within)].at(-1);
+  const next = [...document.querySelectorAll(selector)].find(
+    (element) =>
+      last !== undefined &&
+      !last.contains(element) &&
+      last.compareDocumentPosition(element) ===
+        Node.DOCUMENT_POSITION_FOLLOWING &&
+      isTabStop(element)
+  );
+  return next ? { key: keyOf(next), label: labelOf(next) } : null;
+}
+
 /**
- * 6 on a screen too long for one walk: part `part` (from 1) of `parts` walks its run of the children of `main`
- * (`focusFaults` within it), and reports every tab stop of the page that no run holds. The `parts` calls together
- * check what one walk of the whole screen checks.
+ * 6 on a screen too long for one walk: part `part` (from 1) of `parts` walks its run of the children of `main`,
+ * checks that Tab leaves the run for the stop that comes next (the seam one walk of the whole screen would cross),
+ * and reports every tab stop of the page that no run holds.
  */
 export async function focusPartFaults(page: Page, part: number, parts: number) {
   const slices = await inPage(page, focusSlices, TAB_STOPS, parts);
-  const faults = await focusFaults(page, slices[part - 1]);
+  const slice = slices[part - 1];
+  const { exit, faults } = await walkFocus(page, slice);
+  const next = await inPage(page, firstStopAfter, TAB_STOPS, slice);
+  if (exit !== next?.key) {
+    faults.push(
+      `o Tab não sai da parte ${part} para ${next?.label ?? "o fim da página"}`
+    );
+  }
   // asked after the walk: what a stop opens is there by now
   const outside = await inPage(
     page,
