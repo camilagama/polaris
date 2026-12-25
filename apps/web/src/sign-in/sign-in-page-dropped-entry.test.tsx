@@ -129,12 +129,11 @@ async function signInWithPassword(search = "") {
   expectEntering();
 }
 
+const { hasSession: realHasSession } =
+  await vi.importActual<typeof import("./sign-in-model")>("./sign-in-model");
 /** The real lookup over a network that fails. */
-async function offlineSessionLookup() {
-  const real =
-    await vi.importActual<typeof import("./sign-in-model")>("./sign-in-model");
-  return real.hasSession(() => Promise.reject(new TypeError("offline")));
-}
+const offlineSessionLookup = () =>
+  realHasSession(() => Promise.reject(new TypeError("offline")));
 
 function expectEntering() {
   expect(screen.getByText(SIGN_IN_ENTERING)).toBeTruthy();
