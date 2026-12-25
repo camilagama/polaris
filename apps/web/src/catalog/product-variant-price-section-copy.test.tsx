@@ -22,7 +22,7 @@ vi.mock("../lib/orpc", () => ({
   orpcClient: { product: { setVariantListPrice } },
 }));
 
-const COPY = "Usar o primeiro preço em todas";
+const COPY = "Usar este preço em todas";
 const NEEDS_FIRST = "Preencha o preço da primeira variante.";
 const COPIED = "Preço copiado. Toque em “Salvar preços” para gravar.";
 
@@ -96,7 +96,7 @@ afterEach(() => {
   setVariantListPrice.mockReset();
 });
 
-describe("Usar o primeiro preço em todas", () => {
+describe("Usar este preço em todas", () => {
   it("fills every field with the first price and saves nothing until Salvar preços", async () => {
     setVariantListPrice
       .mockResolvedValueOnce(answer(2, ["59.90", "59.90", null]))

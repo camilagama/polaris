@@ -243,7 +243,7 @@ describe("list price: one button for the section", () => {
     showPrice(start);
     expect(
       screen.getAllByRole("button").map((button) => button.textContent)
-    ).toEqual(["Usar o primeiro preço em todas", "Salvar preços"]);
+    ).toEqual(["Usar este preço em todas", "Salvar preços"]);
     fireEvent.change(screen.getByLabelText("Preço de tabela · Cor: Azul1"), {
       target: { value: "49,90" },
     });

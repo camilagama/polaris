@@ -139,7 +139,7 @@ function CopyFirstPrice({
         type="button"
         variant="outline"
       >
-        Usar o primeiro preço em todas
+        Usar este preço em todas
       </Button>
       {blocked ? (
         <p className={cn(SUPPORT_CLASS, "text-pretty")} id={COPY_REASON_ID}>

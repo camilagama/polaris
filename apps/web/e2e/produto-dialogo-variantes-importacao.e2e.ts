@@ -269,7 +269,7 @@ for (const viewport of VIEWPORTS) {
       });
       await expect(skuSection.getByRole("button")).toHaveCount(1);
       await expect(priceSection.getByRole("button")).toHaveText([
-        "Usar o primeiro preço em todas",
+        "Usar este preço em todas",
         "Salvar preços",
       ]);
       const save = skuSection.getByRole("button", { name: "Salvar SKUs" });
