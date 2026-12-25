@@ -81,6 +81,8 @@ interface ProductDialogProps {
   feedbackRef: Ref<HTMLDivElement>;
   /** Where the focus goes when the dialog closes: the notice, or the control that opened it. */
   finalFocus: () => HTMLElement | boolean;
+  /** The list price of the first variant takes the focus once the variants are read ("Alterar preço"). */
+  focusPrice?: boolean | undefined;
   /** The variant whose SKU field takes the focus once the variants are read (the address named it). */
   focusVariantId: string | null;
   isOffline: boolean;
@@ -171,6 +173,7 @@ export function dialogTexts(
 
 interface ProductTabsProps {
   dataInvalid: boolean;
+  focusPrice: boolean | undefined;
   focusVariantId: string | null;
   /** The form of the data, drawn in the first tab. */
   form: ReactNode;
@@ -190,6 +193,7 @@ interface ProductTabsProps {
 /** The tabs of a product that exists; an archived one has no images (as its menu). */
 function ProductTabs({
   dataInvalid,
+  focusPrice,
   focusVariantId,
   form,
   onProductUpdated,
@@ -244,6 +248,7 @@ function ProductTabs({
           <TabScope onUnsent={onUnsent} tab="variantes">
             <ProductVariantsPanel
               configurationDraft={variantsDraft}
+              focusPrice={focusPrice}
               focusVariantId={focusVariantId}
               onConfigurationDraftChange={onVariantsDraftChange}
               onProductUpdated={onProductUpdated}
@@ -288,6 +293,7 @@ function ProductDialogBody({
   error,
   errorExtra,
   feedbackRef,
+  focusPrice,
   focusVariantId,
   isOffline,
   isPending,
@@ -398,6 +404,7 @@ function ProductDialogBody({
           {product ? (
             <ProductTabs
               dataInvalid={dataInvalid}
+              focusPrice={focusPrice}
               focusVariantId={focusVariantId}
               form={form}
               onProductUpdated={onProductUpdated}
