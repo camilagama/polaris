@@ -269,7 +269,7 @@ export const productStates = {
     await showScreenAlone(page);
   },
 
-  /** The SKU and the list price of three variants, each section with the one button at the end of its list. */
+  /** The SKU and the list price of three variants, each section with the one save button at the end of its list. */
   async variantsSections(page: Page) {
     await openProductsLab(page);
     await serveVariants(page, CONFIGURED_VARIANTS);

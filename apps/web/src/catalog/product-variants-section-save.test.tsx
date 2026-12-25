@@ -16,11 +16,12 @@ import { UnsentWorkScope, useUnsentWorkScope } from "../lib/unsent-work";
 import { ProductVariantPriceSection } from "./product-variant-price-section";
 import { ProductVariantSkuSection } from "./product-variant-sku-section";
 import { editNotice } from "./products-page-parts";
+
 const reloaded = () => Promise.resolve({ ok: true as const });
 
 /**
- * Each section of the variants that saves one value per variant (the SKU, the list price) has one button at the end of
- * the list, not one per row: it sends only the values that changed, one after the other, each with the version the
+ * Each section of the variants that saves one value per variant (the SKU, the list price) has one save button at the end
+ * of the list, not one per row: it sends only the values that changed, one after the other, each with the version the
  * last answer brought.
  */
 const setVariantSku = vi.hoisted(() => vi.fn());
@@ -240,7 +241,9 @@ describe("list price: one button for the section", () => {
       .mockResolvedValueOnce(answer(afterFirst))
       .mockResolvedValueOnce(answer(afterSecond));
     showPrice(start);
-    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(
+      screen.getAllByRole("button").map((button) => button.textContent)
+    ).toEqual(["Usar este preço em todas", "Salvar preços"]);
     fireEvent.change(screen.getByLabelText("Preço de tabela · Cor: Azul1"), {
       target: { value: "49,90" },
     });
