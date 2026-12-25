@@ -39,6 +39,11 @@ import { subscriptionStates } from "./ui-subscription-states";
 export interface UiScreen {
   /** Opens and closes every overlay of the screen, so the motion recorder sees them. */
   exercise?: (page: Page) => Promise<void>;
+  /**
+   * For a screen whose Tab walk does not fit one test: the focus check (6) runs in this many tests, each on a run of
+   * the children of `main` (`focusPartFaults`).
+   */
+  focusParts?: number;
   name: string;
   /** Opens the screen in one of the states, and waits until it is drawn. */
   open: (page: Page, context: BrowserContext) => Promise<void>;
@@ -75,8 +80,8 @@ const light = (viewport: UiContext["viewport"], touch: boolean): UiContext => ({
 
 /**
  * Each check runs only on the axes that can change its result, declared once here (docs/runbooks/testes-de-tela.md);
- * `ui-guardrails/screen-checks.ts` builds its tests from this map, one page load per distinct context, and runs on it every
- * check that lists the context. A new check, or a new axis for one, is a line here: the cost of the CI grows with
+ * `ui-guardrails/screen-checks.ts` builds its tests from this map, one page load per distinct context (plus one per part
+ * of the focus walk, `focusParts`), and runs on it every check that lists the context. A new check, or a new axis for one, is a line here: the cost of the CI grows with
  * the contexts listed, not with the product of widths, themes and pointers.
  *
  * - overflow (1): the widths decide what fits; at 1280 it runs with a mouse and with touch (the context the touch
@@ -819,6 +824,7 @@ const accountScreen = (name: string, open: UiScreen["open"]): UiScreen => ({
 export const SCREENS: UiScreen[] = [
   {
     exercise: exerciseGallery,
+    focusParts: 8,
     name: "galeria",
     open: async (page) => {
       await page.goto("/ui-galeria");

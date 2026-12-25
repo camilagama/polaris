@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import {
   axeFaults,
   focusFaults,
+  focusPartFaults,
   KNOWN_REPEATED_NAMES,
   overflowFaults,
   repeatedNameFaults,
@@ -274,6 +275,10 @@ test.describe("controle: cada verificação pega a falha", () => {
     await openScreen(gallery, page);
     await page.evaluate(() => {
       const main = document.querySelector("main");
+      // the header and the first section are enough to prove it, and the walk of the whole gallery does not fit a test
+      for (const later of [...(main?.children ?? [])].slice(2)) {
+        later.setAttribute("hidden", "");
+      }
       const first = document.createElement("button");
       first.textContent = "Primeiro da página";
       first.style.boxShadow = "0 0 0 3px rgb(0 100 200)";
@@ -299,6 +304,56 @@ test.describe("controle: cada verificação pega a falha", () => {
     });
     expect(await focusFaults(page)).toEqual([
       'button "Sem foco visível" não mostra o contorno de foco de 3 px',
+    ]);
+  });
+
+  test("6. por partes: a seção nova no fim de main cai na última parte; o controle fora de main reprova", async ({
+    page,
+  }) => {
+    const parts = gallery.focusParts ?? 0;
+    expect(parts).toBeGreaterThan(1);
+    await openScreen(gallery, page);
+    await page.evaluate(() => {
+      const bare = document.createElement("button");
+      bare.textContent = "Sem foco visível";
+      bare.style.outline = "none";
+      bare.style.boxShadow = "none";
+      const added = document.createElement("section");
+      added.append(bare);
+      document.querySelector("main")?.append(added);
+      const stray = document.createElement("button");
+      stray.textContent = "Fora do main";
+      document.body.append(stray);
+    });
+    expect((await focusPartFaults(page, parts, parts)).sort()).toEqual([
+      'button "Fora do main" está fora das partes da volta de Tab',
+      'button "Sem foco visível" não mostra o contorno de foco de 3 px',
+    ]);
+  });
+
+  test("6. por partes: o controle que devolve o foco no fim de uma parte reprova", async ({
+    page,
+  }) => {
+    await openScreen(gallery, page);
+    await page.evaluate(() => {
+      // header and two sections: cut in two, the seam is at the end of the first section
+      const sections = [...(document.querySelector("main")?.children ?? [])];
+      for (const later of sections.slice(3)) {
+        later.setAttribute("hidden", "");
+      }
+      const buttons = sections[1]?.querySelectorAll<HTMLButtonElement>(
+        "button:not(:disabled)"
+      );
+      const last = buttons?.[buttons.length - 1];
+      last?.addEventListener("keydown", (event) => {
+        if (event.key === "Tab") {
+          event.preventDefault();
+          buttons?.[0]?.focus();
+        }
+      });
+    });
+    expect(await focusPartFaults(page, 1, 2)).toEqual([
+      'o Tab não sai da parte 1 para a "Ir para Produtos"',
     ]);
   });
 
