@@ -174,7 +174,12 @@ test("quem leva o foco a outro controle enquanto as variantes carregam fica nele
   await close.focus();
   store.release();
   await expect(page.getByRole("textbox", { name: PRICE_FIELD })).toBeVisible();
-  // the field takes the focus in a timeout after it is drawn: a turn of the page lets that one run first
-  await page.evaluate(() => new Promise((done) => window.setTimeout(done, 0)));
+  // the focus moves in a timeout of 0 ms after the field is drawn: two frames later it has had its turn
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => done()));
+      })
+  );
   await expect(close).toBeFocused();
 });
