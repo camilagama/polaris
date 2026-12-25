@@ -561,10 +561,6 @@ export function CustomersPage() {
     return `${newCustomerSubject(madeName)} cadastrado.`;
   }, [draft, editingCustomer, organizationId, versionOf, workspace]);
 
-  /**
-   * A failure is said in the form, which is still open; a save closes the form, and the focus goes to the notice when it
-   * has closed (`finalFocus`).
-   */
   const saveCustomer = useCallback(
     (allowPossibleDuplicates = false) =>
       checkAndSave({

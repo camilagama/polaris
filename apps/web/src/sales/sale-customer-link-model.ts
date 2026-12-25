@@ -302,10 +302,7 @@ export function selectCustomer(
   return { ...state, selectedCustomerId: customerId };
 }
 
-/**
- * A customer just registered, or one taken from the possible duplicates, is chosen at once: it goes into the list
- * already read (a list not read yet brings it when it arrives).
- */
+/** A list not read yet brings the customer when it arrives. */
 export function customerPicked(
   state: LinkPanelState,
   customer: CustomerReadModel

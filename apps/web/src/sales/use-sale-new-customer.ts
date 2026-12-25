@@ -53,7 +53,7 @@ export function useSaleNewCustomer({
   const workspace = useLocalWorkspace(organizationId);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<CustomerDraft>(emptyCustomerDraft);
-  // what the form opened with (from the search): only what differs from it was typed by the person
+  // only what differs from this was typed by the person
   const [start, setStart] = useState<CustomerDraft>(emptyCustomerDraft);
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -62,7 +62,6 @@ export function useSaleNewCustomer({
   const noticeRef = useRef<HTMLDivElement>(null);
   const feedbackRef = useRef<HTMLDivElement>(null);
   const focusFeedback = useFeedbackFocus(feedbackRef);
-  // "Cancelar" and a chosen customer throw the draft away, once the form has closed
   const discard = useRef<boolean>(false);
   const registered = useRef<boolean>(false);
   const {
@@ -196,7 +195,6 @@ export function useSaleNewCustomer({
   return {
     allowed: hasCapabilityForRole(organization.role, "customer:update"),
     clearNotice,
-    /** The props of `CustomerForm`. */
     form: {
       canUseExisting,
       contactError,

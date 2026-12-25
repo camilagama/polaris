@@ -18,12 +18,7 @@ import {
 } from "./customers-model";
 import { findLocalDuplicates, toLocalCustomerRow } from "./local-customers";
 
-/**
- * After the server changed a customer, the same row goes into the local
- * collection (when the runtime is on), so the list read from the device shows
- * it at once instead of waiting for the next pull; the pull later writes the
- * same version again.
- */
+/** Writes the saved row locally, so the list read from the device shows it before the next pull. */
 export async function keepLocalRow(
   workspace: LocalWorkspace | null,
   customer: CustomerReadModel
@@ -35,7 +30,6 @@ export async function keepLocalRow(
   }
 }
 
-/** The customers that look like the draft: from this device's copy when one is given, else from the server. */
 export async function findDuplicateCustomers(
   draft: CustomerDraft,
   organizationId: string,
@@ -93,16 +87,12 @@ export interface CustomerSaveRequest {
   setPendingAction: (action: string | null) => void;
 }
 
-/**
- * Checking and saving what `CustomerForm` holds, the same in every screen that draws it: the contact rule, the possible
- * duplicates before a new customer, and where the focus goes. What "saving" writes belongs to the screen (`persist`).
- */
+/** Check and save of `CustomerForm`, shared by its screens; what gets written is the screen's `persist`. */
 export function useCustomerSave(draft: CustomerDraft) {
   const [contactError, setContactError] = useState<ContactError | null>(null);
   const [duplicateMatches, setDuplicateMatches] = useState<
     CustomerDuplicateMatchReadModel[]
   >([]);
-  // any change of the form (typing, picking another customer, clearing) takes the contact error away
   useEffect(() => setContactError(null), [draft]);
 
   const saveCustomer = useCallback(
@@ -117,7 +107,6 @@ export function useCustomerSave(draft: CustomerDraft) {
       setPendingAction,
     }: CustomerSaveRequest) => {
       if (!hasCustomerContact(draft)) {
-        // beside the button and on the fields, not at the top of the page (U-24)
         setContactError({ field: "both", text: CONTACT_REQUIRED_TEXT });
         onStart();
         focusLater(() => document.getElementById("customer-phone")?.focus());
@@ -144,7 +133,6 @@ export function useCustomerSave(draft: CustomerDraft) {
       let failureAction: "duplicate-check" | "save" = needsDuplicateCheck
         ? "duplicate-check"
         : "save";
-      // the panel of the possible duplicates is read by its own live region (U-25); the focus goes to its heading only if lost
       let outcome: "duplicates" | "failed" | "saved" = "failed";
       try {
         if (needsDuplicateCheck) {
@@ -162,11 +150,11 @@ export function useCustomerSave(draft: CustomerDraft) {
         await onFailure(error, failureAction);
       } finally {
         setPendingAction(null);
-        // a failure is said in the form, which is still open, and takes the person to the alert; a save closes the form
-        // and its `finalFocus` decides
+        // after a save the form closes and its `finalFocus` decides
         if (outcome === "failed") {
           focusFailure();
         } else if (outcome === "duplicates") {
+          // the panel has its own live region: the focus moves only if it was lost
           focusLater(focusDuplicatesHeadingIfLost);
         }
       }

@@ -16,11 +16,6 @@ import {
 } from "./reflow";
 import { serveHealth, WORKER_MARK } from "./worker-mark";
 
-/**
- * "Novo cliente" inside the choice of the sale's customer at 320 px with the browser font at 20 px (`./reflow`): the
- * form over the choice, the step back of the phone that closes only the form, and the keyboard path from a search with
- * no result to the new customer chosen. Synthetic data only.
- */
 skipOutsideChromium();
 
 const ORGANIZATION = {
@@ -55,7 +50,6 @@ const rpc = (json: unknown) => ({
   headers: { ...WORKER_MARK },
 });
 
-/** The sale detail with its dialog "Trocar cliente" open; the calls to each procedure are written in `asked`. */
 async function openSwitch(page: Page) {
   const answers: Record<string, unknown> = {
     ...saleDetailAnswers({ withReturn: true }),
