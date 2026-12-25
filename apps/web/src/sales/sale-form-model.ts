@@ -218,8 +218,10 @@ const moneyPattern = /^(\d+)(?:\.(\d{1,2}))?$/;
 const percentagePattern = /^(\d+)(?:\.(\d{1,6}))?$/;
 const leadingZerosPattern = /^0+(?=\d)/;
 const MAX_PERCENTAGE_WHOLE_DIGITS = 12;
-/** Whole digits, the separator, two decimals and one spare character. */
-export const MONEY_TEXT_MAX_LENGTH = MAX_MONEY_INTEGER_DIGITS + 1 + 2 + 1;
+const MONEY_TEXT_GROUP_DOTS = Math.floor(MAX_MONEY_INTEGER_DIGITS / 3);
+/** Whole digits, their thousands dots, the separator, two decimals and one spare character. */
+export const MONEY_TEXT_MAX_LENGTH =
+  MAX_MONEY_INTEGER_DIGITS + MONEY_TEXT_GROUP_DOTS + 1 + 2 + 1;
 export const QUANTITY_TEXT_MAX_LENGTH = String(MAX_QUANTITY).length;
 
 /** Accepts a comma or a dot as the decimal separator, like the profile page. */
