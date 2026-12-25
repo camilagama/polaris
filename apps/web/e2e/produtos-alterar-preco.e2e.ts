@@ -164,18 +164,17 @@ test("depois de falha e Tentar novamente, o foco vai ao preço de tabela", async
   await expect(page.getByRole("textbox", { name: PRICE_FIELD })).toBeFocused();
 });
 
-test("quem vai a Dados enquanto as variantes carregam fica lá", async ({
+test("quem leva o foco a outro controle enquanto as variantes carregam fica nele", async ({
   page,
 }) => {
   const store = await openList(page, { hold: true });
   await choosePriceItem(page);
   await expect(page.getByRole("tab", { name: "Variantes" })).toBeFocused();
-  await page.getByRole("tab", { name: "Dados" }).click();
-  const name = page.getByLabel("Nome do produto");
-  await name.click();
+  const close = page.getByRole("button", { name: "Fechar" });
+  await close.focus();
   store.release();
-  await expect(
-    page.locator(`#product-variant-price-${VARIANT_ID}`)
-  ).toBeAttached();
-  await expect(name).toBeFocused();
+  await expect(page.getByRole("textbox", { name: PRICE_FIELD })).toBeVisible();
+  // the field takes the focus in a timeout after it is drawn: a turn of the page lets that one run first
+  await page.evaluate(() => new Promise((done) => window.setTimeout(done, 0)));
+  await expect(close).toBeFocused();
 });

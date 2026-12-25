@@ -3,7 +3,13 @@ import type {
   ProductReadModel,
   ProductVariantConfigurationReadModel,
 } from "@polaris/contracts";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -152,8 +158,26 @@ describe("o foco no preço de tabela da variante pedida", () => {
     expect(document.activeElement).toBe(field(SKU));
   });
 
+  /**
+   * A save brings a new configuration with the focus resting on the tab, the one place from where the field could
+   * still take it.
+   */
+  async function saveWithTheFocusOnTheTab() {
+    setVariantListPrice.mockResolvedValue({
+      changed: true,
+      configuration: configuration("60.00", 2),
+      product: { id: "p1" },
+    });
+    fireEvent.change(field(PRICE), { target: { value: "60" } });
+    const tab = screen.getByRole("tab", { name: "Variantes" });
+    act(() => tab.focus());
+    fireEvent.submit(field(PRICE).closest("form") as HTMLFormElement);
+    await screen.findByText("Preço salvo.");
+    await settle();
+    return tab;
+  }
+
   it("não tira o foco de quem já foi a outro controle, nem na leitura seguinte", async () => {
-    const user = userEvent.setup();
     const last = heldReads();
     renderPanel();
     act(() => button("Fechar").focus());
@@ -161,38 +185,18 @@ describe("o foco no preço de tabela da variante pedida", () => {
     await last().answer(configuration("50.00"));
     expect(document.activeElement).toBe(button("Fechar"));
 
-    setVariantListPrice.mockResolvedValue({
-      changed: true,
-      configuration: configuration("60.00", 2),
-      product: { id: "p1" },
-    });
-    await user.clear(field(PRICE));
-    await user.type(field(PRICE), "60");
-    await user.click(button("Salvar preço"));
-    await screen.findByText("Preço salvo.");
-    await settle();
-    expect(document.activeElement).not.toBe(field(PRICE));
+    const tab = await saveWithTheFocusOnTheTab();
+    expect(document.activeElement).toBe(tab);
   });
 
   it("vai ao campo uma vez só: salvar depois não o traz de volta", async () => {
-    const user = userEvent.setup();
     const last = heldReads();
     renderPanel();
     await last().answer(configuration("50.00"));
     expect(document.activeElement).toBe(field(PRICE));
 
-    setVariantListPrice.mockResolvedValue({
-      changed: true,
-      configuration: configuration("60.00", 2),
-      product: { id: "p1" },
-    });
-    await user.clear(field(PRICE));
-    await user.type(field(PRICE), "60");
-    await user.click(button("Salvar preço"));
-    await screen.findByText("Preço salvo.");
-    await settle();
-
-    expect(document.activeElement).toBe(button("Salvar preço"));
+    const tab = await saveWithTheFocusOnTheTab();
+    expect(document.activeElement).toBe(tab);
   });
 
   it("depois de falha e Tentar novamente, vai ao campo", async () => {

@@ -164,4 +164,21 @@ describe("Produtos: Alterar preço pelo menu do produto", () => {
     expect(screen.getByRole("textbox", { name: PRICE })).toBeTruthy();
     expect(document.activeElement).toBe(tab);
   });
+
+  it("o pedido do preço não sobra para a abertura seguinte pela linha", async () => {
+    renderPage();
+    const first = await openFromMenu("Alterar preço");
+    await answerVariants();
+    await close(first.user);
+
+    await first.user.click(
+      screen.getByRole("button", { name: "Editar Jaqueta" })
+    );
+    const tab = await screen.findByRole("tab", { name: "Variantes" });
+    await first.user.click(tab);
+    await answerVariants();
+
+    expect(screen.getByRole("textbox", { name: PRICE })).toBeTruthy();
+    expect(document.activeElement).toBe(tab);
+  });
 });
