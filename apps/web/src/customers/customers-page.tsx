@@ -163,7 +163,7 @@ export function CustomersPage() {
   const [justCreated, setJustCreated] = useState(false);
   const hasTypedWork = editingCustomer
     ? isCustomerDraftChanged(draft, editingCustomer)
-    : isDraftChanged(draft, start);
+    : isDraftChanged(draft, start) && isCustomerDraftChanged(draft, null);
   useHoldSwap(hasTypedWork);
   const {
     contactError,

@@ -234,6 +234,18 @@ describe("Clientes: busca sem resultado oferece Cadastrar cliente", () => {
     expect(hasUnsentWork()).toBe(false);
   });
 
+  it("o preenchimento da busca apagado não é rascunho: a busca seguinte traz o texto novo", async () => {
+    const user = renderPage();
+    await openFromSearch(user, "Bia");
+    await user.clear(field(NAME_LABEL));
+    expect(hasUnsentWork()).toBe(false);
+    await pressEscape(user);
+
+    await openFromSearch(user, "Caio");
+
+    expect(values()).toEqual({ email: "", name: "Caio", phone: "" });
+  });
+
   it("depois de Cancelar nada da busca sobra, nem no Novo cliente", async () => {
     const user = renderPage();
     await openFromSearch(user, "Bia");
@@ -272,10 +284,11 @@ describe("Clientes: busca sem resultado oferece Cadastrar cliente", () => {
     await gone();
 
     const notice = await screen.findByText("Cliente “Bia” cadastrado.");
-    await waitFor(() =>
-      expect(document.activeElement?.contains(notice)).toBe(true)
-    );
-    expect(document.activeElement).not.toBe(document.body);
+    // the body also contains the notice: the focus has to be somewhere else, on what holds it
+    await waitFor(() => {
+      expect(document.activeElement).not.toBe(document.body);
+      expect(document.activeElement?.contains(notice)).toBe(true);
+    });
     expect(api.create).toHaveBeenCalledWith(
       expect.objectContaining({ name: "Bia", phone: "21988887777" })
     );
