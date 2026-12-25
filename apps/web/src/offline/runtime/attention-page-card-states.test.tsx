@@ -34,6 +34,11 @@ vi.mock("../attention", async (importOriginal) => ({
 }));
 
 import { REDO_FAILED_MESSAGE, REDO_OFFLINE_MESSAGE } from "../sale-redo";
+import {
+  isOpenRedoDraft,
+  readSaleRedos,
+  startSaleRedo,
+} from "../sale-redo-storage";
 import { AttentionPage } from "./attention-page";
 import { RuntimeContext } from "./runtime-context";
 
@@ -265,6 +270,30 @@ describe("Pendências: Refazer esta venda que não abre", () => {
 
     expect(await screen.findByText(REDO_FAILED_MESSAGE)).toBeTruthy();
     expect(navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe("Pendências: descartar a recusada que estava sendo refeita", () => {
+  it("o rascunho aberto em Vender deixa de ser o refazer dela", async () => {
+    const startedAt = NOW.toISOString();
+    startSaleRedo(window.localStorage, NAMESPACE, REFUSED, startedAt);
+    // Vender shows its "you are redoing a refused sale" notice while this holds
+    const redoIsOpen = () =>
+      isOpenRedoDraft(readSaleRedos(window.localStorage, NAMESPACE), startedAt);
+    discard.mockImplementation(() => {
+      queue = [];
+      return Promise.resolve();
+    });
+    await mount("authorization_revoked");
+    expect(redoIsOpen()).toBe(true);
+
+    await press(DISCARD_BUTTON);
+    await userEvent
+      .setup()
+      .click(await screen.findByRole("button", { name: "Confirmar descarte" }));
+    await waitFor(() => expect(card()).toBeNull());
+
+    expect(redoIsOpen()).toBe(false);
   });
 });
 
