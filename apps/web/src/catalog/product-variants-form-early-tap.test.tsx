@@ -70,9 +70,8 @@ describe("o foco da primeira combinação num toque dado assim que o aviso do pl
       screen.getByRole("link", { name: "Conhecer o Pro" });
       screen.getByRole("button", { name: "Adicionar combinação" }).click();
     });
-    await waitFor(() => {
-      const added = screen.getByRole("group", { name: "Combinação 1" });
-      expect(added.contains(document.activeElement)).toBe(true);
-    });
+    await waitFor(() =>
+      expect(document.activeElement?.id).toBe("product-variant-p1-0-color")
+    );
   });
 });
