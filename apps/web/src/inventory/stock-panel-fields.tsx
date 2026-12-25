@@ -378,7 +378,11 @@ export function Confirmation({ state }: { state: StockCommandState }) {
         {stockSummary(body, state.target).map((line) => (
           <LabeledValue key={line.label} label={line.label}>
             <span className="font-medium">
-              <MoneyText text={line.value} />
+              {/* A total too long for a 320 px line wraps instead of being clipped. */}
+              <MoneyText
+                amountClassName="whitespace-normal"
+                text={line.value}
+              />
             </span>
           </LabeledValue>
         ))}

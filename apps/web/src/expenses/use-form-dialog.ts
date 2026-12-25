@@ -9,6 +9,11 @@ interface Versioned {
 /** The form is closed (null), creating one, or editing one. */
 type FormTarget<T> = T | "new" | null;
 
+interface KeptEntry<D> {
+  draft: D;
+  key: string;
+}
+
 interface FormDialogOptions<T> {
   /** The command running in this part of the screen: while one runs, Esc and "Fechar" do not close the form. */
   busy: boolean;
@@ -35,7 +40,8 @@ export function categoryFormOrigin<T extends { id: string }>(
  * which key starts it over, where the focus goes back to, and the draft kept between openings.
  * `target` stays until the dialog has closed, so it does not turn into another form while it fades. What was typed
  * when the form was closed by Esc or "Fechar" comes back at the next opening of the same form (in memory only);
- * "Cancelar" and a saved form throw it away (`close`).
+ * "Cancelar" and a saved form throw it away (`close`). A new one started from an item (`openCopy`) keeps its draft
+ * apart, so it neither replaces nor throws away what was typed in the blank one.
  */
 export function useFormDialog<T extends Versioned, D>({
   busy,
@@ -45,16 +51,24 @@ export function useFormDialog<T extends Versioned, D>({
   const [target, setTarget] = useState<FormTarget<T>>(null);
   const [open, setOpen] = useState(false);
   const [formCount, setFormCount] = useState(0);
+  const [source, setSource] = useState<T | null>(null);
   const originRef = useRef<() => HTMLElement | null>(() => null);
-  const draftStore = useRef<{ draft: D; key: string } | null>(null);
+  const drafts = useRef<Record<"copy" | "own", KeptEntry<D> | null>>({
+    copy: null,
+    own: null,
+  });
+  const draftSlot = useRef<"copy" | "own">("own");
   const draftKey = useRef("");
 
   const onDraftChange = useCallback((draft: D | null) => {
-    draftStore.current = draft && { draft, key: draftKey.current };
+    drafts.current[draftSlot.current] = draft && {
+      draft,
+      key: draftKey.current,
+    };
   }, []);
   /** "Cancelar", a saved form: the form closes and what was typed is thrown away. */
   const close = useCallback(() => {
-    draftStore.current = null;
+    drafts.current[draftSlot.current] = null;
     setOpen(false);
   }, []);
   const openForm = useCallback(
@@ -62,10 +76,18 @@ export function useFormDialog<T extends Versioned, D>({
       onOpen();
       const fallback = originOf(next);
       originRef.current = () => (pressed?.isConnected ? pressed : fallback());
+      setSource(null);
       setTarget(next);
       setOpen(true);
     },
     [onOpen, originOf]
+  );
+  const openCopy = useCallback(
+    (from: T, pressed: HTMLElement | null) => {
+      openForm("new", pressed);
+      setSource(from);
+    },
+    [openForm]
   );
   const finalFocus = useCallback(() => originRef.current() ?? true, []);
   /** Esc and "Fechar": the form closes and the draft stays. */
@@ -86,21 +108,28 @@ export function useFormDialog<T extends Versioned, D>({
   }, []);
 
   // the kept draft is the one of the same item (or of a new one): another item starts from its own data
+  const copyOf = target === "new" ? source : null;
   let formKey = "closed";
   let keptKey = "";
-  if (target === "new") {
+  if (copyOf !== null) {
+    keptKey = `${copyOf.id}:${copyOf.version ?? 0}`;
+    formKey = `copy:${keptKey}:${formCount}`;
+  } else if (target === "new") {
     formKey = `new:${formCount}`;
     keptKey = "new";
   } else if (target !== null) {
     formKey = `${target.id}:${target.version ?? 0}`;
     keptKey = target.id;
   }
+  const slot = copyOf === null ? "own" : "copy";
+  draftSlot.current = slot;
   draftKey.current = keptKey;
-  const keptDraft =
-    draftStore.current?.key === keptKey ? draftStore.current.draft : undefined;
+  const kept = drafts.current[slot];
+  const keptDraft = kept?.key === keptKey ? kept.draft : undefined;
 
   return {
     close,
+    copyOf,
     /** The props of the `Dialog` root. */
     dialog: { onOpenChange, onOpenChangeComplete, open },
     editing: target === "new" ? null : target,
@@ -109,6 +138,7 @@ export function useFormDialog<T extends Versioned, D>({
     keptDraft,
     onDraftChange,
     open,
+    openCopy,
     openForm,
   };
 }
