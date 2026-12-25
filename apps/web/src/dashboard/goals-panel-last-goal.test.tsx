@@ -39,6 +39,7 @@ vi.mock("../subscription/limit-help", () => ({
 const TARGET_FIELD = { name: /^Valor da meta/ };
 const NAME_FIELD = { name: /^Nome/ };
 const KIND_FIELD = /O que medir/;
+const PERIOD_BUTTON = /^Período da meta/;
 const PERIOD_BUTTON_MONTH = /^Período da meta, 01\/12/;
 const HELP = "Igual à sua última meta. Mude se quiser.";
 
@@ -105,6 +106,14 @@ async function pickKind(label: string) {
   const user = userEvent.setup();
   await user.click(kind());
   await user.click(await screen.findByRole("option", { name: label }));
+}
+
+async function clearPeriod() {
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: PERIOD_BUTTON }));
+  await user.click(
+    await screen.findByRole("button", { name: "Limpar" }, { timeout: 10_000 })
+  );
 }
 
 async function closeWithEsc() {
@@ -258,19 +267,25 @@ describe("Nova meta aberta por ?meta=nova, antes de as metas serem lidas", () =>
   });
 
   it.each([
-    ["o nome", () => type(nameField(), "Dezembro")],
-    ["o valor", () => type(target(), "7")],
-  ])("quem já mexeu em %s não tem nada mudado", (_field, touch) => {
-    const view = render(panel(READING));
-    touch();
-    const before = [nameField().value, target().value];
+    ["no nome", async () => type(nameField(), "Dezembro")],
+    ["no valor", async () => type(target(), "7")],
+    ["no tipo", () => pickKind("Resultado estimado")],
+    ["no período", clearPeriod],
+  ])(
+    "quem já mexeu %s não tem nada preenchido",
+    { timeout: 20_000 },
+    async (_field, touch) => {
+      const view = render(panel(READING));
+      await touch();
+      const before = [nameField().value, target().value];
 
-    view.rerender(panel(read([goal({ kind: "sale_count", target: "40" })])));
+      view.rerender(panel(read([goal({ kind: "sale_count", target: "40" })])));
 
-    expect([nameField().value, target().value]).toEqual(before);
-    expect(kind().textContent).toContain("Vendas líquidas");
-    expect(screen.queryByText(HELP)).toBeNull();
-  });
+      expect([nameField().value, target().value]).toEqual(before);
+      expect(kind().textContent).not.toContain("Número de vendas");
+      expect(screen.queryByText(HELP)).toBeNull();
+    }
+  );
 
   it("quem digitou e apagou já mexeu: nada é preenchido depois", () => {
     const view = render(panel(READING));
@@ -295,6 +310,50 @@ describe("Nova meta preenchida e o rascunho", () => {
 
     expect(target().value).toBe("800,00");
     expect(screen.getByText(HELP)).toBeTruthy();
+  });
+
+  it.each([
+    ["escolher de novo o mesmo tipo", () => pickKind("Vendas líquidas")],
+    [
+      "digitar um nome e apagar",
+      () => {
+        type(nameField(), "D");
+        type(nameField(), "");
+      },
+    ],
+  ])("%s não guarda rascunho", async (_case, touch) => {
+    const view = openNew(read([goal()]));
+    await touch();
+    expect(hasUnsentWork()).toBe(false);
+    await closeWithEsc();
+
+    view.rerender(panel(read([goal({ target: "800.00" })])));
+    fireEvent.click(screen.getByRole("button", { name: "Nova meta" }));
+
+    expect(target().value).toBe("800,00");
+  });
+
+  it("o envio recusado por já haver meta em andamento guarda o que veio, para a abertura seguinte", async () => {
+    h.create.mockResolvedValue("limit");
+    const view = openNew(read([goal()]));
+    await submit();
+    view.rerender(
+      panel(
+        read([
+          goal(),
+          goal({
+            id: "00000000-0000-4000-8000-000000000002",
+            settledAt: null,
+            status: "active",
+          }),
+        ])
+      )
+    );
+    await closeWithEsc();
+
+    fireEvent.click(screen.getByRole("button", { name: "Nova meta" }));
+
+    expect(target().value).toBe("5.000,00");
   });
 
   it("o rascunho guardado vale mais que o preenchimento", async () => {

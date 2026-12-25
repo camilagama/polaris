@@ -39,7 +39,7 @@ import type { Feedback } from "../expenses/use-command-runner";
 import { focusLater } from "../lib/focus";
 import { isOneOf } from "../lib/is-one-of";
 import { SAVE_CHANGES_TEXT, SAVING_TEXT } from "../lib/save-text";
-import { useHoldSwap } from "../lib/unsent-work";
+import { isDraftChanged, useHoldSwap } from "../lib/unsent-work";
 import { useKeptDraft } from "../lib/use-kept-draft";
 import { LimitLeaveScope } from "../subscription/limit-help";
 import { DateRangeField, describedBy, FieldTexts } from "../sales/sale-fields";
@@ -243,7 +243,18 @@ function GoalCreateContent({
   saving,
   today,
 }: GoalCreateContentProps) {
+  const lastGoal = lastGoalFill(readGoals);
   const { draft, setDraft } = useKeptDraft({
+    // what a form opened now would bring anyway is not something to keep
+    isChanged: (next, initial) =>
+      isDraftChanged(
+        next.fromLastGoal &&
+          next.kind === lastGoal?.kind &&
+          next.target === lastGoal.target
+          ? { ...next, kind: initial.kind, target: initial.target }
+          : next,
+        initial
+      ),
     kept: keptDraft,
     start: () => newGoalDraft(month),
     onDraftChange,
@@ -251,7 +262,7 @@ function GoalCreateContent({
   const [errors, setErrors] = useState<GoalDraftErrors>({});
   // until the person touches the form, it follows the last goal, which may be read after the dialog opened (`?meta=nova`)
   const [touched, setTouched] = useState(keptDraft !== undefined);
-  const shown = touched ? draft : { ...draft, ...lastGoalFill(readGoals) };
+  const shown = touched ? draft : { ...draft, ...lastGoal };
   const change = useCallback(
     (changes: Partial<GoalDraft>) => {
       setTouched(true);
@@ -288,7 +299,10 @@ function GoalCreateContent({
   );
   const handleKind = useCallback(
     (kind: GoalKind) => {
-      change(kind === shown.kind ? {} : { fromLastGoal: false, kind });
+      // picking the type already there touches nothing
+      if (kind !== shown.kind) {
+        change({ fromLastGoal: false, kind });
+      }
       setErrors((current) => ({ ...current, kind: undefined }));
     },
     [change, shown.kind]
