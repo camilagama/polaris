@@ -63,7 +63,6 @@ async function openTab() {
   });
 }
 
-/** The first read gets no answer; the one made when the connection returns is refused by the server. */
 async function dropThenServerError() {
   server.get
     .mockRejectedValueOnce(noAnswer())
@@ -74,7 +73,6 @@ async function dropThenServerError() {
   expect(screen.getByText(LOAD_ERROR)).toBeTruthy();
 }
 
-/** Presses "Tentar novamente" and leaves that read without an answer until the returned function is called. */
 async function retryAndHoldTheAnswer() {
   let answer: (settings: { lowStockThreshold: number }) => void = () =>
     undefined;
