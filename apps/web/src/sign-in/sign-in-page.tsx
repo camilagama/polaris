@@ -255,7 +255,7 @@ function SignInScreen({ onUnverified }: { onUnverified: Unverified }) {
       dropsRef.current += 1;
       setOnline(false);
       setReconnected(false);
-      // the Google button shows, off; "Entrando…" stays until a lookup of after the drop answers
+      // the Google button shows, off; an entry under way waits for a lookup that starts after this drop
       setPhase(afterDrop);
     };
     window.addEventListener("online", goOnline);
