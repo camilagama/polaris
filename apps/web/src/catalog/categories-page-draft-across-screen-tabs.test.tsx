@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { ORPCError } from "@orpc/client";
 import type { CategoryReadModel } from "@polaris/contracts";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -112,6 +113,14 @@ async function expectLetGo(user: User) {
   await waitFor(() => expect(api.list).toHaveBeenCalledTimes(reads + 1));
 }
 
+async function deleteBolsas(user: User) {
+  await user.click(
+    screen.getByRole("button", { name: "Mais ações para Bolsas" })
+  );
+  await user.click(await screen.findByRole("menuitem", { name: "Excluir…" }));
+  await user.click(screen.getByRole("button", { name: "Excluir categoria" }));
+}
+
 beforeEach(() => {
   for (const mock of Object.values(api)) {
     mock.mockReset();
@@ -206,11 +215,7 @@ describe("o que solta o rascunho guardado", () => {
     await openRename(user);
     await user.type(field(), " de couro");
     await pressEscape(user);
-    await user.click(
-      screen.getByRole("button", { name: "Mais ações para Bolsas" })
-    );
-    await user.click(await screen.findByRole("menuitem", { name: "Excluir…" }));
-    await user.click(screen.getByRole("button", { name: "Excluir categoria" }));
+    await deleteBolsas(user);
 
     await waitFor(() => expect(api.delete).toHaveBeenCalledTimes(1));
     await expectLetGo(user);
@@ -221,16 +226,63 @@ describe("o que solta o rascunho guardado", () => {
     await openNew(user);
     await user.type(field(), "Cintos");
     await pressEscape(user);
-    await user.click(
-      screen.getByRole("button", { name: "Mais ações para Bolsas" })
-    );
-    await user.click(await screen.findByRole("menuitem", { name: "Excluir…" }));
-    await user.click(screen.getByRole("button", { name: "Excluir categoria" }));
+    await deleteBolsas(user);
     await waitFor(() => expect(api.delete).toHaveBeenCalledTimes(1));
 
     await goToProductsAndBack(user);
     await openNew(user);
     expect(field().value).toBe("Cintos");
+  });
+});
+
+describe("a recusa que diz que a categoria sumiu", () => {
+  const refusal = (code: string, reason?: string) =>
+    new ORPCError(code, { data: { reason } });
+
+  it.each([
+    { code: "CONFLICT", reason: "category_deleted" },
+    { code: "NOT_FOUND", reason: undefined },
+  ])(
+    "renomear recusado ($code) não segura a aba, nem digitando depois",
+    async ({ code, reason }) => {
+      api.rename.mockRejectedValue(refusal(code, reason));
+      const user = await renderCategoriesTab();
+      await openRename(user);
+      await user.type(field(), " de couro");
+      await user.click(
+        screen.getByRole("button", { name: "Salvar alterações" })
+      );
+      await screen.findByRole("alert");
+      await user.type(field(), " cru");
+      await pressEscape(user);
+
+      await expectLetGo(user);
+    }
+  );
+
+  it("excluir recusado porque ela já não existe solta a aba", async () => {
+    api.delete.mockRejectedValue(refusal("NOT_FOUND"));
+    const user = await renderCategoriesTab();
+    await openRename(user);
+    await user.type(field(), " de couro");
+    await pressEscape(user);
+    await deleteBolsas(user);
+
+    await expectLetGo(user);
+  });
+
+  it("nome repetido não solta: a categoria existe e o rascunho volta", async () => {
+    api.rename.mockRejectedValue(refusal("CONFLICT", "category_name_conflict"));
+    const user = await renderCategoriesTab();
+    await openRename(user);
+    await user.type(field(), " de couro");
+    await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
+    await screen.findByRole("alert");
+    await pressEscape(user);
+    await goToProductsAndBack(user);
+    await openRename(user);
+
+    expect(field().value).toBe("Bolsas de couro");
   });
 });
 

@@ -120,8 +120,17 @@ export function CategoriesPage() {
     () => setRefreshVersion((version) => version + 1),
     []
   );
+  // a closed form holds nothing, so the screen holds for the draft it left, or the tab is dropped and the draft with
+  // it. A category known to be gone has no form to bring its draft back, so that one holds nothing
+  const [draftOf, setDraftOf] = useState<string | null>(null);
+  useHoldSwap(draftOf !== null);
+  const goneCategories = useRef(new Set<string>());
+  const forgetDraftOf = useCallback((categoryId: string) => {
+    goneCategories.current.add(categoryId);
+    setDraftOf((of) => (of === categoryId ? null : of));
+  }, []);
   const refusalMessage = useCallback(
-    async (cause: unknown, action: CategoryFailure) => {
+    async (cause: unknown, action: CategoryFailure, categoryId?: string) => {
       if (categoryWriteInDoubt(cause)) {
         // the sentence does not depend on the read, which retries for seconds when the server keeps failing
         setLoadError(null);
@@ -131,11 +140,14 @@ export function CategoriesPage() {
       if (!categoryErrorRereadsList(cause)) {
         return categoryErrorMessage(cause, action);
       }
+      if (categoryId) {
+        forgetDraftOf(categoryId);
+      }
       setLoadError(null);
       const listRead = await loadList();
       return categoryRefusalMessage(cause, action, listRead);
     },
-    [loadList]
+    [forgetDraftOf, loadList]
   );
 
   const clearFormError = useCallback(() => setFormError(null), []);
@@ -145,16 +157,13 @@ export function CategoriesPage() {
     originOf: categoryFormOrigin,
   });
   const { close, editing, onDraftChange, openForm } = form;
-  // the closed form is gone and holds nothing: the screen holds for the draft it left, or the tab is dropped and the
-  // draft with it. It is named by its category (or "new"), to let go of one whose category was deleted
-  const [draftOf, setDraftOf] = useState<string | null>(null);
-  useHoldSwap(draftOf !== null);
   const formCategory = useRef("new");
   formCategory.current = editing?.id ?? "new";
   const handleDraftChange = useCallback(
     (draft: CategoryDraft | null) => {
       onDraftChange(draft);
-      setDraftOf(draft && formCategory.current);
+      const of = formCategory.current;
+      setDraftOf(draft && !goneCategories.current.has(of) ? of : null);
     },
     [onDraftChange]
   );
@@ -202,7 +211,7 @@ export function CategoriesPage() {
         keepRowsOnRead.current = true;
         refresh();
       } catch (cause: unknown) {
-        setFormError(await refusalMessage(cause, action));
+        setFormError(await refusalMessage(cause, action, editing?.id));
       } finally {
         setPendingAction(null);
       }
@@ -236,17 +245,24 @@ export function CategoriesPage() {
         );
         setPendingDeleteId(null);
         if (action === "delete") {
-          setDraftOf((of) => (of === category.id ? null : of));
+          forgetDraftOf(category.id);
         }
         refresh();
       } catch (cause: unknown) {
-        setError(await refusalMessage(cause, action));
+        setError(await refusalMessage(cause, action, category.id));
       } finally {
         setPendingAction(null);
         focusFeedback();
       }
     },
-    [focusFeedback, online, organizationId, refresh, refusalMessage]
+    [
+      focusFeedback,
+      forgetDraftOf,
+      online,
+      organizationId,
+      refresh,
+      refusalMessage,
+    ]
   );
   const handleArchive = useCallback(
     (category: CategoryReadModel) => runAction(category, "archive"),
