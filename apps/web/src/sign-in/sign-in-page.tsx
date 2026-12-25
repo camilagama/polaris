@@ -50,9 +50,19 @@ import {
 /** A lookup that takes longer than this says it is looking, instead of showing nothing. */
 const SLOW_CHECK_MS = 400;
 
-type Phase = "checking" | "entering" | "ready";
+/** `entry-cut` is an entry the connection dropped on: it looks like `entering`, and a later lookup may end it. */
+type Phase = "checking" | "entering" | "entry-cut" | "ready";
 
-/** Nothing left to wait for. A late answer, or a drop, never takes back an entry that is under way. */
+function isEntering(phase: Phase): boolean {
+  return phase === "entering" || phase === "entry-cut";
+}
+
+/** The lookup under way goes with the connection, so nothing is being checked. */
+function afterDrop(phase: Phase): Phase {
+  return isEntering(phase) ? "entry-cut" : "ready";
+}
+
+/** Nothing left to wait for. A late answer never takes back an entry that is under way. */
 function doneChecking(phase: Phase): Phase {
   return phase === "entering" ? phase : "ready";
 }
@@ -116,7 +126,7 @@ function useRetryFocus({
       return;
     }
     held.current = false;
-    if (phase === "entering" || !focusIsLost()) {
+    if (isEntering(phase) || !focusIsLost()) {
       return;
     }
     const target = online
@@ -182,7 +192,7 @@ function PasswordSection({
   );
   // off until the first answer, so someone who is already in never sees the form flash; a new lookup keeps the form
   // that is there, with what was typed
-  if (!password.on || phase === "entering") {
+  if (!password.on || isEntering(phase)) {
     return null;
   }
   return (
@@ -226,6 +236,9 @@ function SignInScreen({ onUnverified }: { onUnverified: Unverified }) {
   // bumped by "Tentar novamente" (Google off): the lookups run again
   const [lookupRound, setLookupRound] = useState(0);
   const [passwordOpen, setPasswordOpen] = useState(false);
+  // counted in the `offline` event itself: an answer can arrive before the effect of that lookup is cleaned up
+  const dropsRef = useRef(0);
+  const passwordAcceptedRef = useRef(false);
 
   useEffect(() => {
     document.title = documentTitle(SIGN_IN_PAGE_TITLE);
@@ -235,12 +248,15 @@ function SignInScreen({ onUnverified }: { onUnverified: Unverified }) {
     const goOnline = () => {
       setOnline(true);
       setReconnected(true);
+      // a drop and a return can be rendered together, with `online` unchanged: the lookup still has to run again
+      setLookupRound((round) => round + 1);
     };
     const goOffline = () => {
+      dropsRef.current += 1;
       setOnline(false);
       setReconnected(false);
-      // the lookup under way is dropped, so nothing is being checked: the Google button shows, off
-      setPhase(doneChecking);
+      // the Google button shows, off; "Entrando…" stays until a lookup of after the drop answers
+      setPhase(afterDrop);
     };
     window.addEventListener("online", goOnline);
     window.addEventListener("offline", goOffline);
@@ -257,16 +273,22 @@ function SignInScreen({ onUnverified }: { onUnverified: Unverified }) {
       return;
     }
     let current = true;
+    const dropsAtStart = dropsRef.current;
+    const gone = () => !current || dropsRef.current !== dropsAtStart;
     const slowTimer = setTimeout(() => setSlowCheck(true), SLOW_CHECK_MS);
     Promise.all([hasSession(), loadAuthMethods()])
       .then(([inside, methods]) => {
-        if (!current) {
+        if (gone()) {
           return;
         }
         clearTimeout(slowTimer);
         // `motivo=sessao` says the app was just refused with this very session: going back to `voltar` would
-        // be refused again and bring the person here again, so the screen stays and offers the button
-        if (inside && search.reason !== "sessao") {
+        // be refused again and bring the person here again, so the screen stays and offers the button. A password
+        // accepted here made a new session, not the refused one
+        if (
+          inside &&
+          (search.reason !== "sessao" || passwordAcceptedRef.current)
+        ) {
           // the person already tapped the button while this was running: the Google start is under way, leave it be
           if (startedRef.current) {
             return;
@@ -283,7 +305,7 @@ function SignInScreen({ onUnverified }: { onUnverified: Unverified }) {
         setPhase(doneChecking);
       })
       .catch(() => {
-        if (current) {
+        if (!gone()) {
           clearTimeout(slowTimer);
           setPhase(doneChecking);
         }
@@ -295,7 +317,9 @@ function SignInScreen({ onUnverified }: { onUnverified: Unverified }) {
   }, [online, search.reason, search.returnTo, lookupRound, startedRef]);
 
   const handleSignedIn = useCallback(() => {
-    setPhase("entering");
+    passwordAcceptedRef.current = true;
+    // accepted with the connection already gone: the drop came first, and the lookup of the return decides
+    setPhase(isOnline() ? "entering" : "entry-cut");
     window.location.replace(search.returnTo ?? "/");
   }, [search.returnTo]);
 
@@ -317,7 +341,7 @@ function SignInScreen({ onUnverified }: { onUnverified: Unverified }) {
   // the check is slow it is there, active, beside "Verificando…". A quick check (the return from Google) never
   // shows it, so it does not flash before "Entrando…".
   const showButton =
-    phase !== "entering" && (phase === "ready" || slowCheck || googleOff);
+    !isEntering(phase) && (phase === "ready" || slowCheck || googleOff);
 
   return (
     <EntryScreen
@@ -342,9 +366,7 @@ function SignInScreen({ onUnverified }: { onUnverified: Unverified }) {
 
       <ConnectionNotice online={online} reconnected={reconnected} />
 
-      {phase === "entering" ? (
-        <EntryStatus>{SIGN_IN_ENTERING}</EntryStatus>
-      ) : null}
+      {isEntering(phase) ? <EntryStatus>{SIGN_IN_ENTERING}</EntryStatus> : null}
       {phase === "checking" && slowCheck ? (
         <EntryStatus>{SIGN_IN_CHECKING}</EntryStatus>
       ) : null}
