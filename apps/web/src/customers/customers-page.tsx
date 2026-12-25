@@ -130,6 +130,19 @@ function focusDuplicatesHeadingIfLost(): void {
   }
 }
 
+interface RereadVersion {
+  id: string;
+  version: number;
+}
+
+/** The version a save sends: the one the conflict's reread brought, else the one the form opened with. */
+function versionToSend(
+  reread: RereadVersion | null,
+  customer: CustomerReadModel
+): number {
+  return reread?.id === customer.id ? reread.version : customer.version;
+}
+
 /** Only an edit reads the list again on a conflict, so only an edit can tell whether that read happened. */
 function saveFailureText(
   caughtError: unknown,
@@ -182,8 +195,10 @@ export function CustomersPage() {
   const originRef = useRef<() => HTMLElement | null>(() => null);
   // the draft kept when the form was closed by Esc or "Fechar": "new", or the id of the customer being edited
   const keptRef = useRef<string | null>(null);
-  // the customer whose list row was read again after a conflict: the next save of it sends the list's version
-  const rereadVersionOfRef = useRef<string | null>(null);
+  // the customer's version as the reread of its own conflict brought it: the next save of it sends this one
+  const rereadVersionOfRef = useRef<RereadVersion | null>(null);
+  // the last list of the server that reached the screen
+  const serverRowsRef = useRef<CustomerReadModel[]>([]);
   const noticeRef = useRef<string | null>(null);
   // a customer was just made: the notice offers "Cadastrar outro"
   const [justCreated, setJustCreated] = useState(false);
@@ -221,6 +236,7 @@ export function CustomersPage() {
           { isCurrent: () => requestSequence === customerLoadSequence.current }
         );
         if (requestSequence === customerLoadSequence.current) {
+          serverRowsRef.current = result.customers;
           setCustomers(result.customers);
           return true;
         }
@@ -359,9 +375,25 @@ export function CustomersPage() {
     []
   );
   /**
-   * A creation has no version to be stale: only an edit reads again on a conflict, and only then is the list's version
-   * the one the next save sends (any other read of the list may hold a change the person never saw in the form).
+   * Taken once, from the reread of the conflict: a later read of the list (another action, a sync of this device) may
+   * hold a change the person was never told about, and saving over it would erase it.
    */
+  const keepRereadVersion = useCallback(
+    async (id: string): Promise<void> => {
+      // the device's rows are read here: the screen only shows them after a later render
+      const rows = workspace
+        ? listLocalCustomers(
+            await workspace.stores.writer.rows("customers").catch(() => []),
+            organizationId,
+            status
+          )
+        : serverRowsRef.current;
+      const row = rows.find((candidate) => candidate.id === id);
+      rereadVersionOfRef.current = row ? { id, version: row.version } : null;
+    },
+    [organizationId, status, workspace]
+  );
+  /** A creation has no version to be stale: only an edit reads again on a conflict. */
   const rereadAfterSaveFailure = useCallback(
     async (
       caughtError: unknown,
@@ -369,13 +401,13 @@ export function CustomersPage() {
     ): Promise<boolean> => {
       let read = false;
       if (editingId && (await rereadAfterConflict(caughtError))) {
-        rereadVersionOfRef.current = editingId;
+        await keepRereadVersion(editingId);
         read = true;
       }
       rereadAfterCut(caughtError).catch(() => undefined);
       return read;
     },
-    [rereadAfterConflict, rereadAfterCut]
+    [keepRereadVersion, rereadAfterConflict, rereadAfterCut]
   );
   useConnectionReturn(() => {
     if (staleAfterCut) {
@@ -408,8 +440,8 @@ export function CustomersPage() {
       setError(null);
       setLoadError(null);
       setStatus(nextStatus);
-      // the switch reads the list again and that read may hold a change the person never saw in the form: a kept edit
-      // goes back to sending the version the form opened with
+      // the person left the list the conflict was read into: a kept edit goes back to sending the version the form
+      // opened with, and a stale one is refused again
       rereadVersionOfRef.current = null;
       // what Esc or "Fechar" kept stays; a form closed untouched does not, or it would reopen an old record
       if (
@@ -477,6 +509,8 @@ export function CustomersPage() {
         return;
       }
       setStatus(customer.status);
+      // the form now shows the match's data, so its version is the one to send
+      rereadVersionOfRef.current = null;
       setEditingCustomer(customer);
       setDraft(draftOfCustomer(customer));
       setDuplicateMatches([]);
@@ -556,16 +590,6 @@ export function CustomersPage() {
     return result.matches;
   }, [draft.email, draft.phone, organizationId, workspace]);
 
-  /** The version a save sends: the list's after a conflict read it again (the form's stays as the fallback), else the one the form opened with. */
-  const versionOf = useCallback(
-    (customer: CustomerReadModel) =>
-      rereadVersionOfRef.current === customer.id
-        ? (customers.find((row) => row.id === customer.id)?.version ??
-          customer.version)
-        : customer.version,
-    [customers]
-  );
-
   const persistCustomer = useCallback(async () => {
     const madeName = draft.name.trim();
     const profile = {
@@ -594,7 +618,10 @@ export function CustomersPage() {
     if (editingCustomer) {
       const updated = await orpcClient.customer.update({
         ...profile,
-        expectedVersion: versionOf(editingCustomer),
+        expectedVersion: versionToSend(
+          rereadVersionOfRef.current,
+          editingCustomer
+        ),
         id: editingCustomer.id,
       });
       await keepLocalRow(workspace, updated.customer);
@@ -623,7 +650,7 @@ export function CustomersPage() {
     }
     await orpcClient.customer.create(profile);
     return `${newCustomerSubject(madeName)} cadastrado.`;
-  }, [draft, editingCustomer, organizationId, versionOf, workspace]);
+  }, [draft, editingCustomer, organizationId, workspace]);
 
   /**
    * Where the focus goes when a save ends. A failure is said in the form, which is still open, and takes the person to
