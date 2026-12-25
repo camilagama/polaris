@@ -107,14 +107,20 @@ describe("Estoque nas Configurações, uma leitura antiga que falha depois de ou
     }
   );
 
-  it("o erro da leitura mais nova aparece e continua depois que a antiga termina", async () => {
-    const answerProbe = await leaveAReadWaitingForTheProbe();
-    server.get.mockRejectedValueOnce({ code: "INTERNAL_SERVER_ERROR" });
-    await connectionReturns();
-    expect(screen.getByText(LOAD_ERROR)).toBeTruthy();
+  it.each([
+    { answers: true, probe: "responde" },
+    { answers: false, probe: "não responde" },
+  ])(
+    "o erro da leitura mais nova não muda quando o Worker depois $probe à antiga",
+    async ({ answers }) => {
+      const answerProbe = await leaveAReadWaitingForTheProbe();
+      server.get.mockRejectedValueOnce({ code: "INTERNAL_SERVER_ERROR" });
+      await connectionReturns();
+      const message = screen.getByText(LOAD_ERROR).textContent;
 
-    await answerProbe(false);
+      await answerProbe(answers);
 
-    expect(screen.getByText(LOAD_ERROR)).toBeTruthy();
-  });
+      expect(screen.getByText(LOAD_ERROR).textContent).toBe(message);
+    }
+  );
 });

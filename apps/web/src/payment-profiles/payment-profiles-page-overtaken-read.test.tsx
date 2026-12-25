@@ -133,15 +133,21 @@ describe("Formas de receber, uma leitura antiga que falha depois de outra mais n
     }
   );
 
-  it("o erro da leitura mais nova aparece e a antiga não põe o aviso de espera no lugar", async () => {
-    const answerProbe = await leaveAReadWaitingForTheProbe();
-    server.list.mockRejectedValueOnce({ code: "INTERNAL_SERVER_ERROR" });
-    await connectionReturns();
-    expect(screen.getByText(LOAD_ERROR)).toBeTruthy();
+  it.each([
+    { answers: true, probe: "responde" },
+    { answers: false, probe: "não responde" },
+  ])(
+    "o erro da leitura mais nova não muda quando o Worker depois $probe à antiga",
+    async ({ answers }) => {
+      const answerProbe = await leaveAReadWaitingForTheProbe();
+      server.list.mockRejectedValueOnce({ code: "INTERNAL_SERVER_ERROR" });
+      await connectionReturns();
+      const message = screen.getByText(LOAD_ERROR).textContent;
 
-    await answerProbe(false);
+      await answerProbe(answers);
 
-    expect(screen.getByText(LOAD_ERROR)).toBeTruthy();
-    expect(screen.queryByText(NOT_LOADED_TEXT)).toBeNull();
-  });
+      expect(screen.getByText(LOAD_ERROR).textContent).toBe(message);
+      expect(screen.queryByText(NOT_LOADED_TEXT)).toBeNull();
+    }
+  );
 });
