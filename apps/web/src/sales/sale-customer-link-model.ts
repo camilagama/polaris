@@ -849,7 +849,12 @@ export type PickerView =
 
 /** Only active customers can be newly linked; the current one is left out. */
 export function pickerView(state: LinkPanelState): PickerView {
+  // the sale just confirmed opens the choice before its link is read, and there is nothing to choose for until then
+  if (state.link.status === "error") {
+    return { kind: "error", message: state.link.message };
+  }
   if (
+    state.link.status === "loading" ||
     state.customers.status === "loading" ||
     state.customers.status === "idle"
   ) {
