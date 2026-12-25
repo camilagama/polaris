@@ -54,8 +54,8 @@ const calls = {
 
 const fileHref = (id: string, ordinal: number) => `/files/${id}/${ordinal}`;
 
-function mount({ online = true } = {}) {
-  return render(
+function cards(online: boolean) {
+  return (
     <DataExportCards
       calls={calls}
       fileHref={fileHref}
@@ -63,6 +63,11 @@ function mount({ online = true } = {}) {
       timeZone={TIME_ZONE}
     />
   );
+}
+
+function mount() {
+  const view = render(cards(true));
+  return { goOffline: () => view.rerender(cards(false)) };
 }
 
 async function settle() {
@@ -156,7 +161,12 @@ describe("DataExportCards: a cópia recém-pedida na lista", () => {
     calls.request.mockReturnValue(request.promise);
     mount();
     await ask();
-    list.resolve([item("exp-1", "requested")]);
+    list.resolve([
+      item("exp-1", "requested", {
+        formats: ["json", "csv"],
+        requestedAt: NOW.toISOString(),
+      }),
+    ]);
     await settle();
     expect(entries()).toHaveLength(1);
 
@@ -186,10 +196,12 @@ describe("DataExportCards: o motivo do botão desligado", () => {
     expect(occurrences(ALREADY_RUNNING_TEXT)).toBe(1);
   });
 
-  it("sem conexão e com cópia em preparo, o botão é descrito pelo aviso de conexão", async () => {
+  it("a conexão que cai com uma cópia em preparo passa o motivo do botão para o aviso de conexão", async () => {
     calls.list.mockResolvedValue([item("exp-0", "requested")]);
-    mount({ online: false });
+    const screen = mount();
     await settle();
+
+    screen.goOffline();
 
     expect(requestButton().getAttribute("aria-describedby")).toBe(
       "connection-required-text"
@@ -244,6 +256,7 @@ describe("DataExportCards: qual cartão vem primeiro", () => {
     mount();
     await settle();
 
+    expect(entries()).toHaveLength(copies.length);
     expect(titles()).toEqual(["Pedir cópia", "Suas cópias"]);
   });
 
