@@ -315,10 +315,27 @@ describe("gesto que o aparelho cancela sobre a foto", () => {
       "uma seta",
       (area: HTMLElement) => fireEvent.keyDown(area, { key: "ArrowLeft" }),
     ],
-    ["uma variante marcada", () => fireEvent.click(screen.getByText("Azul"))],
   ])(
     "o que %s fez com o dedo na foto fica depois do cancelamento",
     async (_name, act) => {
+      uploadProductMedia.mockRejectedValue(new Error("sem resposta"));
+      const area = await openArea();
+      chooseHalf(area);
+      await send(1);
+      press(area, { x: 40, y: 40 });
+      act(area);
+      const left = phrase();
+
+      cancel(area);
+      await send(2);
+
+      expect(phrase()).toBe(left);
+      expect(sent(2).uploadCommandId).not.toBe(sent(1).uploadCommandId);
+    }
+  );
+
+  describe("variante marcada com o dedo na foto", () => {
+    async function openWithVariant(): Promise<HTMLElement> {
       uploadProductMedia.mockRejectedValue(new Error("sem resposta"));
       getVariants.mockResolvedValue({
         configured: true,
@@ -338,16 +355,29 @@ describe("gesto que o aparelho cancela sobre a foto", () => {
       chooseHalf(area);
       await send(1);
       press(area, { x: 40, y: 40 });
-      act(area);
-      const left = phrase();
+      fireEvent.click(screen.getByText("Azul"));
+      return area;
+    }
+
+    it("no cancelamento, volta o recorte e o envio é outro, com a variante", async () => {
+      const area = await openWithVariant();
 
       cancel(area);
       await send(2);
 
-      expect(phrase()).toBe(left);
+      expect(sent(2).crop).toEqual(HALF_CROP);
+      expect(sent(2)).toMatchObject({ variantIds: ["v1"] });
       expect(sent(2).uploadCommandId).not.toBe(sent(1).uploadCommandId);
-    }
-  );
+    });
+
+    it("ao soltar sem arrastar, o toque termina na imagem inteira", async () => {
+      const area = await openWithVariant();
+
+      release(area, { x: 40, y: 40 });
+
+      expect(phrase()).toBe(FULL_IMAGE_PHRASE);
+    });
+  });
 
   it("solto durante o envio, o gesto seguinte não volta ao recorte de antes dele", async () => {
     let refuse: (cause: Error) => void = noop;

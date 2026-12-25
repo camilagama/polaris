@@ -838,8 +838,16 @@ export function ProductMediaPanel({
   );
 
   const handleVariantToggle = useCallback((variantId: string) => {
-    setDragStart(null);
-    setUploadCommandId(crypto.randomUUID());
+    const commandId = crypto.randomUUID();
+    setUploadCommandId(commandId);
+    // the finger is still drawing: a cancel puts the crop back, never the command id of the other variants
+    setDragStart(
+      (drag) =>
+        drag && {
+          ...drag,
+          before: { ...drag.before, uploadCommandId: commandId },
+        }
+    );
     setSelectedVariantIds((current) => {
       const next = current.includes(variantId)
         ? current.filter((value) => value !== variantId)
