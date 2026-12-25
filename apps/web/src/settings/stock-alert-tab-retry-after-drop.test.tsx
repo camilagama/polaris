@@ -123,14 +123,15 @@ describe("Estoque nas Configurações, erro do servidor na leitura feita depois 
     expect(screen.queryByText(LOAD_ERROR)).toBeNull();
   });
 
-  it("a volta da conexão não relê sozinha a tela que mostra o erro do servidor", async () => {
+  it("a volta da conexão relê a tela com erro do servidor e nada lido e mostra o limite", async () => {
     await dropThenServerError();
     server.get.mockResolvedValue({ lowStockThreshold: 3 });
 
     await connectionReturns();
 
-    expect(server.get).toHaveBeenCalledTimes(2);
-    expect(screen.getByText(LOAD_ERROR)).toBeTruthy();
+    expect(server.get).toHaveBeenCalledTimes(3);
+    expect(screen.getByLabelText<HTMLInputElement>(FIELD).value).toBe("3");
+    expect(screen.queryByText(LOAD_ERROR)).toBeNull();
   });
 
   it("uma leitura antiga sem resposta não faz a tela com o erro mais novo voltar a ler sozinha", async () => {
@@ -153,7 +154,6 @@ describe("Estoque nas Configurações, erro do servidor na leitura feita depois 
     await act(async () => {
       await Promise.resolve(probeAnswers(false));
     });
-    await connectionReturns();
 
     expect(server.get).toHaveBeenCalledTimes(3);
     expect(screen.getByText(LOAD_ERROR)).toBeTruthy();
