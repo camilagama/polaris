@@ -289,13 +289,47 @@ interface SwitchCardProps {
 const SWITCH_REASON_ID = "public-catalog-switch-reason";
 const PRODUCTS_LIST_LABEL = "Produtos do catálogo";
 
+type AddressNotice = CopyResult | "share-failed";
+
+const ADDRESS_NOTICE_TEXT: Readonly<Record<AddressNotice, string>> = {
+  copied: "Endereço copiado.",
+  failed: "Não foi possível copiar. Selecione o endereço e copie.",
+  "share-failed": "Não foi possível compartilhar. Copie o endereço.",
+};
+
+/** The person closed the sheet, or tapped again while it was still open: neither is a failure to report. */
+const QUIET_SHARE_REFUSALS: readonly string[] = [
+  "AbortError",
+  "InvalidStateError",
+];
+
 /**
  * The address of the live catalog, written once: the link that opens it, the address itself and "Copiar" in one row that
  * breaks when it does not fit, as in Ajuda. Copying needs no connection. Without the clipboard (an http page, an old
- * browser) the person selects the address.
+ * browser) the person selects the address. Where the device can share, "Compartilhar" stays beside "Copiar", the two
+ * breaking to the next line together.
  */
 function LiveAddress({ address }: { address: string }) {
-  const [copied, setCopied] = useState<CopyResult | null>(null);
+  const [notice, setNotice] = useState<AddressNotice | null>(null);
+  const canShare = typeof navigator.share === "function";
+  const share = useCallback(() => {
+    // no await before this call: the browser only opens the sheet while the tap is still being handled
+    navigator.share({ url: address }).then(
+      () =>
+        setNotice((current) => (current === "share-failed" ? null : current)),
+      (error: unknown) => {
+        if (
+          !(
+            error instanceof DOMException &&
+            QUIET_SHARE_REFUSALS.includes(error.name)
+          )
+        ) {
+          setNotice("share-failed");
+        }
+      }
+    );
+  }, [address]);
+  const copyButton = <CopyButton onResult={setNotice} text={address} />;
   return (
     <div className="mt-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-5">
@@ -308,14 +342,26 @@ function LiveAddress({ address }: { address: string }) {
             {address}
           </span>
         </p>
-        <CopyButton onResult={setCopied} text={address} />
+        {canShare ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-5">
+            {copyButton}
+            <Button
+              aria-label="Compartilhar o endereço do catálogo"
+              onClick={share}
+              size="sm"
+              type="button"
+              variant="outline"
+            >
+              Compartilhar
+            </Button>
+          </div>
+        ) : (
+          copyButton
+        )}
       </div>
-      {/* a sentence that reports the result of an action stays in the foreground, never the muted tone; the copy error shares this paragraph */}
+      {/* a sentence that reports the result of an action stays in the foreground, never the muted tone; the copy and share errors use this paragraph */}
       <p className="m-0 not-empty:mt-2 text-support" role="status">
-        {copied === "copied" ? "Endereço copiado." : null}
-        {copied === "failed"
-          ? "Não foi possível copiar. Selecione o endereço e copie."
-          : null}
+        {notice ? ADDRESS_NOTICE_TEXT[notice] : null}
       </p>
     </div>
   );
