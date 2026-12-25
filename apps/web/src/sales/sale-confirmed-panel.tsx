@@ -65,44 +65,29 @@ function ConfirmedReceipt({ sale }: { sale: ConfirmedSaleView }) {
   );
 }
 
-interface CustomerDisclosureProps {
+interface SaleCustomerProps {
   organizationId: string;
   saleId: string;
 }
 
 /**
- * Optional, collapsed entry point shown after a sale is confirmed: the "Cliente da venda" panel of the detail,
- * without its own card (it is already inside the card of the confirmed sale).
+ * The customer of the sale just confirmed: one button, whose touch opens the choice. Nothing about customers is read
+ * before it; from the touch on it is the panel of the sale, without its own card (it is inside the sale's).
  */
-function CustomerDisclosure({
-  organizationId,
-  saleId,
-}: CustomerDisclosureProps) {
-  const [open, setOpen] = useState(false);
-  const handleToggle = useCallback(() => setOpen((value) => !value), []);
-  return (
-    <div className="grid justify-items-start gap-2">
-      <Button
-        aria-controls="sale-customer-region"
-        aria-expanded={open}
-        onClick={handleToggle}
-        type="button"
-        variant="outline"
-      >
-        {open ? "Ocultar cliente" : "Associar cliente"}
-      </Button>
-      <div className="w-full" hidden={!open} id="sale-customer-region">
-        {open ? (
-          <SaleCustomerPanel
-            framed={false}
-            headingLevel={3}
-            key={saleId}
-            organizationId={organizationId}
-            saleId={saleId}
-          />
-        ) : null}
-      </div>
-    </div>
+function ConfirmedSaleCustomer({ organizationId, saleId }: SaleCustomerProps) {
+  const [asked, setAsked] = useState(false);
+  const handleAsk = useCallback(() => setAsked(true), []);
+  return asked ? (
+    <SaleCustomerPanel
+      afterSale
+      headingLevel={3}
+      organizationId={organizationId}
+      saleId={saleId}
+    />
+  ) : (
+    <Button onClick={handleAsk} type="button" variant="outline">
+      Associar cliente
+    </Button>
   );
 }
 
@@ -169,7 +154,7 @@ export function ConfirmedSalePanel({
         <p className={SUPPORT_CLASS}>
           O formulário abaixo foi reiniciado para uma nova venda.
         </p>
-        <CustomerDisclosure
+        <ConfirmedSaleCustomer
           key={sale.saleId}
           organizationId={organizationId}
           saleId={sale.saleId}
