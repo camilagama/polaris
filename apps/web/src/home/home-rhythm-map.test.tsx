@@ -166,6 +166,7 @@ describe("o mapa acompanha a largura do cartão", () => {
     render(block());
     focus();
     press("Home");
+    expect(shownTip()).not.toBeNull();
     resize(300);
     expect(shownTip()).toBeNull();
     expect(control().value).toBe(control().max);
@@ -212,6 +213,15 @@ describe("o teclado do mapa", () => {
     expect(press("Tab")).toBe(true);
   });
 
+  it("o dia ajustado antes de o foco chegar continua lido quando ele chega", () => {
+    render(block());
+    // an assistive technology can set the value of a range without moving the focus to it first
+    fireEvent.change(control(), { target: { value: "10" } });
+    focus();
+    expect(control().value).toBe("10");
+    expect(said()).toContain("06/05");
+  });
+
   it("Escape fecha a dica do dia", () => {
     render(block());
     focus();
@@ -223,6 +233,7 @@ describe("o teclado do mapa", () => {
   it("sair do controle fecha a dica do dia", () => {
     render(block());
     focus();
+    expect(shownTip()).not.toBeNull();
     act(() => control().blur());
     expect(shownTip()).toBeNull();
   });
@@ -271,6 +282,7 @@ describe("o dia lido pelo dedo e pelo ponteiro", () => {
   it("tocar fora do mapa fecha a dica", () => {
     render(block());
     read(0, true);
+    expect(shownTip()).not.toBeNull();
     fireEvent.pointerDown(document.body);
     expect(shownTip()).toBeNull();
   });
@@ -306,7 +318,7 @@ describe("quando o desenho do mapa não abre", () => {
   it("a tabela dos dias aparece no lugar", () => {
     state.failed = true;
     render(block());
-    expect(table()).not.toBe("hidden");
+    expect(table()).toBe("visible");
   });
 
   it("com o desenho aberto ela fica invisível", () => {

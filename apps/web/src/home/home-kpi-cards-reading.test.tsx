@@ -161,11 +161,13 @@ describe("o controle de dias de Vendas hoje", () => {
 describe("a ajuda de Vendas hoje", () => {
   it("com venda hoje, explica a linha", () => {
     render(<KpiCards figures={figures()} />);
+    expect(card("home-today").querySelector("[data-line]")).not.toBeNull();
     expect(helpOf("Vendas hoje")).toContain("Linha: os últimos 30 dias.");
   });
 
   it("sem venda hoje não há linha, e a ajuda não fala dela", () => {
     render(<KpiCards figures={figures({ soldToday: false })} />);
+    expect(card("home-today").querySelector("[data-line]")).toBeNull();
     const help = helpOf("Vendas hoje");
     expect(help).toContain("Vendas líquidas de hoje.");
     expect(help).not.toContain("Linha:");
