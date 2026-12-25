@@ -782,12 +782,7 @@ export function ProductMediaPanel({
 
   const handleCropPointerUp = useCallback(
     (event: PointerEvent<HTMLButtonElement>) => {
-      if (!dragStart) {
-        return;
-      }
-      // over even while sending: a later gesture must not put back what was there before this one
-      setDragStart(null);
-      if (!isUploading) {
+      if (dragStart && !isUploading) {
         const end = normalizedPointer(event);
         const moved = Math.hypot(
           end.clientX - dragStart.clientX,
@@ -799,6 +794,7 @@ export function ProductMediaPanel({
             ? fullImageCrop
             : selection
         );
+        setDragStart(null);
         setUploadCommandId(crypto.randomUUID());
       }
     },
@@ -806,21 +802,18 @@ export function ProductMediaPanel({
   );
 
   const handleUseFullImage = useCallback(() => {
+    setDragStart(null);
     setCrop(fullImageCrop);
     setUploadCommandId(crypto.randomUUID());
   }, []);
 
   const handleCropPointerCancel = useCallback(() => {
-    if (!dragStart) {
-      return;
-    }
-    setDragStart(null);
-    // what a running send took stays as it is, so that trying again repeats it
-    if (!isUploading) {
+    if (dragStart) {
+      setDragStart(null);
       setCrop(dragStart.before.crop);
       setUploadCommandId(dragStart.before.uploadCommandId);
     }
-  }, [dragStart, isUploading]);
+  }, [dragStart]);
 
   const handleCropPreviewKeyDown = useCallback(
     (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -828,6 +821,7 @@ export function ProductMediaPanel({
         return;
       }
       event.preventDefault();
+      setDragStart(null);
       setCrop((current) =>
         adjustCropWithKey(current, event.key, {
           alt: event.altKey,
@@ -844,6 +838,7 @@ export function ProductMediaPanel({
   );
 
   const handleVariantToggle = useCallback((variantId: string) => {
+    setDragStart(null);
     setUploadCommandId(crypto.randomUUID());
     setSelectedVariantIds((current) => {
       const next = current.includes(variantId)
@@ -865,6 +860,8 @@ export function ProductMediaPanel({
         return;
       }
 
+      // what is sent is settled: a cancel arriving later must not bring back another crop or command id
+      setDragStart(null);
       setIsUploading(true);
       setError(null);
       setNotice(null);

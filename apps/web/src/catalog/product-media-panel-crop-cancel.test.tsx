@@ -187,6 +187,9 @@ describe("gesto que o aparelho cancela sobre a foto", () => {
     cancel(area);
 
     expect(phrase()).toBe(HALF_PHRASE);
+    // the gesture is over: a mouse passing by draws nothing
+    move(area, { x: 180, y: 140 });
+    expect(phrase()).toBe(HALF_PHRASE);
   });
 
   it("um toque cancelado depois de se mover deixa o recorte escolhido", async () => {
@@ -284,6 +287,67 @@ describe("gesto que o aparelho cancela sobre a foto", () => {
     expect(sent(2).uploadCommandId).toBe(sent(1).uploadCommandId);
     expect(sent(2).crop).toEqual(sent(1).crop);
   });
+
+  it("cancelado depois de um envio que já falhou, a nova tentativa repete esse envio", async () => {
+    uploadProductMedia.mockRejectedValue(new Error("sem resposta"));
+    const area = await openArea();
+    chooseHalf(area);
+    press(area, { x: 40, y: 40 });
+    move(area, { x: 180, y: 140 });
+    const drawn = phrase();
+    await send(1);
+
+    cancel(area);
+    await send(2);
+
+    expect(phrase()).toBe(drawn);
+    expect(sent(2).uploadCommandId).toBe(sent(1).uploadCommandId);
+    expect(sent(2).crop).toEqual(sent(1).crop);
+  });
+
+  it.each([
+    [
+      "Imagem inteira",
+      () =>
+        fireEvent.click(screen.getByRole("button", { name: "Imagem inteira" })),
+    ],
+    [
+      "uma seta",
+      (area: HTMLElement) => fireEvent.keyDown(area, { key: "ArrowLeft" }),
+    ],
+    ["uma variante marcada", () => fireEvent.click(screen.getByText("Azul"))],
+  ])(
+    "o que %s fez com o dedo na foto fica depois do cancelamento",
+    async (_name, act) => {
+      uploadProductMedia.mockRejectedValue(new Error("sem resposta"));
+      getVariants.mockResolvedValue({
+        configured: true,
+        options: [],
+        productId: "p1",
+        productVersion: 1,
+        variants: [
+          {
+            id: "v1",
+            isDefault: false,
+            values: [{ optionName: "cor", optionValueName: "Azul" }],
+          },
+        ],
+      });
+      const area = await openArea();
+      await screen.findByText("Azul");
+      chooseHalf(area);
+      await send(1);
+      press(area, { x: 40, y: 40 });
+      act(area);
+      const left = phrase();
+
+      cancel(area);
+      await send(2);
+
+      expect(phrase()).toBe(left);
+      expect(sent(2).uploadCommandId).not.toBe(sent(1).uploadCommandId);
+    }
+  );
 
   it("solto durante o envio, o gesto seguinte não volta ao recorte de antes dele", async () => {
     let refuse: (cause: Error) => void = noop;
