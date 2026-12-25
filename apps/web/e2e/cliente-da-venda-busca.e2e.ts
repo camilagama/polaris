@@ -189,6 +189,8 @@ reflowTest(
     expect(asked.filter((name) => name === "sale/reassignCustomer")).toEqual(
       []
     );
+    // "Novo cliente", "Cancelar" and the button that sends
+    await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
     await expect(send).toBeFocused();
