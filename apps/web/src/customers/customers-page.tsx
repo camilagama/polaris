@@ -135,7 +135,6 @@ interface RereadVersion {
   version: number;
 }
 
-/** The version a save sends: the one the conflict's reread brought, else the one the form opened with. */
 function versionToSend(
   reread: RereadVersion | null,
   customer: CustomerReadModel
@@ -197,7 +196,7 @@ export function CustomersPage() {
   const keptRef = useRef<string | null>(null);
   // the customer's version as the reread of its own conflict brought it: the next save of it sends this one
   const rereadVersionOfRef = useRef<RereadVersion | null>(null);
-  // the last list of the server that reached the screen
+  // the state only changes on a later render, and a conflict needs the rows of its reread as soon as it ends
   const serverRowsRef = useRef<CustomerReadModel[]>([]);
   const noticeRef = useRef<string | null>(null);
   // a customer was just made: the notice offers "Cadastrar outro"
@@ -440,8 +439,8 @@ export function CustomersPage() {
       setError(null);
       setLoadError(null);
       setStatus(nextStatus);
-      // the person left the list the conflict was read into: a kept edit goes back to sending the version the form
-      // opened with, and a stale one is refused again
+      // leaving the list the conflict was read into drops its version: a kept edit sends the one the form opened
+      // with, so a change the person may no longer remember is warned about again
       rereadVersionOfRef.current = null;
       // what Esc or "Fechar" kept stays; a form closed untouched does not, or it would reopen an old record
       if (
