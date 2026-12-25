@@ -710,6 +710,22 @@ function receiveCostLine(
   }
 }
 
+/** A receipt cannot be edited: the total shows a lot's price typed as the cost of each unit. */
+function receiveTotalLine(
+  body: Extract<StockBody, { action: "receive" }>
+): SummaryLine | null {
+  if (body.quantity < 2) {
+    return null;
+  }
+  const total = DecimalAmount.from(body.unitCost).multiplyByQuantity(
+    body.quantity
+  );
+  return {
+    label: "Total da entrada",
+    value: formatBrlCents(total.toString()),
+  };
+}
+
 /** The one line the cost panel asks to accept: the cost, the units it covers, and that it is final. */
 export function costSummaryText(
   body: Extract<StockBody, { action: "cost" }>
@@ -742,7 +758,13 @@ export function stockSummary(
   if (body.action === "receive") {
     lines.push(
       { label: "Quantidade recebida", value: signedUnits(body.quantity) },
-      { label: "Custo unitário", value: formatBrlCents(body.unitCost) },
+      { label: "Custo unitário", value: formatBrlCents(body.unitCost) }
+    );
+    const total = receiveTotalLine(body);
+    if (total) {
+      lines.push(total);
+    }
+    lines.push(
       {
         label: "Data do recebimento",
         value: formatCalendarDate(body.occurredOn),

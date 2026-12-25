@@ -116,28 +116,31 @@ function loadedTotal(state: ExpenseListState) {
   );
 }
 
-interface VoidMenuProps {
+interface ExpenseMenuProps {
   /** Where the row does not draw "Editar" as a button. */
   editInMenu: boolean;
   expense: ExpenseReadModel;
   isBusy: boolean;
   onEdit: (expense: ExpenseReadModel) => void;
+  onRepeat?: ((expense: ExpenseReadModel) => void) | undefined;
   onVoid: (expense: ExpenseReadModel) => void;
 }
 
 /**
- * The "…" menu of a row: "Anular", the one destructive action, and, below 30 rem, "Editar", which the row does not
- * draw as a button there so the line keeps the description, the amount and one control (the item is not drawn at all
- * from 30 rem: hidden by CSS it would still take the first highlight of the keyboard). Without a connection "Anular"
- * stays in the menu, off, with its reason.
+ * The "…" menu of a row: below 30 rem, "Editar", which the row does not draw as a button there so the line keeps the
+ * description, the amount and one control (the item is not drawn at all from 30 rem: hidden by CSS it would still take
+ * the first highlight of the keyboard); "Lançar de novo", not on an expense a recurring rule made, so a fixed cost is
+ * not counted twice; and "Anular", the one destructive action. Without a connection "Anular" stays in the menu, off,
+ * with its reason.
  */
-function VoidMenu({
+function ExpenseMenu({
   editInMenu,
   expense,
   isBusy,
   onEdit,
+  onRepeat,
   onVoid,
-}: VoidMenuProps) {
+}: ExpenseMenuProps) {
   const online = useConnectionOnline();
   const handleVoid = useCallback(() => {
     if (online) {
@@ -145,6 +148,11 @@ function VoidMenu({
     }
   }, [expense, online, onVoid]);
   const handleEdit = useCallback(() => onEdit(expense), [expense, onEdit]);
+  const handleRepeat = useCallback(
+    () => onRepeat?.(expense),
+    [expense, onRepeat]
+  );
+  const repeatable = onRepeat !== undefined && expense.recurringRuleId === null;
   return (
     <RowMenu
       disabled={isBusy}
@@ -152,16 +160,22 @@ function VoidMenu({
       triggerProps={{ "data-expense-menu": "" }}
     >
       {editInMenu ? (
-        <>
-          <DropdownMenuItem
-            aria-label={`Editar despesa ${expense.description}`}
-            onClick={handleEdit}
-          >
-            Editar
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-        </>
+        <DropdownMenuItem
+          aria-label={`Editar despesa ${expense.description}`}
+          onClick={handleEdit}
+        >
+          Editar
+        </DropdownMenuItem>
       ) : null}
+      {repeatable ? (
+        <DropdownMenuItem
+          aria-label={`Lançar de novo a despesa ${expense.description}`}
+          onClick={handleRepeat}
+        >
+          Lançar de novo
+        </DropdownMenuItem>
+      ) : null}
+      {editInMenu || repeatable ? <DropdownMenuSeparator /> : null}
       <DropdownMenuItem
         {...connectionControlProps(online)}
         aria-label={`Anular despesa ${expense.description}`}
@@ -181,6 +195,7 @@ interface ExpenseRowProps {
   busyKey: string | null;
   expense: ExpenseReadModel;
   onEdit: (expense: ExpenseReadModel) => void;
+  onRepeat?: ((expense: ExpenseReadModel) => void) | undefined;
   onRestore: (expense: ExpenseReadModel) => void;
   onVoid: (expense: ExpenseReadModel) => void;
 }
@@ -190,6 +205,7 @@ function ExpenseRow({
   expense,
   narrow,
   onEdit,
+  onRepeat,
   onRestore,
   onVoid,
 }: ExpenseRowProps) {
@@ -269,11 +285,12 @@ function ExpenseRow({
                   Editar
                 </Button>
               )}
-              <VoidMenu
+              <ExpenseMenu
                 editInMenu={narrow}
                 expense={expense}
                 isBusy={isBusy}
                 onEdit={onEdit}
+                onRepeat={onRepeat}
                 onVoid={onVoid}
               />
             </>
@@ -292,6 +309,8 @@ interface ExpenseListProps {
   onClearFilters: () => void;
   onEdit: (expense: ExpenseReadModel) => void;
   onLoadMore: () => void;
+  /** Without it the menu has no "Lançar de novo". */
+  onRepeat?: ((expense: ExpenseReadModel) => void) | undefined;
   onRestore: (expense: ExpenseReadModel) => void;
   onRetry: () => void;
   onVoid: (expense: ExpenseReadModel) => void;
@@ -336,6 +355,7 @@ export function ExpenseList({
   onClearFilters,
   onEdit,
   onLoadMore,
+  onRepeat,
   onRestore,
   onRetry,
   onVoid,
@@ -398,6 +418,7 @@ export function ExpenseList({
           key={expense.id}
           narrow={narrow}
           onEdit={onEdit}
+          onRepeat={onRepeat}
           onRestore={onRestore}
           onVoid={onVoid}
         />
