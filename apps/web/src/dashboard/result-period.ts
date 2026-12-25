@@ -171,7 +171,7 @@ export function samePeriod(a: Period | null, b: Period | null): boolean {
   return a !== null && b !== null && a.from === b.from && a.to === b.to;
 }
 
-/** The key under which the Resultado leaves the period to filter in the state of the entry it opens in the Histórico. */
+/** The key under which the Resultado and the Início leave the period to filter in the state of the entry they open in the Histórico. */
 export const HISTORY_PERIOD_STATE = "historyPeriod";
 
 /** The key under which the Resultado leaves the situation to filter, beside the period, for the Histórico it opens. */
