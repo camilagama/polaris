@@ -44,7 +44,7 @@ const PRODUCT = {
 };
 const CONFIGURATION = {
   configured: false,
-  optionValues: [],
+  options: [],
   productId: PRODUCT.id,
   productVersion: 1,
   variants: [
