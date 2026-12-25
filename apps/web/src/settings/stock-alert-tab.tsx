@@ -149,7 +149,7 @@ function StockAlertForm({ organizationId }: { organizationId: string }) {
   }, [load]);
 
   const online = useConnectionReturn(() => {
-    if (notLoaded) {
+    if (notLoaded || (loadError !== null && !read)) {
       load().catch(() => undefined);
     }
   });
@@ -259,7 +259,9 @@ function StockAlertForm({ organizationId }: { organizationId: string }) {
           </BlockPanel>
         </Block>
       ) : null}
-      {read || loadError || notLoaded || !loading ? null : <FieldSkeleton />}
+      {read || loadError || !loading || (notLoaded && !online) ? null : (
+        <FieldSkeleton />
+      )}
     </div>
   );
 }

@@ -370,8 +370,12 @@ export function PublicCatalogPage() {
   }, [load]);
 
   const hasLoaded = loaded !== null;
+  const unread = !hasLoaded && feedback?.where === "load";
   const online = useConnectionReturn(() => {
-    if (stale) {
+    if (stale || unread) {
+      if (!hasLoaded) {
+        setFeedback(null); // the error of the read before gives its place to the skeleton
+      }
       // what was typed before the cut stays
       load(hasLoaded).catch(() => undefined);
     }

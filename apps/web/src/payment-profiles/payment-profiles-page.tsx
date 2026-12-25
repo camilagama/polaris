@@ -316,7 +316,7 @@ export function PaymentProfilesPage() {
   }, [loadProfiles]);
   // the connection came back: the list that did not load, or that a cut save may have changed, is read again
   const online = useConnectionReturn(() => {
-    if (notLoaded || uncertain) {
+    if (notLoaded || uncertain || (loadError !== null && !listRead)) {
       loadProfiles().catch(() => undefined);
     }
   });
