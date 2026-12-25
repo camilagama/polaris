@@ -312,15 +312,15 @@ describe("o caminho para o Estoque no aviso de item sem custo do Resultado", () 
     );
   });
 
-  it("a conexão que cai com o foco no botão deixa o foco no botão", async () => {
+  it("quem já saiu do link não é levado ao título quando a conexão cai", async () => {
     show();
     await openPanel();
-    const trigger = screen.getByRole("button", MISSING);
-    act(() => screen.getByRole("link", LINK).focus());
-    act(() => trigger.focus());
+    const link = screen.getByRole("link", LINK);
+    act(() => link.focus());
+    act(() => link.blur());
     change(() => {
       h.online = false;
     });
-    expect(document.activeElement).toBe(trigger);
+    expect(document.activeElement).toBe(document.body);
   });
 });
