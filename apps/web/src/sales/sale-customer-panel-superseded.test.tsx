@@ -16,6 +16,7 @@ import userEvent from "@testing-library/user-event";
 import type { FormEvent } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const BRUNO_OPTION = /^Bruno /;
 const getCustomerLink = vi.fn();
 const getCustomer = vi.fn();
 const reassignCustomer = vi.fn();
@@ -319,7 +320,9 @@ describe("cliente arquivado, com a lista ainda sendo relida", () => {
     await userEvent.click(
       await within(dialog).findByRole("combobox", { name: "Cliente" })
     );
-    await userEvent.click(await screen.findByRole("option", { name: "Bruno" }));
+    await userEvent.click(
+      await screen.findByRole("option", { name: BRUNO_OPTION })
+    );
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Trocar cliente" })
     );
