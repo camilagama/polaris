@@ -22,6 +22,7 @@ O Estoque (`/inventory`) mostra o saldo e o custo médio de cada variante e é o
 - Desktop: link `Estoque` do menu "Principal" (grupo "Catálogo").
 - Celular: link `Estoque` da barra "Destinos".
 - Endereço `/inventory`; `/inventory?filtro=sem-saldo` abre a lista só com as variantes sem saldo; `/inventory?filtro=saldo-baixo` abre só as variantes com selo "Baixo" (saldo maior que zero e até o limite), e sem o aviso ligado é a tela sem filtro; `/inventory?busca=<nome>` abre com a busca preenchida (e `&arquivados=1` inclui os arquivados), o que "Ver estoque" do produto usa.
+- Pelo link "Ver estoque sem custo" do aviso de estimativa do [Resultado](resultado.md) ("Ver o que falta"), que abre `/inventory?filtro=sem-custo`.
 - Pelo nome do produto na linha de [Produtos](produtos.md) e, de lá, "Ver estoque" no rodapé do diálogo, de volta ao Estoque com a busca pelo nome.
 - Pelo link "Dar entrada no estoque" de Vender: no item com saldo 0 ou com o pedido acima do saldo, ou na recusa da venda por falta de estoque ([Vender](vender.md)). A volta é por "Vender" no menu: a venda em andamento continua lá.
 

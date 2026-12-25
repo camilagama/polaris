@@ -26,7 +26,7 @@ import { useStoreToday } from "../lib/use-store-today";
 import { orpcClient } from "../lib/orpc";
 import { isConnectionFailure, rpcErrorCode } from "../lib/rpc-error";
 import { readWithRetry } from "../lib/read-with-retry";
-import { useHoldSwap } from "../lib/unsent-work";
+import { isDraftChanged, useHoldSwap } from "../lib/unsent-work";
 import {
   createOfflineCustomer,
   type PendingCustomer,
@@ -52,6 +52,7 @@ import {
   type CustomerFailure,
   type CustomerListStatus,
   conflictMessage,
+  customerDraftFromSearch,
   customerErrorMessage,
   editedCustomerNotice,
   filterCustomers,
@@ -130,6 +131,8 @@ export function CustomersPage() {
   const [customers, setCustomers] = useState<CustomerReadModel[]>([]);
   const [query, setQuery] = useState("");
   const [draft, setDraft] = useState<CustomerDraft>(emptyCustomerDraft);
+  // what a new customer's form opened with (empty, or the search): only what differs from it was typed by the person
+  const [start, setStart] = useState<CustomerDraft>(emptyCustomerDraft);
   const [editingCustomer, setEditingCustomer] =
     useState<CustomerReadModel | null>(null);
   const [pendingAction, setPendingAction] = useState<string | null>(null);
@@ -158,7 +161,10 @@ export function CustomersPage() {
   const noticeRef = useRef<string | null>(null);
   // a customer was just made: the notice offers "Cadastrar outro"
   const [justCreated, setJustCreated] = useState(false);
-  useHoldSwap(isCustomerDraftChanged(draft, editingCustomer));
+  const hasTypedWork = editingCustomer
+    ? isCustomerDraftChanged(draft, editingCustomer)
+    : isDraftChanged(draft, start) && isCustomerDraftChanged(draft, null);
+  useHoldSwap(hasTypedWork);
   const {
     contactError,
     duplicateMatches,
@@ -166,6 +172,12 @@ export function CustomersPage() {
     setContactError,
     setDuplicateMatches,
   } = useCustomerSave(draft);
+
+  const resetToNewDraft = useCallback((next: CustomerDraft) => {
+    setEditingCustomer(null);
+    setStart(next);
+    setDraft(next);
+  }, []);
 
   /**
    * What an action ended with is said at the top of the screen, and the focus goes there: the form, the menu or the
@@ -405,36 +417,46 @@ export function CustomersPage() {
       // with, so a change the person may no longer remember is warned about again
       rereadVersionOfRef.current = null;
       // what Esc or "Fechar" kept stays; a form closed untouched does not, or it would reopen an old record
-      if (
-        keptRef.current === null ||
-        !isCustomerDraftChanged(draft, editingCustomer)
-      ) {
+      if (keptRef.current === null || !hasTypedWork) {
         keptRef.current = null;
-        setEditingCustomer(null);
-        setDraft(emptyCustomerDraft);
+        resetToNewDraft(emptyCustomerDraft);
       }
       setDuplicateMatches([]);
       setNotice(null);
     },
-    [draft, editingCustomer, status]
+    [hasTypedWork, resetToNewDraft, status]
   );
 
-  const handleNew = useCallback((event?: MouseEvent<HTMLElement>) => {
-    // what was pressed (the header button or "Cadastrar outro" in the notice)
-    const pressed = event?.currentTarget;
-    originRef.current = () =>
-      pressed?.isConnected ? pressed : newButtonRef.current;
-    if (keptRef.current !== "new") {
-      setEditingCustomer(null);
-      setDraft(emptyCustomerDraft);
-    }
-    keptRef.current = null;
-    setDuplicateMatches([]);
-    setError(null);
-    setNotice(null);
-    setJustCreated(false);
-    setFormOpen(true);
-  }, []);
+  /** A new customer's form, started from `next` unless what the person typed in one was kept. */
+  const openNewForm = useCallback(
+    (pressed: HTMLElement | undefined, next: CustomerDraft) => {
+      originRef.current = () =>
+        pressed?.isConnected ? pressed : newButtonRef.current;
+      if (keptRef.current !== "new") {
+        resetToNewDraft(next);
+      }
+      keptRef.current = null;
+      setDuplicateMatches([]);
+      setError(null);
+      setNotice(null);
+      setJustCreated(false);
+      setFormOpen(true);
+    },
+    [resetToNewDraft]
+  );
+
+  // what was pressed is the header button or "Cadastrar outro" in the notice
+  const handleNew = useCallback(
+    (event?: MouseEvent<HTMLElement>) =>
+      openNewForm(event?.currentTarget, emptyCustomerDraft),
+    [openNewForm]
+  );
+
+  const handleNewFromSearch = useCallback(
+    (event: MouseEvent<HTMLButtonElement>) =>
+      openNewForm(event.currentTarget, customerDraftFromSearch(query)),
+    [openNewForm, query]
+  );
 
   const handleEdit = useCallback((customer: CustomerReadModel) => {
     // the row that opened the edit
@@ -499,25 +521,25 @@ export function CustomersPage() {
 
   /** Esc and "Fechar": the form closes and the draft stays, in memory, for the next opening of the same form. */
   const handleDismiss = useCallback(() => {
-    keptRef.current = editingCustomer?.id ?? "new";
+    // a new form left as it opened is not kept: what the search wrote is not what the person typed
+    keptRef.current = editingCustomer?.id ?? (hasTypedWork ? "new" : null);
     setFormOpen(false);
     setDuplicateMatches([]);
     setError(null);
     setNotice(null);
-  }, [editingCustomer]);
+  }, [editingCustomer, hasTypedWork]);
 
   /** The form is empty again only once it has finished closing (and only when nothing was kept). */
   const handleFormClosed = useCallback(() => {
     setContactError(null);
     if (keptRef.current === null) {
-      setEditingCustomer(null);
-      setDraft(emptyCustomerDraft);
+      resetToNewDraft(emptyCustomerDraft);
     }
     // what the save said takes the focus, on the notice itself (not on the button inside it)
     if (noticeRef.current) {
       focusLater(() => feedbackRef.current?.focus());
     }
-  }, []);
+  }, [resetToNewDraft]);
 
   /** With a message to read the focus goes to it once the form is gone; without one, back to what opened the form. */
   const finalFocus = useCallback(
@@ -673,8 +695,7 @@ export function CustomersPage() {
           setNotice(`Cliente “${restored.customer.name}” restaurado.`);
         }
         if (editingCustomer?.id === customer.id) {
-          setEditingCustomer(null);
-          setDraft(emptyCustomerDraft);
+          resetToNewDraft(emptyCustomerDraft);
         }
         await refreshList();
       } catch (caughtError) {
@@ -693,6 +714,7 @@ export function CustomersPage() {
       refreshList,
       rereadAfterConflict,
       rereadAfterCut,
+      resetToNewDraft,
       workspace,
     ]
   );
@@ -891,6 +913,7 @@ export function CustomersPage() {
           isOffline={isOffline}
           onAnonymize={handleAnonymize}
           onArchive={handleArchive}
+          onCreateFromSearch={handleNewFromSearch}
           onEdit={handleEdit}
           onRestore={handleRestore}
           onViewPurchases={
