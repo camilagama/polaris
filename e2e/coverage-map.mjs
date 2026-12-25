@@ -1095,6 +1095,10 @@ export const SPEC_SCREENS = {
   ],
   "apps/web/e2e/products-screen.e2e.ts": ["inventory", "products"],
   "apps/web/e2e/produto-dialogo-variantes-importacao.e2e.ts": ["products"],
+  "apps/web/e2e/produto-variantes-estoque-reflow.e2e.ts": [
+    "inventory",
+    "products",
+  ],
   "apps/web/e2e/produtos-preco-na-lista.e2e.ts": ["inventory", "products"],
   "apps/web/e2e/recibo-pagamento-reflow.e2e.ts": ["inventory", "sale-detail"],
   "apps/web/e2e/reflow-helper.e2e.ts": ["inventory"],
