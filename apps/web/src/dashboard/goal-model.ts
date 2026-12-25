@@ -226,6 +226,8 @@ export function groupGoals(goals: readonly GoalReadModel[]): GoalGroups {
 
 // --------------------------------------------------------------------- target
 
+const BRL_PREFIX = "R$ ";
+
 type TargetResult = { ok: true; value: string } | { error: string; ok: false };
 
 const wholeNumberPattern = /^\d+$/;
@@ -285,13 +287,15 @@ export function goalTargetInputText(
 
 export interface GoalDraft {
   endsOn: string;
+  /** True while the type and the value are still the ones brought from the last goal. */
+  fromLastGoal?: boolean;
   kind: GoalKind;
   name: string;
   startsOn: string;
   target: string;
 }
 
-export type GoalDraftField = keyof GoalDraft;
+export type GoalDraftField = Exclude<keyof GoalDraft, "fromLastGoal">;
 export type GoalDraftErrors = Partial<
   Record<GoalDraftField, string | undefined>
 >;
@@ -319,6 +323,37 @@ export const GOAL_DRAFT_FIELDS: readonly GoalDraftField[] = [
   "endsOn",
   "target",
 ];
+
+function latestEndFirst(a: GoalReadModel, b: GoalReadModel): number {
+  return (
+    b.endsOn.localeCompare(a.endsOn) || b.createdAt.localeCompare(a.createdAt)
+  );
+}
+
+type LastGoalFill = Pick<GoalDraft, "fromLastGoal" | "kind" | "target">;
+
+/**
+ * What a new goal brings from the last one that ended (reached or not): its type and its value, as the field writes
+ * them. Nothing while a goal is in progress, so that it is not made twice; a cancelled goal never counts.
+ */
+export function lastGoalFill(
+  goals: readonly GoalReadModel[]
+): LastGoalFill | null {
+  if (goals.some((goal) => goal.status === "active")) {
+    return null;
+  }
+  const [last] = goals
+    .filter((goal) => goal.status !== "cancelled")
+    .sort(latestEndFirst);
+  if (!last) {
+    return null;
+  }
+  const target =
+    last.kind === "sale_count"
+      ? last.target
+      : formatBrlAmount(last.target).replace(BRL_PREFIX, "");
+  return { fromLastGoal: true, kind: last.kind, target };
+}
 
 /** The month on screen as the goal's period: its first to its last day. */
 export function defaultGoalPeriod(month: string): {
