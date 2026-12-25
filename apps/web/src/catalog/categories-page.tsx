@@ -120,14 +120,16 @@ export function CategoriesPage() {
     () => setRefreshVersion((version) => version + 1),
     []
   );
-  // a closed form holds nothing, so the screen holds for the draft it left, or the tab is dropped and the draft with
-  // it. A category known to be gone has no form to bring its draft back, so that one holds nothing
-  const [draftOf, setDraftOf] = useState<string | null>(null);
-  useHoldSwap(draftOf !== null);
+  // a closed form holds nothing, so the screen holds for the drafts it left, or the tab is dropped and they go with
+  // it. The new category and the renamed one are kept apart, as `useFormDialog` keeps them. A category known to be
+  // gone has no form to bring its draft back, so that one holds nothing
+  const [hasNewDraft, setHasNewDraft] = useState(false);
+  const [renameDraftOf, setRenameDraftOf] = useState<string | null>(null);
+  useHoldSwap(hasNewDraft || renameDraftOf !== null);
   const goneCategories = useRef(new Set<string>());
   const forgetDraftOf = useCallback((categoryId: string) => {
     goneCategories.current.add(categoryId);
-    setDraftOf((of) => (of === categoryId ? null : of));
+    setRenameDraftOf((of) => (of === categoryId ? null : of));
   }, []);
   const refusalMessage = useCallback(
     async (cause: unknown, action: CategoryFailure, categoryId?: string) => {
@@ -157,19 +159,28 @@ export function CategoriesPage() {
     originOf: categoryFormOrigin,
   });
   const { close, editing, onDraftChange, openForm } = form;
-  const formCategory = useRef("new");
-  formCategory.current = editing?.id ?? "new";
+  // the category being renamed by the form; null in the new one
+  const formCategory = useRef<string | null>(null);
+  formCategory.current = editing?.id ?? null;
   const handleDraftChange = useCallback(
     (draft: CategoryDraft | null) => {
       onDraftChange(draft);
       const of = formCategory.current;
-      setDraftOf(draft && !goneCategories.current.has(of) ? of : null);
+      if (of === null) {
+        setHasNewDraft(draft !== null);
+      } else {
+        setRenameDraftOf(draft && !goneCategories.current.has(of) ? of : null);
+      }
     },
     [onDraftChange]
   );
   const closeForm = useCallback(() => {
     close();
-    setDraftOf(null);
+    if (formCategory.current === null) {
+      setHasNewDraft(false);
+    } else {
+      setRenameDraftOf(null);
+    }
   }, [close]);
   const handleNew = useCallback(() => openForm("new"), [openForm]);
 
