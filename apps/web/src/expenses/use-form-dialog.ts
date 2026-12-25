@@ -6,6 +6,8 @@ interface Versioned {
   version?: number | undefined;
 }
 
+type DraftSlot = "copy" | "edit" | "new";
+
 /** The form is closed (null), creating one, or editing one. */
 type FormTarget<T> = T | "new" | null;
 
@@ -40,8 +42,8 @@ export function categoryFormOrigin<T extends { id: string }>(
  * which key starts it over, where the focus goes back to, and the draft kept between openings.
  * `target` stays until the dialog has closed, so it does not turn into another form while it fades. What was typed
  * when the form was closed by Esc or "Fechar" comes back at the next opening of the same form (in memory only);
- * "Cancelar" and a saved form throw it away (`close`). A new one started from an item (`openCopy`) keeps its draft
- * apart, so it neither replaces nor throws away what was typed in the blank one.
+ * "Cancelar" and a saved form throw it away (`close`). The blank new one, an item being edited and a new one started
+ * from an item (`openCopy`) each keep their draft apart, so none replaces or throws away what was typed in another.
  */
 export function useFormDialog<T extends Versioned, D>({
   busy,
@@ -53,11 +55,12 @@ export function useFormDialog<T extends Versioned, D>({
   const [formCount, setFormCount] = useState(0);
   const [source, setSource] = useState<T | null>(null);
   const originRef = useRef<() => HTMLElement | null>(() => null);
-  const drafts = useRef<Record<"copy" | "own", KeptEntry<D> | null>>({
+  const drafts = useRef<Record<DraftSlot, KeptEntry<D> | null>>({
     copy: null,
-    own: null,
+    edit: null,
+    new: null,
   });
-  const draftSlot = useRef<"copy" | "own">("own");
+  const draftSlot = useRef<DraftSlot>("new");
   const draftKey = useRef("");
 
   const onDraftChange = useCallback((draft: D | null) => {
@@ -111,17 +114,19 @@ export function useFormDialog<T extends Versioned, D>({
   const copyOf = target === "new" ? source : null;
   let formKey = "closed";
   let keptKey = "";
+  let slot: DraftSlot = "new";
   if (copyOf !== null) {
     keptKey = `${copyOf.id}:${copyOf.version ?? 0}`;
     formKey = `copy:${keptKey}:${formCount}`;
+    slot = "copy";
   } else if (target === "new") {
     formKey = `new:${formCount}`;
     keptKey = "new";
   } else if (target !== null) {
     formKey = `${target.id}:${target.version ?? 0}`;
     keptKey = target.id;
+    slot = "edit";
   }
-  const slot = copyOf === null ? "own" : "copy";
   draftSlot.current = slot;
   draftKey.current = keptKey;
   const kept = drafts.current[slot];
