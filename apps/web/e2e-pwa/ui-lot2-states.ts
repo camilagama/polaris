@@ -276,16 +276,30 @@ async function openCatalog(page: Page, setup: unknown) {
   await page.getByLabel("Nome público").waitFor();
 }
 
+/** A saved profile, the catalog on the air and one product chosen, with whatever the browser offers to share with. */
+export async function openLiveCatalog(page: Page) {
+  await openCatalog(page, {
+    ...SETUP,
+    profile: PROFILE,
+    publishedProductIds: [id(301)],
+  });
+  await page.getByText("No ar: qualquer pessoa").waitFor();
+  await showScreenAlone(page);
+}
+
 export const catalogStates = {
-  /** A saved profile, the catalog on the air and one product chosen: the three cards, with the link. */
+  /**
+   * The three cards, with the link, as on a phone that can share. Chromium on Linux has no `navigator.share`, so it is
+   * turned on here and "Compartilhar" is drawn and measured.
+   */
   async live(page: Page) {
-    await openCatalog(page, {
-      ...SETUP,
-      profile: PROFILE,
-      publishedProductIds: [id(301)],
-    });
-    await page.getByText("No ar: qualquer pessoa").waitFor();
-    await showScreenAlone(page);
+    await page.addInitScript(() =>
+      Object.defineProperty(navigator, "share", {
+        configurable: true,
+        value: () => Promise.resolve(),
+      })
+    );
+    await openLiveCatalog(page);
   },
 
   /** Without a connection: the strip over a new profile, and what was typed stays (U-54). */
