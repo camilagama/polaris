@@ -149,10 +149,12 @@ describe("o relógio da espera pelo provedor na Assinatura", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Atualizar" }));
     await advance(0);
-    await reads(2);
+    await reads(READS_UNTIL_GIVING_UP - 1);
 
-    expect(readPlan).toHaveBeenCalledTimes(3);
     expect(screen.queryByText(UNCONFIRMED)).toBeNull();
+    await reads(1);
+    expect(screen.getByText(UNCONFIRMED)).toBeTruthy();
+    expect(readPlan).toHaveBeenCalledTimes(1 + READS_UNTIL_GIVING_UP);
   });
 
   it("sem conexão, a espera não pede o plano", async () => {
@@ -164,7 +166,7 @@ describe("o relógio da espera pelo provedor na Assinatura", () => {
     expect(readPlan).toHaveBeenCalledTimes(1);
   });
 
-  it("um prazo de reembolso maior que o teto do relógio do navegador não relê o plano em seguida", async () => {
+  it("com o relógio do aparelho muito atrasado, o fim da janela de reembolso não faz reler o plano em seguida", async () => {
     await open({
       ...WAITING,
       cycleMonths: 12,

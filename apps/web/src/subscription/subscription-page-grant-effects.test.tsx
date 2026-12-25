@@ -154,7 +154,7 @@ describe("o que a Assinatura faz quando o plano passa a ser Pro", () => {
 
     await readsAgain(TRIALING);
     expect(screen.getByText("Pro, em teste")).toBeTruthy();
-    await readsAgain(FREE);
+    await readsAgain({ ...FREE, trialAvailable: false });
 
     expect(screen.getByText(SALE_LINE)).toBeTruthy();
   });

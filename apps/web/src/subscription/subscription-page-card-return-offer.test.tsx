@@ -146,7 +146,11 @@ describe("a oferta depois da volta da página do cartão", () => {
   });
 
   it("a loja Free acima do limite recebe a oferta de volta quando a confirmação não chega em 2 minutos", async () => {
-    await openBack("concluida", { ...FREE, state: "free_over_limit" });
+    await openBack("concluida", {
+      ...FREE,
+      state: "free_over_limit",
+      usage: { ...FREE.usage, variants: 60 },
+    });
     expect(screen.queryByRole("heading", OFFER_TITLE)).toBeNull();
 
     await waitItOut();
@@ -179,6 +183,8 @@ describe("a oferta depois da volta da página do cartão", () => {
     await waitItOut();
 
     expect(screen.getByRole("heading", PIX_TITLE)).toBeTruthy();
+    // the Pix wait ran out too: only then could the notice of the card come back
+    expect(screen.getByRole("button", { name: "Atualizar" })).toBeTruthy();
     expect(screen.queryByText(UNCONFIRMED_RETURN_TEXT)).toBeNull();
   });
 });
