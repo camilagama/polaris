@@ -103,8 +103,8 @@ const LIVE_RESTORE_MS = 100;
 
 /** The way from `Vendas hoje` to the Histórico, given only over the server's figures with a connection. */
 export interface TodaySales {
-  /** Follows the focus of the arrow for when the whole card leaves the page. */
-  focus: SalesCoverFocus;
+  /** Follows the focus of the arrow for when the whole card leaves the page; `release` forgets that it had it. */
+  focus: SalesCoverFocus & { release: () => void };
   onOpen: (day: string) => void;
   /** The title of the screen: where the focus goes when the arrow leaves under it. */
   title: RefObject<HTMLHeadingElement | null>;
@@ -134,12 +134,18 @@ function TodayTile({
     restore.current = undefined;
   }, []);
   useEffect(() => cancelRestore, [cancelRestore]);
+  const releaseArrow = sales?.focus.release;
   const read = useCallback(
     (next: number | null) => {
       cancelRestore();
+      // a day being read takes the arrow away: the mark of its focus goes with it, or a later drop of the connection
+      // would take a loose focus to the title
+      if (next !== null) {
+        releaseArrow?.();
+      }
       setIndex(next);
     },
-    [cancelRestore, setIndex]
+    [cancelRestore, releaseArrow, setIndex]
   );
   const last = series.length - 1;
   const day = series[index ?? last]?.date ?? figures.today;
