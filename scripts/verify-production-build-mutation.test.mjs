@@ -18,6 +18,7 @@ const root = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
 const APPS = ["web", "catalog", "admin"];
 const ACCOUNT = "0123456789abcdef0123456789abcdef";
 const OTHER_ACCOUNT = "fedcba9876543210fedcba9876543210";
+const CLOUDFLARE_ID = /^[0-9a-f]{32}$/;
 
 // The wrangler module is left out on purpose: whoever imports it has to be listed in scripts/ci-changed.mjs.
 const COMMENT = /("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
@@ -92,6 +93,18 @@ const problemsWith = (target, change) =>
       }
     })
   );
+
+describe("the Hyperdrive ids that fill writes", () => {
+  it("gives each name its own 32 hex digits", () => {
+    const ids = ["tenant", "auth"].map((name) =>
+      fill(`PLACEHOLDER-production-hyperdrive-${name}`)
+    );
+    for (const id of ids) {
+      expect(id).toMatch(CLOUDFLARE_ID);
+    }
+    expect(ids[0]).not.toBe(ids[1]);
+  });
+});
 
 describe("what counts as not filled in", () => {
   it("starts from a filled production with no problem", () => {

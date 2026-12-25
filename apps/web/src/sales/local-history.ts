@@ -22,6 +22,9 @@ function matches(sale: SaleListEntryReadModel, filters: HistoryFilters) {
   if (filters.status === "with_returns" && !sale.hasReturns) {
     return false;
   }
+  if (filters.customerId) {
+    return sale.customerId === filters.customerId;
+  }
   const customer = foldText(
     filters.customer.trim().slice(0, HISTORY_QUERY_MAX)
   );

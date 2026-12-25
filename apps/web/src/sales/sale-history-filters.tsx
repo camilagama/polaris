@@ -56,13 +56,22 @@ export function historyRules(filters: HistoryFilters): FilterRule[] {
   return rules;
 }
 
-/** The bar's next list as the three filters it holds, every one written (a pill taken out is an empty filter). */
+/**
+ * The bar's next list as the filters it holds, every one written (a pill taken out is an empty filter). The bar
+ * replaces the rule it edits and passes the others on as they were, so `customerId` lives only while the customer's
+ * rule is still the one in `shown`: an edited pill, even with the same text, is a search by name.
+ */
 export function historyFilters(
-  rules: readonly FilterRule[]
-): Pick<HistoryFilters, "customer" | "query" | "status"> {
+  rules: readonly FilterRule[],
+  shown: readonly FilterRule[] = [],
+  customerId?: string
+): Pick<HistoryFilters, "customer" | "customerId" | "query" | "status"> {
+  const customerRule = rules.find((rule) => rule.fieldId === FIELD_CUSTOMER);
   const status = ruleText(rules, FIELD_STATUS);
   return {
     customer: ruleText(rules, FIELD_CUSTOMER),
+    customerId:
+      customerRule && shown.includes(customerRule) ? customerId : undefined,
     query: ruleText(rules, FIELD_QUERY),
     status: isStatusFilter(status) ? status : "",
   };
@@ -105,8 +114,9 @@ export function HistoryFiltersBar({
   const fields = useMemo(() => historyFields(offline), [offline]);
   const rules = useMemo(() => historyRules(filters), [filters]);
   const handleChange = useCallback(
-    (next: FilterRule[]) => onChange(historyFilters(next)),
-    [onChange]
+    (next: FilterRule[]) =>
+      onChange(historyFilters(next, rules, filters.customerId)),
+    [filters.customerId, onChange, rules]
   );
   return (
     <FilterBar

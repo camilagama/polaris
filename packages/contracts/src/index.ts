@@ -3014,7 +3014,9 @@ export const polarisContract = {
         z.object({
           // Optional, additive filters. Dates are commercial dates
           // (occurredOn), inclusive. "with_returns" is independent of
-          // cancellation; "confirmed" means not cancelled.
+          // cancellation; "confirmed" means not cancelled. customerId is the
+          // sale's current customer, whatever the name.
+          customerId: z.string().uuid().optional(),
           customerQuery: z.string().trim().max(100).optional(),
           limit: z.number().int().min(1).max(100).default(50),
           occurredFrom: calendarDateText.optional(),

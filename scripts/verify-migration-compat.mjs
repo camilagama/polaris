@@ -47,9 +47,15 @@ const alterStatement =
 const renameWord = /\bRENAME\b/i;
 const notNull = /\bNOT\s+NULL\b/i;
 const hasDefault = /\b(?:DEFAULT|GENERATED|SERIAL|BIGSERIAL|SMALLSERIAL)\b/i;
+// NULL bare, cast or in parentheses; `nullif(...)` and the string 'null' are values
+const defaultNull = /\bDEFAULT\b[\s(]*(?:CAST\s*\([\s(]*)?NULL\b/i;
 // "ADD COLUMN x ..." or "ADD x ..."; not ADD CONSTRAINT/PRIMARY/FOREIGN/UNIQUE/CHECK/EXCLUDE/VALUE
 const addColumnClause =
   /\bADD\s+(?!(?:CONSTRAINT|PRIMARY|FOREIGN|UNIQUE|CHECK|EXCLUDE|VALUE)\b)(?:COLUMN\s+)?(?:IF\s+NOT\s+EXISTS\s+)?\S[\s\S]*$/i;
+
+const breaksOldInsert = (clause) =>
+  notNull.test(clause) &&
+  (!hasDefault.test(clause) || defaultNull.test(clause));
 
 const rules = [
   {
@@ -67,8 +73,7 @@ const rules = [
   },
   {
     id: "set-default-null",
-    // NULL bare, cast or in parentheses; `nullif(...)` and the string 'null' are values
-    pattern: /\bSET\s+DEFAULT\b[\s(]*(?:CAST\s*\([\s(]*)?NULL\b/i,
+    pattern: new RegExp(String.raw`\bSET\s+${defaultNull.source}`, "i"),
     what: "ALTER COLUMN ... SET DEFAULT NULL",
   },
   {
@@ -150,7 +155,7 @@ export function findViolations(sql) {
       }
       for (const part of splitTopLevel(statement, ",")) {
         const clause = addColumnClause.exec(part)?.[0];
-        if (clause && notNull.test(clause) && !hasDefault.test(clause)) {
+        if (clause && breaksOldInsert(clause)) {
           violations.push({
             id: "add-column-not-null",
             what: "ADD COLUMN ... NOT NULL without DEFAULT",

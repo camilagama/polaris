@@ -230,8 +230,8 @@ function returnedFilters(
 }
 
 /**
- * The filters the Histórico opens with: what "Voltar" of the detail gives back, else the period and the situation the
- * Resultado left in the entry, else none. What was given back is dropped once the page is on screen, as the
+ * The filters the Histórico opens with: what "Voltar" of the detail gives back or "Ver compras" of a customer left,
+ * else the period and the situation the Resultado left in the entry, else none. What was given back is dropped once the page is on screen, as the
  * navigation state is: a reload opens the page as the menu opens it.
  */
 function useOpeningHistory(organizationId: string): {

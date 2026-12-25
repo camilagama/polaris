@@ -259,6 +259,7 @@ export function PaymentProfilesPage() {
       if (isConnectionFailure(cause) && !(await workerAnswers())) {
         setNotLoaded(true);
       } else {
+        setNotLoaded(false);
         setLoadError(errorText(cause, "as formas de receber", LOAD_ERROR_TEXT));
       }
       return false;

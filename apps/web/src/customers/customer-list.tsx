@@ -39,6 +39,8 @@ interface RowActions {
   onArchive: (customer: CustomerReadModel) => void;
   onEdit: (customer: CustomerReadModel) => void;
   onRestore: (customer: CustomerReadModel) => void;
+  /** Opens the sales of the customer; absent for who cannot read sales. */
+  onViewPurchases?: ((customer: CustomerReadModel) => void) | undefined;
 }
 
 interface CustomerMenuProps extends Omit<RowActions, "onAnonymize" | "onEdit"> {
@@ -56,6 +58,7 @@ function CustomerMenu({
   onArchive,
   onAskAnonymize,
   onRestore,
+  onViewPurchases,
   pending,
 }: CustomerMenuProps) {
   const handleArchive = useCallback(
@@ -66,12 +69,22 @@ function CustomerMenu({
     () => onRestore(customer),
     [customer, onRestore]
   );
+  const handleViewPurchases = useCallback(
+    () => onViewPurchases?.(customer),
+    [customer, onViewPurchases]
+  );
   return (
     <RowMenu
       disabled={pending}
       label={`Mais ações para ${customer.name}`}
       triggerProps={{ "data-customer-menu": "" }}
     >
+      {/* only null is "no purchases": the device's copy does not know the last one, and says nothing */}
+      {onViewPurchases && customer.lastPurchaseOn !== null ? (
+        <DropdownMenuItem onClick={handleViewPurchases}>
+          Ver compras
+        </DropdownMenuItem>
+      ) : null}
       {customer.status === "active" ? (
         <DropdownMenuItem disabled={lifecycleLocked} onClick={handleArchive}>
           Arquivar
@@ -435,6 +448,7 @@ function CustomerRow({
   onArchive,
   onEdit,
   onRestore,
+  onViewPurchases,
   pendingAction,
   syncState,
   today,
@@ -481,6 +495,7 @@ function CustomerRow({
             onArchive={onArchive}
             onAskAnonymize={handleAsk}
             onRestore={onRestore}
+            onViewPurchases={onViewPurchases}
             pending={isPending}
           />
         )}
