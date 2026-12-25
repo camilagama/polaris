@@ -131,7 +131,8 @@ export function pickerOptions(
 export type PickerView =
   | { kind: "loading"; message: string }
   | { kind: "error"; message: string }
-  | { href: string | null; kind: "empty"; message: string }
+  // "empty" is a store with nothing to sell, said under the field; "no-match" is a search, said in the suggestions
+  | { href: string; kind: "empty" | "no-match"; message: string }
   | {
       kind: "ready";
       /** The options answer what is in the field now; false while they are the previous search's. */
@@ -172,12 +173,12 @@ export function pickerView(
     if (!current) {
       return { kind: "loading", message: "Buscando variantes…" };
     }
-    // a store with nothing to sell is taken to the form of a new product; a search with no match is not
+    // the address is fixed: what was typed never goes in it
     return text === ""
       ? { href: NEW_PRODUCT_HREF, kind: "empty", message: NO_PRODUCT_MESSAGE }
       : {
-          href: null,
-          kind: "empty",
+          href: NEW_PRODUCT_HREF,
+          kind: "no-match",
           message: `Nenhuma variante com “${text}”. Confira o nome, a variante ou o SKU.`,
         };
   }
@@ -193,16 +194,6 @@ export function pickerView(
       ? `${countText(options.length, "variante encontrada", "variantes encontradas")}.`
       : "",
   };
-}
-
-/**
- * A store with nothing to sell says so under the field, without waiting for a touch: it is the state of the store,
- * not a suggestion. A search with no match is said inside the suggestions.
- */
-export function storeHasNothingToSell(
-  view: PickerView
-): view is Extract<PickerView, { kind: "empty" }> & { href: string } {
-  return view.kind === "empty" && view.href !== null;
 }
 
 export function pickerErrorMessage(error: unknown): string {

@@ -37,7 +37,6 @@ import {
   type PickerRead,
   pickerErrorMessage,
   pickerView,
-  storeHasNothingToSell,
   variantSearchRequest,
   variantSearchText,
 } from "./sale-variant-picker-model";
@@ -215,7 +214,8 @@ export function VariantSearch({
   const options = view.kind === "ready" ? view.options : [];
   const selected =
     options.find((option) => option.id === selectedVariantId) ?? null;
-  const nothingToSell = storeHasNothingToSell(view);
+  // the state of the store, not a suggestion: said without waiting for a touch
+  const nothingToSell = view.kind === "empty";
   const open = requested && !nothingToSell;
   const groupRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -314,6 +314,12 @@ export function VariantSearch({
           <ComboboxEmpty>
             {view.kind === "loading" ? view.message : null}
             {view.kind === "empty" ? view.message : null}
+            {view.kind === "no-match" ? (
+              <div className="grid justify-items-start gap-2">
+                <p>{view.message}</p>
+                <NewProductLink href={view.href} />
+              </div>
+            ) : null}
             {view.kind === "error" ? (
               <div className="grid justify-items-start gap-2">
                 <FieldError live="polite">
