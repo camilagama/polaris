@@ -275,6 +275,7 @@ interface ContentProps {
   canCreateExpense: boolean;
   /** Follows the focus inside the figures: when they leave, the screen sends it to the title (`useFocusTitleWhenGone`). */
   focus: Pick<ReturnType<typeof useFocusTitleWhenGone>, "onBlur" | "onFocus">;
+  liveFigures: boolean;
   /** The days of the period before the one asked for, for the chips of the cards (null while not read, or when the result's chip cannot exist: `resultChipPeriod`). */
   comparison: ComparisonDays | null;
   /** The same days as `dailySales` read them, for the chips of sales and ticket (null while not read). */
@@ -294,6 +295,7 @@ function Content({
   canCreateExpense,
   comparison,
   focus,
+  liveFigures,
   onOpenSales,
   salesComparison,
   period,
@@ -341,7 +343,11 @@ function Content({
         title={title}
         today={today}
       />
-      <QualityBanner quality={summary.quality} />
+      <QualityBanner
+        liveFigures={liveFigures}
+        quality={summary.quality}
+        title={title}
+      />
       <ResultChart
         source={state.source}
         summary={summary}
@@ -463,6 +469,7 @@ export function DashboardPage() {
   const online = useConnectionOnline();
   const goals = useGoals(organizationId);
   const copyRetryShown = copyRetryOffered(state, online);
+  const liveFigures = online && state.source === "server";
   // both tabs share the one title: each hook moves the focus only for the retry button of its own place
   const resultFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
     state.error !== null
@@ -601,10 +608,9 @@ export function DashboardPage() {
               canCreateExpense={canCreateExpense}
               comparison={comparison}
               focus={figuresFocus}
+              liveFigures={liveFigures}
               salesComparison={salesComparison}
-              onOpenSales={
-                online && state.source === "server" ? handleOpenSales : null
-              }
+              onOpenSales={liveFigures ? handleOpenSales : null}
               period={period}
               state={state}
               thisYear={today.slice(0, 4)}
