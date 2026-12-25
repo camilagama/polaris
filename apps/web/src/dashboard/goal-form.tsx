@@ -39,7 +39,7 @@ import type { Feedback } from "../expenses/use-command-runner";
 import { focusLater } from "../lib/focus";
 import { isOneOf } from "../lib/is-one-of";
 import { SAVE_CHANGES_TEXT, SAVING_TEXT } from "../lib/save-text";
-import { useHoldSwap } from "../lib/unsent-work";
+import { isDraftChanged, useHoldSwap } from "../lib/unsent-work";
 import { useKeptDraft } from "../lib/use-kept-draft";
 import { LimitLeaveScope } from "../subscription/limit-help";
 import { DateRangeField, describedBy, FieldTexts } from "../sales/sale-fields";
@@ -56,6 +56,7 @@ import {
   goalKindHint,
   goalTargetInputText,
   goalTitle,
+  lastGoalFill,
   newGoalDraft,
   validateGoalDraft,
   validateGoalEdit,
@@ -63,6 +64,7 @@ import {
 import { ResultAlert } from "@/ui/result-notice";
 
 const PERIOD_HELP = `O período pode ter no máximo ${MAX_GOAL_PERIOD_DAYS} dias.`;
+const LAST_GOAL_HELP = "Igual à sua última meta. Mude se quiser.";
 
 /** The amount of a money goal carries its "R$"; a count says what it counts in the label. */
 function targetLabel(kind: GoalKind): string {
@@ -169,6 +171,8 @@ interface GoalCreateFormProps {
   /** Resolves true when the goal was created. */
   onSave: (input: GoalCreateInput) => Promise<boolean>;
   open: boolean;
+  /** The goals as read, where a new one takes its type and value from; empty while the list is not known. */
+  readGoals?: readonly GoalReadModel[] | undefined;
   saving: boolean;
   /** The organization's today, YYYY-MM-DD. */
   today: string;
@@ -235,45 +239,81 @@ function GoalCreateContent({
   onCancel,
   onDraftChange,
   onSave,
+  readGoals = [],
   saving,
   today,
 }: GoalCreateContentProps) {
+  const lastGoal = lastGoalFill(readGoals);
   const { draft, setDraft } = useKeptDraft({
+    // what a form opened now would bring anyway is not something to keep
+    isChanged: (next, initial) =>
+      isDraftChanged(
+        next.fromLastGoal &&
+          next.kind === lastGoal?.kind &&
+          next.target === lastGoal.target
+          ? { ...next, kind: initial.kind, target: initial.target }
+          : next,
+        initial
+      ),
     kept: keptDraft,
     start: () => newGoalDraft(month),
     onDraftChange,
   });
   const [errors, setErrors] = useState<GoalDraftErrors>({});
+  // until the person touches the form, it follows the last goal, which may be read after the dialog opened (`?meta=nova`)
+  const [touched, setTouched] = useState(keptDraft !== undefined);
+  const shown = touched ? draft : { ...draft, ...lastGoal };
+  const change = useCallback(
+    (changes: Partial<GoalDraft>) => {
+      setTouched(true);
+      setDraft({ ...shown, ...changes });
+    },
+    [setDraft, shown]
+  );
 
-  const handleChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = event.currentTarget;
-    if (!isOneOf(GOAL_DRAFT_FIELDS, name)) {
-      return;
-    }
-    setDraft((current) => ({ ...current, [name]: value }));
-    setErrors((current) => ({ ...current, [name]: undefined }));
-  }, []);
-  const handlePeriod = useCallback((range: DateRange | null) => {
-    setDraft((current) => ({
-      ...current,
-      endsOn: range?.to ?? "",
-      startsOn: range?.from ?? "",
-    }));
-    setErrors((current) => ({
-      ...current,
-      endsOn: undefined,
-      startsOn: undefined,
-    }));
-  }, []);
-  const handleKind = useCallback((kind: GoalKind) => {
-    setDraft((current) => ({ ...current, kind }));
-    setErrors((current) => ({ ...current, kind: undefined }));
-  }, []);
+  const handleChange = useCallback(
+    (event: ChangeEvent<HTMLInputElement>) => {
+      const { name, value } = event.currentTarget;
+      if (!isOneOf(GOAL_DRAFT_FIELDS, name)) {
+        return;
+      }
+      change(
+        name === "target"
+          ? { fromLastGoal: false, target: value }
+          : { [name]: value }
+      );
+      setErrors((current) => ({ ...current, [name]: undefined }));
+    },
+    [change]
+  );
+  const handlePeriod = useCallback(
+    (range: DateRange | null) => {
+      change({ endsOn: range?.to ?? "", startsOn: range?.from ?? "" });
+      setErrors((current) => ({
+        ...current,
+        endsOn: undefined,
+        startsOn: undefined,
+      }));
+    },
+    [change]
+  );
+  const handleKind = useCallback(
+    (kind: GoalKind) => {
+      // picking the type already there touches nothing
+      if (kind !== shown.kind) {
+        change({ fromLastGoal: false, kind });
+      }
+      setErrors((current) => ({ ...current, kind: undefined }));
+    },
+    [change, shown.kind]
+  );
 
   const handleSubmit = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
-      const result = validateGoalDraft(draft, today);
+      // what was sent stays on the form, even if the read after a refusal no longer offers it
+      change({});
+      const result = validateGoalDraft(shown, today);
       if (result.input === null) {
         setErrors(result.errors);
         const first = GOAL_DRAFT_FIELDS.find((field) => result.errors[field]);
@@ -284,7 +324,7 @@ function GoalCreateContent({
       }
       await onSave(result.input);
     },
-    [draft, onSave, today]
+    [change, onSave, shown, today]
   );
 
   return (
@@ -311,7 +351,7 @@ function GoalCreateContent({
           error={errors.kind}
           id={createId("kind")}
           onChange={handleKind}
-          value={draft.kind}
+          value={shown.kind}
         />
         <ExpenseTextField
           disabled={disabled}
@@ -322,30 +362,31 @@ function GoalCreateContent({
           name="name"
           onChange={handleChange}
           optional
-          value={draft.name}
+          value={shown.name}
         />
         <DateRangeField
           disabled={disabled}
           error={errors.startsOn ?? errors.endsOn}
-          from={draft.startsOn}
+          from={shown.startsOn}
           hint={PERIOD_HELP}
           id={PERIOD_ID}
           label="Período da meta"
           onChange={handlePeriod}
-          to={draft.endsOn}
+          to={shown.endsOn}
           today={today}
         />
         <ExpenseTextField
-          addon={targetAddon(draft.kind)}
+          addon={targetAddon(shown.kind)}
           disabled={disabled}
           error={errors.target}
+          hint={shown.fromLastGoal ? LAST_GOAL_HELP : undefined}
           id={createId("target")}
-          inputMode={targetInputMode(draft.kind)}
-          label={targetLabel(draft.kind)}
+          inputMode={targetInputMode(shown.kind)}
+          label={targetLabel(shown.kind)}
           name="target"
           onChange={handleChange}
-          placeholder={targetPlaceholder(draft.kind)}
-          value={draft.target}
+          placeholder={targetPlaceholder(shown.kind)}
+          value={shown.target}
         />
       </DialogBody>
       <DialogFooter>
