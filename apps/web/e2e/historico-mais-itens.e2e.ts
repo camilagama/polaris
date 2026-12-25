@@ -68,7 +68,6 @@ async function openHistory(page: Page, fontPixels: number, width: number) {
   return page.getByRole("list", { exact: true, name: "Vendas" });
 }
 
-/** Where the name and the count sit, and what the line leaves for the name when the count is beside it. */
 function soldItems(page: Page) {
   return page.locator("[data-items]").evaluate((line) => {
     const [name, others] = [...line.children] as HTMLElement[];

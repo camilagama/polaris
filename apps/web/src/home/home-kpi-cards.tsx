@@ -103,7 +103,7 @@ const LIVE_RESTORE_MS = 100;
 
 /** The way from `Vendas hoje` to the Histórico, given only over the server's figures with a connection. */
 export interface TodaySales {
-  /** Follows the focus of the arrow for when the whole card leaves the page; `release` forgets that it had it. */
+  /** Follows the focus of the arrow for when the whole card leaves the page. */
   focus: SalesCoverFocus & { release: () => void };
   onOpen: (day: string) => void;
   /** The title of the screen: where the focus goes when the arrow leaves under it. */
