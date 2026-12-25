@@ -4,6 +4,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { StoredPeriodSummary } from "../lib/period-summary-cache";
 import { ResultChart } from "./result-chart";
 
+// the failed import of the chunk takes long on a busy machine
+vi.setConfig({ testTimeout: 20_000 });
+
 /** When the chunk of the charts cannot be downloaded, the table of the numbers takes the place of the drawing. */
 
 vi.mock("../ui/charts/charts", () => {
@@ -48,7 +51,7 @@ const SUMMARY = {
 afterEach(cleanup);
 
 describe("the chart that does not open", () => {
-  it("shows the table of the numbers", async () => {
+  it("says so and shows the table of the numbers", async () => {
     render(
       <ResultChart
         source="server"
@@ -67,5 +70,10 @@ describe("the chart that does not open", () => {
         ).toBe("visible"),
       { timeout: 15_000 }
     );
+    expect(
+      screen.getByText(
+        "O gráfico não abriu. Os totais estão acima e a tabela, abaixo."
+      )
+    ).toBeTruthy();
   });
 });

@@ -17,6 +17,7 @@ vi.mock("../lib/hidden-values", async (importOriginal) => ({
 }));
 
 const TITLE = "Como chegamos a este resultado";
+const CENTS = /\d,\d{2}/;
 
 function summary(itemLinesWithUnknownCost = 0): StoredPeriodSummary {
   return {
@@ -80,6 +81,7 @@ describe("the chain with its figures", () => {
     const seen = header(name).querySelector("[data-chain-sign]");
 
     expect(seen?.textContent).toBe(sign);
+    expect(seen?.nextElementSibling?.textContent).toContain(name);
   });
 
   it("writes no amount while the values are hidden", () => {
@@ -88,8 +90,9 @@ describe("the chain with its figures", () => {
 
     const table = screen.getByRole("table");
 
-    expect(table.textContent).not.toContain("1.350,00");
-    expect(table.textContent).not.toContain("700,00");
+    expect(screen.getByRole("region", { name: TITLE }).textContent).not.toMatch(
+      CENTS
+    );
     expect(
       within(table).getAllByText("valor escondido").length
     ).toBeGreaterThan(0);
@@ -120,6 +123,7 @@ describe("the card while the figures are read", () => {
       <ResultChainSkeleton canCreateExpense={false} />
     );
 
+    expect(container.textContent).toContain("Vendas brutas");
     expect(container.textContent).not.toContain("sem valor");
     expect(container.textContent).not.toContain("—");
   });

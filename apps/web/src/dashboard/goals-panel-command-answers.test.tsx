@@ -44,6 +44,9 @@ vi.mock("../subscription/limit-help", async (importOriginal) => ({
   useLimitHelp: () => ({ help: null, show: vi.fn() }),
 }));
 
+// whole journeys through dialogs and menus: longer than the default on a busy machine
+vi.setConfig({ testTimeout: 20_000 });
+
 function goal(id: string, name: string, over: Partial<GoalReadModel> = {}) {
   return {
     achievedValue: null,
@@ -152,7 +155,9 @@ describe("editing a goal: what is said once the dialog closes", () => {
 
     await waitFor(() => expect(api.list).toHaveBeenCalledTimes(2));
     const notice = await screen.findByRole("alert");
-    expect(notice.textContent).not.toBe("");
+    expect(notice.textContent).toBe(
+      "Esta meta mudou em outro lugar ou já não está em andamento, então não foi alterada. A lista foi atualizada; abra a meta de novo para editar."
+    );
   });
 });
 

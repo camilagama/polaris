@@ -24,6 +24,9 @@ vi.mock("../lib/hidden-values", async (importOriginal) => ({
   useHiddenValues: () => [hiddenValues.hidden, () => undefined],
 }));
 
+// the chunk of the charts is imported by the first test that draws, and that takes long on a busy machine
+vi.setConfig({ testTimeout: 20_000 });
+
 const ZONE = "America/Sao_Paulo";
 const NOON_OF_THE_THIRD = "2026-10-03T15:00:00.000Z";
 const NO_SALES = "Sem vendas no período.";
@@ -247,6 +250,7 @@ describe("the axis of the values", () => {
     show();
     await slider();
     expect(await within(image()).findByText("R$ 60")).toBeTruthy();
+    expect(within(image()).getAllByText(CURRENCY)).toHaveLength(1);
     cleanup();
 
     hiddenValues.hidden = true;
@@ -282,13 +286,12 @@ describe("a period with nothing to draw", () => {
     expect(screen.queryByRole("list")).toBeNull();
   });
 
-  it("draws a period with costs and no sale, naming the two lines", async () => {
+  it("draws a period with costs and no sale, with the cost of each day", async () => {
     const onlyCosts: Day = { costs: "10.00", netSales: "0.00" };
     show(summary([onlyCosts, onlyCosts, onlyCosts]));
 
-    expect(await slider()).toBeTruthy();
+    expect(await spoken()).toContain("Custos R$ 10,00");
     expect(screen.queryByText(NO_SALES)).toBeNull();
-    expect(within(screen.getByRole("list")).getByText("Custos")).toBeTruthy();
   });
 
   it("has no table of numbers before the period starts", () => {
