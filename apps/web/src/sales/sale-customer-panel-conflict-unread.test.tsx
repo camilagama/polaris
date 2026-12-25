@@ -13,6 +13,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const BRUNO_OPTION = /^Bruno /;
 const getCustomerLink = vi.fn();
 const getCustomer = vi.fn();
 const reassignCustomer = vi.fn();
@@ -121,7 +122,9 @@ async function refuseSwitchToBruno(): Promise<HTMLElement> {
   await userEvent.click(
     await within(dialog).findByRole("combobox", { name: "Cliente" })
   );
-  await userEvent.click(await screen.findByRole("option", { name: "Bruno" }));
+  await userEvent.click(
+    await screen.findByRole("option", { name: BRUNO_OPTION })
+  );
   await userEvent.click(within(dialog).getByRole("button", { name: SWITCH }));
   return dialog;
 }
