@@ -311,7 +311,7 @@ describe("the attention panel", () => {
         waitingBehind: 0,
       },
       {
-        busyCommandId: first,
+        busyCommandIds: new Set([first]),
         error: { commandId: first, message: "Não foi possível descartar." },
       }
     );
