@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import type { CustomerReadModel } from "@polaris/contracts";
 import {
+  act,
   cleanup,
   render,
   screen,
@@ -17,6 +18,13 @@ const reassignCustomer = vi.fn();
 const listCustomers = vi.fn();
 const findPossibleDuplicates = vi.fn();
 const createCustomer = vi.fn();
+const upsertLocal = vi.fn();
+/** The device's copy of the offline mode: absent unless a test turns it on. */
+const device: { workspace: unknown } = { workspace: null };
+
+vi.mock("../offline/runtime/use-local-workspace", () => ({
+  useLocalWorkspace: () => device.workspace,
+}));
 
 vi.mock("../lib/orpc", () => ({
   orpcClient: {
@@ -40,6 +48,7 @@ vi.mock("../lib/read-with-retry", () => ({
 }));
 
 import { CUSTOMER_EMAIL_INVALID_TEXT } from "../customers/customers-model";
+import { toLocalCustomerRow } from "../customers/local-customers";
 import { StaticOrganizationProvider } from "../lib/current-organization";
 import { CHANGE_OUTCOME_UNKNOWN } from "../lib/rpc-error";
 import { SaleCustomerPanel } from "./sale-customer-panel";
@@ -171,9 +180,11 @@ beforeEach(() => {
     listCustomers,
     findPossibleDuplicates,
     createCustomer,
+    upsertLocal,
   ]) {
     mock.mockReset();
   }
+  device.workspace = null;
   getCustomerLink.mockResolvedValue(link(null));
   listCustomers.mockResolvedValue({ customers: [ANA] });
   findPossibleDuplicates.mockResolvedValue({ matches: [] });
@@ -361,9 +372,36 @@ describe("registering a customer inside the sale's choice of customer", () => {
     await fill(user, form, { name: "Bia Souza", phone: "11900001234" });
     await submit(user, form);
     await formGone();
-    land({ customers: [ANA] });
-    await waitFor(() => expect(listCustomers).toHaveBeenCalledTimes(2));
+    await act(async () => {
+      land({ customers: [ANA] });
+      await Promise.resolve();
+    });
+    expect(listCustomers).toHaveBeenCalledTimes(2);
     expect(searchField(reopened).value).toBe("Bia Souza");
+  });
+
+  it("with the offline mode on, still checks and creates on the server, and only copies the confirmed row", async () => {
+    // a copy that only takes rows: reading or queuing through it would fail
+    device.workspace = {
+      online: true,
+      stores: { writer: { upsert: upsertLocal } },
+    };
+    upsertLocal.mockRejectedValue(new Error("the copy cannot be written"));
+    const { dialog, user } = await openChoice();
+    const form = await openForm(user, dialog);
+    await fill(user, form, { name: "Bia Souza", phone: "11900001234" });
+    await submit(user, form);
+    await formGone();
+
+    expect(findPossibleDuplicates).toHaveBeenCalledTimes(1);
+    expect(createCustomer).toHaveBeenCalledTimes(1);
+    expect(upsertLocal).toHaveBeenCalledWith("customers", [
+      toLocalCustomerRow(BIA),
+    ]);
+    expect(searchField(dialog).value).toBe("Bia Souza");
+    expect(
+      within(dialog).getByText("Cliente “Bia Souza” cadastrado.")
+    ).toBeTruthy();
   });
 
   it.each([

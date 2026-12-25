@@ -302,7 +302,6 @@ export function selectCustomer(
   return { ...state, selectedCustomerId: customerId };
 }
 
-/** A list not read yet brings the customer when it arrives. */
 export function customerPicked(
   state: LinkPanelState,
   customer: CustomerReadModel
