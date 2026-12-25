@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ImportStep } from "../product-import/import-model";
+import { IMPORT_OFFLINE_ID } from "../product-import/import-frame";
 import { ReceiptImportBody } from "./receipt-import-body";
 import {
   createReceiptRun,
@@ -19,6 +20,10 @@ const MINUTE_MS = 60_000;
 const BUSY_TEXT = /^O Polaris está ocupado/;
 const PROGRESS_TITLE = /^Dando entrada em/;
 const SKIP_BUTTON = /^Pular a linha/;
+const ESTIMATE = /cerca de/;
+const KEEP_USING = /^Você pode continuar usando o Polaris/;
+const CHECK_BALANCE =
+  "O que entrou fica. Confira o saldo no Estoque antes de continuar.";
 
 const ready = (rowNumber: number): ReceiptPlanRow => ({
   balanceAfter: 8,
@@ -94,7 +99,7 @@ function body({
     <ReceiptImportBody
       actions={actions}
       bodyRef={null}
-      offline={null}
+      offline={online ? null : <p id={IMPORT_OFFLINE_ID}>Sem conexão</p>}
       onClose={vi.fn()}
       online={online}
       onStop={onStop}
@@ -114,6 +119,12 @@ const busy: ImportStep = {
   resumeAt: NOW.getTime() + 5 * MINUTE_MS,
 };
 
+/** A pace that has enough answered rows to estimate from, as the app keeps it through a wait or a pause. */
+const estimable = () => ({
+  pace: { fromIndex: 0, startedAt: NOW.getTime() - 3 * MINUTE_MS },
+  sent: runOf(10, new Array(4).fill("received")),
+});
+
 const button = (name: string) => screen.getByRole("button", { name });
 const barText = () =>
   screen.getByRole("progressbar").getAttribute("aria-valuetext");
@@ -130,18 +141,22 @@ afterEach(() => {
 
 describe("an entry by file while it runs", () => {
   it("says only that the Polaris is busy, and offers to stop the entry, during the wait", () => {
-    render(body({ sent: runOf(2), step: busy }));
+    render(body({ ...estimable(), step: busy }));
 
     expect(screen.getByText(BUSY_TEXT)).toBeTruthy();
     expect(screen.queryByText(PROGRESS_TITLE)).toBeNull();
+    expect(screen.queryByText(ESTIMATE)).toBeNull();
     expect(button("Parar a entrada")).toBeTruthy();
   });
 
   it("does not ask to stop again once it is stopping", () => {
     render(body({ sent: runOf(2), step: { kind: "running" }, stopping: true }));
 
-    fireEvent.click(button("Parando depois desta linha…"));
+    const stop = button("Parando depois desta linha…");
 
+    fireEvent.click(stop);
+
+    expect(stop.getAttribute("aria-disabled")).toBe("true");
     expect(onStop).not.toHaveBeenCalled();
   });
 
@@ -171,6 +186,14 @@ describe("an entry by file while it runs", () => {
 });
 
 describe("an entry by file that paused", () => {
+  it("shows no estimate, no invitation to keep working and no refusal alert on a stop", () => {
+    render(body({ ...estimable(), step: paused({ kind: "stopped" }) }));
+
+    expect(screen.queryByText(ESTIMATE)).toBeNull();
+    expect(screen.queryByText(KEEP_USING)).toBeNull();
+    expect(screen.queryByText(CHECK_BALANCE)).toBeNull();
+  });
+
   it("counts as entered the rows already in from the same file", () => {
     render(
       body({
@@ -217,6 +240,7 @@ describe("an entry by file that paused", () => {
 
     expect(leaveOut.getAttribute("aria-disabled")).toBe("true");
     expect(goOn.getAttribute("aria-disabled")).toBe("true");
+    expect(goOn.getAttribute("aria-describedby")).toBe(IMPORT_OFFLINE_ID);
     expect(skip).not.toHaveBeenCalled();
     expect(continueRun).not.toHaveBeenCalled();
   });
@@ -237,14 +261,13 @@ describe("an entry by file that paused", () => {
     render(
       body({
         sent: runOf(3, ["received"]),
-        step: paused({ kind: "refused", message: "Entre de novo." }),
+        step: paused({
+          kind: "refused",
+          message: "O Polaris recusou o envio.",
+        }),
       })
     );
 
-    expect(
-      screen.getByText(
-        "O que entrou fica. Confira o saldo no Estoque antes de continuar."
-      )
-    ).toBeTruthy();
+    expect(screen.getByText(CHECK_BALANCE)).toBeTruthy();
   });
 });

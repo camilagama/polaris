@@ -33,6 +33,7 @@ const refused: ReceiptPlan["refused"][number] = {
 };
 
 const DOWNLOAD = /^Baixar /;
+const REFUSED_LINE = /Fantasma.+2.+5,00/;
 const HOW_TO_RESEND =
   /^Para enviar de novo, use um arquivo só com as linhas que não entraram/;
 
@@ -110,7 +111,8 @@ describe("the rows that did not enter, in the result of an entry by file", () =>
 
     expect(saved.name).toBe("linhas-que-nao-entraram.csv");
     const csv = (await saved.file?.text()) ?? "";
-    expect(csv).toContain("Fantasma");
+    expect(csv).toContain("Nome");
+    expect(csv).toMatch(REFUSED_LINE);
     expect(csv).not.toContain("Camiseta");
   });
 

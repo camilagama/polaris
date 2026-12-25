@@ -62,7 +62,7 @@ function renderPreview(plan: ReceiptPlan, online = true) {
     <ReceiptImportBody
       actions={actions}
       bodyRef={null}
-      offline={null}
+      offline={online ? null : <p id={IMPORT_OFFLINE_ID}>Sem conexão</p>}
       onClose={vi.fn()}
       online={online}
       onStop={vi.fn()}
@@ -85,11 +85,22 @@ afterEach(() => {
 describe("the choice between products and entry", () => {
   it("does not change while the file is being read", () => {
     const onChange = vi.fn();
-    render(<ImportModeChoice disabled mode="products" onChange={onChange} />);
+    const choice = (disabled: boolean) => (
+      <ImportModeChoice
+        disabled={disabled}
+        mode="products"
+        onChange={onChange}
+      />
+    );
+    const receipts = () => screen.getByRole("radio", { name: RECEIPT_RADIO });
+    const view = render(choice(true));
 
-    fireEvent.click(screen.getByRole("radio", { name: RECEIPT_RADIO }));
-
+    fireEvent.click(receipts());
     expect(onChange).not.toHaveBeenCalled();
+
+    view.rerender(choice(false));
+    fireEvent.click(receipts());
+    expect(onChange).toHaveBeenCalledWith("receipts");
   });
 });
 
