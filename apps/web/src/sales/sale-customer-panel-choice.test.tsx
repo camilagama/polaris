@@ -148,7 +148,6 @@ function clearWithTheX(input: HTMLInputElement) {
   fireEvent.input(input, { target: { value: "" } });
 }
 
-/** The "Novo cliente" inside the list of a search with no match, reached by Tab from the field. */
 async function tabToNewCustomerInTheList(dialog: HTMLElement) {
   await userEvent.type(field(dialog), "Zeca");
   const sentence = await screen.findByText("Nenhum cliente com “Zeca”.");

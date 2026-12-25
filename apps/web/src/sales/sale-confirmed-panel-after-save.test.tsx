@@ -128,7 +128,6 @@ async function pick(dialog: HTMLElement, option: RegExp) {
   await userEvent.click(await screen.findByRole("option", { name: option }));
 }
 
-/** The card of a sale just confirmed, with Ana saved in it. */
 async function confirmedWithAna() {
   renderConfirmed();
   await userEvent.click(screen.getByRole("button", ASSOCIATE));
