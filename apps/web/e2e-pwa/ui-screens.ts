@@ -39,6 +39,11 @@ import { subscriptionStates } from "./ui-subscription-states";
 export interface UiScreen {
   /** Opens and closes every overlay of the screen, so the motion recorder sees them. */
   exercise?: (page: Page) => Promise<void>;
+  /**
+   * For a screen whose Tab walk does not fit one test: the focus check (6) runs in this many tests, each on a run of
+   * the children of `main` (`focusPartFaults`).
+   */
+  focusParts?: number;
   name: string;
   /** Opens the screen in one of the states, and waits until it is drawn. */
   open: (page: Page, context: BrowserContext) => Promise<void>;
@@ -819,6 +824,7 @@ const accountScreen = (name: string, open: UiScreen["open"]): UiScreen => ({
 export const SCREENS: UiScreen[] = [
   {
     exercise: exerciseGallery,
+    focusParts: 8,
     name: "galeria",
     open: async (page) => {
       await page.goto("/ui-galeria");

@@ -54,6 +54,9 @@ const POINTER_CONTROLS = [
   "[role=combobox]",
 ].join(",");
 
+/** What Tab can stop at: the pointer controls and whatever else was put in the tab order. */
+const TAB_STOPS = `${POINTER_CONTROLS},[tabindex]`;
+
 /** The most stops of Tab one screen may have before the check gives up and says so. */
 const MAX_TAB_STOPS = 150;
 
@@ -136,6 +139,15 @@ function fixedLayerOf(element: Element) {
   return null;
 }
 
+/** In page: the element is in the tab order. */
+function isTabStop(element: Element) {
+  return (
+    (element as HTMLElement).tabIndex >= 0 &&
+    !element.matches(":disabled") &&
+    isShown(element)
+  );
+}
+
 /** In page: a number that names an element for the life of the page (a tooltip or a toast coming in does not shift it). */
 function keyOf(element: Element) {
   const keys = window.__keys ?? new WeakMap<Element, number>();
@@ -152,6 +164,7 @@ function keyOf(element: Element) {
 const HELPERS = [
   labelOf,
   isShown,
+  isTabStop,
   isVisuallyHidden,
   clippingOwners,
   fixedLayerOf,
@@ -729,13 +742,10 @@ async function describeFocus(within?: string) {
 
 /** In page: the controls the page keeps in the tab order, inside `within` when it is given. */
 function tabbable(selector: string, within?: string) {
-  return [...document.querySelectorAll<HTMLElement>(selector)]
+  return [...document.querySelectorAll(selector)]
     .filter(
       (element) =>
-        (!within || element.closest(within) !== null) &&
-        element.tabIndex >= 0 &&
-        !element.matches(":disabled") &&
-        isShown(element)
+        (!within || element.closest(within) !== null) && isTabStop(element)
     )
     .map((element) => ({
       key: keyOf(element),
@@ -819,6 +829,61 @@ export async function focusFaults(page: Page, within?: string) {
     }
   }
   return faults;
+}
+
+/**
+ * In page: the children of `main` cut into `parts` runs of neighbors, one selector each, with about the same number of
+ * tab stops in each. The last run is open at its end, so what is added at the end of `main` falls in it.
+ */
+function focusSlices(selector: string, parts: number) {
+  const stops = [...document.querySelectorAll("main > *")].map(
+    (section) =>
+      [section, ...section.querySelectorAll(selector)].filter(
+        (element) => element.matches(selector) && isTabStop(element)
+      ).length
+  );
+  const total = stops.reduce((sum, count) => sum + count, 0);
+  // the run of a child is the one its middle stop falls in
+  let before = 0;
+  const runs = stops.map((count) => {
+    const run = Math.floor(((before + count / 2) * parts) / total);
+    before += count;
+    return Math.min(run, parts - 1);
+  });
+  return Array.from({ length: parts }, (_, run) => {
+    const first = runs.indexOf(run) + 1;
+    const end =
+      run === parts - 1 ? "" : `:nth-child(-n+${runs.lastIndexOf(run) + 1})`;
+    return `main > :nth-child(n+${first})${end}`;
+  });
+}
+
+/** In page: the names of the tab stops of the page that are not inside `within`. */
+function tabStopsOutside(selector: string, within: string) {
+  return [...document.querySelectorAll(selector)]
+    .filter((element) => isTabStop(element) && !element.closest(within))
+    .map(labelOf);
+}
+
+/**
+ * 6 on a screen too long for one walk: part `part` (from 1) of `parts` walks its run of the children of `main`
+ * (`focusFaults` within it), and reports every tab stop of the page that no run holds. The `parts` calls together
+ * check what one walk of the whole screen checks.
+ */
+export async function focusPartFaults(page: Page, part: number, parts: number) {
+  const slices = await inPage(page, focusSlices, TAB_STOPS, parts);
+  const faults = await focusFaults(page, slices[part - 1]);
+  // asked after the walk: what a stop opens is there by now
+  const outside = await inPage(
+    page,
+    tabStopsOutside,
+    TAB_STOPS,
+    slices.join(", ")
+  );
+  return [
+    ...faults,
+    ...outside.map((name) => `${name} está fora das partes da volta de Tab`),
+  ];
 }
 
 // ---- 10. one name, read once -----------------------------------------------------------------------------

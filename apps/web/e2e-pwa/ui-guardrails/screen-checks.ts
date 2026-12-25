@@ -1,5 +1,5 @@
 /// <reference lib="dom" />
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import {
   CHECK_CONTEXTS,
   MOTION_CONTEXT,
@@ -12,6 +12,7 @@ import { GUARDRAIL_GROUPS } from "./groups";
 import {
   axeFaults,
   focusFaults,
+  focusPartFaults,
   overflowFaults,
   readMotion,
   repeatedNameFaults,
@@ -75,62 +76,85 @@ export function registerScreenChecks(group: number) {
   }
 }
 
+/** Opens the screen and proves the context is what its name says: the 44 px areas exist only with `pointer: coarse`. */
+async function openInContext(screen: UiScreen, context: UiContext, page: Page) {
+  await openScreen(screen, page);
+  expect(
+    await page.evaluate(() => matchMedia("(pointer: coarse)").matches),
+    "o contexto tem o ponteiro que o nome diz"
+  ).toBe(context.touch);
+}
+
+function expectNoFocusFaults(faults: string[]) {
+  expect.soft(faults.sort(), "6. foco de 3 px").toEqual([]);
+}
+
+/** The checks that only read share one page load: each reports on its own (soft), so a run shows every fault. */
+function registerReadingChecks(
+  screen: UiScreen,
+  context: UiContext,
+  checks: UiCheck[]
+) {
+  const runs = (check: UiCheck) => checks.includes(check);
+
+  test(`verificações: ${checks.join(", ")}`, async ({ page }) => {
+    await openInContext(screen, context, page);
+    if (runs("overflow")) {
+      expect
+        .soft((await overflowFaults(page)).sort(), "1. nada sai do contêiner")
+        .toEqual([]);
+    }
+    if (runs("touch")) {
+      expect
+        .soft(
+          (
+            await touchFaults(page, { exemptInlineLinks: true, minimum: 44 })
+          ).sort(),
+          "2. área de toque"
+        )
+        .toEqual([]);
+    }
+    if (runs("axe")) {
+      expect
+        .soft((await axeFaults(page)).sort(), "3. axe WCAG 2.2 A e AA")
+        .toEqual([]);
+    }
+    if (runs("focus")) {
+      expectNoFocusFaults(await focusFaults(page));
+    }
+    if (runs("names")) {
+      expect
+        .soft(
+          (await repeatedNameFaults(page)).sort(),
+          "10. nome acessível dito uma vez"
+        )
+        .toEqual([]);
+    }
+  });
+}
+
 function registerScreen(screen: UiScreen) {
   for (const { checks, context } of contextsOfChecks()) {
     const where = `${screen.name} · ${contextName(context)}`;
-    const runs = (check: UiCheck) => checks.includes(check);
+    const parts = checks.includes("focus") ? screen.focusParts : undefined;
+    const together = parts
+      ? checks.filter((check) => check !== "focus")
+      : checks;
 
     test.describe(where, () => {
       test.use(contextOptions(context));
 
-      // One page load for the checks that only read: each reports on its own (soft), so a run shows every fault.
-      test(`verificações: ${checks.join(", ")}`, async ({ page }) => {
-        await openScreen(screen, page);
-        // the context is what the name says: the 44 px areas of the touch check exist only with `pointer: coarse`
-        expect(
-          await page.evaluate(() => matchMedia("(pointer: coarse)").matches),
-          "o contexto tem o ponteiro que o nome diz"
-        ).toBe(context.touch);
-        if (runs("overflow")) {
-          expect
-            .soft(
-              (await overflowFaults(page)).sort(),
-              "1. nada sai do contêiner"
-            )
-            .toEqual([]);
-        }
-        if (runs("touch")) {
-          expect
-            .soft(
-              (
-                await touchFaults(page, {
-                  exemptInlineLinks: true,
-                  minimum: 44,
-                })
-              ).sort(),
-              "2. área de toque"
-            )
-            .toEqual([]);
-        }
-        if (runs("axe")) {
-          expect
-            .soft((await axeFaults(page)).sort(), "3. axe WCAG 2.2 A e AA")
-            .toEqual([]);
-        }
-        if (runs("focus")) {
-          expect
-            .soft((await focusFaults(page)).sort(), "6. foco de 3 px")
-            .toEqual([]);
-        }
-        if (runs("names")) {
-          expect
-            .soft(
-              (await repeatedNameFaults(page)).sort(),
-              "10. nome acessível dito uma vez"
-            )
-            .toEqual([]);
-        }
-      });
+      if (together.length > 0) {
+        registerReadingChecks(screen, context, together);
+      }
+      for (let part = 1; parts && part <= parts; part += 1) {
+        test(`verificações: focus, parte ${part} de ${parts}`, async ({
+          page,
+        }) => {
+          await openInContext(screen, context, page);
+          expectNoFocusFaults(await focusPartFaults(page, part, parts));
+        });
+      }
     });
   }
 
