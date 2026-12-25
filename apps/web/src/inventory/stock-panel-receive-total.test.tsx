@@ -64,7 +64,7 @@ function reviewRows() {
     ]);
 }
 
-const valueOf = (label: string) =>
+const shownValue = (label: string) =>
   reviewRows().find(([term]) => term === label)?.[1];
 
 describe("the total of the receipt in the review panel", () => {
@@ -73,17 +73,17 @@ describe("the total of the receipt in the review panel", () => {
     type("Quantidade recebida", "10");
     type(COST_LABEL, "12,00");
     click("Revisar");
-    expect(valueOf("Total da entrada")).toBe("R$ 120,00");
+    expect(shownValue("Total da entrada")).toBe("R$ 120,00");
 
     click("Voltar");
     type("Quantidade recebida", "1");
     click("Revisar");
-    expect(valueOf("Total da entrada")).toBeUndefined();
+    expect(shownValue("Total da entrada")).toBeUndefined();
 
     click("Voltar");
     type("Quantidade recebida", "3");
     click("Revisar");
-    expect(valueOf("Total da entrada")).toBe("R$ 36,00");
+    expect(shownValue("Total da entrada")).toBe("R$ 36,00");
   });
 
   it("shows on the panel opened on its own, as the sale's stock entry does", () => {
@@ -91,7 +91,17 @@ describe("the total of the receipt in the review panel", () => {
     type("Quantidade recebida", "10");
     type(COST_LABEL, "12,00");
     click("Revisar");
-    expect(valueOf("Total da entrada")).toBe("R$ 120,00");
+    expect(shownValue("Total da entrada")).toBe("R$ 120,00");
+  });
+
+  it("lets an amount too long for the line wrap instead of clipping it", () => {
+    openReceipt();
+    type("Quantidade recebida", "1000000");
+    type(COST_LABEL, "999999999999999999,99");
+    click("Revisar");
+    const total = screen.getByText("R$ 999.999.999.999.999.999.990.000,00");
+    expect(total.classList.contains("whitespace-normal")).toBe(true);
+    expect(total.classList.contains("whitespace-nowrap")).toBe(false);
   });
 
   it("is hidden with the other amounts by Esconder valores", () => {
@@ -102,12 +112,12 @@ describe("the total of the receipt in the review panel", () => {
     click("Esconder valores");
 
     for (const label of ["Custo unitário", "Total da entrada"]) {
-      expect(valueOf(label)).toContain("R$ ••••");
-      expect(valueOf(label)).toContain("valor escondido");
-      expect(valueOf(label)).not.toContain(",00");
+      expect(shownValue(label)).toContain("R$ ••••");
+      expect(shownValue(label)).toContain("valor escondido");
+      expect(shownValue(label)).not.toContain(",00");
     }
 
     click("Esconder valores");
-    expect(valueOf("Total da entrada")).toBe("R$ 120,00");
+    expect(shownValue("Total da entrada")).toBe("R$ 120,00");
   });
 });
