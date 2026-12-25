@@ -10,7 +10,7 @@ import { serveHealth, WORKER_MARK } from "./worker-mark";
  * API answered by the test), measured with the control that opens (the menu, the collapsible), at 360 and 1280 px:
  * - the values of an option that was just checked are quiet until the field is left or a save is tried, and then
  *   the sentence and the red border come together;
- * - a section of variants (SKU, list price) has one button at the end of the list, and it sends only what changed;
+ * - a section of variants (SKU, list price) has one save button at the end of the list, and it sends only what changed;
  * - the actions of an image are two arrows and a menu that, open, stays inside the window;
  * - the first step of the import has two lines of text, the choice of the file and the template, and says under the
  *   button that is off what is missing.
@@ -268,7 +268,10 @@ for (const viewport of VIEWPORTS) {
         name: "Preço de tabela das variantes",
       });
       await expect(skuSection.getByRole("button")).toHaveCount(1);
-      await expect(priceSection.getByRole("button")).toHaveCount(1);
+      await expect(priceSection.getByRole("button")).toHaveText([
+        "Usar este preço em todas",
+        "Salvar preços",
+      ]);
       const save = skuSection.getByRole("button", { name: "Salvar SKUs" });
       await expect(
         priceSection.getByRole("button", { name: "Salvar preços" })
