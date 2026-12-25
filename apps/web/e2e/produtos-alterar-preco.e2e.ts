@@ -25,10 +25,8 @@ const rpc = (json: unknown) => ({
 });
 
 interface Store {
-  /** How many reads of the variants fail before one answers. */
   failures: number;
   price: string | null;
-  /** Lets go of the reads of the variants held in the air. */
   release: () => void;
 }
 
