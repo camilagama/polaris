@@ -270,8 +270,7 @@ describe("sale identifier and picker sentences", () => {
     expect(pickerView(ready(link(null), []))).toEqual({
       href: "/customers",
       kind: "empty",
-      message:
-        "Você ainda não tem cliente ativo. Cadastre ou restaure um na tela de clientes.",
+      message: "Você ainda não tem cliente ativo.",
     });
   });
 
@@ -284,8 +283,7 @@ describe("sale identifier and picker sentences", () => {
     expect(pickerView(ready(link(ana), [archived]))).toEqual({
       href: "/customers",
       kind: "empty",
-      message:
-        "Você ainda não tem cliente ativo. Cadastre ou restaure um na tela de clientes.",
+      message: "Você ainda não tem cliente ativo.",
     });
   });
 
@@ -293,8 +291,7 @@ describe("sale identifier and picker sentences", () => {
     expect(pickerView(ready(link(ana), [customer(ana, "Ana")]))).toEqual({
       href: "/customers",
       kind: "empty",
-      message:
-        "Nenhum outro cliente ativo para escolher. Cadastre ou restaure um cliente na tela de clientes.",
+      message: "Nenhum outro cliente ativo para escolher.",
     });
   });
 });

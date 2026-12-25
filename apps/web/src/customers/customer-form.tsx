@@ -153,6 +153,7 @@ interface CandidateProps {
   disabled: boolean;
   matchedBy: Array<"email" | "phone">;
   onUseExisting: (customer: CustomerReadModel) => void;
+  usable: boolean;
 }
 
 /** What the two customers have in common, in the order the person reads it: "Mesmo e-mail e telefone". */
@@ -169,6 +170,7 @@ function DuplicateCandidate({
   disabled,
   matchedBy,
   onUseExisting,
+  usable,
 }: CandidateProps) {
   const handleUse = useCallback(
     () => onUseExisting(customer),
@@ -195,25 +197,28 @@ function DuplicateCandidate({
           <FactLine facts={contacts} />
         </p>
         <p className={SUPPORT_CLASS}>{matchLabel(matchedBy)}</p>
-        {archived ? (
+        {archived && usable ? (
           <p className={SUPPORT_CLASS}>
             Selecionar este cadastro não o restaura.
           </p>
         ) : null}
       </div>
-      <Button
-        aria-label={`Usar existente: ${customer.name}`}
-        disabled={disabled}
-        onClick={handleUse}
-        type="button"
-      >
-        Usar existente
-      </Button>
+      {usable ? (
+        <Button
+          aria-label={`Usar existente: ${customer.name}`}
+          disabled={disabled}
+          onClick={handleUse}
+          type="button"
+        >
+          Usar existente
+        </Button>
+      ) : null}
     </li>
   );
 }
 
 interface DuplicatesProps {
+  canUseExisting: ((customer: CustomerReadModel) => boolean) | undefined;
   disabled: boolean;
   matches: CustomerDuplicateMatchReadModel[];
   onCreateAnyway: () => void;
@@ -227,6 +232,7 @@ interface DuplicatesProps {
  * of the panel) when the check ends and the focus was lost.
  */
 function PossibleDuplicates({
+  canUseExisting,
   disabled,
   matches,
   onCreateAnyway,
@@ -252,6 +258,7 @@ function PossibleDuplicates({
             key={customer.id}
             matchedBy={matchedBy}
             onUseExisting={onUseExisting}
+            usable={canUseExisting?.(customer) ?? true}
           />
         ))}
       </ul>
@@ -270,6 +277,8 @@ function PossibleDuplicates({
 }
 
 interface CustomerFormProps {
+  /** Which of the similar customers can be taken with "Usar existente"; without it, all of them. */
+  canUseExisting?: (customer: CustomerReadModel) => boolean;
   /** Why the form cannot be saved yet: no phone and no e-mail (both fields marked) or an e-mail that is not one (only it marked). Shown beside the button. */
   contactError: ContactError | null;
   draft: CustomerDraft;
@@ -302,6 +311,7 @@ interface CustomerFormProps {
  * its way, and a tap on the veil does nothing.
  */
 export function CustomerForm({
+  canUseExisting,
   contactError,
   draft,
   duplicateMatches,
@@ -418,6 +428,7 @@ export function CustomerForm({
             </p>
             {duplicateMatches.length > 0 ? (
               <PossibleDuplicates
+                canUseExisting={canUseExisting}
                 disabled={isPending}
                 matches={duplicateMatches}
                 onCreateAnyway={onCreateAnyway}

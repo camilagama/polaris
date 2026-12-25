@@ -31,6 +31,7 @@ interface SpecRule {
 
 const SPECS: Readonly<Record<string, SpecRule>> = {
   "cliente-da-venda-busca.e2e.ts": { bare: 0, coarse: 0, why: "" },
+  "cliente-da-venda-novo.e2e.ts": { bare: 0, coarse: 0, why: "" },
   "cliente-da-venda-reflow.e2e.ts": { bare: 0, coarse: 0, why: "" },
   "clientes-reflow.e2e.ts": {
     bare: 0,
