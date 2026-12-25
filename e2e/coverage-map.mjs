@@ -249,6 +249,8 @@ export const FILE_SCREENS = [
       "home",
       "legal",
       "products",
+      "sale",
+      "sale-detail",
       "settings",
       "sign-in",
     ],
@@ -322,7 +324,15 @@ export const FILE_SCREENS = [
       "apps/web/src/catalog/thumbnail-queue.ts",
       "apps/web/src/catalog/thumbnail-transport.ts",
     ],
-    screens: ["customers", "home", "inventory", "products", "sale", "settings"],
+    screens: [
+      "customers",
+      "home",
+      "inventory",
+      "products",
+      "sale",
+      "sale-detail",
+      "settings",
+    ],
   },
   {
     files: [
@@ -602,6 +612,13 @@ export const FILE_SCREENS = [
       "apps/web/src/sales/sale-customer-panel.tsx",
     ],
     screens: ["sale", "sale-detail"],
+  },
+  {
+    files: [
+      "apps/web/src/customers/customer-draft.ts",
+      "apps/web/src/customers/customers-model.ts",
+    ],
+    screens: ["customers", "sale", "sale-detail"],
   },
   {
     files: ["apps/web/src/customers/last-purchase.ts"],
@@ -926,6 +943,11 @@ export const SPEC_SCREENS = {
     "inventory",
   ],
   "apps/web/e2e/carregando-so-leitor.e2e.ts": ["home", "customers", "expenses"],
+  "apps/web/e2e/cliente-da-venda-busca.e2e.ts": [
+    "home",
+    "inventory",
+    "sale-detail",
+  ],
   "apps/web/e2e/cliente-da-venda-reflow.e2e.ts": [
     "home",
     "inventory",
