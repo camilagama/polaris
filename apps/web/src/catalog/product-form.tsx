@@ -202,7 +202,7 @@ export function ProductForm({
             <ProductTextField
               className="md:col-start-1"
               error={openingErrors.quantity}
-              hint="Deixe vazio se ainda não tem estoque."
+              hint="Deixe vazio se ainda não tem estoque ou se vai criar variantes (tamanho, cor)."
               id="product-quantity"
               inputMode="numeric"
               label="Quantos você tem agora"
