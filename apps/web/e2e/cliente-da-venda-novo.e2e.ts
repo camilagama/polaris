@@ -1,6 +1,6 @@
 /// <reference lib="dom" />
 import type { Page } from "@playwright/test";
-import { expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import {
   DETAIL_SALE_ID,
   openSaleAction,
@@ -94,20 +94,24 @@ async function openSwitch(page: Page) {
     exact: true,
     name: "Novo cliente",
   });
-  return { asked, choice, field, form, newCustomer };
+  // the one inside the list of a search with no match
+  const inList = page
+    .locator('[data-slot="combobox-content"]')
+    .getByRole("button", { exact: true, name: "Novo cliente" });
+  return { asked, choice, field, form, inList, newCustomer };
 }
 
 reflowTest(
   "a 320 px com letra de 20 px, de uma busca sem resultado o teclado leva ao 'Novo cliente', e o cadastrado fica escolhido sem associar",
   async ({ page }) => {
-    const { asked, choice, field, form, newCustomer } = await openSwitch(page);
+    const { asked, choice, field, form, inList } = await openSwitch(page);
     await field.focus();
     await page.keyboard.type(NEW_NAME);
     await expect(
       page.getByText(`Nenhum cliente com “${NEW_NAME}”.`)
     ).toBeVisible();
     await page.keyboard.press("Tab");
-    await expect(newCustomer).toBeFocused();
+    await expect(inList).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(form.getByLabel("Nome")).toHaveValue(NEW_NAME);
     await assertNothingClipped(form);
@@ -146,3 +150,62 @@ reflowTest(
     await expect(page.locator("[data-sale-customer]")).toBeVisible();
   }
 );
+
+const LONG_WORD = "abcdefghij".repeat(6);
+
+/** The window a phone leaves with its keyboard open, with a word typed with no space: the model of the Nova venda. */
+test("a 320x340, a busca sem resultado traz 'Novo cliente' inteiro na lista; Tab, Esc e 'Cancelar' não perdem o foco nem o texto", async ({
+  page,
+}) => {
+  const { choice, field, form, inList } = await openSwitch(page);
+  await page.setViewportSize({ height: 340, width: 320 });
+  const list = page.locator('[data-slot="combobox-content"]');
+  const sentence = page.getByText(`Nenhum cliente com “${LONG_WORD}”.`);
+  await field.fill(LONG_WORD);
+  await expect(sentence).toBeInViewport({ ratio: 1 });
+  await expect(inList).toBeInViewport({ ratio: 1 });
+  // the list scrolls on its own, so a word that widens it does not widen the page: both are measured
+  const overflow = await sentence.evaluate((element) => {
+    const popup = element.closest('[data-slot="combobox-content"]');
+    return {
+      list: popup ? popup.scrollWidth - popup.clientWidth : null,
+      page:
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    };
+  });
+  expect(overflow).toEqual({ list: 0, page: 0 });
+
+  await field.press("Tab");
+  await expect(inList).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(field).toBeFocused();
+  await expect(list).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(inList).toBeFocused();
+  // Esc on the button closes the list and leaves the choice of the customer open
+  await page.keyboard.press("Escape");
+  await expect(list).toBeHidden();
+  await expect(field).toBeFocused();
+  await expect(choice).toBeVisible();
+
+  const under = choice.getByRole("button", {
+    exact: true,
+    name: "Novo cliente",
+  });
+  const openAndClose = async (close: () => Promise<void>) => {
+    await field.fill("");
+    await field.fill(LONG_WORD);
+    await inList.click();
+    await expect(form.getByLabel("Nome")).toHaveValue(LONG_WORD);
+    await expect(list).toBeHidden();
+    await close();
+    await expect(form).toBeHidden();
+    await expect(under).toBeFocused();
+    await expect(field).toHaveValue(LONG_WORD);
+  };
+  await openAndClose(() =>
+    form.getByRole("button", { name: "Cancelar" }).click()
+  );
+  await openAndClose(() => page.keyboard.press("Escape"));
+});

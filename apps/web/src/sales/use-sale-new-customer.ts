@@ -60,6 +60,7 @@ export function useSaleNewCustomer({
   /** What the dialog under the form says once a customer was registered. */
   const [notice, setNotice] = useState<string | null>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const feedbackRef = useRef<HTMLDivElement>(null);
   const focusFeedback = useFeedbackFocus(feedbackRef);
   const discard = useRef<boolean>(false);
@@ -165,6 +166,11 @@ export function useSaleNewCustomer({
     save(true).catch(() => undefined);
   }, [save]);
 
+  const discardDraft = useCallback(() => {
+    setStart(emptyCustomerDraft);
+    setDraft(emptyCustomerDraft);
+  }, []);
+
   const handleCancel = useCallback(() => {
     discard.current = true;
     close();
@@ -174,17 +180,20 @@ export function useSaleNewCustomer({
     setContactError(null);
     if (discard.current) {
       discard.current = false;
-      setStart(emptyCustomerDraft);
-      setDraft(emptyCustomerDraft);
+      discardDraft();
     }
     if (registered.current) {
       registered.current = false;
       focusLater(() => noticeRef.current?.focus());
     }
-  }, [setContactError]);
+  }, [discardDraft, setContactError]);
 
-  // with a message to read the focus goes to it once the form is gone; without one, back to "Novo cliente"
-  const finalFocus = useCallback(() => !registered.current, []);
+  // With a message to read the focus goes to it once the form is gone. Without one, to the "Novo cliente" under the
+  // field: the one inside the suggestions is gone with the list
+  const finalFocus = useCallback(
+    () => (registered.current ? false : (buttonRef.current ?? true)),
+    []
+  );
 
   const canUseExisting = useCallback(
     (customer: CustomerReadModel) =>
@@ -194,7 +203,9 @@ export function useSaleNewCustomer({
 
   return {
     allowed: hasCapabilityForRole(organization.role, "customer:update"),
+    buttonRef,
     clearNotice,
+    discardDraft,
     form: {
       canUseExisting,
       contactError,

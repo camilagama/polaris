@@ -51,6 +51,7 @@ import { CUSTOMER_EMAIL_INVALID_TEXT } from "../customers/customers-model";
 import { toLocalCustomerRow } from "../customers/local-customers";
 import { StaticOrganizationProvider } from "../lib/current-organization";
 import { CHANGE_OUTCOME_UNKNOWN } from "../lib/rpc-error";
+import { hasUnsentWork } from "../lib/unsent-work";
 import { SaleCustomerPanel } from "./sale-customer-panel";
 
 vi.setConfig({ testTimeout: 20_000 });
@@ -170,6 +171,17 @@ const formGone = () =>
 
 const searchField = (dialog: HTMLElement) =>
   within(dialog).getByRole<HTMLInputElement>("combobox", { name: "Cliente" });
+
+/** The open list of a search with no match, found by its sentence: the rest of the dialog leaves the tree under it. */
+async function emptyList(user: User, dialog: HTMLElement, typed: string) {
+  await user.type(searchField(dialog), typed);
+  const sentence = await screen.findByText(`Nenhum cliente com “${typed}”.`);
+  const list = sentence.closest<HTMLElement>('[data-slot="combobox-content"]');
+  if (!list) {
+    throw new Error("the sentence is not in the list of suggestions");
+  }
+  return { list, sentence };
+}
 
 beforeEach(() => {
   for (const mock of [
@@ -463,4 +475,134 @@ describe("registering a customer inside the sale's choice of customer", () => {
     );
     expect(within(dialog).getByRole("button", { name: NEW })).toBeTruthy();
   });
+});
+
+describe("'Novo cliente' inside the list of a search with no match", () => {
+  it.each([
+    ["(11) 90000-1234", PHONE_LABEL],
+    ["zeca@atelie.com", EMAIL_LABEL],
+    ["Zeca", NAME_LABEL],
+  ])(
+    "comes under the sentence and opens the form with %s in the field it fits",
+    async (typed, label) => {
+      const { dialog, user } = await openChoice();
+      const { list, sentence } = await emptyList(user, dialog, typed);
+      const inside = within(list).getByRole("button", { name: NEW });
+      expect(sentence.compareDocumentPosition(inside)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING
+      );
+      await user.click(inside);
+      const form = await screen.findByRole("dialog", { name: NEW });
+      const values = [NAME_LABEL, PHONE_LABEL, EMAIL_LABEL].map(
+        (each) => field(form, each).value
+      );
+      expect(field(form, label).value).toBe(typed);
+      expect(values.filter(Boolean)).toEqual([typed]);
+    }
+  );
+
+  it("is reached by Tab from the field, Shift+Tab goes back to it, and Enter on it opens the form", async () => {
+    const { dialog, user } = await openChoice();
+    const { list } = await emptyList(user, dialog, "Zeca");
+    const search = document.activeElement;
+    const inside = within(list).getByRole("button", { name: NEW });
+    await user.tab();
+    expect(document.activeElement).toBe(inside);
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(search);
+    await user.tab();
+    await user.keyboard("{Enter}");
+    await screen.findByRole("dialog", { name: NEW });
+  });
+
+  it.each(["Cancelar", "Escape"])(
+    "leaves the focus inside the choice of the customer after '%s' on the form",
+    async (way) => {
+      const { dialog, user } = await openChoice();
+      const { list } = await emptyList(user, dialog, "Zeca");
+      await user.click(within(list).getByRole("button", { name: NEW }));
+      const form = await screen.findByRole("dialog", { name: NEW });
+      if (way === "Escape") {
+        await user.keyboard("{Escape}");
+      } else {
+        await user.click(within(form).getByRole("button", { name: way }));
+      }
+      await formGone();
+      const under = within(dialog).getByRole("button", { name: NEW });
+      await waitFor(() => expect(document.activeElement).toBe(under));
+    }
+  );
+
+  it("has no button for who cannot register a customer", async () => {
+    const { dialog, user } = await openChoice(ASSOCIATE, "viewer");
+    const { list } = await emptyList(user, dialog, "Zeca");
+    expect(within(list).queryByRole("button", { name: NEW })).toBeNull();
+    expect(screen.queryByText(NEW)).toBeNull();
+  });
+});
+
+describe("'Novo cliente' while the list of customers was not read", () => {
+  it("is not offered when the read fails, as with no connection: only 'Tentar novamente'", async () => {
+    listCustomers.mockRejectedValue(new TypeError("Failed to fetch"));
+    const { dialog } = await openChoice();
+    await within(dialog).findByRole("button", { name: "Tentar novamente" });
+    expect(within(dialog).queryByRole("button", { name: NEW })).toBeNull();
+  });
+});
+
+describe("what was typed in the new customer and the way the choice closes", () => {
+  async function typedThenEscaped(name: string) {
+    if (name === SWITCH) {
+      getCustomerLink.mockResolvedValue(link(ana));
+      getCustomer.mockResolvedValue(ANA);
+      listCustomers.mockResolvedValue({ customers: [ANA, BIA] });
+    }
+    const opened = await openChoice(name);
+    const form = await openForm(opened.user, opened.dialog);
+    await fill(opened.user, form, { name: "Zeca" });
+    await opened.user.keyboard("{Escape}");
+    await formGone();
+    expect(hasUnsentWork()).toBe(true);
+    return opened;
+  }
+
+  const choiceGone = (name: string) =>
+    waitFor(() => expect(screen.queryByRole("dialog", { name })).toBeNull());
+
+  async function reopenForm(user: User, name: string) {
+    await user.click(screen.getByRole("button", { name }));
+    const dialog = await screen.findByRole("dialog", { name });
+    await within(dialog).findByRole("button", { name: NEW });
+    return openForm(user, dialog);
+  }
+
+  it.each([ASSOCIATE, SWITCH])(
+    "is thrown away by 'Cancelar' of '%s', which frees the swap of the build",
+    async (name) => {
+      const { dialog, user } = await typedThenEscaped(name);
+      await user.click(
+        within(dialog).getByRole("button", { name: "Cancelar" })
+      );
+      await choiceGone(name);
+      expect(hasUnsentWork()).toBe(false);
+      const form = await reopenForm(user, name);
+      expect(field(form, NAME_LABEL).value).toBe("");
+    }
+  );
+
+  it.each(["Escape", "Fechar"])(
+    "is kept when the choice closes by %s",
+    async (way) => {
+      const { dialog, user } = await typedThenEscaped(ASSOCIATE);
+      if (way === "Escape") {
+        await user.keyboard("{Escape}");
+      } else {
+        await user.click(within(dialog).getByRole("button", { name: way }));
+      }
+      await choiceGone(ASSOCIATE);
+      expect(hasUnsentWork()).toBe(true);
+      const form = await reopenForm(user, ASSOCIATE);
+      expect(field(form, NAME_LABEL).value).toBe("Zeca");
+    }
+  );
 });

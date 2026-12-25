@@ -3,7 +3,9 @@ import SearchIcon from "lucide-react/dist/esm/icons/search";
 import {
   type ComponentProps,
   type FormEvent,
+  type KeyboardEvent,
   type ReactNode,
+  type Ref,
   useCallback,
   useEffect,
   useId,
@@ -310,6 +312,8 @@ function CustomerOptionText({ option }: { option: CustomerOption }) {
 interface CustomerSearchProps {
   disabled: boolean;
   onChange: (customerId: string) => void;
+  /** "Novo cliente" inside the list of a search with no match; absent for who cannot register a customer. */
+  onNewCustomer: (() => void) | undefined;
   onTyped: (text: string) => void;
   options: CustomerOption[];
   selectedId: string;
@@ -324,6 +328,7 @@ interface CustomerSearchProps {
 function CustomerSearch({
   disabled,
   onChange,
+  onNewCustomer,
   onTyped,
   options,
   selectedId,
@@ -331,6 +336,8 @@ function CustomerSearch({
 }: CustomerSearchProps) {
   const [open, setOpen] = useState(false);
   const groupRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const newCustomerRef = useRef<HTMLButtonElement>(null);
   const fieldId = "sale-customer-select";
   const contactId = `${fieldId}-contact`;
   const labelId = `${fieldId}-label`;
@@ -365,9 +372,29 @@ function CustomerSearch({
       if (event.key === "Escape" && !open) {
         event.preventBaseUIHandler();
       }
+      // The popup is portaled: the browser's Tab goes on to what follows the field and closes the list on the way
+      const inList = open ? newCustomerRef.current : null;
+      if (event.key === "Tab" && !event.shiftKey && inList) {
+        event.preventDefault();
+        inList.focus();
+      }
     },
     [open]
   );
+  // Leaving the button, the field takes the focus first; Tab forward is let through and goes on from the field
+  const handleNewCustomerKeyDown = useCallback((event: KeyboardEvent) => {
+    if (event.key === "Tab" || event.key === "Escape") {
+      if (event.shiftKey) {
+        event.preventDefault();
+      }
+      inputRef.current?.focus();
+    }
+  }, []);
+  // closed first: the list would stay open under the form
+  const handleNewCustomer = useCallback(() => {
+    setOpen(false);
+    onNewCustomer?.();
+  }, [onNewCustomer]);
 
   return (
     <Field>
@@ -400,12 +427,28 @@ function CustomerSearch({
             id={fieldId}
             onKeyDown={handleKeyDown}
             placeholder="Nome, telefone ou e-mail"
+            ref={inputRef}
             type="search"
           />
         </InputGroup>
         <ComboboxContent anchor={groupRef}>
-          <ComboboxEmpty className="[overflow-wrap:anywhere]">
-            Nenhum cliente com “{typed.trim()}”.
+          <ComboboxEmpty>
+            <div className="grid justify-items-start gap-2">
+              <p className="min-w-0 [overflow-wrap:anywhere]">
+                Nenhum cliente com “{typed.trim()}”.
+              </p>
+              {onNewCustomer ? (
+                <Button
+                  onClick={handleNewCustomer}
+                  onKeyDown={handleNewCustomerKeyDown}
+                  ref={newCustomerRef}
+                  type="button"
+                  variant="outline"
+                >
+                  Novo cliente
+                </Button>
+              ) : null}
+            </div>
           </ComboboxEmpty>
           <ComboboxList aria-labelledby={labelId}>
             {(option: CustomerOption) => (
@@ -427,6 +470,8 @@ function CustomerSearch({
 
 interface PickerProps {
   disabled: boolean;
+  /** The "Novo cliente" under the field: the focus comes back to it when the form closes. */
+  newCustomerRef: Ref<HTMLButtonElement>;
   onChange: (customerId: string) => void;
   /** Absent for who cannot register a customer: there is no "Novo cliente". */
   onNewCustomer: ((searched: string) => void) | undefined;
@@ -440,13 +485,14 @@ function PickerContent({
   onBlur,
   onChange,
   onFocus,
+  onNewCustomer,
   onRetry,
   onTyped,
   selectedId,
   typed,
   view,
-}: Omit<PickerProps, "onNewCustomer"> &
-  Pick<CustomerSearchProps, "onTyped" | "typed"> &
+}: Omit<PickerProps, "newCustomerRef" | "onNewCustomer"> &
+  Pick<CustomerSearchProps, "onNewCustomer" | "onTyped" | "typed"> &
   Pick<ComponentProps<typeof ReadErrorNotice>, "onBlur" | "onFocus">) {
   if (view.kind === "loading") {
     return <StatusLine>{view.message}</StatusLine>;
@@ -475,6 +521,7 @@ function PickerContent({
     <CustomerSearch
       disabled={disabled}
       onChange={onChange}
+      onNewCustomer={onNewCustomer}
       onTyped={onTyped}
       options={view.options}
       selectedId={selectedId}
@@ -488,7 +535,11 @@ function PickerContent({
  * and the focus goes to the box, inside the dialog, instead of falling on the body. The box lives only while the dialog
  * is open, so a focus held in an earlier opening is never carried to the next one.
  */
-function CustomerPicker({ onNewCustomer, ...props }: PickerProps) {
+function CustomerPicker({
+  newCustomerRef,
+  onNewCustomer,
+  ...props
+}: PickerProps) {
   const focus = useFocusTitleWhenGone<HTMLDivElement>(
     props.view.kind === "error"
   );
@@ -514,6 +565,7 @@ function CustomerPicker({ onNewCustomer, ...props }: PickerProps) {
         {...props}
         onBlur={focus.onBlur}
         onFocus={focus.onFocus}
+        onNewCustomer={onNewCustomer ? handleNew : undefined}
         onTyped={setTyped}
         typed={typed}
       />
@@ -522,6 +574,7 @@ function CustomerPicker({ onNewCustomer, ...props }: PickerProps) {
           className="md:justify-self-start"
           disabled={props.disabled}
           onClick={handleNew}
+          ref={newCustomerRef}
           type="button"
           variant="outline"
         >
@@ -802,7 +855,7 @@ export function useSaleCustomerLink(input: {
     onChosen: handleChosen,
     organizationId: input.organizationId,
   });
-  const { clearNotice } = newCustomer;
+  const { clearNotice, discardDraft } = newCustomer;
   const actions = availableActions(state);
   const chooseAction = actions.find((action) => action.action !== "unassign");
   const removeAction = actions.find((action) => action.action === "unassign");
@@ -815,12 +868,14 @@ export function useSaleCustomerLink(input: {
     setChoosing(true);
     loadCustomers().catch(() => undefined);
   }, [chooseAction, loadCustomers]);
-  // only "Cancelar" throws the customer picked away (once the dialog has closed); Esc and "Fechar" keep it
+  // only "Cancelar" throws away the customer picked (once the dialog has closed) and what was typed in the form of a
+  // new one; Esc and "Fechar" keep both
   const discard = useRef<boolean>(false);
   const cancelChoice = useCallback(() => {
     discard.current = true;
+    discardDraft();
     setChoosing(false);
-  }, []);
+  }, [discardDraft]);
   const dismissChoice = useCallback(() => setChoosing(false), []);
   // the dialog is not drawn without an action (the link could not be read again): without this it would open by itself
   // when a later read works; the customer picked stays, as in Esc and "Fechar"
@@ -938,6 +993,7 @@ export function CustomerDialogs({
           picker={
             <CustomerPicker
               disabled={submitting}
+              newCustomerRef={link.newCustomer.buttonRef}
               onChange={link.handleSelect}
               onNewCustomer={
                 link.newCustomer.allowed ? link.newCustomer.openForm : undefined
