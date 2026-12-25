@@ -151,11 +151,11 @@ describe("a field that is wrong shows at once, before any attempt", () => {
       "Use até 2 casas decimais, com vírgula ou ponto (ex.: 49,90).",
     ],
     [
-      "a price typed with a dot as thousands separator",
+      "a price with a dot out of place",
       (form: SaleFormState) =>
-        updateItem(form, "line-1", { listedUnitPrice: "1.234,50" }),
+        updateItem(form, "line-1", { listedUnitPrice: "12.34,50" }),
       itemFieldKey("line-1", "listedUnitPrice"),
-      "Digite sem ponto de milhar. Ex.: 1234,50.",
+      "Use até 2 casas decimais, com vírgula ou ponto (ex.: 49,90).",
     ],
     [
       "a price above the limit of 18 whole digits",

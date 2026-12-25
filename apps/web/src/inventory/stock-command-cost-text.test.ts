@@ -37,7 +37,7 @@ function fieldMessageFor(unitCost: string): string | undefined {
 
 describe("the cost refusal texts", () => {
   it("a thousands separator gets its own sentence, not the decimal places one", () => {
-    const message = fieldMessageFor("1.234,50");
+    const message = fieldMessageFor("1.234.567");
     expect(message).toBe("Digite sem ponto de milhar. Ex.: 1234,50.");
     expect(message).not.toContain("casas decimais");
   });

@@ -22,6 +22,7 @@ import {
   formatBrlCents,
   formatCalendarDate,
   formatQuantity,
+  withoutThousandsDots,
 } from "../lib/format";
 import { UNKNOWN_REASON_TEXT } from "../lib/reason-text";
 import {
@@ -211,8 +212,9 @@ const MAX_COST_WHOLE_TEXT = formatQuantity(
   BigInt("9".repeat(MAX_INVENTORY_COST_INTEGER_DIGITS))
 );
 export const COST_TEXT_TOO_LARGE = `O custo de cada unidade pode ir até R$ ${MAX_COST_WHOLE_TEXT}.`;
-// Uma posição acima do maior texto válido (inteiros, vírgula e casas).
+// Uma posição acima do maior texto válido (inteiros, pontos de milhar, vírgula e casas).
 const COST_TEXT_SLACK = 1;
+const COST_TEXT_GROUP_DOTS = Math.floor(MAX_INVENTORY_COST_INTEGER_DIGITS / 3);
 const unitCostPattern = new RegExp(
   `^(\\d+)(?:\\.(\\d{1,${COST_DECIMAL_PLACES}}))?$`
 );
@@ -221,7 +223,11 @@ const groupedThousandsPattern =
 const leadingZerosPattern = /^0+(?=\d)/;
 
 export const MAX_COST_TEXT_LENGTH =
-  MAX_INVENTORY_COST_INTEGER_DIGITS + 1 + COST_DECIMAL_PLACES + COST_TEXT_SLACK;
+  MAX_INVENTORY_COST_INTEGER_DIGITS +
+  COST_TEXT_GROUP_DOTS +
+  1 +
+  COST_DECIMAL_PLACES +
+  COST_TEXT_SLACK;
 
 function parseWholeNumber(text: string, minimum: number): FieldParse<number> {
   const trimmed = text.trim();
@@ -262,21 +268,23 @@ export function stepStockQuantity(
 }
 
 /**
- * A BRL unit cost with up to six decimals; a comma or a dot is the separator. A dot-grouped number ("1.234,50",
- * "1.234.567") is refused apart: a lone "1.234" stays a decimal, because it is ambiguous with thousands.
+ * A BRL unit cost with up to six decimals; a comma or a dot is the separator. Dots at the thousands are taken
+ * with a comma ("1.234,50"); without one, "1.234.567" is refused apart and a lone "1.234" stays a decimal,
+ * because it is ambiguous with thousands.
  */
 export function parseUnitCost(text: string): FieldParse<string> {
   const trimmed = text.trim();
   if (trimmed === "") {
     return { kind: "empty" };
   }
-  if (groupedThousandsPattern.test(trimmed)) {
+  const plain = withoutThousandsDots(trimmed);
+  if (groupedThousandsPattern.test(plain)) {
     return { kind: "thousands_separator" };
   }
   const normalized =
-    trimmed.includes(",") && trimmed.includes(".")
-      ? trimmed
-      : trimmed.replace(",", ".");
+    plain.includes(",") && plain.includes(".")
+      ? plain
+      : plain.replace(",", ".");
   const match = unitCostPattern.exec(normalized);
   if (!match) {
     return { kind: "invalid" };

@@ -12,6 +12,7 @@ import {
 import { addCalendarDays } from "@polaris/domain/inventory/calendar-date";
 import { formatDate } from "@/ui/date-values";
 import { isCalendarDate } from "../lib/dates";
+import { DOT_GROUPED_WHOLE } from "../lib/format";
 import { MONTH_NAMES } from "../lib/month-names";
 import { isDraftChanged } from "../lib/unsent-work";
 
@@ -93,7 +94,6 @@ const currencyPrefix = /^R\$\s*/i;
 const negativeStart = /^[-−]/;
 const allowedCharacters = /^[\d.,]+$/;
 const onlyDigits = /^\d*$/;
-const dotGrouping = /^[1-9]\d{0,2}(\.\d{3})+$/;
 const commaGrouping = /^[1-9]\d{0,2}(,\d{3})+$/;
 const onlyZeros = /^0*$/;
 const leadingZeros = /^0+(?=\d)/;
@@ -104,7 +104,7 @@ interface DecimalParts {
 }
 
 function removeGrouping(whole: string, thousands: "." | ","): string | null {
-  const grouping = thousands === "." ? dotGrouping : commaGrouping;
+  const grouping = thousands === "." ? DOT_GROUPED_WHOLE : commaGrouping;
   if (whole.includes(thousands)) {
     return grouping.test(whole) ? whole.replaceAll(thousands, "") : null;
   }
@@ -144,7 +144,7 @@ function splitDecimalText(text: string): DecimalParts | null {
     return splitAt(text, ",", ".");
   }
   // Only dots: 1.500 and 12.345.678 are thousands, as in pt-BR; 1500.50 and 1.5 are decimals.
-  return dotGrouping.test(text)
+  return DOT_GROUPED_WHOLE.test(text)
     ? { fraction: "", whole: text.replaceAll(".", "") }
     : splitAt(text, ".", ",");
 }
