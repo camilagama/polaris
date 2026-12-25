@@ -20,10 +20,12 @@ import { RefreshButton } from "@/ui/refresh-button";
 import { SlowReadNote } from "@/ui/slow-read-note";
 import { StatusLine } from "@/ui/status-line";
 import { SUPPORT_CLASS } from "@/ui/title-class";
+import { navigateInApp } from "../app-shell/address";
 import { StaleCopyNotice } from "../app-shell/read-wait";
 import { ScreenTitle } from "../app-shell/screen-title";
 import {
   dayCount,
+  HISTORY_PERIOD_STATE,
   type Period,
   type PeriodPreset,
 } from "../dashboard/result-period";
@@ -62,6 +64,7 @@ import {
   type MonthPart,
   NO_CONNECTION_NOTE,
   NoFiguresCards,
+  type TodaySales,
 } from "./home-kpi-cards";
 import { LowerBlocks } from "./home-lower-blocks";
 import {
@@ -465,7 +468,8 @@ function readBlocks(
   figures: HomeFigures,
   chosen: ChosenView | null,
   rhythm: Rhythm,
-  todayShown = true
+  todayShown = true,
+  todaySales?: TodaySales
 ): Blocks {
   const shown = chosen ? chosen.summary : figures.month;
   // a period that sold nothing has no ranking to read: the block says so, as the chart does
@@ -491,6 +495,7 @@ function readBlocks(
       <KpiCards
         figures={figures}
         month={chosen?.month ?? { kind: "figures" }}
+        todaySales={todaySales}
         todayShown={todayShown && series}
       />
     ),
@@ -535,7 +540,8 @@ function figureBlocks(
   chosen: ChosenView | null,
   onRetryRhythm: () => void,
   firstSteps: FirstStepsMemory,
-  focus: Pick<HomeRetryFocus, "figures" | "rhythm">
+  focus: Pick<HomeRetryFocus, "figures" | "rhythm">,
+  todaySales: TodaySales
 ): Blocks {
   const { checklist, figures } = state;
   if (figures.status === "hidden") {
@@ -586,11 +592,13 @@ function figureBlocks(
       main: <ChecklistBlock checklist={checklist.data} />,
     };
   }
-  return readBlocks(figures.data, chosen, {
-    focus: focus.rhythm,
-    onRetry: onRetryRhythm,
-    source: state.rhythm,
-  });
+  return readBlocks(
+    figures.data,
+    chosen,
+    { focus: focus.rhythm, onRetry: onRetryRhythm, source: state.rhythm },
+    true,
+    todaySales
+  );
 }
 
 const NO_BLOCKS: Blocks = {
@@ -652,6 +660,7 @@ function pageBlocks({
   state,
   timezone,
   today,
+  todaySales,
 }: {
   canSellOffline: boolean;
   chosen: ChosenView | null;
@@ -667,6 +676,8 @@ function pageBlocks({
   state: HomeState;
   timezone: string | null;
   today: string;
+  /** Only the server's figures lead to the Histórico: the copy's blocks do not take it. */
+  todaySales: TodaySales;
 }): { blocks: Blocks; oneLine: boolean; updated: React.ReactNode } {
   if (offline === null) {
     if (failed?.figures) {
@@ -692,7 +703,8 @@ function pageBlocks({
         chosen,
         retryRhythm,
         firstSteps,
-        retryFocus
+        retryFocus,
+        todaySales
       ),
       oneLine: true,
       updated: figuresLine(state, timezone, today),
@@ -753,6 +765,13 @@ function pageBlocks({
       offline.figures.stale
     ),
   };
+}
+
+/** The Histórico on the store's day, with no situation: its footer then says the net sales of the period, as the card does. */
+function openSalesOfDay(day: string) {
+  navigateInApp("/sales/history", {
+    [HISTORY_PERIOD_STATE]: { from: day, to: day },
+  });
 }
 
 /** Narrower than 640 px (`sm`): the short writing of the line under the title, which fits one line at 320 px; from 640 px the long one fits. */
@@ -1358,12 +1377,18 @@ export function HomePage() {
     goalCardHasControls({ offline, readsGoals: reads.goals, state, view }),
     retryFocus.title
   );
+  const figures = state.figures.status === "ready" ? state.figures.data : null;
+  // the copy, a failed read, no connection and a refused session take the arrow of `Vendas hoje` away, sometimes with
+  // its whole card
+  const todayArrow = useFocusTitleWhenGone<HTMLHeadingElement>(
+    view === null && figures !== null && !state.sessionRefused,
+    retryFocus.title
+  );
   // with the session refused nothing about the stock is known: only this device's own line can be said
   const stock: HomeState["stock"] =
     state.sessionRefused || offline ? { status: "hidden" } : state.stock;
   const canSellOffline = useLocalWorkspace(organizationId) !== null;
   const refused = snapshot?.counts.rejected ?? 0;
-  const figures = state.figures.status === "ready" ? state.figures.data : null;
   const soldWithoutCost = figures
     ? figures.month.quality.itemLinesWithUnknownCost
     : null;
@@ -1417,6 +1442,11 @@ export function HomePage() {
         state,
         timezone,
         today,
+        todaySales: {
+          focus: todayArrow,
+          onOpen: openSalesOfDay,
+          title: retryFocus.title,
+        },
       });
   const { refresh, refreshing } = refreshGesture(
     online,

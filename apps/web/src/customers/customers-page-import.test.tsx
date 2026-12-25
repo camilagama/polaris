@@ -2,7 +2,15 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRef } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { StaticOrganizationProvider } from "../lib/current-organization";
 import { CustomersPage } from "./customers-page";
 import { CustomersHeader } from "./customers-page-parts";
@@ -51,6 +59,11 @@ function renderHeader(isOffline: boolean, onImport: () => void) {
   );
   return screen.getByRole("button", { name: "Importar planilha" });
 }
+
+// The first import of the real dialog transforms and runs its whole module graph, which takes about as long as the whole wait for the dialog: it happens before the test, so that wait measures the screen.
+beforeAll(async () => {
+  await vi.importActual("./customer-import/customer-import-dialog");
+}, 60_000);
 
 beforeEach(() => {
   connection.online = true;
