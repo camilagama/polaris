@@ -57,6 +57,7 @@ import {
   availableActions,
   beginLinkSubmission,
   buildLinkCommand,
+  CHOOSE_CUSTOMER_HINT,
   type CustomerOption,
   currentCustomerId,
   currentCustomerLoaded,
@@ -110,7 +111,7 @@ function sendCommand(command: LinkCommand): Promise<SaleCustomerLinkChange> {
 const UNREAD_ASSIGN: ActionState = {
   action: "assign",
   enabled: false,
-  hint: null,
+  hint: CHOOSE_CUSTOMER_HINT,
   label: actionButtonLabels.assign,
 };
 
@@ -1173,7 +1174,7 @@ export function CustomerHistory({
 interface SaleCustomerPanelProps {
   /**
    * Inside the card of the sale just confirmed: no card of its own and, as `useSaleCustomerLink` says, the choice
-   * first. Without it the panel has its own block (the detail and the customer page).
+   * first. Without it the panel has its own block.
    */
   afterSale?: boolean;
   headingLevel: 2 | 3;

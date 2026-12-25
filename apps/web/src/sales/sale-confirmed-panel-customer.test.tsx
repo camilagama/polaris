@@ -196,11 +196,12 @@ describe("the customer of a sale just confirmed", () => {
     const dialog = await tapAssociate();
     await waitFor(() => expect(listCustomers).toHaveBeenCalledTimes(1));
     expect(within(dialog).getByText(LOADING)).toBeTruthy();
-    expect(
-      within(dialog)
-        .getByRole("button", ASSOCIATE)
-        .getAttribute("aria-disabled")
-    ).toBe("true");
+    const send = within(dialog).getByRole("button", ASSOCIATE);
+    expect(send.getAttribute("aria-disabled")).toBe("true");
+    const reason = send.getAttribute("aria-describedby") ?? "";
+    expect(document.getElementById(reason)?.textContent).toBe(
+      "Escolha um cliente ativo."
+    );
     await submit(dialog);
     expect(assignCustomer).not.toHaveBeenCalled();
     read.resolve(link(null));
