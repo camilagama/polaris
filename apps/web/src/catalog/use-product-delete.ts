@@ -88,7 +88,7 @@ interface ProductDeleteOptions {
   onStart: () => void;
   organizationId: string;
   /** Reads the list again (a refusal says the list may be old). The answer, when there is one, comes once the read ended. */
-  refresh: () => undefined | Promise<unknown>;
+  refresh: () => unknown;
   workspace: Workspace;
 }
 
@@ -151,9 +151,10 @@ export function useProductDelete({
 
   /** After a deletion: the neighbour's menu, or, while the server's list is read again, the status tab first. */
   const aimAtNeighbour = useCallback(
-    (id: string | null, read: undefined | Promise<unknown>) => {
+    (id: string | null, read: unknown) => {
       // without the local copy the list is a skeleton until read again, and the neighbour's menu leaves with it
-      const awaited = !workspace && id && read ? { id, tab: null } : null;
+      const awaited =
+        !workspace && id && read instanceof Promise ? { id, tab: null } : null;
       awaitedNeighbour.current = awaited;
       focusAfter.current = () =>
         awaited && awaitedNeighbour.current === awaited
@@ -162,7 +163,7 @@ export function useProductDelete({
             document.querySelector<HTMLElement>(STATUS_TAB));
       if (awaited) {
         // a failed read swaps the list for its alert: no menu to go to, and the wait ends the same way
-        read?.then(() => setReread(awaited));
+        Promise.resolve(read).then(() => setReread(awaited));
       }
     },
     [workspace]
