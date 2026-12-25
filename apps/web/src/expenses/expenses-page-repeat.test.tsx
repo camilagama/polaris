@@ -263,16 +263,29 @@ describe('"Lançar de novo" numa despesa', () => {
   ] as const)(
     "com as categorias ainda em leitura, o campo se resolve quando chegam (%s)",
     async (status, shown) => {
-      const answer = Promise.withResolvers<{
-        categories: ExpenseCategoryReadModel[];
-      }>();
-      api.listCategories.mockReturnValue(answer.promise);
+      let answer: (value: { categories: ExpenseCategoryReadModel[] }) => void =
+        () => undefined;
+      api.listCategories.mockReturnValue(
+        new Promise((resolve) => {
+          answer = resolve;
+        })
+      );
       const user = userEvent.setup();
       renderPage();
       await repeat(user);
       expect(categoryField().textContent).toBe("Escolha uma categoria");
-      answer.resolve({ categories: [category(FRETE, "Frete", status)] });
-      await waitFor(() => expect(categoryField().textContent).toContain(shown));
+      answer({
+        categories: [
+          category(FRETE, "Frete", status),
+          category(EMBALAGEM, "Embalagem"),
+        ],
+      });
+      // the other category among the options says the read reached the form: only then the field means something
+      await user.click(categoryField());
+      await screen.findByRole("option", { name: "Embalagem" });
+      await user.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("option")).toBeNull());
+      expect(categoryField().textContent).toBe(shown);
     }
   );
 
