@@ -108,6 +108,20 @@ describe("Estoque nas Configurações, o que a volta da conexão lê", () => {
     expect(screen.queryByText(LOAD_ERROR)).toBeNull();
   });
 
+  it("o foco que estava em 'Tentar novamente' vai ao título quando o aviso sai sozinho", async () => {
+    server.get
+      .mockRejectedValueOnce(serverError)
+      .mockResolvedValue({ lowStockThreshold: 3 });
+    await openTab();
+    screen.getByRole("button", { name: "Tentar novamente" }).focus();
+
+    await dropAndReturn();
+
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { name: "Estoque" })
+    );
+  });
+
   it("com o erro do servidor e sem queda, não lê sozinha", async () => {
     server.get.mockRejectedValue(serverError);
     const view = await openTab();

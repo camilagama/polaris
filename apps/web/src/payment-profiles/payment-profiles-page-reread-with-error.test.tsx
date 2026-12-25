@@ -1,10 +1,11 @@
 // @vitest-environment happy-dom
 import type { PaymentProfileReadModel } from "@polaris/contracts";
 import { act, cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { browserConnection } from "../lib/browser-connection";
 
-const server = vi.hoisted(() => ({ list: vi.fn() }));
+const server = vi.hoisted(() => ({ archive: vi.fn(), list: vi.fn() }));
 
 vi.mock("../lib/current-organization", () => ({
   useCurrentOrganization: () => ({
@@ -15,7 +16,7 @@ vi.mock("../lib/current-organization", () => ({
 vi.mock("../lib/orpc", () => ({
   orpcClient: {
     paymentProfile: {
-      archive: vi.fn(),
+      archive: server.archive,
       create: vi.fn(),
       list: server.list,
       restore: vi.fn(),
@@ -149,6 +150,41 @@ describe("Formas de receber, o que a volta da conexão lê", () => {
 
     expect(server.list).toHaveBeenCalledTimes(1);
     expect(screen.getByText(LOAD_ERROR)).toBeTruthy();
+  });
+
+  it("com a lista já lida e a releitura com erro, a queda e volta não lê de novo", async () => {
+    server.list
+      .mockResolvedValueOnce({ profiles: [MAQUININHA] })
+      .mockRejectedValue(serverError);
+    server.archive.mockResolvedValue({ changed: true, profile: MAQUININHA });
+    const user = userEvent.setup();
+    await openPage();
+    await user.click(
+      screen.getByRole("button", { name: "Mais ações para Maquininha" })
+    );
+    await user.click(
+      await screen.findByRole("menuitem", {
+        name: "Arquivar forma de receber Maquininha",
+      })
+    );
+    expect(await screen.findByText(LOAD_ERROR)).toBeTruthy();
+
+    await dropAndReturn();
+
+    expect(server.list).toHaveBeenCalledTimes(2);
+  });
+
+  it("a releitura depois do erro do servidor mostra o carregamento no lugar do aviso", async () => {
+    server.list.mockRejectedValueOnce(serverError);
+    await openPage();
+    const answer = holdNextRead();
+
+    await dropAndReturn();
+
+    expect(loadingStatus()).not.toBeNull();
+    expect(screen.queryByText(LOAD_ERROR)).toBeNull();
+    await answer();
+    expect(screen.getByText("Maquininha")).toBeTruthy();
   });
 
   it("a releitura da lista que não carregou mostra o carregamento, não a frase da conexão", async () => {

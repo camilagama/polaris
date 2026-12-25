@@ -36,6 +36,7 @@ import {
 } from "../lib/rpc-error";
 import { writeStockSettingsCache } from "../lib/stock-settings-cache";
 import { useHoldSwap } from "../lib/unsent-work";
+import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { useIsMobile } from "../lib/use-mobile";
 import { describedBy, FieldTexts } from "../sales/sale-fields";
 import {
@@ -92,6 +93,9 @@ function StockAlertForm({ organizationId }: { organizationId: string }) {
   const feedbackRef = useRef<HTMLDivElement>(null);
   const request = useRef(0);
   const focusFeedback = useFeedbackFocus(feedbackRef);
+  const retryFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    loadError !== null
+  );
   useConnectionNoticeForm(read);
   useHoldSwap(read && !pending && text !== savedText);
 
@@ -205,11 +209,19 @@ function StockAlertForm({ organizationId }: { organizationId: string }) {
   return (
     <div className="grid gap-4">
       <TitleLine tabNamesIt={!phone}>
-        <ScreenTitle>Estoque</ScreenTitle>
+        <ScreenTitle ref={retryFocus.title} tabIndex={-1}>
+          Estoque
+        </ScreenTitle>
       </TitleLine>
       <ResultNotice error={error} notice={notice} regionRef={feedbackRef} />
       {loadError ? (
-        <ReadErrorNotice busy={loading} message={loadError} onRetry={retry} />
+        <ReadErrorNotice
+          busy={loading}
+          message={loadError}
+          onBlur={retryFocus.onBlur}
+          onFocus={retryFocus.onFocus}
+          onRetry={retry}
+        />
       ) : null}
       {read ? (
         <Block aria-labelledby={TITLE_ID}>

@@ -1,9 +1,19 @@
 // @vitest-environment happy-dom
-import { act, cleanup, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { browserConnection } from "../lib/browser-connection";
 
-const server = vi.hoisted(() => ({ list: vi.fn(), setup: vi.fn() }));
+const server = vi.hoisted(() => ({
+  list: vi.fn(),
+  publish: vi.fn(),
+  setup: vi.fn(),
+}));
 
 vi.mock("../lib/current-organization", () => ({
   useCurrentOrganization: () => ({
@@ -15,7 +25,7 @@ vi.mock("../lib/orpc", () => ({
   orpcClient: {
     product: { list: server.list },
     publicCatalog: {
-      publishProducts: vi.fn(),
+      publishProducts: server.publish,
       setPublished: vi.fn(),
       setup: server.setup,
       unpublishProducts: vi.fn(),
@@ -140,6 +150,27 @@ describe("Catálogo público, o que a volta da conexão lê", () => {
 
     expect(loadedPage()).not.toBeNull();
     expect(screen.queryByText(LOAD_ERROR)).toBeNull();
+  });
+
+  it("com a página lida e a releitura com erro, a queda e volta não lê de novo", async () => {
+    server.setup.mockResolvedValueOnce(SETUP).mockRejectedValue(serverError);
+    server.list.mockResolvedValue({
+      products: [{ id: "product-a", name: "Caneca" }],
+    });
+    server.publish.mockResolvedValue({ published: 1 });
+    await openPage();
+    await act(async () => {
+      await Promise.resolve(
+        fireEvent.click(
+          screen.getByRole("switch", { name: "Mostrar Caneca no catálogo" })
+        )
+      );
+    });
+    expect(await screen.findByText(LOAD_ERROR)).toBeTruthy();
+
+    await dropAndReturn();
+
+    expect(server.setup).toHaveBeenCalledTimes(2);
   });
 
   it("com a página lida, a queda e volta não lê de novo", async () => {
