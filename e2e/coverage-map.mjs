@@ -335,8 +335,11 @@ export const FILE_SCREENS = [
     ],
   },
   {
+    files: ["apps/web/src/catalog/product-fields.tsx"],
+    screens: ["customers", "products", "sale", "sale-detail", "settings"],
+  },
+  {
     files: [
-      "apps/web/src/catalog/product-fields.tsx",
       "apps/web/src/catalog/product-list.tsx",
       "apps/web/src/catalog/products-page-parts.tsx",
     ],
@@ -617,7 +620,10 @@ export const FILE_SCREENS = [
   {
     files: [
       "apps/web/src/customers/customer-draft.ts",
+      "apps/web/src/customers/customer-form.tsx",
       "apps/web/src/customers/customers-model.ts",
+      "apps/web/src/customers/local-customers.ts",
+      "apps/web/src/customers/use-customer-save.ts",
     ],
     screens: ["customers", "sale", "sale-detail"],
   },
@@ -945,6 +951,11 @@ export const SPEC_SCREENS = {
   ],
   "apps/web/e2e/carregando-so-leitor.e2e.ts": ["home", "customers", "expenses"],
   "apps/web/e2e/cliente-da-venda-busca.e2e.ts": [
+    "home",
+    "inventory",
+    "sale-detail",
+  ],
+  "apps/web/e2e/cliente-da-venda-novo.e2e.ts": [
     "home",
     "inventory",
     "sale-detail",
