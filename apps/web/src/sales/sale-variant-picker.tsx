@@ -335,7 +335,10 @@ export function VariantSearch({
             {view.kind === "empty" ? view.message : null}
             {view.kind === "no-match" ? (
               <div className="grid justify-items-start gap-2">
-                <p>{view.message}</p>
+                {/* a long word typed with no space must not push the list sideways */}
+                <p className="min-w-0 [overflow-wrap:anywhere]">
+                  {view.message}
+                </p>
                 <NewProductLink
                   href={view.href}
                   onKeyDown={handleNewProductKeyDown}
