@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import SearchIcon from "lucide-react/dist/esm/icons/search";
 import { withoutRetryAsk } from "@/lib/retry-notice";
 import { Button } from "@/ui/button";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
@@ -28,6 +29,17 @@ import {
   DialogTitle,
 } from "@/ui/dialog";
 import { useGuardedDialog } from "@/ui/use-guarded-dialog";
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+} from "@/ui/combobox";
+import { Field, FieldDescription, FieldLabel } from "@/ui/field";
+import { InputGroup, InputGroupAddon } from "@/ui/input-group";
+import { filterCustomers } from "../customers/customers-model";
 import { type NewestRead, overtakenResult } from "../lib/newest-read";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
@@ -44,6 +56,8 @@ import {
   currentCustomerLoadFailed,
   currentCustomerLoading,
   currentCustomerView,
+  type CustomerOption,
+  customerContact,
   customersLoaded,
   customersLoadFailed,
   customersLoading,
@@ -71,7 +85,6 @@ import {
   VALUES_UNCHANGED_NOTE,
 } from "./sale-customer-link-model";
 import { CurrentCustomerSummary } from "./customer-summary";
-import { SelectField } from "./sale-fields";
 import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 
 const CUSTOMER_PANEL_TITLE = "Cliente da venda";
@@ -129,7 +142,7 @@ interface ChooseDialogProps {
 /**
  * The customer to associate, or to change to, in a form dialog (the whole screen on a phone): the picker and the one
  * button that sends it, off with its reason (`aria-disabled`) until a customer other than the current is chosen. Esc
- * and "Fechar" are "Cancelar" (nothing closes while it is sending).
+ * and "Fechar" send nothing and keep the customer picked; nothing closes while it is sending.
  */
 function ChooseDialog({
   action,
@@ -258,6 +271,145 @@ function RemoveDialog({
   );
 }
 
+type BaseUIKeyboardEvent = Parameters<
+  NonNullable<ComponentProps<typeof ComboboxInput>["onKeyDown"]>
+>[0];
+
+// only what the person types: Base UI also writes the field when it closes
+const TYPING_REASONS = new Set(["input-change"]);
+const customerName = (customer: CustomerOption) => customer.name;
+const sameCustomer = (left: CustomerOption, right: CustomerOption) =>
+  left.id === right.id;
+
+function CustomerOptionText({ option }: { option: CustomerOption }) {
+  const contact = customerContact(option);
+  return (
+    <>
+      <span className={NAME_CLASS}>{option.name}</span>
+      {contact ? (
+        <span className={`${SUPPORT_CLASS} [overflow-wrap:anywhere]`}>
+          {contact}
+        </span>
+      ) : null}
+    </>
+  );
+}
+
+interface CustomerSearchProps {
+  disabled: boolean;
+  onChange: (customerId: string) => void;
+  options: CustomerOption[];
+  selectedId: string;
+}
+
+/**
+ * The customer typed by name, phone or e-mail, in the search field of the variant picker: the list opens on a touch,
+ * on typing or on ArrowDown and is filtered on the device (`filterCustomers`). Only a suggestion picks a customer:
+ * typing over the one picked drops it, so what is sent is always what the field says.
+ */
+function CustomerSearch({
+  disabled,
+  onChange,
+  options,
+  selectedId,
+}: CustomerSearchProps) {
+  const [typed, setTyped] = useState("");
+  const [open, setOpen] = useState(false);
+  const groupRef = useRef<HTMLDivElement>(null);
+  const fieldId = "sale-customer-select";
+  const contactId = `${fieldId}-contact`;
+  const labelId = `${fieldId}-label`;
+  const selected = options.find((option) => option.id === selectedId) ?? null;
+  const contact = selected ? customerContact(selected) : "";
+  // with a customer picked the field holds its name, which is no search: the list opens whole
+  const found = selected ? options : filterCustomers(options, typed);
+
+  const handleInputValue = useCallback(
+    (value: string, details: { reason: string }) => {
+      if (TYPING_REASONS.has(details.reason)) {
+        setTyped(value);
+        onChange("");
+      }
+    },
+    [onChange]
+  );
+  const handleValue = useCallback(
+    (option: CustomerOption | null) => {
+      setTyped("");
+      onChange(option?.id ?? "");
+    },
+    [onChange]
+  );
+  const handleKeyDown = useCallback(
+    (event: BaseUIKeyboardEvent) => {
+      // Enter chooses the highlighted suggestion and never sends the dialog from the search field
+      if (event.key === "Enter") {
+        event.preventDefault();
+      }
+      // closed, Base UI would empty the field and keep the Esc: it belongs to the dialog, which keeps the choice
+      if (event.key === "Escape" && !open) {
+        event.preventBaseUIHandler();
+      }
+    },
+    [open]
+  );
+
+  return (
+    <Field>
+      <FieldLabel htmlFor={fieldId} id={labelId}>
+        Cliente
+      </FieldLabel>
+      <Combobox
+        autoHighlight
+        disabled={disabled}
+        filter={null}
+        inputValue={selected ? selected.name : typed}
+        isItemEqualToValue={sameCustomer}
+        items={found}
+        itemToStringLabel={customerName}
+        onInputValueChange={handleInputValue}
+        onOpenChange={setOpen}
+        onValueChange={handleValue}
+        open={open}
+        value={selected}
+      >
+        <InputGroup ref={groupRef}>
+          <InputGroupAddon>
+            <SearchIcon aria-hidden="true" />
+          </InputGroupAddon>
+          <ComboboxInput
+            aria-describedby={contact ? contactId : undefined}
+            autoComplete="off"
+            // cheap to type again: only a customer picked holds the swap of the build (pwa/swap-guard.ts)
+            data-swap-ignore=""
+            id={fieldId}
+            onKeyDown={handleKeyDown}
+            placeholder="Nome, telefone ou e-mail"
+            type="search"
+          />
+        </InputGroup>
+        <ComboboxContent anchor={groupRef}>
+          <ComboboxEmpty className="[overflow-wrap:anywhere]">
+            Nenhum cliente com “{typed.trim()}”.
+          </ComboboxEmpty>
+          <ComboboxList aria-labelledby={labelId}>
+            {(option: CustomerOption) => (
+              <ComboboxItem key={option.id} value={option}>
+                <CustomerOptionText option={option} />
+              </ComboboxItem>
+            )}
+          </ComboboxList>
+        </ComboboxContent>
+      </Combobox>
+      {contact ? (
+        <FieldDescription className="[overflow-wrap:anywhere]" id={contactId}>
+          {contact}
+        </FieldDescription>
+      ) : null}
+    </Field>
+  );
+}
+
 interface PickerProps {
   disabled: boolean;
   onChange: (customerId: string) => void;
@@ -300,15 +452,11 @@ function PickerContent({
     );
   }
   return (
-    <SelectField
+    <CustomerSearch
       disabled={disabled}
-      id="sale-customer-select"
-      label="Cliente"
       onChange={onChange}
       options={view.options}
-      placeholder="Escolha um cliente"
-      value={selectedId}
-      wrapOptions
+      selectedId={selectedId}
     />
   );
 }

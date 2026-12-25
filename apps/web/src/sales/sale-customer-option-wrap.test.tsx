@@ -86,7 +86,7 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-describe("opções do select quebram linha só onde a tela pede", () => {
+describe("a opção comprida quebra linha no campo de cliente e não nos selects", () => {
   it("no campo de cliente, a opção comprida quebra em linhas no menu", async () => {
     render(
       <StaticOrganizationProvider
@@ -111,9 +111,11 @@ describe("opções do select quebram linha só onde a tela pede", () => {
     await userEvent.click(
       await within(dialog).findByRole("combobox", { name: "Cliente" })
     );
-    await screen.findByRole("option", { name: LONG_NAME });
-    const classes = itemText(LONG_NAME);
-    expect(classes).toContain("break-words");
+    const option = await screen.findByRole("option", {
+      name: new RegExp(`^${LONG_NAME} `),
+    });
+    const classes = within(option).getByText(LONG_NAME).className;
+    expect(classes).toContain("[overflow-wrap:anywhere]");
     expect(classes).not.toContain("whitespace-nowrap");
   });
 

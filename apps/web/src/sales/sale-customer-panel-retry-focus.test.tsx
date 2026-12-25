@@ -18,6 +18,7 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { settleLateRead } from "../lib/late-read-test-support";
 
+const BRUNO_OPTION = /^Bruno /;
 const getCustomerLink = vi.fn();
 const getCustomer = vi.fn();
 const assignCustomer = vi.fn();
@@ -278,7 +279,9 @@ describe("a lista de clientes do diálogo que falhou", () => {
     await userEvent.click(
       await within(dialog).findByRole("combobox", { name: "Cliente" })
     );
-    await userEvent.click(await screen.findByRole("option", { name: "Bruno" }));
+    await userEvent.click(
+      await screen.findByRole("option", { name: BRUNO_OPTION })
+    );
     expect(dialog.contains(document.activeElement)).toBe(true);
     expectNoWrites();
   });
