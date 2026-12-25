@@ -1,25 +1,16 @@
-import ArrowRightIcon from "lucide-react/dist/esm/icons/arrow-right";
-import {
-  type ReactNode,
-  type RefObject,
-  useCallback,
-  useMemo,
-  useState,
-} from "react";
+import { type RefObject, useCallback, useMemo, useState } from "react";
 import { HeroPercent, HeroValue, KPI_STRIP, KpiTile } from "@/ui/kpi-card";
 import {
   chipOf,
   IncompleteSign,
   incompleteDetail,
 } from "../home/home-kpi-cards";
-import { salesCountText } from "../home/home-model";
 import { kpiStripParts } from "../home/kpi-strip-parts";
 import { useHiddenValues } from "../lib/hidden-values";
 import {
   cogsCoverageOf,
   type StoredPeriodSummary,
 } from "../lib/period-summary-cache";
-import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { useIsMobile } from "../lib/use-mobile";
 import {
   ESTIMATED_RESULT_LABEL,
@@ -34,6 +25,7 @@ import {
 } from "./missing-input";
 import { type ResultKpis, resultKpis, untilText } from "./result-kpis";
 import { type Period, periodRangeLabel } from "./result-period";
+import { useSalesCover } from "./sales-cover";
 import type { ComparisonDays, ComparisonSales } from "./use-period-summary";
 
 /** What the margin says when no cost of the period is known (never a margin made of zero costs). */
@@ -95,43 +87,6 @@ const NO_DAYS: readonly never[] = [];
 const MIN_SPARK_POINTS = 3;
 
 /**
- * The way from the sales card to the Histórico: the whole card is the target. The button is an arrow at the end of the
- * title row, and its `::after` covers the tile (the button stays static, so the cover is measured against the tile);
- * the (i) and the keyboard control of the sparkline stay above it (`z-10`), as the title of the Resultado card of the
- * Início does. Its name says what it opens and the dates, from the first day to today, the ones of the pill it opens.
- * The count on the support line is text, as on the Início, so the line stays one line.
- */
-function SalesCover({
-  count,
-  focus,
-  onOpen,
-  period,
-  today,
-}: {
-  count: number;
-  focus: Pick<ReturnType<typeof useFocusTitleWhenGone>, "onBlur" | "onFocus">;
-  onOpen: (period: Period) => void;
-  period: Period;
-  today: string;
-}) {
-  const label = count === 1 ? "Ver a venda" : `Ver as ${salesCountText(count)}`;
-  const handleClick = useCallback(() => onOpen(period), [onOpen, period]);
-  return (
-    <button
-      aria-label={`${label} de ${periodRangeLabel(period, today)} no Histórico`}
-      className="focus-ring -my-3.25 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground after:absolute after:inset-0 after:rounded-xl hover:text-foreground focus-visible:-outline-offset-2"
-      data-kpi-sales-link=""
-      onBlur={focus.onBlur}
-      onClick={handleClick}
-      onFocus={focus.onFocus}
-      type="button"
-    >
-      <ArrowRightIcon aria-hidden="true" className="size-4" />
-    </button>
-  );
-}
-
-/**
  * The period the cover of the sales card opens, when the count is the server's for the whole period (none while a day is read on the
  * sparkline, whose count is another, nor with no sale, no connection or a copy of the device). The period is from its
  * first day to today, since nothing is sold after it.
@@ -154,38 +109,6 @@ function salesCoverPeriod({
     return { from: period.from, to };
   }
   return null;
-}
-
-/** The cover of the sales card, with the focus it leaves behind going to the title: the hook follows the cover itself, not only the connection. */
-function useSalesCover({
-  count,
-  onOpen,
-  period,
-  reading,
-  title,
-  today,
-}: {
-  count: number;
-  onOpen: ((period: Period) => void) | null;
-  period: Period;
-  reading: boolean;
-  title: RefObject<HTMLHeadingElement | null> | undefined;
-  today: string;
-}): ReactNode {
-  const opens = salesCoverPeriod({ count, onOpen, period, reading, today });
-  const focus = useFocusTitleWhenGone<HTMLHeadingElement>(
-    opens !== null,
-    title
-  );
-  return opens && onOpen ? (
-    <SalesCover
-      count={count}
-      focus={focus}
-      onOpen={onOpen}
-      period={opens}
-      today={today}
-    />
-  ) : null;
 }
 
 interface ResultCardsProps {
@@ -230,13 +153,23 @@ export function ResultCardsView({
   const [hidden] = useHiddenValues();
   const { cards, quality } = summary;
   const daily = summary.daily ?? NO_DAYS;
-  const cover = useSalesCover({
+  const opens = salesCoverPeriod({
     count: cards.salesCount,
     onOpen: onOpenSales,
     period: summary.period,
     reading: index !== null,
-    title,
     today,
+  });
+  const cover = useSalesCover({
+    count: cards.salesCount,
+    title,
+    way:
+      opens && onOpenSales
+        ? {
+            onOpen: () => onOpenSales(opens),
+            when: `de ${periodRangeLabel(opens, today)}`,
+          }
+        : null,
   });
   const kpis = useMemo(
     () =>
