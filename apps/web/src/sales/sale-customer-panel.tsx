@@ -1,3 +1,5 @@
+import type { CustomerReadModel } from "@polaris/contracts";
+import SearchIcon from "lucide-react/dist/esm/icons/search";
 import {
   type ComponentProps,
   type FormEvent,
@@ -8,16 +10,18 @@ import {
   useRef,
   useState,
 } from "react";
-import SearchIcon from "lucide-react/dist/esm/icons/search";
 import { withoutRetryAsk } from "@/lib/retry-notice";
-import { Button } from "@/ui/button";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { BlockHeader as Heading } from "@/ui/block-header";
-import { ReadErrorNotice } from "@/ui/read-error-notice";
-import { ResultAlert, ResultNotice } from "@/ui/result-notice";
-import { RetryButton } from "@/ui/retry-button";
-import { StatusLine } from "@/ui/status-line";
-import { TextLink } from "@/ui/text-link";
+import { Button } from "@/ui/button";
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+} from "@/ui/combobox";
 import {
   Dialog,
   DialogBody,
@@ -28,36 +32,35 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/ui/dialog";
-import { useGuardedDialog } from "@/ui/use-guarded-dialog";
-import {
-  Combobox,
-  ComboboxContent,
-  ComboboxEmpty,
-  ComboboxInput,
-  ComboboxItem,
-  ComboboxList,
-} from "@/ui/combobox";
 import { Field, FieldDescription, FieldLabel } from "@/ui/field";
 import { InputGroup, InputGroupAddon } from "@/ui/input-group";
+import { ReadErrorNotice } from "@/ui/read-error-notice";
+import { ResultAlert, ResultNotice } from "@/ui/result-notice";
+import { RetryButton } from "@/ui/retry-button";
+import { StatusLine } from "@/ui/status-line";
+import { TextLink } from "@/ui/text-link";
+import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
+import { useGuardedDialog } from "@/ui/use-guarded-dialog";
 import { CustomerForm } from "../customers/customer-form";
 import { filterCustomers } from "../customers/customers-model";
 import { type NewestRead, overtakenResult } from "../lib/newest-read";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
-import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { useHoldSwap } from "../lib/unsent-work";
+import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
+import { CurrentCustomerSummary } from "./customer-summary";
 import {
   type ActionState,
   actionButtonLabels,
   availableActions,
   beginLinkSubmission,
   buildLinkCommand,
+  type CustomerOption,
   currentCustomerId,
   currentCustomerLoaded,
   currentCustomerLoadFailed,
   currentCustomerLoading,
   currentCustomerView,
-  type CustomerOption,
   customerContact,
   customerPicked,
   customersLoaded,
@@ -86,9 +89,7 @@ import {
   submissionView,
   VALUES_UNCHANGED_NOTE,
 } from "./sale-customer-link-model";
-import { CurrentCustomerSummary } from "./customer-summary";
 import { useSaleNewCustomer } from "./use-sale-new-customer";
-import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 
 const CUSTOMER_PANEL_TITLE = "Cliente da venda";
 
@@ -464,7 +465,7 @@ function PickerContent({
     return (
       <StatusLine>
         {view.message}{" "}
-        <TextLink inline className="text-foreground" href={view.href}>
+        <TextLink className="text-foreground" href={view.href} inline>
           Abrir clientes
         </TextLink>
       </StatusLine>
@@ -861,8 +862,8 @@ export function useSaleCustomerLink(input: {
   }, [handleRetryName]);
 
   return {
-    askRemove,
     asking,
+    askRemove,
     cancelChoice,
     cancelRemove,
     choiceClosed,
