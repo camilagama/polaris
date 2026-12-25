@@ -306,8 +306,7 @@ const QUIET_SHARE_REFUSALS: readonly string[] = [
 /**
  * The address of the live catalog, written once: the link that opens it, the address itself and "Copiar" in one row that
  * breaks when it does not fit, as in Ajuda. Copying needs no connection. Without the clipboard (an http page, an old
- * browser) the person selects the address. Where the device can share, "Compartilhar" stays beside "Copiar", the two
- * breaking to the next line together.
+ * browser) the person selects the address.
  */
 function LiveAddress({ address }: { address: string }) {
   const [notice, setNotice] = useState<AddressNotice | null>(null);
@@ -359,7 +358,7 @@ function LiveAddress({ address }: { address: string }) {
           copyButton
         )}
       </div>
-      {/* a sentence that reports the result of an action stays in the foreground, never the muted tone; the copy and share errors use this paragraph */}
+      {/* a sentence that reports the result of an action stays in the foreground, never the muted tone */}
       <p className="m-0 not-empty:mt-2 text-support" role="status">
         {notice ? ADDRESS_NOTICE_TEXT[notice] : null}
       </p>

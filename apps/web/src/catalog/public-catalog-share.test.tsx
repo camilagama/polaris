@@ -60,7 +60,6 @@ async function click(button: HTMLElement) {
 
 const copy = () => click(screen.getByRole("button", { name: "Copiar" }));
 
-/** The single line of notices under the address row. */
 const noticeLine = () =>
   screen.getByRole("button", { name: SHARE_NAME }).closest(".mt-3")
     ?.lastElementChild?.textContent;
@@ -182,6 +181,7 @@ describe("Compartilhar o endereço do catálogo no ar", () => {
     setNavigator("share", share);
     renderCard();
     await click(shareButton());
+    expect(noticeLine()).toBe(SHARE_FAILED);
     await click(shareButton());
     expect(noticeLine()).toBe("");
     await copy();
