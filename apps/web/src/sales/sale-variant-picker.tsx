@@ -220,7 +220,10 @@ export function VariantSearch({
   const open = requested && !nothingToSell;
   const groupRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const newProductRef = useRef<HTMLAnchorElement>(null);
+  const listActionRef = useRef<HTMLElement | null>(null);
+  const setListAction = useCallback((node: HTMLElement | null) => {
+    listActionRef.current = node;
+  }, []);
   const searchId = searchFieldId(id);
   const errorId = `${id}-error`;
 
@@ -265,10 +268,10 @@ export function VariantSearch({
         }
       }
       // The popup is portaled: the browser's Tab goes on to what follows the field and closes the list on the way
-      const newProduct = open ? newProductRef.current : null;
-      if (event.key === "Tab" && !event.shiftKey && newProduct) {
+      const listAction = open ? listActionRef.current : null;
+      if (event.key === "Tab" && !event.shiftKey && listAction) {
         event.preventDefault();
-        newProduct.focus();
+        listAction.focus();
       }
       if (event.key === "Escape" && !open && onCancel) {
         onCancel();
@@ -279,7 +282,7 @@ export function VariantSearch({
 
   // Leaving the button: from the end of the page the browser would lose the place, so the field takes the focus first.
   // Tab forward is let through, and goes on from the field to what follows it.
-  const handleNewProductKeyDown = useCallback((event: KeyboardEvent) => {
+  const handleListActionKeyDown = useCallback((event: KeyboardEvent) => {
     if (event.key === "Tab" || event.key === "Escape") {
       if (event.shiftKey) {
         event.preventDefault();
@@ -341,8 +344,8 @@ export function VariantSearch({
                 </p>
                 <NewProductLink
                   href={view.href}
-                  onKeyDown={handleNewProductKeyDown}
-                  ref={newProductRef}
+                  onKeyDown={handleListActionKeyDown}
+                  ref={setListAction}
                 />
               </div>
             ) : null}
@@ -351,7 +354,11 @@ export function VariantSearch({
                 <FieldError live="polite">
                   {withoutRetryAsk(view.message)}
                 </FieldError>
-                <RetryButton onClick={handleRetry} />
+                <RetryButton
+                  onClick={handleRetry}
+                  onKeyDown={handleListActionKeyDown}
+                  ref={setListAction}
+                />
               </div>
             ) : null}
           </ComboboxEmpty>
