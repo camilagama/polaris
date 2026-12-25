@@ -96,7 +96,8 @@ async function openSale() {
 
 const item = (index: number) =>
   within(screen.getByRole("group", { name: `Item ${index}` }));
-const fieldValue = (element: HTMLElement) => (element as HTMLInputElement).value;
+const fieldValue = (element: HTMLElement) =>
+  (element as HTMLInputElement).value;
 
 describe("sair da Nova venda por Cadastrar produto e voltar", () => {
   it("mantém itens, preços, desconto e pagamento", async () => {
