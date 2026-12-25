@@ -239,6 +239,9 @@ export function GoalsPanel({
   }, [hasPaused, showPausedHelp]);
   // a goal in progress or paused takes a place, and cancelling it frees the place (T-3)
   const canCancel = state.goals.some((goal) => goal.status === "active");
+  // a list being read, or that could not be read, does not say whether a goal is in progress
+  const readGoals =
+    state.isLoading || state.error !== null ? undefined : state.goals;
   // in the form, and above the list once the form was closed (Esc, or "Conhecer o Pro" on its way)
   const limitExtra =
     feedback?.text === GOAL_LIMIT_REACHED ? (
@@ -381,6 +384,7 @@ export function GoalsPanel({
         onDraftChange={handleDraftChange}
         onSave={handleSave}
         open={creating}
+        readGoals={readGoals}
         saving={busy === "create"}
         today={today}
       />
