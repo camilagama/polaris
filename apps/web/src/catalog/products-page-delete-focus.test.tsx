@@ -187,6 +187,13 @@ function keepOnDevice(products: ProductReadModel[]) {
   device.useCopy = () => useSyncExternalStore(subscribe, () => copy);
 }
 
+/** The neighbour was restored on another device: from now on the list of the server has it on "Ativos". */
+function listNeighbourAsActive() {
+  productList.mockImplementation(() =>
+    Promise.resolve({ products: [{ ...cap, status: "active" }] })
+  );
+}
+
 /** Lets a focus change that was still pending happen before the test looks at it. */
 const settle = () =>
   act(() => new Promise<void>((resolve) => setTimeout(resolve, 50)));
@@ -282,7 +289,9 @@ describe("o foco depois de excluir um produto sem a cópia do aparelho", {
 
   it("não move o foco de quem mudou de aba", async () => {
     const { read, user } = await deleteJacket();
+    listNeighbourAsActive();
     await user.click(tab("Ativos"));
+    await waitFor(() => expect(menuOf("Boné")).toBeTruthy());
 
     await read.succeed();
     await settle();
@@ -292,10 +301,7 @@ describe("o foco depois de excluir um produto sem a cópia do aparelho", {
 
   it("não move o foco quando a aba mudou sem levar o foco", async () => {
     const { read } = await deleteJacket();
-    // the neighbour was restored on another device, so the other tab lists it
-    productList.mockImplementation(() =>
-      Promise.resolve({ products: [{ ...cap, status: "active" }] })
-    );
+    listNeighbourAsActive();
     // some browsers do not focus a button that was tapped
     act(() => tab("Ativos").click());
 
@@ -309,13 +315,22 @@ describe("o foco depois de excluir um produto sem a cópia do aparelho", {
 
   it("não move o foco de quem abriu outro diálogo", async () => {
     const { read, user } = await deleteJacket();
+    listNeighbourAsActive();
+    // "Arquivados" has no button that opens a dialog: the way there is through "Ativos"
     await user.click(tab("Ativos"));
     await user.click(screen.getByRole("button", { name: "Novo produto" }));
     const dialog = await screen.findByRole("dialog");
+    await waitFor(() =>
+      expect(dialog.contains(document.activeElement)).toBe(true)
+    );
 
     await read.succeed();
     await settle();
 
+    // the list is behind the dialog, out of the accessibility tree
+    expect(
+      document.querySelector('[aria-label="Mais ações para Boné"]')
+    ).toBeTruthy();
     expect(dialog.contains(document.activeElement)).toBe(true);
   });
 
