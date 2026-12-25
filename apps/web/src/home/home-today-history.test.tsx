@@ -231,11 +231,13 @@ describe("Vendas hoje abre o Histórico de hoje", () => {
   });
 
   it("enquanto se lê um dia no minigráfico o botão sai, e volta ao soltar", () => {
-    vi.useRealTimers();
+    vi.useFakeTimers({
+      now: new Date(NOW),
+      toFake: ["Date", "setTimeout", "clearTimeout"],
+    });
     render(<HomePage />);
     fireEvent.change(todaySlider(), { target: { value: "28" } });
     expect(anyArrow()).toBeNull();
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     fireEvent.blur(todaySlider());
     act(() => {
       vi.runAllTimers();
@@ -261,6 +263,16 @@ describe("Vendas hoje abre o Histórico de hoje", () => {
       rhythm: null,
     };
     store.online = false;
+    view.rerender(<HomePage />);
+    expect(anyArrow()).toBeNull();
+    expect(document.activeElement).toBe(title());
+  });
+
+  it("o foco na seta vai ao título quando a sessão é recusada e os cartões saem", () => {
+    const view = render(<HomePage />);
+    const button = screen.getByRole("button", { name: THREE });
+    act(() => button.focus());
+    store.state = { ...stateOf("2026-10-23", 3), sessionRefused: true };
     view.rerender(<HomePage />);
     expect(anyArrow()).toBeNull();
     expect(document.activeElement).toBe(title());

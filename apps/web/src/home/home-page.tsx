@@ -1378,9 +1378,10 @@ export function HomePage() {
     retryFocus.title
   );
   const figures = state.figures.status === "ready" ? state.figures.data : null;
-  // the copy, a failed read and no connection take the arrow of `Vendas hoje` away, sometimes with its whole card
+  // the copy, a failed read, no connection and a refused session take the arrow of `Vendas hoje` away, sometimes with
+  // its whole card
   const todayArrow = useFocusTitleWhenGone<HTMLHeadingElement>(
-    view === null && figures !== null,
+    view === null && figures !== null && !state.sessionRefused,
     retryFocus.title
   );
   // with the session refused nothing about the stock is known: only this device's own line can be said
