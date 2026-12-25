@@ -118,6 +118,20 @@ async function openEdit(user: User) {
   await screen.findByRole("dialog", { name: "Editar despesa" });
 }
 
+async function repeatSaved(user: User) {
+  await user.click(
+    await screen.findByRole("button", {
+      name: `Mais ações para ${DESCRIPTION}`,
+    })
+  );
+  await user.click(
+    await screen.findByRole("menuitem", {
+      name: `Lançar de novo a despesa ${DESCRIPTION}`,
+    })
+  );
+  await screen.findByRole("dialog", { name: "Nova despesa" });
+}
+
 async function pressEscape(user: User) {
   await user.keyboard("{Escape}");
   await closed();
@@ -223,6 +237,37 @@ describe('o rascunho de "Nova despesa" e o "Editar" de outra', () => {
     expect(description().value).toBe("");
     await pressEscape(user);
     await openEdit(user);
+
+    expect(description().value).toBe(`${DESCRIPTION}${EDIT_SUFFIX}`);
+  });
+});
+
+describe('o rascunho de "Editar" e o de "Lançar de novo"', () => {
+  it.each(["Cancelar", "Registrar despesa"])(
+    'o de "Editar" continua depois de "%s" no lançar de novo',
+    async (way) => {
+      const user = renderPage();
+      await openEdit(user);
+      await user.type(description(), EDIT_SUFFIX);
+      await pressEscape(user);
+
+      await repeatSaved(user);
+      await leave(user, way);
+      await openEdit(user);
+
+      expect(description().value).toBe(`${DESCRIPTION}${EDIT_SUFFIX}`);
+    }
+  );
+
+  it('o de "Lançar de novo" continua depois de abrir "Editar"', async () => {
+    const user = renderPage();
+    await repeatSaved(user);
+    await user.type(description(), EDIT_SUFFIX);
+    await pressEscape(user);
+
+    await openEdit(user);
+    await leave(user, "Cancelar");
+    await repeatSaved(user);
 
     expect(description().value).toBe(`${DESCRIPTION}${EDIT_SUFFIX}`);
   });
