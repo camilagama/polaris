@@ -94,18 +94,6 @@ function renderPanel() {
   );
 }
 
-const firstSku = () =>
-  screen.getAllByRole("textbox", { name: SKU_FIELD })[0] as HTMLElement;
-
-/** The SKU save is refused and its "Atualizar variantes" fails: the reason is said in the section. */
-async function skuConflict(save: string) {
-  await screen.findAllByRole("textbox", { name: SKU_FIELD });
-  fireEvent.change(firstSku(), { target: { value: "NOVO" } });
-  setVariantSku.mockRejectedValueOnce(conflict);
-  fireEvent.click(screen.getByRole("button", { name: save }));
-  return screen.findByRole("button", { name: "Atualizar variantes" });
-}
-
 afterEach(() => {
   cleanup();
   configureVariants.mockReset();
@@ -127,11 +115,21 @@ describe("o aviso de que as variantes não carregaram", () => {
 });
 
 describe("com as variantes na tela e a releitura do topo falhando", () => {
-  /** A default variant whose SKU save conflicts, then the configuration form asks for a read that fails. */
-  async function showTopNotice() {
+  /**
+   * The SKU save conflicts and its "Atualizar variantes" stays on the way; the configuration form conflicts too and
+   * asks for the same read, which is then left to fail.
+   */
+  async function askFromSectionAndForm() {
     getVariants.mockResolvedValueOnce(unconfigured);
     renderPanel();
-    const reload = await skuConflict("Salvar SKU");
+    fireEvent.change(await screen.findByRole("textbox", { name: SKU_FIELD }), {
+      target: { value: "NOVO" },
+    });
+    setVariantSku.mockRejectedValueOnce(conflict);
+    fireEvent.click(screen.getByRole("button", { name: "Salvar SKU" }));
+    const reload = await screen.findByRole("button", {
+      name: "Atualizar variantes",
+    });
     let reject: (reason: unknown) => void = noop;
     getVariants.mockReturnValueOnce(
       new Promise((_, fail) => {
@@ -139,32 +137,23 @@ describe("com as variantes na tela e a releitura do topo falhando", () => {
       })
     );
     fireEvent.click(reload);
-    return {
-      fail: () =>
-        act(async () => {
-          reject(forbidden);
-          await Promise.resolve();
-        }),
-    };
-  }
-
-  it("um conflito ao salvar a configuração, com a seção já relendo, também diz o motivo no topo com Tentar novamente", async () => {
-    const read = await showTopNotice();
-
     configureVariants.mockRejectedValueOnce(conflict);
     fireEvent.click(screen.getByRole("button", { name: "Salvar variantes" }));
     await waitFor(() => expect(configureVariants).toHaveBeenCalled());
-    await read.fail();
+    await act(async () => {
+      reject(forbidden);
+      await Promise.resolve();
+    });
+  }
+
+  it("diz o motivo também no topo, com Tentar novamente", async () => {
+    await askFromSectionAndForm();
 
     expect(await screen.findByRole("button", { name: RETRY })).toBeTruthy();
   });
 
   it("o botão fica ocupado enquanto a nova leitura está no ar", async () => {
-    const read = await showTopNotice();
-    configureVariants.mockRejectedValueOnce(conflict);
-    fireEvent.click(screen.getByRole("button", { name: "Salvar variantes" }));
-    await waitFor(() => expect(configureVariants).toHaveBeenCalled());
-    await read.fail();
+    await askFromSectionAndForm();
     getVariants.mockReturnValueOnce(new Promise(noop));
     const retry = await screen.findByRole("button", { name: RETRY });
 
@@ -176,11 +165,7 @@ describe("com as variantes na tela e a releitura do topo falhando", () => {
   });
 
   it("sai quando um salvamento dá certo", async () => {
-    const read = await showTopNotice();
-    configureVariants.mockRejectedValueOnce(conflict);
-    fireEvent.click(screen.getByRole("button", { name: "Salvar variantes" }));
-    await waitFor(() => expect(configureVariants).toHaveBeenCalled());
-    await read.fail();
+    await askFromSectionAndForm();
     await screen.findByRole("button", { name: RETRY });
     setVariantSku.mockResolvedValueOnce({
       configuration: unconfigured,
