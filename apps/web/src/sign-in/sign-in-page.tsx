@@ -239,7 +239,7 @@ function SignInScreen({ onUnverified }: { onUnverified: Unverified }) {
     const goOffline = () => {
       setOnline(false);
       setReconnected(false);
-      // the lookup under way is dropped: the screen is the one of whoever opens with no connection
+      // the lookup under way is dropped, so nothing is being checked: the Google button shows, off
       setPhase(doneChecking);
     };
     window.addEventListener("online", goOnline);

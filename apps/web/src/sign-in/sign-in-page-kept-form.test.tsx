@@ -146,14 +146,21 @@ async function retryWithTypedForm(methods: AuthMethodsView | null) {
 /** Whether the form was ever in the page, including between two states the test does not see. */
 function watchForm() {
   let seen = false;
-  const observer = new MutationObserver(() => {
-    seen ||= document.querySelector("form") !== null;
-  });
+  const look = (records: MutationRecord[]) => {
+    seen ||= records.some((record) =>
+      [...record.addedNodes].some(
+        (node) =>
+          node instanceof Element &&
+          (node.matches("form") || node.querySelector("form") !== null)
+      )
+    );
+  };
+  const observer = new MutationObserver(look);
   observer.observe(document.body, { childList: true, subtree: true });
   return () => {
-    observer.takeRecords();
+    look(observer.takeRecords());
     observer.disconnect();
-    return seen || document.querySelector("form") !== null;
+    return seen;
   };
 }
 
@@ -291,7 +298,32 @@ describe("SignInPage: a conexão cai durante a busca inicial", () => {
   });
 });
 
+describe("SignInPage: a conexão cai depois de entrar", () => {
+  it("Entrando… continua: a queda não devolve a tela de entrada", async () => {
+    mocks.postAuth.mockResolvedValue({ body: {}, code: null, status: 200 });
+    await mount();
+    typeCredentials();
+    fireEvent.submit(form() as HTMLElement);
+    await settle();
+
+    await setOnLine(false);
+
+    expect(screen.getByText(SIGN_IN_ENTERING)).toBeTruthy();
+    expect(form()).toBeNull();
+  });
+});
+
 describe("SignInPage: a primeira busca de quem já está dentro", () => {
+  it("o observador vê um formulário que entra e sai entre duas leituras", () => {
+    const formSeen = watchForm();
+    const shell = document.createElement("div");
+    shell.append(document.createElement("form"));
+    document.body.append(shell);
+    shell.remove();
+
+    expect(formSeen()).toBe(true);
+  });
+
   it("o formulário não aparece em momento nenhum, nem com a busca lenta", async () => {
     const formSeen = watchForm();
     const session = deferred<boolean>();
