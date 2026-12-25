@@ -113,7 +113,7 @@ describe("Resultado: o dia que rege o período", () => {
   });
 
   it("a meta nova começa no mês do dia do servidor, não no do relógio adiantado do aparelho", () => {
-    h.serverNow = "2026-10-31T23:00:00.000Z";
+    h.serverNow = "2026-11-01T01:00:00.000Z";
     open("/?screen=dashboard&periodo=este-mes", "2026-11-01T15:00:00.000Z");
     fireEvent.click(screen.getByRole("tab", { name: METAS_TAB }));
     fireEvent.click(screen.getByRole("button", { name: "Nova meta" }));

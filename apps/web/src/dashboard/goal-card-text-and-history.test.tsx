@@ -93,6 +93,7 @@ afterEach(() => {
 describe("o texto do cartão da meta em andamento", () => {
   it("não escreve o ano no período da meta do ano corrente", () => {
     renderActive({}, "2026-11-19");
+    expect(cardText()).toContain("30/11");
     expect(cardText()).not.toContain("2026");
   });
 
@@ -133,7 +134,7 @@ describe("a frase da meta encerrada sem o valor atingido", () => {
 
   it("não atingida: diz 'Meta não atingida.' e quando acabou", () => {
     renderSettled({ status: "missed" });
-    expect(cardText()).toContain("Meta não atingida. Acabou em ");
+    expect(cardText()).toContain("Meta não atingida. Acabou em 01/12/2026.");
     expect(cardText()).not.toContain("Faltou");
   });
 });
