@@ -131,8 +131,8 @@ export function pickerOptions(
 export type PickerView =
   | { kind: "loading"; message: string }
   | { kind: "error"; message: string }
-  // "empty" is a store with nothing to sell, said under the field; "no-match" is a search, said in the suggestions
-  | { href: string; kind: "empty" | "no-match"; message: string }
+  | { href: string; kind: "empty"; message: string }
+  | { href: string; kind: "no-match"; message: string }
   | {
       kind: "ready";
       /** The options answer what is in the field now; false while they are the previous search's. */
@@ -194,6 +194,16 @@ export function pickerView(
       ? `${countText(options.length, "variante encontrada", "variantes encontradas")}.`
       : "",
   };
+}
+
+/**
+ * A store with nothing to sell says so under the field, without waiting for a touch: it is the state of the store,
+ * not a suggestion. A search with no match is said inside the suggestions.
+ */
+export function storeHasNothingToSell(
+  view: PickerView
+): view is Extract<PickerView, { kind: "empty" }> {
+  return view.kind === "empty";
 }
 
 export function pickerErrorMessage(error: unknown): string {

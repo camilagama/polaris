@@ -518,9 +518,12 @@ export function CatalogNotice({
 }
 
 /** The way out of a sale with nothing to sell: the form of a new product, as a button. */
-export function NewProductLink({ href }: { href: string }) {
+export function NewProductLink({
+  href,
+  ...props
+}: Pick<ComponentProps<typeof LinkButton>, "href" | "onKeyDown" | "ref">) {
   return (
-    <LinkButton href={href} variant="outline">
+    <LinkButton {...props} href={href} variant="outline">
       {NEW_PRODUCT_LABEL}
     </LinkButton>
   );

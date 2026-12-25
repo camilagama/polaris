@@ -73,6 +73,8 @@ function mount(props: Partial<ComponentProps<typeof VariantSearch>> = {}) {
         organizationId="org-1"
         {...props}
       />
+      {/* the form goes on after the field, as in the sale: Tab must not skip the suggestions for it */}
+      <button type="button">Depois do campo</button>
     </form>
   );
   return { submitted, user: userEvent.setup() };
@@ -149,6 +151,32 @@ describe.each(SOURCES)(
       await user.keyboard("{Enter}");
       expect(followed).toEqual([{ href: NEW_PRODUCT_HREF, listOpen: true }]);
       expect(submitted).not.toHaveBeenCalled();
+    });
+
+    it("do botão, Shift+Tab volta ao campo com a lista aberta", async () => {
+      const { user } = await searchNothing();
+      await user.tab();
+      await user.tab({ shift: true });
+      expect(document.activeElement).toBe(field());
+      expect(newProductLink()).not.toBeNull();
+    });
+
+    it("do botão, Tab segue para o que vem depois do campo e fecha a lista", async () => {
+      const { user } = await searchNothing();
+      await user.tab();
+      await user.tab();
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Depois do campo" })
+      );
+      expect(popup()).toBeNull();
+    });
+
+    it("do botão, Esc fecha a lista e o foco volta ao campo", async () => {
+      const { user } = await searchNothing();
+      await user.tab();
+      await user.keyboard("{Escape}");
+      expect(popup()).toBeNull();
+      expect(document.activeElement).toBe(field());
     });
 
     it("em Trocar, ir ao botão não cancela a troca", async () => {
