@@ -1,5 +1,6 @@
 import ChevronDownIcon from "lucide-react/dist/esm/icons/chevron-down";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
+import type { MouseEvent, RefObject } from "react";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
 import {
@@ -7,12 +8,26 @@ import {
   CollapsiblePanel,
   CollapsibleTrigger,
 } from "@/ui/collapsible";
+import { TextLink } from "@/ui/text-link";
+import { SUPPORT_CLASS } from "@/ui/title-class";
+import { navigateInApp } from "../app-shell/address";
+import { isPlainClick } from "../lib/plain-click";
+import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import {
   type PeriodQuality,
   qualitySummary,
   qualityView,
 } from "./dashboard-model";
-import { SUPPORT_CLASS } from "@/ui/title-class";
+
+const UNKNOWN_COST_STOCK_HREF = "/inventory?filtro=sem-custo";
+
+function openUnknownCostStock(event: MouseEvent<HTMLAnchorElement>) {
+  if (!isPlainClick(event)) {
+    return;
+  }
+  event.preventDefault();
+  navigateInApp(UNKNOWN_COST_STOCK_HREF);
+}
 
 /**
  * How complete the estimate is. Complete is a quiet line, partial is a warning in one line that counts what was left
@@ -20,8 +35,21 @@ import { SUPPORT_CLASS } from "@/ui/title-class";
  * number; it is never hidden. The tone is always in the text, never only in the color. (No data is not shown here: the
  * screen says it with the empty state.)
  */
-export function QualityBanner({ quality }: { quality: PeriodQuality }) {
+export function QualityBanner({
+  liveFigures = false,
+  quality,
+  title,
+}: {
+  liveFigures?: boolean;
+  quality: PeriodQuality;
+  title?: RefObject<HTMLHeadingElement | null>;
+}) {
   const view = qualityView(quality);
+  const offersStock = liveFigures && quality.missing.includes("unknown_cost");
+  const stockFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    offersStock,
+    title
+  );
   return (
     <section aria-label="Qualidade dos dados">
       {view.tone === "partial" ? (
@@ -55,6 +83,22 @@ export function QualityBanner({ quality }: { quality: PeriodQuality }) {
                   O que não é conhecido fica de fora das contas, nunca entra
                   como zero.
                 </p>
+                {offersStock ? (
+                  <>
+                    <p>
+                      Custo informado agora vale só para as próximas vendas.
+                    </p>
+                    <TextLink
+                      className="w-fit"
+                      href={UNKNOWN_COST_STOCK_HREF}
+                      onBlur={stockFocus.onBlur}
+                      onClick={openUnknownCostStock}
+                      onFocus={stockFocus.onFocus}
+                    >
+                      Ver estoque sem custo
+                    </TextLink>
+                  </>
+                ) : null}
               </CollapsiblePanel>
             </Collapsible>
           </AlertDescription>
