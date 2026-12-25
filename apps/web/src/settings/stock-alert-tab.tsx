@@ -125,6 +125,7 @@ function StockAlertForm({ organizationId }: { organizationId: string }) {
       if (offline) {
         setNotLoaded(true);
       } else {
+        setNotLoaded(false);
         setLoadError(readErrorMessage(cause, READ_SUBJECT));
       }
     } finally {
