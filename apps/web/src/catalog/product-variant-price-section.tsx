@@ -325,15 +325,20 @@ export function ProductVariantPriceSection({
         <ul aria-label={PRICE_SECTION_TITLE} className="grid gap-3">
           {configuration.variants.map((variant, index) => {
             const saved = listPriceFieldText(variant.listPrice);
+            const text = draftText(drafts, variant.id, saved);
             return (
               <li className="grid gap-2" key={variant.id}>
                 <PriceRow
                   disabled={isPending}
-                  invalid={invalidIds.includes(variant.id)}
+                  // a new read can put a valid price in a refused field: the sentence stays only with the invalid text
+                  invalid={
+                    invalidIds.includes(variant.id) &&
+                    listPriceFromField(text) === undefined
+                  }
                   label={variantLabel(variant, index)}
                   onChange={handleChange}
                   saved={saved}
-                  text={draftText(drafts, variant.id, saved)}
+                  text={text}
                   variant={variant}
                 />
                 {index === 0 && configuration.variants.length > 1 ? (

@@ -202,6 +202,14 @@ function keptConfigurationOf(
 
 const NO_KEPT_FIELDS: KeptFields = {};
 
+/** What is kept, unless it is of this product (the one just deleted): another product's stays. */
+function unlessOf<Kept extends { productId: string }>(
+  kept: Kept | null,
+  productId: string
+): Kept | null {
+  return kept?.productId === productId ? null : kept;
+}
+
 /** The data a new product's form starts with when the search opened it: the searched text is its name. */
 function draftFromSearch(typed: string): ProductDraft {
   const name = typed.trim().slice(0, MAX_PRODUCT_NAME_LENGTH).trim();
@@ -213,6 +221,18 @@ function isNewDraftTyped(draft: ProductDraft, start: ProductDraft): boolean {
   return (
     isProductDraftChanged(draft, start) &&
     isProductDraftChanged(draft, emptyDraft)
+  );
+}
+
+/** A new product's form is on screen with something typed in it. */
+function isTypedNewOnScreen(
+  dialogOpen: boolean,
+  dialogProductId: string | null,
+  draft: ProductDraft,
+  start: ProductDraft
+): boolean {
+  return (
+    dialogOpen && dialogProductId === null && isNewDraftTyped(draft, start)
   );
 }
 
@@ -325,7 +345,7 @@ function holdsUnsentProductWork({
 }: UnsentProductWorkInput): boolean {
   const newTyped =
     keptNew !== null ||
-    (dialogOpen && dialogProductId === null && isNewDraftTyped(draft, start));
+    isTypedNewOnScreen(dialogOpen, dialogProductId, draft, start);
   const edit =
     dialogOpen && dialogProductId !== null
       ? { draft, productId: dialogProductId }
@@ -346,7 +366,7 @@ function holdsUnsentProductWork({
         last
       )) ||
     // variants typed for a product that left the list were not sent
-    (last !== null && variantsDraft?.productId === edit.productId)
+    variantsDraft?.productId === edit.productId
   );
 }
 
@@ -377,7 +397,8 @@ function useLeftListNotice({
   unsentTabsRef,
   variantsDraft,
 }: LeftListNoticeInput) {
-  const wasShown = useRef(false);
+  // whose form was on screen: a new product's form giving way to the address's product, not listed yet, left no list
+  const shownId = useRef<string | null>(null);
   const unsentWhenLeft = useRef(false);
   // the dialog empties the tabs list as it unmounts, in a passive cleanup that runs before the effect below: the
   // layout phase of the commit that hides the dialog still sees what the tabs held
@@ -395,10 +416,14 @@ function useLeftListNotice({
   }
   useEffect(() => {
     if (dialogShown) {
-      wasShown.current = true;
+      shownId.current = dialogProductId;
       return;
     }
-    if (dialogOpen && wasShown.current && dialogProductId !== null) {
+    if (
+      dialogOpen &&
+      dialogProductId !== null &&
+      shownId.current === dialogProductId
+    ) {
       onLeft(
         dialogProductId,
         draft,
@@ -411,7 +436,7 @@ function useLeftListNotice({
         )
       );
     }
-    wasShown.current = false;
+    shownId.current = null;
   }, [
     dialogOpen,
     dialogProductId,
@@ -429,6 +454,8 @@ function useLeftListNotice({
  */
 interface ProductsReturn {
   keptEdit: KeptEdit | null;
+  /** Comes back with the drafts, so a change of tab after "voltar" drops the same ones as before it. */
+  keptList: KeptList | null;
   keptNew: KeptNew | null;
   variantsDraft: KeptVariants | null;
 }
@@ -456,13 +483,15 @@ const returnKey = (organizationId: string) => `products:${organizationId}`;
 
 const NOTHING_KEPT: ProductsReturn = {
   keptEdit: null,
+  keptList: null,
   keptNew: null,
   variantsDraft: null,
 };
 
 /** What the page keeps when it leaves the tree: only drafts kept by Esc, or variants typed. */
 function toKeep(state: ProductsReturn): ProductsReturn | null {
-  return Object.values(state).every((kept) => kept === null) ? null : state;
+  const { keptList: _list, ...drafts } = state;
+  return Object.values(drafts).every((kept) => kept === null) ? null : state;
 }
 
 const IMPORT_NEEDS_CONNECTION = "Importar planilha precisa de conexão.";
@@ -524,6 +553,24 @@ function keptStaysOn(
   return list?.productId === productId && list.status === next;
 }
 
+/**
+ * The popup also leaves the screen while the open dialog waits for the address's product to be listed: it is still to
+ * open, so nothing of it is emptied then.
+ */
+function useUnlessAwaitingProduct(
+  dialogOpen: boolean,
+  dialogShown: boolean,
+  onClosed: () => void
+): () => void {
+  const awaits = useRef<boolean>(false);
+  awaits.current = dialogOpen && !dialogShown;
+  return useCallback(() => {
+    if (!awaits.current) {
+      onClosed();
+    }
+  }, [onClosed]);
+}
+
 /** Already in "Arquivados" the second line has no link to it. */
 const FREEABLE_LINE: Record<
   ProductListStatus,
@@ -554,7 +601,7 @@ export function ProductsPage() {
   const [keptNew, setKeptNew] = useState(returned.keptNew);
   const [keptEdit, setKeptEdit] = useState(returned.keptEdit);
   // the list the product of the kept draft was on when its dialog was dismissed: coming back to it keeps the draft
-  const keptListRef = useRef<KeptList | null>(null);
+  const keptListRef = useRef<KeptList | null>(returned.keptList);
   // where the focus goes back to when the dialog closes without a message to read: what opened it
   const originRef = useRef<() => HTMLElement | null>(() => null);
   // the tabs of the dialog with work not saved yet: a save of the data does not close the dialog over it
@@ -888,6 +935,13 @@ export function ProductsPage() {
     setTabFocus((count) => count + 1);
   }, [clearMessages]);
 
+  /** What was typed in the new product's form, when it is on screen, goes to its slot with the names of its sends. */
+  const keepTypedNew = useCallback(() => {
+    if (isTypedNewOnScreen(dialogOpen, dialogProductId, draft, start)) {
+      setKeptNew({ draft, names: newProductNames.current, start });
+    }
+  }, [dialogOpen, dialogProductId, draft, start]);
+
   // `?produto=`, `?novo=1` and `?arquivados=1`: the dialog the address names opens, on the variants of the product or for a new one
   const { retry: retryLink } = useProductsLink(workspace, organizationId, {
     onArchived: handleViewArchived,
@@ -899,6 +953,12 @@ export function ProductsPage() {
       focusFeedback();
     },
     onProduct: (product, variantId) => {
+      // nothing takes a form away while its send is on the way: the person is at the new product
+      if (pendingAction === "create") {
+        return;
+      }
+      // the address can answer over a new product's form already filled
+      keepTypedNew();
       setStatus(product.status === "archived" ? "archived" : "active");
       openDialog(product, "variantes");
       setFocusVariantId(variantId);
@@ -952,11 +1012,8 @@ export function ProductsPage() {
    * (one that did not change is not kept: the next opening starts from the product as the list has it then).
    */
   const handleDismissDialog = useCallback(() => {
-    if (dialogProductId === null) {
-      if (isNewDraftTyped(draft, start)) {
-        setKeptNew({ draft, names: newProductNames.current, start });
-      }
-    } else {
+    keepTypedNew();
+    if (dialogProductId !== null) {
       const listed = products.find((item) => item.id === dialogProductId);
       const saved = listed && newestOf(listed, savedProductRef.current);
       if (isEditUnsent(draft, saved, null)) {
@@ -967,7 +1024,7 @@ export function ProductsPage() {
     setDialogOpen(false);
     setError(null);
     setNotice(null);
-  }, [dialogProductId, draft, products, start, status]);
+  }, [dialogProductId, draft, keepTypedNew, products, status]);
 
   /** The form is empty again only once the dialog has finished closing: what was kept is in its slot. */
   const handleDialogClosed = useCallback(() => {
@@ -1118,6 +1175,11 @@ export function ProductsPage() {
   const dialogStockHref = productStockHref(dialogProduct, organization.role);
   const dialogShown =
     dialogOpen && (dialogProductId === null || dialogProduct !== null);
+  const onDialogClosed = useUnlessAwaitingProduct(
+    dialogOpen,
+    dialogShown,
+    handleDialogClosed
+  );
   // the draft stays kept, as when Esc closes the dialog
   const handleProductLeft = useCallback(
     (productId: string, left: ProductDraft, message: string) => {
@@ -1159,7 +1221,12 @@ export function ProductsPage() {
   );
   // the page leaves the tree when the app opens another screen with no load: a kept draft waits for "voltar"
   const toReturn = useRef<ProductsReturn | null>(null);
-  toReturn.current = toKeep({ keptEdit, keptNew, variantsDraft });
+  toReturn.current = toKeep({
+    keptEdit,
+    keptList: keptListRef.current,
+    keptNew,
+    variantsDraft,
+  });
   useEffect(
     () => () => keepForReturn(returnKey(organizationId), toReturn.current),
     [organizationId]
@@ -1177,6 +1244,8 @@ export function ProductsPage() {
     setUndoProduct(null);
   }, []);
   const handleDeleted = useCallback((product: ProductReadModel) => {
+    setKeptEdit((current) => unlessOf(current, product.id));
+    setVariantsDraft((current) => unlessOf(current, product.id));
     setNotice(`Produto “${product.name}” excluído.`);
     setUsageVersion((version) => version + 1);
   }, []);
@@ -1281,7 +1350,7 @@ export function ProductsPage() {
                   notice={dialogShown ? notice : null}
                   onCancel={handleCancelDialog}
                   onChange={handleDraftChange}
-                  onClosed={handleDialogClosed}
+                  onClosed={onDialogClosed}
                   onDismiss={handleDismissDialog}
                   onProductUpdated={handleVariantsUpdated}
                   onSubmit={handleSubmit}
