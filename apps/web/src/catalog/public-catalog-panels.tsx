@@ -38,6 +38,7 @@ import {
   type CatalogVisibility,
   MAX_PUBLIC_CONTACT_LENGTH,
   type PublicProfileDraft,
+  countShown,
   publicUrl,
   slugFromName,
 } from "./public-catalog-model";
@@ -54,6 +55,33 @@ const VISIBILITY_TEXT: Readonly<Record<CatalogVisibility, string>> = {
   off: "Fora do ar: ninguém vê o catálogo.",
   "waiting-plan": "Fora do ar. Seu plano não inclui o catálogo.",
 };
+
+const LIVE_NONE_CHOSEN_TEXT =
+  "No ar, mas sem nenhum produto. Escolha em Produtos, abaixo, o que aparece.";
+const LIVE_NO_PRODUCT_TEXT =
+  "No ar, mas sem nenhum produto. Cadastre um produto e escolha mostrá-lo no catálogo.";
+
+/** How many active products the store has, and how many of them are in the catalog. */
+interface ActiveProducts {
+  shown: number;
+  total: number;
+}
+
+function visibilityText(
+  visibility: CatalogVisibility,
+  activeProducts: ActiveProducts | undefined
+): string {
+  if (visibility === "live" && activeProducts?.shown === 0) {
+    return activeProducts.total > 0
+      ? LIVE_NONE_CHOSEN_TEXT
+      : LIVE_NO_PRODUCT_TEXT;
+  }
+  return VISIBILITY_TEXT[visibility];
+}
+
+const SLUG_RULE_TEXT = `${MIN_SLUG_LENGTH} a ${MAX_SLUG_LENGTH} letras minúsculas, números ou hífen.`;
+// the address left behind is free at once (ADR 0069): a link already shared stops opening the store
+const SLUG_CHANGE_TEXT = `${SLUG_RULE_TEXT} Ao salvar, o link antigo deixa de abrir o seu catálogo.`;
 
 const VISIBILITY_ICON = {
   live: GlobeIcon,
@@ -116,6 +144,8 @@ interface ProfileFormProps {
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   pending: boolean;
   problem: ProfileFieldError | null;
+  /** The address the server holds; left out before the first save. */
+  savedSlug?: string | undefined;
   slugEdited: boolean;
 }
 
@@ -155,6 +185,9 @@ export function ProfileForm(props: ProfileFormProps) {
     [draft, onChange]
   );
   const saveLabel = props.hasProfile ? SAVE_CHANGES_TEXT : "Criar perfil";
+  const addressChanges =
+    props.savedSlug !== undefined &&
+    draft.slug.trim().toLowerCase() !== props.savedSlug;
 
   // offline, nothing to save, or the plan does not allow it: the button says so by aria-disabled and the reason is read with it
   let reasonId = connectionControlProps(props.online)["aria-describedby"];
@@ -198,7 +231,7 @@ export function ProfileForm(props: ProfileFormProps) {
             <ProductTextField
               autoCapitalize="none"
               error={problemOf("slug", problem)}
-              hint={`${MIN_SLUG_LENGTH} a ${MAX_SLUG_LENGTH} letras minúsculas, números ou hífen.`}
+              hint={addressChanges ? SLUG_CHANGE_TEXT : SLUG_RULE_TEXT}
               id="public-slug"
               label="Endereço"
               maxLength={MAX_SLUG_LENGTH}
@@ -274,6 +307,8 @@ export function ProfileForm(props: ProfileFormProps) {
 }
 
 interface SwitchCardProps {
+  /** Left out while the screen does not know: the card then says nothing about the products. */
+  activeProducts?: ActiveProducts | undefined;
   canOpenSubscription: boolean;
   changed: boolean;
   feedback: ActionFeedback;
@@ -404,7 +439,7 @@ export function SwitchCard(props: SwitchCardProps) {
         >
           <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           <span>
-            {VISIBILITY_TEXT[props.visibility]}
+            {visibilityText(props.visibility, props.activeProducts)}
             {props.visibility === "waiting-plan" &&
             props.canOpenSubscription ? (
               <>
@@ -510,7 +545,7 @@ interface ProductsCardProps {
 
 export function ProductsCard(props: ProductsCardProps) {
   const { onChange, products, shown } = props;
-  const shownCount = products.filter((product) => shown.has(product.id)).length;
+  const shownCount = countShown(products, shown);
   const [query, setQuery] = useState("");
   const found = filterByName(products, query);
   const page = useListPage(found, query);

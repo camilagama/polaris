@@ -137,6 +137,14 @@ export function hasProfileChanges(
   );
 }
 
+/** How many of these products are in the catalog; an id shown that is not among them does not count. */
+export function countShown(
+  products: readonly { id: string }[],
+  shown: ReadonlySet<string>
+): number {
+  return products.filter((product) => shown.has(product.id)).length;
+}
+
 /** Splits ids into calls the server accepts. */
 export function inBatches<T>(
   items: readonly T[],
