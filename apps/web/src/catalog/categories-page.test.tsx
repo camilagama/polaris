@@ -734,10 +734,68 @@ describe("a category that changed in another place", () => {
 
     expect(
       await screen.findByText(
-        "Desvincule os produtos desta categoria antes de excluí-la."
+        "Há produtos nesta categoria, e os excluídos também contam. Troque a categoria deles ou deixe esta arquivada."
       )
     ).toBeTruthy();
     expect(list).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses the removal of an archived category with the same sentence, and the row stays", async () => {
+    const user = userEvent.setup();
+    remove.mockRejectedValue(refuse("CONFLICT", "category_in_use"));
+    list.mockImplementation((input: { status: string }) =>
+      Promise.resolve({
+        categories:
+          input.status === "archived"
+            ? [{ ...category("Camisetas"), status: "archived" }]
+            : [],
+      })
+    );
+    renderPage();
+    await user.click(await screen.findByRole("tab", { name: "Arquivadas" }));
+    await openRowMenu(user, "Camisetas", "Excluir…");
+    await user.click(
+      await screen.findByRole("button", { name: "Excluir categoria" })
+    );
+
+    expect(
+      await screen.findByText(
+        "Há produtos nesta categoria, e os excluídos também contam. Troque a categoria deles ou deixe esta arquivada."
+      )
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Manter categoria" })
+    ).toBeTruthy();
+    expect(list).toHaveBeenCalledTimes(2);
+  });
+
+  it("removes a category no product uses and takes its row off the list", async () => {
+    const user = userEvent.setup();
+    remove.mockResolvedValue({
+      category: { ...category("Camisetas"), status: "deleted" },
+      changed: true,
+    });
+    list.mockImplementation(() =>
+      Promise.resolve({
+        categories:
+          remove.mock.calls.length === 0 ? [category("Camisetas")] : [],
+      })
+    );
+    renderPage();
+    await openRowMenu(user, "Camisetas", "Excluir…");
+    await user.click(
+      await screen.findByRole("button", { name: "Excluir categoria" })
+    );
+
+    expect(
+      await screen.findByText("Categoria “Camisetas” excluída.")
+    ).toBeTruthy();
+    expect(remove).toHaveBeenCalledWith({ id: CATEGORY_ID, organizationId });
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: "Mais ações para Camisetas" })
+      ).toBeNull()
+    );
   });
 
   it("a write in doubt keeps its text and reads the list once", async () => {

@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./app-shell/app";
 import { installClientErrorListeners } from "./lib/client-errors";
+import { forgetListReturnOnReload } from "./lib/list-return";
 import { followMotionLevel } from "./lib/motion-level";
 import { followSystemTheme } from "./lib/theme";
 import { initSentry } from "./observability/sentry";
@@ -247,6 +248,7 @@ if (isShellPiecesRoute) {
 } else {
   // what is typed counts from the first key, and an idle swap comes back to the scroll it left (pwa/auto-swap.ts)
   watchTypedFields();
+  forgetListReturnOnReload();
   root.render(<App />);
   restoreScrollAfterSwap();
   if (import.meta.env.MODE === "pwa-e2e") {
