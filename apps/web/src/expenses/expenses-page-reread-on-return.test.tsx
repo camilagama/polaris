@@ -51,24 +51,22 @@ const CATEGORY: ExpenseCategoryReadModel = {
 function expense(suffix: string, description: string): ExpenseReadModel {
   return {
     amount: "10.00",
-    categoryGroupKey: CATEGORY.groupKey,
+    categoryGroup: CATEGORY.groupKey,
     categoryId: CATEGORY.id,
     categoryName: CATEGORY.name,
     competenceOn: "2026-11-10",
     createdAt: "2026-11-10T12:00:00.000Z",
     description,
     id: `e0000000-0000-4000-8000-0000000000${suffix}`,
-    occurrenceOn: null,
     organizationId: "org-a",
     payee: null,
-    ruleId: null,
+    recurringRuleId: null,
     saleId: null,
-    saleNumber: null,
     status: "active",
     updatedAt: "2026-11-10T12:00:00.000Z",
     version: 1,
     voidedAt: null,
-  } as ExpenseReadModel;
+  };
 }
 
 function listAnswer(
