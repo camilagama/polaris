@@ -566,6 +566,22 @@ describe("Pendências and the focus with two commands at once", () => {
     );
   });
 
+  it("keeps the focus for the last card when both commands end before the screen is drawn again", async () => {
+    await mount(STOCK, STOCK);
+    press(FIRST);
+    press(SECOND);
+
+    await act(async () => {
+      running.get(SECOND)?.resolve();
+      await new Promise((done) => setImmediate(done));
+      running.get(FIRST)?.resolve();
+      await new Promise((done) => setImmediate(done));
+    });
+    await waitFor(() => expect(allOn(FIRST)).toBe(true));
+
+    expect(document.activeElement).toBe(buttonOf(SECOND, "resubmit"));
+  });
+
   it("does not take the focus to why a redo did not open while the person is on another card", async () => {
     await mount(REVOKED, STOCK);
     press(FIRST, "redo");

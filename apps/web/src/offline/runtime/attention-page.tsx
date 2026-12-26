@@ -361,12 +361,22 @@ function useRunningCommands() {
     running.current.delete(commandId);
     setBusy(new Set(running.current));
   }, []);
-  /** The person has since acted on another card, still under way: the focus belongs there, not to this one. */
-  const actedElsewhere = useCallback((commandId: string) => {
-    const last = lastStarted.current;
-    return last !== null && last !== commandId && running.current.has(last);
-  }, []);
-  return { actedElsewhere, busy, end, start };
+  /**
+   * The end of this command leaves the focus to the card the person acted on last: that one is still under way, or
+   * its own end (`pending`) is still waiting for the screen to be drawn.
+   */
+  const yieldsFocus = useCallback(
+    (commandId: string, pending: string | undefined) => {
+      const last = lastStarted.current;
+      return (
+        last !== null &&
+        last !== commandId &&
+        (running.current.has(last) || pending === last)
+      );
+    },
+    []
+  );
+  return { busy, end, start, yieldsFocus };
 }
 
 const without = <T extends { commandId: string }>(
@@ -390,9 +400,16 @@ export function AttentionPage() {
   );
   const [redoProblems, setRedoProblems] = useState<readonly RedoProblem[]>([]);
   const [errors, setErrors] = useState<readonly AttentionError[]>([]);
-  const { actedElsewhere, busy, end, start } = useRunningCommands();
+  const { busy, end, start, yieldsFocus } = useRunningCommands();
   const [settled, setSettled] = useState<AttentionSettled | null>(null);
   const clearSettled = useCallback(() => setSettled(null), []);
+  const settle = useCallback(
+    (next: AttentionSettled) =>
+      setSettled((pending) =>
+        yieldsFocus(next.commandId, pending?.commandId) ? pending : next
+      ),
+    [yieldsFocus]
+  );
   const logout = useLogout(SIGN_IN_AGAIN);
   const screen = useRef<{ left: boolean }>({ left: false });
   useEffect(() => {
@@ -464,15 +481,13 @@ export function AttentionPage() {
       if (fresh) {
         accept(fresh);
       }
-      if (!actedElsewhere(item.commandId)) {
-        setSettled({
-          buttonId: commandButtonId(item, kind),
-          commandId: item.commandId,
-          failed,
-        });
-      }
+      settle({
+        buttonId: commandButtonId(item, kind),
+        commandId: item.commandId,
+        failed,
+      });
     },
-    [accept, actedElsewhere, end, read, runtime, start]
+    [accept, end, read, runtime, settle, start]
   );
 
   const handleDiscard = useCallback(
@@ -538,17 +553,15 @@ export function AttentionPage() {
               message: outcome.message,
             },
           ]);
-          if (!actedElsewhere(item.commandId)) {
-            setSettled({
-              buttonId: commandButtonId(item, "redo"),
-              commandId: item.commandId,
-              failed: true,
-            });
-          }
+          settle({
+            buttonId: commandButtonId(item, "redo"),
+            commandId: item.commandId,
+            failed: true,
+          });
         })
         .finally(() => end(item.commandId));
     },
-    [actedElsewhere, end, organization.timezone, organizationId, runtime, start]
+    [end, organization.timezone, organizationId, runtime, settle, start]
   );
   const { blocked, start: startLogout } = logout;
   const signInFrom = useRef<string | null>(null);
