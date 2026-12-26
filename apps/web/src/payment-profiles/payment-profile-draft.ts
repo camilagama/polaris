@@ -174,6 +174,23 @@ export function ruleInput(rule: RuleDraft): PaymentProfileRuleInput {
   };
 }
 
+/**
+ * What the draft would leave on the server, whatever the order of its rules or the spelling of a decimal ("4" comes back
+ * as "4.000000"): two drafts with the same key save the same form.
+ */
+export function savedContentKey(draft: ProfileDraft): string {
+  const rules = draft.rules.map((rule) =>
+    JSON.stringify(
+      ruleInput({
+        ...rule,
+        anticipationFee: normalizedFeeDraft(rule.anticipationFee),
+        processingFee: normalizedFeeDraft(rule.processingFee),
+      })
+    )
+  );
+  return JSON.stringify([draft.name.trim(), rules.sort()]);
+}
+
 export const ruleFieldId = (rule: RuleDraft, part: string) =>
   `payment-rule-${rule.draftId}-${part}`;
 
