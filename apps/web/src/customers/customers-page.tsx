@@ -97,6 +97,22 @@ interface RereadVersion {
   version: number;
 }
 
+/** A new customer's form: what it holds and what it opened with, to tell apart what the person typed. */
+interface NewForm {
+  draft: CustomerDraft;
+  start: CustomerDraft;
+}
+
+interface KeptEdit {
+  customer: CustomerReadModel;
+  draft: CustomerDraft;
+}
+
+const BLANK_NEW_FORM: NewForm = {
+  draft: emptyCustomerDraft,
+  start: emptyCustomerDraft,
+};
+
 function versionToSend(
   reread: RereadVersion | null,
   customer: CustomerReadModel
@@ -152,8 +168,9 @@ export function CustomersPage() {
   const importButtonRef = useRef<HTMLButtonElement>(null);
   // where the focus goes back to when the form closes without a message to read: what opened it
   const originRef = useRef<() => HTMLElement | null>(() => null);
-  // the draft kept when the form was closed by Esc or "Fechar": "new", or the id of the customer being edited
-  const keptRef = useRef<string | null>(null);
+  // what Esc or "Fechar" left typed: the new customer and the edit have a slot each, so neither replaces the other
+  const [keptNew, setKeptNew] = useState<NewForm | null>(null);
+  const [keptEdit, setKeptEdit] = useState<KeptEdit | null>(null);
   // the customer's version as the reread of its own conflict brought it: the next save of it sends this one
   const rereadVersionOfRef = useRef<RereadVersion | null>(null);
   // the state only changes on a later render, and a conflict needs the rows of its reread as soon as it ends
@@ -164,7 +181,7 @@ export function CustomersPage() {
   const hasTypedWork = editingCustomer
     ? isCustomerDraftChanged(draft, editingCustomer)
     : isDraftChanged(draft, start) && isCustomerDraftChanged(draft, null);
-  useHoldSwap(hasTypedWork);
+  useHoldSwap(hasTypedWork || keptNew !== null || keptEdit !== null);
   const {
     contactError,
     duplicateMatches,
@@ -173,10 +190,10 @@ export function CustomersPage() {
     setDuplicateMatches,
   } = useCustomerSave(draft);
 
-  const resetToNewDraft = useCallback((next: CustomerDraft) => {
+  const showNewForm = useCallback((next: NewForm) => {
     setEditingCustomer(null);
-    setStart(next);
-    setDraft(next);
+    setStart(next.start);
+    setDraft(next.draft);
   }, []);
 
   /**
@@ -416,15 +433,10 @@ export function CustomersPage() {
       // leaving the list the conflict was read into drops its version: a kept edit sends the one the form opened
       // with, so a change the person may no longer remember is warned about again
       rereadVersionOfRef.current = null;
-      // what Esc or "Fechar" kept stays; a form closed untouched does not, or it would reopen an old record
-      if (keptRef.current === null || !hasTypedWork) {
-        keptRef.current = null;
-        resetToNewDraft(emptyCustomerDraft);
-      }
       setDuplicateMatches([]);
       setNotice(null);
     },
-    [hasTypedWork, resetToNewDraft, status]
+    [status]
   );
 
   /** A new customer's form, started from `next` unless what the person typed in one was kept. */
@@ -432,17 +444,15 @@ export function CustomersPage() {
     (pressed: HTMLElement | undefined, next: CustomerDraft) => {
       originRef.current = () =>
         pressed?.isConnected ? pressed : newButtonRef.current;
-      if (keptRef.current !== "new") {
-        resetToNewDraft(next);
-      }
-      keptRef.current = null;
+      showNewForm(keptNew ?? { draft: next, start: next });
+      setKeptNew(null);
       setDuplicateMatches([]);
       setError(null);
       setNotice(null);
       setJustCreated(false);
       setFormOpen(true);
     },
-    [resetToNewDraft]
+    [keptNew, showNewForm]
   );
 
   // what was pressed is the header button or "Cadastrar outro" in the notice
@@ -458,24 +468,29 @@ export function CustomersPage() {
     [openNewForm, query]
   );
 
-  const handleEdit = useCallback((customer: CustomerReadModel) => {
-    // the row that opened the edit
-    originRef.current = () =>
-      document.querySelector<HTMLElement>(
-        `[data-customer-id="${customer.id}"] [data-row-open]`
-      );
-    if (keptRef.current !== customer.id) {
-      rereadVersionOfRef.current = null;
-      setEditingCustomer(customer);
-      setDraft(draftOfCustomer(customer));
-    }
-    keptRef.current = null;
-    setDuplicateMatches([]);
-    setError(null);
-    setNotice(null);
-    setJustCreated(false);
-    setFormOpen(true);
-  }, []);
+  const handleEdit = useCallback(
+    (customer: CustomerReadModel) => {
+      // the row that opened the edit
+      originRef.current = () =>
+        document.querySelector<HTMLElement>(
+          `[data-customer-id="${customer.id}"] [data-row-open]`
+        );
+      const kept = keptEdit?.customer.id === customer.id ? keptEdit : null;
+      if (!kept) {
+        rereadVersionOfRef.current = null;
+      }
+      // one slot for edits: opening another customer's drops what the previous one held
+      setKeptEdit(null);
+      setEditingCustomer(kept?.customer ?? customer);
+      setDraft(kept?.draft ?? draftOfCustomer(customer));
+      setDuplicateMatches([]);
+      setError(null);
+      setNotice(null);
+      setJustCreated(false);
+      setFormOpen(true);
+    },
+    [keptEdit]
+  );
 
   const handleUseExisting = useCallback(
     (customer: CustomerReadModel) => {
@@ -494,8 +509,13 @@ export function CustomersPage() {
       setStatus(customer.status);
       // the form now shows the match's data, so its version is the one to send
       rereadVersionOfRef.current = null;
+      // what was typed in this customer's edit comes back only over the data it was typed on
+      const sameEdit =
+        keptEdit?.customer.id === customer.id &&
+        keptEdit.customer.version === customer.version;
+      setKeptEdit(null);
       setEditingCustomer(customer);
-      setDraft(draftOfCustomer(customer));
+      setDraft(sameEdit ? keptEdit.draft : draftOfCustomer(customer));
       setDuplicateMatches([]);
       setError(null);
       setNotice(
@@ -506,40 +526,46 @@ export function CustomersPage() {
       // the button that was pressed is gone with the panel: the notice, in the form, is where the focus goes
       focusFeedback();
     },
-    [focusFeedback, syncStates, updateStates]
+    [focusFeedback, keptEdit, syncStates, updateStates]
   );
 
   /** "Cancelar": the form closes and what was typed is thrown away. */
   const handleCancelEdit = useCallback(() => {
-    keptRef.current = null;
-    rereadVersionOfRef.current = null;
+    // a new customer's "Cancelar" leaves the version read for the kept edit
+    if (editingCustomer) {
+      rereadVersionOfRef.current = null;
+    }
     setFormOpen(false);
     setDuplicateMatches([]);
     setError(null);
     setNotice(null);
-  }, []);
+  }, [editingCustomer]);
 
   /** Esc and "Fechar": the form closes and the draft stays, in memory, for the next opening of the same form. */
   const handleDismiss = useCallback(() => {
-    // a new form left as it opened is not kept: what the search wrote is not what the person typed
-    keptRef.current = editingCustomer?.id ?? (hasTypedWork ? "new" : null);
+    // a form left as it opened is not kept: what the search wrote is not what the person typed
+    if (hasTypedWork) {
+      if (editingCustomer) {
+        setKeptEdit({ customer: editingCustomer, draft });
+      } else {
+        setKeptNew({ draft, start });
+      }
+    }
     setFormOpen(false);
     setDuplicateMatches([]);
     setError(null);
     setNotice(null);
-  }, [editingCustomer, hasTypedWork]);
+  }, [draft, editingCustomer, hasTypedWork, start]);
 
-  /** The form is empty again only once it has finished closing (and only when nothing was kept). */
+  /** The form is empty again only once it has finished closing: what was kept is in its slot. */
   const handleFormClosed = useCallback(() => {
     setContactError(null);
-    if (keptRef.current === null) {
-      resetToNewDraft(emptyCustomerDraft);
-    }
+    showNewForm(BLANK_NEW_FORM);
     // what the save said takes the focus, on the notice itself (not on the button inside it)
     if (noticeRef.current) {
       focusLater(() => feedbackRef.current?.focus());
     }
-  }, [resetToNewDraft]);
+  }, [showNewForm]);
 
   /** With a message to read the focus goes to it once the form is gone; without one, back to what opened the form. */
   const finalFocus = useCallback(
@@ -636,8 +662,9 @@ export function CustomersPage() {
         persist: async () => {
           setNotice(await persistCustomer());
           setJustCreated(!editingCustomer);
-          keptRef.current = null;
-          rereadVersionOfRef.current = null;
+          if (editingCustomer) {
+            rereadVersionOfRef.current = null;
+          }
           setFormOpen(false);
           await refreshList();
         },
@@ -694,9 +721,9 @@ export function CustomersPage() {
           await keepLocalRow(workspace, restored.customer);
           setNotice(`Cliente “${restored.customer.name}” restaurado.`);
         }
-        if (editingCustomer?.id === customer.id) {
-          resetToNewDraft(emptyCustomerDraft);
-        }
+        setKeptEdit((kept) =>
+          kept?.customer.id === customer.id ? null : kept
+        );
         await refreshList();
       } catch (caughtError) {
         const read = await rereadAfterConflict(caughtError);
@@ -708,13 +735,11 @@ export function CustomersPage() {
       }
     },
     [
-      editingCustomer,
       focusFeedback,
       organizationId,
       refreshList,
       rereadAfterConflict,
       rereadAfterCut,
-      resetToNewDraft,
       workspace,
     ]
   );
