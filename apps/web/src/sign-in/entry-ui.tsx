@@ -435,9 +435,15 @@ export function EntryRetry({
 }
 
 /** A line that says what is going on (`role="status"`): "Entrando…", "Carregando…". */
-export function EntryStatus({ children }: { children: ReactNode }) {
+export function EntryStatus({
+  children,
+  id,
+}: {
+  children: ReactNode;
+  id?: string;
+}) {
   return (
-    <p className="text-muted-foreground text-sm" role="status">
+    <p className="text-muted-foreground text-sm" id={id} role="status">
       {children}
     </p>
   );

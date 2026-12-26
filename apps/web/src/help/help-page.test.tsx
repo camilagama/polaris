@@ -25,7 +25,9 @@ describe("the page Ajuda e contato", () => {
 
   it("gives the support address as a mailto link whose text is the address, with the name of the design (AC-3, AC-7)", () => {
     const html = markup();
-    expect(html).toContain(`href="mailto:${SUPPORT_EMAIL}"`);
+    expect(html).toContain(
+      `href="mailto:${SUPPORT_EMAIL}?subject=Polaris%3A%20ajuda&amp;body=Nome%20da%20loja%3A%20%0D%0A%0D%0AO%20que%20aconteceu%3A%20"`
+    );
     expect(html).toContain(
       `aria-label="Escrever para o suporte: ${SUPPORT_EMAIL}"`
     );
