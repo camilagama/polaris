@@ -3,7 +3,6 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useCallback, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MediaThumbsFlagProvider } from "../lib/media-thumbs-flag";
 import type { ItemDraft } from "./sale-form-model";
 import { ItemEditor } from "./sale-item-editor";
 
@@ -27,24 +26,22 @@ function Line() {
     []
   );
   return (
-    <MediaThumbsFlagProvider enabled={false}>
-      <ItemEditor
-        canAdjustStock={false}
-        canRemove={false}
-        errors={{}}
-        index={0}
-        item={item}
-        localSearch={undefined}
-        onChange={handleChange}
-        onPick={noop}
-        onRemove={noop}
-        organizationId="org"
-        priceHint={null}
-        stock={{}}
-        stockWarning={undefined}
-        summaryLine={undefined}
-      />
-    </MediaThumbsFlagProvider>
+    <ItemEditor
+      canAdjustStock={false}
+      canRemove={false}
+      errors={{}}
+      index={0}
+      item={item}
+      localSearch={undefined}
+      onChange={handleChange}
+      onPick={noop}
+      onRemove={noop}
+      organizationId="org"
+      priceHint={null}
+      stock={{}}
+      stockWarning={undefined}
+      summaryLine={undefined}
+    />
   );
 }
 
