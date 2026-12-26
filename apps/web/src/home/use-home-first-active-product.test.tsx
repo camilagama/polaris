@@ -173,18 +173,18 @@ afterEach(() => {
 });
 
 describe("o 1º produto do Início é o primeiro ativo", () => {
-  it("arquivado primeiro, ativo depois: 'Dar entrada no estoque' leva ao ativo", async () => {
+  it("arquivado primeiro, ativo depois: o 1º produto é o ativo e o passo é 'Dar entrada no estoque'", async () => {
     serve([archived("old", 7), active("live")]);
 
     const data = await checklist();
     const html = rendered(data);
 
     expect(data).toEqual({ firstProductId: "live", hasStock: false });
-    expect(html).toContain('href="/products?produto=live"');
+    expect(html).toContain('href="/inventory?filtro=sem-saldo"');
     expect(html).not.toContain("produto=old");
   });
 
-  it('caminho curto (catálogo com próxima página): pede productStatus "active" e leva ao ativo', async () => {
+  it('caminho curto (catálogo com próxima página): pede productStatus "active" e acha o ativo', async () => {
     serve([...many(101, archived), active("live")]);
 
     const data = await checklist();
@@ -193,7 +193,7 @@ describe("o 1º produto do Início é o primeiro ativo", () => {
       { limit: 1, organizationId: ORG, productStatus: "active" },
     ]);
     expect(data).toEqual({ firstProductId: "live", hasStock: false });
-    expect(rendered(data)).toContain('href="/products?produto=live"');
+    expect(rendered(data)).toContain('href="/inventory?filtro=sem-saldo"');
   });
 
   it.each([
