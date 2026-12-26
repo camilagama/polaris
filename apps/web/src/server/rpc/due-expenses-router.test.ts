@@ -83,6 +83,7 @@ const emptyResult = periodResult([], ["1500.00"]);
 const summary = {
   daily: [],
   reads: {
+    days: 0,
     adjustments: 0,
     cancellations: 0,
     items: 0,

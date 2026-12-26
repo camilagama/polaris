@@ -460,7 +460,7 @@ async function run() {
     const afterAsking = await statsAfterOpening(beforeAsking);
     assert.ok(
       askingOpening.goals.some((goal) => goal.id === resultGoalId),
-      "the opening evaluated the operating result goal"
+      "the opening listed the operating result goal"
     );
     assert.ok(
       scansOf(afterAsking, "expense_recurring_rules") >
@@ -472,6 +472,28 @@ async function run() {
       [],
       "opening the Início with an active rule and nothing due writes nothing"
     );
+    // a listed goal may not have been measured: only a measured one asked whether something is due
+    const asking = createDatabase(runtimeUrl, { maxConnections: 1 });
+    try {
+      const evaluated = await withAuthorizedTenantTransaction(
+        asking.db,
+        {
+          authenticatedUserId: tenant.userId,
+          capability: "goal:manage",
+          isolationLevel: "repeatable read",
+          requestedOrganizationId: tenant.organizationId,
+          requireLegalAcceptance: false,
+        },
+        (tx, identity) => evaluateActiveGoals(tx, identity)
+      );
+      assert.equal(evaluated.expensesDue, undefined);
+      assert.ok(
+        evaluated.progress.some((entry) => entry.goalId === resultGoalId),
+        "the operating result goal is measured"
+      );
+    } finally {
+      await asking.pool.end();
+    }
     tests.push(
       "with an active recurring rule with nothing due and an operating result goal, the opening asks the rules and writes nothing"
     );

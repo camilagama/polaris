@@ -805,7 +805,7 @@ async function run() {
       generate(dueStore),
       generate(dueStore),
     ]);
-    assert.deepEqual(generations.toSorted(), [0, 1], "one occurrence, once");
+    assert.equal(generations[0] + generations[1], 1, "one occurrence, once");
     const summaries = await Promise.all([
       summaryOf(dueStore),
       summaryOf(dueStore),
