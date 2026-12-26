@@ -14,7 +14,7 @@ import {
   waitCopySynced,
 } from "./shared";
 
-/** From `NOON` (23/10) to the last day of December, at the same hour. */
+/** From `NOON` to the last day of December, at the same hour. */
 const DAYS_TO_YEAR_END = 69;
 const YEAR_END = NOON + DAYS_TO_YEAR_END * DAY;
 const YEAR_END_DAY = addDays(

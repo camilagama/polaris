@@ -504,11 +504,7 @@ function readBlocks(
     );
   } else if (shown?.daily !== undefined && (chosen !== null || series)) {
     chart = (
-      <ChartBlock
-        addressDay={addressDay}
-        summary={shown}
-        today={chartToday}
-      />
+      <ChartBlock addressDay={addressDay} summary={shown} today={chartToday} />
     );
   }
   return {
