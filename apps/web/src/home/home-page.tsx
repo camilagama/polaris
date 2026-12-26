@@ -36,7 +36,6 @@ import type { StoredPeriodSummary } from "../lib/period-summary-cache";
 import { copyShownText } from "../lib/read-wait-text";
 import { RETRY_TEXT } from "../lib/retry-text";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
-import { useStoreToday } from "../lib/use-store-today";
 import { OFFLINE_RUNTIME_ENABLED } from "../offline/runtime/enabled";
 import {
   useOfflineRuntime,
@@ -399,13 +398,12 @@ function useChosenPeriod({
   const blockFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
     periodBlockRetry(picked)
   );
-  const storeDay = useStoreToday(timezone);
   const chosen = chosenView(
     picked,
     selection,
     note,
     { block: blockFocus, note: noteFocus },
-    storeDay
+    calendarDayInTimezone(new Date(now), timezone)
   );
   const noteTitle = noteFocus.title;
   const blockTitle = blockFocus.title;

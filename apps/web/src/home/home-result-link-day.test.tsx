@@ -4,6 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PeriodPreset } from "../dashboard/result-period";
 
 const NOW = new Date("2026-12-15T15:00:00.000Z");
+/** A month behind the server's: the address never takes its day from the device's clock. */
+const DEVICE_NOW = new Date("2026-11-15T15:00:00.000Z");
+
+const server = vi.hoisted(() => ({ now: 0 }));
 
 function summary(from: string, to: string, generatedAt: string) {
   return {
@@ -72,7 +76,7 @@ vi.mock("./use-home", async (importOriginal) => {
       retryFigures: nothing,
       retryGoals: nothing,
       retryRhythm: nothing,
-      serverNow: () => NOW.getTime(),
+      serverNow: () => server.now,
       state: STATE,
     }),
   };
@@ -133,7 +137,7 @@ const href = (name: string) =>
   screen.getByRole("link", { name }).getAttribute("href");
 
 beforeEach(() => {
-  vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+  vi.useFakeTimers({ now: DEVICE_NOW, toFake: ["Date"] });
 });
 
 afterEach(() => {
@@ -142,16 +146,37 @@ afterEach(() => {
 });
 
 describe("o endereço do Resultado a partir do Início", () => {
-  it("num mês já encerrado, lido enquanto era o mês corrente, abre 'Mês passado' e não o mês de agora", () => {
-    render(<HomePage />);
-    expect(href("Resultado estimado")).toBe("/dashboard");
-    expect(href("Ver o resultado")).toBe("/dashboard");
+  // November, read while it was still the month, on the screen as "Mês passado"
+  it.each([
+    [
+      "já em dezembro",
+      "2026-12-15T15:00:00.000Z",
+      "/dashboard?periodo=mes-passado",
+    ],
+    [
+      "em 31/12 às 23h de São Paulo",
+      "2027-01-01T02:00:00.000Z",
+      "/dashboard?periodo=mes-passado",
+    ],
+    [
+      "em 01/01 à 0h30 de São Paulo",
+      "2027-01-01T03:30:00.000Z",
+      "/dashboard?de=2026-11-01&ate=2026-11-30",
+    ],
+  ])(
+    "%s, o atalho vale para o dia da loja pelo relógio do servidor",
+    (_name, now, address) => {
+      server.now = Date.parse(now);
+      render(<HomePage />);
+      expect(href("Resultado estimado")).toBe("/dashboard");
+      expect(href("Ver o resultado")).toBe("/dashboard");
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Escolher mês passado" })
-    );
+      fireEvent.click(
+        screen.getByRole("button", { name: "Escolher mês passado" })
+      );
 
-    expect(href("Resultado estimado")).toBe("/dashboard?periodo=mes-passado");
-    expect(href("Ver o resultado")).toBe("/dashboard?periodo=mes-passado");
-  });
+      expect(href("Resultado estimado")).toBe(address);
+      expect(href("Ver o resultado")).toBe(address);
+    }
+  );
 });
