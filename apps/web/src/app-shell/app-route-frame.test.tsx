@@ -130,6 +130,7 @@ describe("App: o endereço escolhe a tela e o que a casca mostra em volta dela",
         .getByRole("link", { name: "Início" })
         .getAttribute("aria-current")
     ).toBe("page");
+    expect(marked().length).toBeGreaterThan(0);
   });
 
   it("um endereço desconhecido mostra o 404 com o endereço pedido, sem esperar a loja e sem destino marcado", () => {

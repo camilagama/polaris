@@ -82,17 +82,19 @@ describe("ScreenTabs: o endereço e a lista de abas", () => {
     const tabs = screen.getAllByRole("tab");
     expect(tabs.map((tab) => tab.textContent)).toEqual(["Senha", "Aparelhos"]);
     expect(tabs[0]?.getAttribute("aria-busy")).toBe("true");
+    expect(tabs[0]?.getAttribute("aria-disabled")).toBe("true");
     expect(tabs[1]?.getAttribute("aria-selected")).toBe("true");
   });
 
   it("Tentar novamente numa aba pede a tela dela outra vez", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     let downloads = 0;
+    const opened = { default: () => <p>aba aberta</p> };
     const Screen = lazyScreen(() => {
       downloads += 1;
       return downloads === 1
-        ? Promise.reject(new Error("falhou uma vez"))
-        : Promise.resolve({ default: () => <p>aba aberta</p> });
+        ? Promise.reject<typeof opened>(new Error("falhou uma vez"))
+        : Promise.resolve(opened);
     });
     openAt("/conta?aba=senha");
     render(account([{ Screen, value: "senha" }]));
@@ -115,7 +117,7 @@ describe("ScreenTabs: a lista de abas do celular", () => {
     expect(screen.queryByText("tela das formas de receber")).toBeNull();
   });
 
-  it("um endereço com aba que não existe continua na lista, sem ser reescrito", () => {
+  it("com a lista na tela, um endereço com aba que não existe não é reescrito", () => {
     openAt("/configuracoes?aba=xyz");
     phoneMenu();
 
