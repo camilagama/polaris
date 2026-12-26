@@ -23,6 +23,7 @@ import {
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { type PeriodReadCounts, readPeriodFacts } from "./economics-repository";
 import { assertRoomFor } from "./entitlement-enforcement";
+import { hasDueExpenses } from "./expense-repository";
 import { organizationToday } from "./organization-today";
 import { goalTargetChanges, goals } from "./schema/goal";
 import { recordTenantAuditEvent } from "./tenant-audit";
@@ -385,6 +386,12 @@ export interface GoalProgress {
 }
 
 export interface ActiveGoalsEvaluation {
+  /**
+   * A recurring expense is due and an active operating result goal would be
+   * measured without it: nothing was measured (`progress` is empty). Generate
+   * in another transaction and evaluate again.
+   */
+  expensesDue?: true;
   /** Every goal of the organization, whatever its status, as read for the evaluation. */
   goals: Awaited<ReturnType<typeof listGoals>>;
   /** The active goals the plan pauses, as `listPausedGoalIds` computed them for the evaluation. */
@@ -413,6 +420,13 @@ export async function evaluateActiveGoals(
   const pausedIds = await listPausedGoalIds(transaction, identity);
   const paused = new Set(pausedIds);
   const progress: GoalProgress[] = [];
+  // only the operating result counts expenses: the other kinds never ask
+  const countsExpenses = active.some(
+    (goal) => goal.kind === "operating_result" && !paused.has(goal.id)
+  );
+  if (countsExpenses && (await hasDueExpenses(transaction, identity))) {
+    return { expensesDue: true, goals: goalRows, paused: pausedIds, progress };
+  }
   for (const goal of active) {
     // a paused goal is not measured (a goal whose period has ended is never paused:
     // it is settled right here, so history stays correct and it takes no place)

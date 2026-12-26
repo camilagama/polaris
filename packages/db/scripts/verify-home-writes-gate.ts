@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { createDatabase } from "../src/client";
-import { readPeriodSummary } from "../src/economics-repository";
+import { readUpToDatePeriodSummary } from "../src/economics-repository";
 import {
   evaluateActiveGoals,
   listGoals,
@@ -211,12 +211,12 @@ async function run() {
         const a = await as(
           "report:read",
           (tx, identity) =>
-            readPeriodSummary(tx, identity, month, { topProducts: 3 }),
+            readUpToDatePeriodSummary(tx, identity, month, { topProducts: 3 }),
           "repeatable read"
         );
         await as(
           "report:read",
-          (tx, identity) => readPeriodSummary(tx, identity, before),
+          (tx, identity) => readUpToDatePeriodSummary(tx, identity, before),
           "repeatable read"
         );
         // `goal.list` as `goal-handlers.ts` runs it: one snapshot, the evaluation hands back every
@@ -425,8 +425,59 @@ async function run() {
       "with a goal whose period ended, the opening writes only its settling (the goal and its audit event, the write goal.list already makes), and the next opening writes nothing"
     );
 
+    // -------- 3. an active recurring rule with nothing due: asked, never written
+    const beforeRule = await stats();
+    const ruler = createDatabase(adminUrl, { maxConnections: 1 });
+    let resultGoalId: string;
+    try {
+      const category = (
+        await ruler.pool.query<{ id: string }>(
+          "INSERT INTO public.expense_categories (organization_id, group_key, name) VALUES ($1, 'operational', 'Home writes') RETURNING id",
+          [tenant.organizationId]
+        )
+      ).rows[0]?.id as string;
+      // yesterday's occurrence is counted as generated: the next one is a month away
+      await ruler.pool.query(
+        "INSERT INTO public.expense_recurring_rules (organization_id, category_id, amount, description, frequency, starts_on, generated_count) VALUES ($1, $2, 100, 'Aluguel', 'monthly', $3, 1)",
+        [tenant.organizationId, category, shiftDay(today, -1)]
+      );
+      resultGoalId = (
+        await ruler.pool.query<{ id: string }>(
+          "INSERT INTO public.goals (organization_id, kind, target, starts_on, ends_on) VALUES ($1, 'operating_result', 100000, $2, $3) RETURNING id",
+          [tenant.organizationId, shiftDay(today, -3), shiftDay(today, 20)]
+        )
+      ).rows[0]?.id as string;
+    } finally {
+      await ruler.pool.end();
+    }
+    const beforeAsking = await statsWhen(
+      (now) =>
+        writesOf(now, "goals") > writesOf(beforeRule, "goals") &&
+        writesOf(now, "expense_recurring_rules") >
+          writesOf(beforeRule, "expense_recurring_rules")
+    );
+    const askingOpening = await openHome();
+    const afterAsking = await statsAfterOpening(beforeAsking);
+    assert.ok(
+      askingOpening.goals.some((goal) => goal.id === resultGoalId),
+      "the opening evaluated the operating result goal"
+    );
+    assert.ok(
+      scansOf(afterAsking, "expense_recurring_rules") >
+        scansOf(beforeAsking, "expense_recurring_rules"),
+      "the opening asked the recurring rules"
+    );
+    assert.deepEqual(
+      changed(beforeAsking, afterAsking),
+      [],
+      "opening the Início with an active rule and nothing due writes nothing"
+    );
+    tests.push(
+      "with an active recurring rule with nothing due and an operating result goal, the opening asks the rules and writes nothing"
+    );
+
     // the setup check and the two measurements ran: a gate that skipped one never prints "passed"
-    assert.equal(tests.length, 3, "every check of the gate ran");
+    assert.equal(tests.length, 4, "every check of the gate ran");
     console.log(
       JSON.stringify(
         {

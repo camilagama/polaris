@@ -181,11 +181,11 @@ export const SCHEDULED_JOBS: readonly ScheduledJob[] = Object.freeze([
     lane: null,
     leaseSeconds: LEASE_SECONDS,
     pending:
-      "The rule exists (ADR 0052) and already generates on read, with catch-up, so no result is wrong without the job. A job needs a privileged role that writes expenses and audit events across every tenant, which no role has today.",
+      "The rule exists (ADR 0052) and already generates on read (the expense lists, the period report and the operating result goals), with catch-up, so no result is wrong without the job. A job needs a privileged role that writes expenses and audit events across every tenant, which no role has today.",
     purges: [],
     status: "disabled",
     waitsFor:
-      "a decision of the responsible person on a cross-tenant writer (security review), if the month's result must not wait for someone to open the screen",
+      "a decision of the responsible person on a cross-tenant writer (security review), if the occurrences must exist before someone reads them",
   },
 ]);
 

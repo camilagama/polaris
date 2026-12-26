@@ -1,8 +1,10 @@
 import { implement } from "@orpc/server";
 import { polarisContract } from "@polaris/contracts";
 import {
+  ExpensesDueError,
   readDailySales,
-  readPeriodSummary,
+  type readPeriodSummary,
+  readUpToDatePeriodSummary,
 } from "@polaris/db/economics-repository";
 import {
   dashboardCards,
@@ -11,6 +13,7 @@ import {
 import { logger, opaqueId } from "@polaris/observability/logger";
 import type { WorkerBindings } from "../environment";
 import type { withTenantRequestContext } from "../tenant-request-context";
+import type { ReadAfterDueExpenses } from "./due-expenses";
 import { jsonByteLength } from "./json-bytes";
 
 interface ReportRpcContext {
@@ -20,6 +23,7 @@ interface ReportRpcContext {
 }
 
 interface ReportRpcDependencies {
+  readAfterDueExpenses: ReadAfterDueExpenses;
   readDailySales: typeof readDailySales | undefined;
   readPeriodSummary: typeof readPeriodSummary | undefined;
   toRpcError: (error: unknown) => never;
@@ -42,86 +46,95 @@ interface ReportRpcDependencies {
 export function createReportRpcHandlers(dependencies: ReportRpcDependencies) {
   const implementContract =
     implement(polarisContract).$context<ReportRpcContext>();
-  const read = dependencies.readPeriodSummary ?? readPeriodSummary;
+  const read = dependencies.readPeriodSummary ?? readUpToDatePeriodSummary;
 
   const periodSummary = implementContract.report.periodSummary.handler(
     ({ context, input }) =>
-      dependencies
-        .withTenantRequestContext({
-          bindings: context.bindings,
-          capability: "report:read",
-          isolationLevel: "repeatable read",
-          operation: async (transaction, identity) => {
-            const started = Date.now();
-            // taken before the read: nothing committed after it can be claimed as covered
-            const generatedAt = new Date().toISOString();
-            const summary = await read(
-              transaction,
-              identity,
-              { from: input.from, to: input.to },
-              {
-                asOf: generatedAt,
-                covers: input.topProducts !== undefined,
-                topProducts: input.topProducts,
-              }
-            );
-            const { result } = summary;
-            const output = {
-              cards: dashboardCards(result),
-              chain: {
-                anticipationFees: result.anticipationFees,
-                cogs: result.cogs,
-                commercialSurcharges: result.commercialSurcharges,
-                contributionMargin: result.contributionMargin,
-                discounts: result.discounts,
-                estimatedOperatingResult: result.estimatedOperatingResult,
-                grossProfit: result.grossProfit,
-                grossSales: result.grossSales,
-                linkedExpenses: result.linkedExpenses,
-                netSales: result.netSales,
-                operatingExpenses: result.operatingExpenses,
-                processingFees: result.processingFees,
-                returns: result.returns,
-              },
-              daily: summary.daily,
-              ...(summary.afterToday ? { afterToday: summary.afterToday } : {}),
-              ...(summary.granularity
-                ? { granularity: summary.granularity }
-                : {}),
-              generatedAt,
-              period: { from: input.from, to: input.to },
-              quality: resultQuality(result),
-              ...(summary.topProducts
-                ? {
-                    topProducts: summary.topProducts.map((entry) => ({
-                      ...(entry.coverAssetId === undefined
-                        ? {}
-                        : { coverAssetId: entry.coverAssetId }),
-                      deleted: entry.deleted,
-                      name: entry.name,
-                      netSales: entry.netSales,
-                      productId: entry.productId,
-                      quantity: entry.quantity,
-                    })),
-                  }
-                : {}),
-            };
-            // logged before the commit: a failed commit leaves a record of a read with no answer (it only overcounts)
-            logger.info("report_period_summary_read", {
-              days: summary.daily.length,
-              durationMs: Date.now() - started,
-              organizationId: opaqueId(identity.organizationId),
-              reads: { ...summary.reads },
-              requestId: context.requestId,
-              responseBytes: jsonByteLength(output),
-              topProducts: input.topProducts ?? 0,
-            });
-            return output;
-          },
-          request: context.request,
-          requestedOrganizationId: input.organizationId,
-        })
-        .catch(dependencies.toRpcError)
+      dependencies.readAfterDueExpenses(context, input.organizationId, () =>
+        dependencies
+          .withTenantRequestContext({
+            bindings: context.bindings,
+            capability: "report:read",
+            isolationLevel: "repeatable read",
+            operation: async (transaction, identity) => {
+              const started = Date.now();
+              // taken before the read: nothing committed after it can be claimed as covered
+              const generatedAt = new Date().toISOString();
+              const summary = await read(
+                transaction,
+                identity,
+                { from: input.from, to: input.to },
+                {
+                  asOf: generatedAt,
+                  covers: input.topProducts !== undefined,
+                  topProducts: input.topProducts,
+                }
+              );
+              const { result } = summary;
+              const output = {
+                cards: dashboardCards(result),
+                chain: {
+                  anticipationFees: result.anticipationFees,
+                  cogs: result.cogs,
+                  commercialSurcharges: result.commercialSurcharges,
+                  contributionMargin: result.contributionMargin,
+                  discounts: result.discounts,
+                  estimatedOperatingResult: result.estimatedOperatingResult,
+                  grossProfit: result.grossProfit,
+                  grossSales: result.grossSales,
+                  linkedExpenses: result.linkedExpenses,
+                  netSales: result.netSales,
+                  operatingExpenses: result.operatingExpenses,
+                  processingFees: result.processingFees,
+                  returns: result.returns,
+                },
+                daily: summary.daily,
+                ...(summary.afterToday
+                  ? { afterToday: summary.afterToday }
+                  : {}),
+                ...(summary.granularity
+                  ? { granularity: summary.granularity }
+                  : {}),
+                generatedAt,
+                period: { from: input.from, to: input.to },
+                quality: resultQuality(result),
+                ...(summary.topProducts
+                  ? {
+                      topProducts: summary.topProducts.map((entry) => ({
+                        ...(entry.coverAssetId === undefined
+                          ? {}
+                          : { coverAssetId: entry.coverAssetId }),
+                        deleted: entry.deleted,
+                        name: entry.name,
+                        netSales: entry.netSales,
+                        productId: entry.productId,
+                        quantity: entry.quantity,
+                      })),
+                    }
+                  : {}),
+              };
+              // logged before the commit: a failed commit leaves a record of a read with no answer (it only overcounts)
+              logger.info("report_period_summary_read", {
+                days: summary.daily.length,
+                durationMs: Date.now() - started,
+                organizationId: opaqueId(identity.organizationId),
+                reads: { ...summary.reads },
+                requestId: context.requestId,
+                responseBytes: jsonByteLength(output),
+                topProducts: input.topProducts ?? 0,
+              });
+              return output;
+            },
+            request: context.request,
+            requestedOrganizationId: input.organizationId,
+          })
+          // the refused read is thrown away: it left no record and no answer
+          .catch((error: unknown) =>
+            error instanceof ExpensesDueError
+              ? null
+              : dependencies.toRpcError(error)
+          )
+      )
   );
 
   const readSeries = dependencies.readDailySales ?? readDailySales;

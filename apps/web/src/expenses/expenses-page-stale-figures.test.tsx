@@ -270,6 +270,25 @@ describe("o Início deixa de usar a cópia dos dias antes do mês", () => {
   );
 });
 
+it("depois de mudar uma despesa recorrente, o Início também lê de novo os dias antes do mês", async () => {
+  const user = userEvent.setup();
+  renderPage();
+  await screen.findByText("Caixas");
+  expect(keptCopy()).not.toBeNull();
+
+  await user.click(screen.getByRole("tab", { name: "Recorrentes" }));
+  await user.click(
+    await screen.findByRole("button", {
+      name: "Editar despesa recorrente Aluguel",
+    })
+  );
+  await user.click(
+    await screen.findByRole("button", { name: "Salvar alterações" })
+  );
+
+  await waitFor(() => expect(keptCopy()).toBeNull());
+});
+
 describe("o Resultado sabe que precisa ler de novo", () => {
   it("depois de salvar uma despesa", async () => {
     const user = userEvent.setup();

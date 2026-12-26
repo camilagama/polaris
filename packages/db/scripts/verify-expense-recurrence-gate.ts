@@ -9,6 +9,10 @@ import {
 } from "@polaris/domain/expenses/recurrence";
 import { createDatabase } from "../src/client";
 import {
+  ExpensesDueError,
+  readUpToDatePeriodSummary,
+} from "../src/economics-repository";
+import {
   archiveExpenseCategory,
   archiveExpenseRule,
   createExpenseRule,
@@ -21,7 +25,11 @@ import {
   voidExpense,
   updateExpense,
 } from "../src/expense-repository";
+import { evaluateActiveGoals } from "../src/goal-repository";
+import { withAuthorizedTenantTransaction } from "../src/tenant-transaction";
 import {
+  confirmPlainSale,
+  createSellableProduct,
   createTenantFixture,
   disposableHostPattern,
   expectSqlState,
@@ -706,6 +714,147 @@ async function run() {
     assert.equal(counts.get("expense_rule.archived"), 2);
     tests.push(
       "every rule change and every generation pass leaves an audit event, repeated or refused ones leave none"
+    );
+
+    // ------------------- 12. a sum of expenses never leaves a due rule out
+    const dueStore = await createTenantFixture(admin.pool, "recurrence due");
+    const goalStore = await createTenantFixture(
+      admin.pool,
+      "recurrence due goal"
+    );
+    const rentOf = async (tenant: TenantFixture) => {
+      const categories = await as(tenant, (tx, identity) =>
+        listExpenseCategories(tx, identity)
+      );
+      const category = categories.find((entry) => entry.systemKey === "rent");
+      assert.ok(category);
+      return category.id;
+    };
+    /** A monthly rule whose first occurrence fell due today without any screen of Despesas opened since. */
+    const dueRule = async (
+      tenant: TenantFixture,
+      amount: string,
+      options: { paused?: boolean } = {}
+    ) => {
+      const categoryId = await rentOf(tenant);
+      const rule = await as(tenant, (tx, identity) =>
+        createExpenseRule(tx, identity, {
+          amount,
+          categoryId,
+          description: "Aluguel",
+          frequency: "monthly",
+          startsOn: dateFrom(today, 1),
+        })
+      );
+      // paused while nothing was due: archiving generates what already fell due
+      if (options.paused) {
+        await as(tenant, (tx, identity) =>
+          archiveExpenseRule(tx, identity, {
+            expectedVersion: rule.version,
+            id: rule.id,
+          })
+        );
+      }
+      await passTime(rule.id, 1);
+      return rule.id;
+    };
+    /** A read as the handlers open it: its own capability, one snapshot. */
+    const snapshot = <T>(
+      tenant: TenantFixture,
+      readCapability: "goal:manage" | "report:read",
+      operation: Parameters<typeof withAuthorizedTenantTransaction<T>>[2]
+    ) =>
+      withAuthorizedTenantTransaction(
+        db,
+        {
+          authenticatedUserId: tenant.userId,
+          capability: readCapability,
+          isolationLevel: "repeatable read",
+          requestedOrganizationId: tenant.organizationId,
+          requireLegalAcceptance: false,
+        },
+        operation
+      );
+    const summaryOf = (tenant: TenantFixture) =>
+      snapshot(tenant, "report:read", (tx, identity) =>
+        readUpToDatePeriodSummary(tx, identity, { from: today, to: today })
+      );
+    const generate = (tenant: TenantFixture) =>
+      as(tenant, (tx, identity) => generateDueExpenses(tx, identity));
+
+    // the paused one first: creating a rule generates whatever is already due in the store
+    const pausedRule = await dueRule(dueStore, "900.00", { paused: true });
+    const owedRule = await dueRule(dueStore, "1500.00");
+    assert.equal((await expensesOf(owedRule)).length, 0);
+    // another store neither sees nor generates this one's due rule
+    assert.equal((await summaryOf(goalStore)).result.operatingExpenses, "0.00");
+    assert.equal(await generate(goalStore), 0);
+    assert.equal((await expensesOf(owedRule)).length, 0);
+
+    // both reads see the same due rule before either generates
+    await Promise.all(
+      [1, 2].map(() =>
+        expectRejects(
+          () => summaryOf(dueStore),
+          ExpensesDueError,
+          "a summary with a due rule is refused"
+        )
+      )
+    );
+    const generations = await Promise.all([
+      generate(dueStore),
+      generate(dueStore),
+    ]);
+    assert.deepEqual(generations.toSorted(), [0, 1], "one occurrence, once");
+    const summaries = await Promise.all([
+      summaryOf(dueStore),
+      summaryOf(dueStore),
+    ]);
+    assert.deepEqual(
+      summaries.map((summary) => summary.result.operatingExpenses),
+      ["1500.00", "1500.00"],
+      "the first summary that answers already has the value"
+    );
+    assert.equal((await expensesOf(owedRule)).length, 1);
+    assert.equal(
+      (await expensesOf(pausedRule)).length,
+      0,
+      "a paused rule with an occurrence in the past generates nothing"
+    );
+    tests.push(
+      "a period summary is refused while a monthly rule never listed is due, and after generating (two at once, one occurrence) it already has the value; a paused rule neither refuses nor generates, and another store is not touched"
+    );
+
+    // the sale leaves 40.00: without the rent of 30.00 the goal of 20.00 would look reached and be settled
+    const goalRuntime = { adminPool: admin.pool, db };
+    const sold = await createSellableProduct(goalRuntime, goalStore, "R-P1", {
+      cost: "10.00",
+      quantity: 5,
+    });
+    await confirmPlainSale(goalRuntime, goalStore, [
+      { chargedUnitPrice: "50.00", quantity: 1, variantId: sold.variantId },
+    ]);
+    await admin.pool.query(
+      "INSERT INTO public.goals (organization_id, kind, target, starts_on, ends_on) VALUES ($1, 'operating_result', 20, $2, $3)",
+      [goalStore.organizationId, today, dateFrom(today, 10)]
+    );
+    const goalRule = await dueRule(goalStore, "30.00");
+    const evaluate = () =>
+      snapshot(goalStore, "goal:manage", (tx, identity) =>
+        evaluateActiveGoals(tx, identity)
+      );
+    const refused = await evaluate();
+    assert.equal(refused.expensesDue, true);
+    assert.deepEqual(refused.progress, [], "nothing is measured, so settled");
+    assert.equal((await expensesOf(goalRule)).length, 0);
+    assert.equal(await generate(goalStore), 1);
+    const measured = await evaluate();
+    assert.equal(measured.expensesDue, undefined);
+    assert.equal(measured.progress[0]?.evaluation.progress, "10.00");
+    assert.equal(measured.progress[0]?.evaluation.reached, false);
+    assert.equal(measured.progress[0]?.settlement, null);
+    tests.push(
+      "the first evaluation of an operating result goal that answers already counts the due occurrence, so the goal is not settled as reached"
     );
 
     console.log(

@@ -15,6 +15,7 @@ import type { PeriodReadCounts } from "@polaris/db/economics-repository";
 import { logger, opaqueId } from "@polaris/observability/logger";
 import type { WorkerBindings } from "../environment";
 import type { withTenantRequestContext } from "../tenant-request-context";
+import type { ReadAfterDueExpenses } from "./due-expenses";
 
 interface GoalRpcContext {
   bindings: WorkerBindings;
@@ -38,6 +39,7 @@ export type GoalRepository = typeof defaultGoalRepository;
 
 interface GoalRpcDependencies {
   goalRepository: Partial<GoalRepository> | undefined;
+  readAfterDueExpenses: ReadAfterDueExpenses;
   requestAuditId: (requestId: string) => string | null;
   toRpcError: (error: unknown) => never;
   withTenantRequestContext: typeof withTenantRequestContext;
@@ -132,7 +134,9 @@ function goalReadModel(
  * transaction that never writes (the economics need the snapshot). Only when
  * a goal reached its target or its period ended, a second short transaction
  * settles it and reads the goals again: that is how a completed goal stays
- * completed.
+ * completed. Before that, when an operating result goal would miss a recurring
+ * expense that is due, it is generated and the evaluation starts over
+ * (`readAfterDueExpenses`).
  */
 export function createGoalRpcHandlers(dependencies: GoalRpcDependencies) {
   const implementContract =
@@ -174,12 +178,19 @@ export function createGoalRpcHandlers(dependencies: GoalRpcDependencies) {
     context: GoalRpcContext,
     organizationId: string
   ) => {
-    const { progress } = await run(
+    const { progress } = await dependencies.readAfterDueExpenses(
       context,
       organizationId,
-      (transaction, identity) =>
-        repository.evaluateActiveGoals(transaction, identity),
-      "repeatable read"
+      async () => {
+        const evaluated = await run(
+          context,
+          organizationId,
+          (transaction, identity) =>
+            repository.evaluateActiveGoals(transaction, identity),
+          "repeatable read"
+        );
+        return evaluated.expensesDue ? null : evaluated;
+      }
     );
     const settlements = settlementsOf(progress);
     if (settlements.length > 0) {
@@ -192,35 +203,46 @@ export function createGoalRpcHandlers(dependencies: GoalRpcDependencies) {
 
   // WARNING: `goal.list` is a `read` for the rate limit (a wider bucket) only while what it writes stays
   // idempotent, restricted to the caller's own principal and derived from a fact already recorded (the
-  // settlement of a period that ended; `verify-home-writes-gate` proves a second opening writes nothing).
+  // settlement of a period that ended, and the recurring expenses that fell due, which `report.periodSummary`
+  // generates too; `verify-home-writes-gate` proves a second opening writes nothing).
   // Any new effect with business meaning needs `kind: "write"` in the contract.
   const list = implementContract.goal.list.handler(
     async ({ context, input }) => {
       const started = Date.now();
       const tally = emptyTally();
-      const snapshot = await run(
+      const snapshot = await dependencies.readAfterDueExpenses(
         context,
         input.organizationId,
-        async (transaction, identity) => {
-          // a retried transaction counts again from zero
-          Object.assign(tally, emptyTally(), {
-            organizationId: identity.organizationId,
-          });
-          const evaluated = await repository.evaluateActiveGoals(
-            transaction,
-            identity,
-            (reads) => addReads(tally, reads)
-          );
-          return {
-            goals:
-              input.status === "all"
-                ? evaluated.goals
-                : evaluated.goals.filter((row) => row.status === input.status),
-            paused: evaluated.paused,
-            progress: evaluated.progress,
-          };
-        },
-        "repeatable read"
+        () =>
+          run(
+            context,
+            input.organizationId,
+            async (transaction, identity) => {
+              // a retried or repeated transaction counts again from zero
+              Object.assign(tally, emptyTally(), {
+                organizationId: identity.organizationId,
+              });
+              const evaluated = await repository.evaluateActiveGoals(
+                transaction,
+                identity,
+                (reads) => addReads(tally, reads)
+              );
+              if (evaluated.expensesDue) {
+                return null;
+              }
+              return {
+                goals:
+                  input.status === "all"
+                    ? evaluated.goals
+                    : evaluated.goals.filter(
+                        (row) => row.status === input.status
+                      ),
+                paused: evaluated.paused,
+                progress: evaluated.progress,
+              };
+            },
+            "repeatable read"
+          )
       );
       const { progress } = snapshot;
       const settlements = settlementsOf(progress);
