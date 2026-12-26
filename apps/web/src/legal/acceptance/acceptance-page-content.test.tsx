@@ -95,7 +95,6 @@ async function accept() {
   });
 }
 
-/** Cada link dos termos que a tela mostra: para onde vai e se abre em outra aba. */
 function links(name: RegExp) {
   return screen
     .getAllByRole("link", { name })

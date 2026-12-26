@@ -73,7 +73,6 @@ async function press() {
   await settle();
 }
 
-/** O texto que o leitor de tela lê junto com a caixa. */
 function describedBy(box: HTMLElement): string | null {
   const id = box.getAttribute("aria-describedby");
   return id ? (document.getElementById(id)?.textContent ?? null) : null;
