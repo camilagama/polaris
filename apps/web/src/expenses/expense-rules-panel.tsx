@@ -422,6 +422,10 @@ export function ExpenseRulesPanel({
   const handleSave = useCallback(
     async (input: RuleCreateInput) => {
       const outcome = await save(editing, input);
+      // a new rule is born active: seen from "Pausadas", it would not be on the list
+      if (outcome === "ok" && editing === null) {
+        setView("active");
+      }
       if (outcome !== "failed") {
         closeForm();
       }
