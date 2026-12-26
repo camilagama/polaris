@@ -1,12 +1,6 @@
 // @vitest-environment happy-dom
-import {
-  act,
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-} from "@testing-library/react";
-import { useCallback } from "react";
+import { act, type ReactElement, useCallback } from "react";
+import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { COLLAPSIBLE_QUERY, PHONE_QUERY } from "@/lib/breakpoints";
 import { Sidebar, SidebarProvider, useSidebar } from "./sidebar";
@@ -22,6 +16,30 @@ const resize = (width: number) =>
       listener();
     }
   });
+
+const mounted: (() => void)[] = [];
+
+function mount(element: ReactElement) {
+  Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  act(() => root.render(element));
+  mounted.push(() => {
+    act(() => root.unmount());
+    container.remove();
+  });
+  return {
+    container,
+    rerender: (next: ReactElement) => act(() => root.render(next)),
+  };
+}
+
+function unmountAll() {
+  for (const unmount of mounted.splice(0)) {
+    unmount();
+  }
+}
 
 beforeEach(() => {
   screenOf.coarse = false;
@@ -47,7 +65,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
+  unmountAll();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -62,8 +80,35 @@ function More() {
   );
 }
 
+const click = (element: HTMLElement) => act(() => element.click());
+
+/** The "Mais" of the page: the first button drawn, before the panel. */
+const more = () => {
+  const button = document.querySelector("button");
+  if (button?.textContent !== "Mais") {
+    throw new Error("sem o botão Mais");
+  }
+  return button;
+};
+
+const closeButton = () => {
+  const button = document.querySelector<HTMLButtonElement>("dialog button");
+  if (button?.textContent !== "Fechar") {
+    throw new Error("sem o botão Fechar");
+  }
+  return button;
+};
+
+const panelLink = () => {
+  const link = document.querySelector<HTMLAnchorElement>("dialog a");
+  if (!link) {
+    throw new Error("sem o link do painel");
+  }
+  return link;
+};
+
 function openPanel() {
-  render(
+  mount(
     <SidebarProvider>
       <More />
       <Sidebar mobileTitle="Mais">
@@ -71,7 +116,7 @@ function openPanel() {
       </Sidebar>
     </SidebarProvider>
   );
-  fireEvent.click(screen.getByText("Mais", { selector: "button" }));
+  click(more());
   const panel = document.querySelector("dialog");
   if (!panel?.open) {
     throw new Error("o painel não abriu");
@@ -89,7 +134,6 @@ const escapeKey = (panel: HTMLDialogElement) => {
 };
 
 const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
-const more = () => screen.getByText("Mais", { selector: "button" });
 
 describe("o painel do celular", () => {
   it("no telefone fecha na hora, sem esperar animação", () => {
@@ -102,8 +146,8 @@ describe("o painel do celular", () => {
   it("ao fechar, o foco volta ao botão Mais", () => {
     screenOf.coarse = true;
     const panel = openPanel();
-    screen.getByRole("button", { name: "Fechar" }).focus();
-    fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
+    closeButton().focus();
+    click(closeButton());
     expect(panel.open).toBe(false);
     expect(document.activeElement?.textContent).toBe("Mais");
   });
@@ -111,9 +155,9 @@ describe("o painel do celular", () => {
   it("um toque dentro não fecha; um toque no véu fecha", () => {
     screenOf.coarse = true;
     const panel = openPanel();
-    fireEvent.click(screen.getByText("Estoque"));
+    click(panelLink());
     expect(panel.open).toBe(true);
-    fireEvent.click(panel);
+    click(panel);
     expect(panel.open).toBe(false);
   });
 });
@@ -132,7 +176,7 @@ describe("o painel numa janela estreita do computador", () => {
     const panel = openPanel();
     escapeKey(panel);
     wait(100);
-    fireEvent.click(more());
+    click(more());
     wait(400);
     expect(panel.open).toBe(true);
     expect(panel.hasAttribute("data-closing")).toBe(false);

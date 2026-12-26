@@ -1,11 +1,6 @@
 // @vitest-environment happy-dom
-import {
-  act,
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-} from "@testing-library/react";
+import { act, type ReactElement } from "react";
+import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { COLLAPSIBLE_QUERY, PHONE_QUERY } from "@/lib/breakpoints";
 import {
@@ -22,6 +17,30 @@ const TIP = "Dica do Estoque";
 
 let width = 1280;
 
+const mounted: (() => void)[] = [];
+
+function mount(element: ReactElement) {
+  Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  act(() => root.render(element));
+  mounted.push(() => {
+    act(() => root.unmount());
+    container.remove();
+  });
+  return {
+    container,
+    rerender: (next: ReactElement) => act(() => root.render(next)),
+  };
+}
+
+function unmountAll() {
+  for (const unmount of mounted.splice(0)) {
+    unmount();
+  }
+}
+
 beforeEach(() => {
   width = 1280;
   window.localStorage.clear();
@@ -36,12 +55,12 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
+  unmountAll();
   vi.unstubAllGlobals();
 });
 
 const draw = () =>
-  render(
+  mount(
     <SidebarProvider>
       <SidebarTrigger />
       <Sidebar mobileTitle="Mais">
@@ -55,19 +74,40 @@ const draw = () =>
 
 const column = () => document.querySelector("[data-slot='sidebar']");
 const folded = () => column()?.getAttribute("data-collapsible") === "icon";
-const trigger = (name: string) => screen.getByRole("button", { name });
+/** The header button, found by the name it says now. */
+const trigger = (name: string) => {
+  const button = document.querySelector<HTMLButtonElement>(
+    "[data-sidebar='trigger']"
+  );
+  if (button?.textContent !== name) {
+    throw new Error(`o botão não se chama ${name}`);
+  }
+  return button;
+};
+const click = (element: HTMLElement) => act(() => element.click());
 const rail = () =>
   document.querySelector<HTMLButtonElement>("[data-sidebar='rail']");
 
 /** False when the browser's own action for the keys was cancelled. */
-const press = (keys: KeyboardEventInit) =>
-  fireEvent.keyDown(document.body, keys);
+const press = (keys: KeyboardEventInit) => {
+  let goesOn = true;
+  act(() => {
+    goesOn = document.body.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        bubbles: true,
+        cancelable: true,
+        ...keys,
+      })
+    );
+  });
+  return goesOn;
+};
 
 describe("o botão de recolher", () => {
   it("diz se o menu está aberto e o que o clique faz", () => {
     draw();
     expect(trigger(FOLD).getAttribute("aria-expanded")).toBe("true");
-    fireEvent.click(trigger(FOLD));
+    click(trigger(FOLD));
     expect(folded()).toBe(true);
     expect(trigger(UNFOLD).getAttribute("aria-expanded")).toBe("false");
   });
@@ -76,8 +116,8 @@ describe("o botão de recolher", () => {
 describe("a escolha guardada no aparelho", () => {
   it("a coluna recolhida continua recolhida na próxima abertura", () => {
     draw();
-    fireEvent.click(trigger(FOLD));
-    cleanup();
+    click(trigger(FOLD));
+    unmountAll();
     draw();
     expect(folded()).toBe(true);
   });
@@ -130,7 +170,7 @@ describe("entre 760 e 1023 px", () => {
     draw();
     const edge = rail();
     expect(edge?.title).toBe(FOLD);
-    fireEvent.click(edge as HTMLButtonElement);
+    click(edge as HTMLButtonElement);
     expect(folded()).toBe(true);
   });
 });
@@ -138,7 +178,7 @@ describe("entre 760 e 1023 px", () => {
 describe("a dica do item", () => {
   const focusLink = () =>
     act(async () => {
-      screen.getByRole("link", { name: "Estoque" }).focus();
+      document.querySelector<HTMLAnchorElement>("a")?.focus();
       await Promise.resolve();
     });
 
@@ -146,12 +186,12 @@ describe("a dica do item", () => {
     window.localStorage.setItem("sidebar_state", "false");
     draw();
     await focusLink();
-    expect(await screen.findByText(TIP)).not.toBeNull();
+    await vi.waitFor(() => expect(document.body.textContent).toContain(TIP));
   });
 
   it("não aparece com o menu aberto, que já escreve o nome", async () => {
     draw();
     await focusLink();
-    expect(screen.queryByText(TIP)).toBeNull();
+    expect(document.body.textContent).not.toContain(TIP);
   });
 });

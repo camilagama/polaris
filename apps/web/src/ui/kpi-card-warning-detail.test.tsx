@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { act, cleanup, render } from "@testing-library/react";
+import { act, type ReactElement } from "react";
+import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HeroValue, KpiTile } from "./kpi-card";
 
@@ -34,6 +35,30 @@ const resized = (target: Element) =>
     }
   });
 
+const mounted: (() => void)[] = [];
+
+function mount(element: ReactElement) {
+  Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  act(() => root.render(element));
+  mounted.push(() => {
+    act(() => root.unmount());
+    container.remove();
+  });
+  return {
+    container,
+    rerender: (next: ReactElement) => act(() => root.render(next)),
+  };
+}
+
+function unmountAll() {
+  for (const unmount of mounted.splice(0)) {
+    unmount();
+  }
+}
+
 beforeEach(() => {
   observers.clear();
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
@@ -51,7 +76,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
+  unmountAll();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -59,7 +84,7 @@ afterEach(() => {
 function draw(room: number, text: number) {
   widths.room = room;
   widths.text = text;
-  const { container } = render(
+  const { container } = mount(
     <KpiTile
       entity="result"
       id="kpi"
@@ -88,7 +113,7 @@ const HIDDEN = { drawn: false, read: false };
 describe("o detalhe do aviso no cartão", () => {
   it("aparece inteiro quando cabe, mesmo justo", () => {
     expect(seen(draw(200, 120).box)).toEqual(SHOWN);
-    cleanup();
+    unmountAll();
     expect(seen(draw(120, 120).box)).toEqual(SHOWN);
   });
 

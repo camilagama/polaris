@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, type ReactElement } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import { decimalCommaPullEm } from "./figure";
@@ -15,10 +16,34 @@ import { MONO_ADVANCE_EM } from "./money";
 
 const FIT_IN_CQW = /min\(var\(--text-value-lg\), ([\d.]+)cqw\)/;
 
-afterEach(cleanup);
+const mounted: (() => void)[] = [];
+
+function mount(element: ReactElement) {
+  Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  act(() => root.render(element));
+  mounted.push(() => {
+    act(() => root.unmount());
+    container.remove();
+  });
+  return {
+    container,
+    rerender: (next: ReactElement) => act(() => root.render(next)),
+  };
+}
+
+function unmountAll() {
+  for (const unmount of mounted.splice(0)) {
+    unmount();
+  }
+}
+
+afterEach(unmountAll);
 
 function chip(trend: KpiDelta["trend"], text: string): HTMLElement {
-  const { container } = render(
+  const { container } = mount(
     <DeltaChip delta={{ money: false, spoken: text, text, trend }} />
   );
   const drawn = container.querySelector<HTMLElement>("[data-kpi-delta]");
@@ -39,7 +64,6 @@ const arrowOf = (drawn: HTMLElement) => {
 describe("o sinal da mudança no cartão", () => {
   it("a seta aponta para cima na alta e para baixo na queda", () => {
     expect(arrowOf(chip("up", "+12,0%"))).toBe("up");
-    cleanup();
     expect(arrowOf(chip("down", "-12,0%"))).toBe("down");
   });
 
@@ -69,13 +93,13 @@ describe("o dia lido no cartão", () => {
   );
 
   it("a data toma o lugar do chip, que volta quando a leitura acaba", () => {
-    const { rerender } = render(tile());
-    expect(screen.queryByText("+12,0%")).not.toBeNull();
+    const { container, rerender } = mount(tile());
+    expect(container.textContent).toContain("+12,0%");
     rerender(tile("Até 17/10"));
-    expect(screen.queryByText("Até 17/10")).not.toBeNull();
-    expect(screen.queryByText("+12,0%")).toBeNull();
+    expect(container.textContent).toContain("Até 17/10");
+    expect(container.textContent).not.toContain("+12,0%");
     rerender(tile());
-    expect(screen.queryByText("+12,0%")).not.toBeNull();
+    expect(container.textContent).toContain("+12,0%");
   });
 });
 
