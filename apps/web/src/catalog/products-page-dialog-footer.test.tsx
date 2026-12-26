@@ -56,6 +56,7 @@ const NAME_FIELD = /Nome do produto/;
 const PRICE = /^Preço de tabela ·/;
 const SKU = /^SKU/;
 const MISSING_TAB = /Falta tocar/;
+const RENAMED_NOTICE = /Produto “Casaco” atualizado/;
 
 const jacket: ProductReadModel = {
   variants: [{ listPrice: null, sku: null, values: [] }],
@@ -374,6 +375,29 @@ describe("rodapé do produto fora da aba Dados", { timeout: 30_000 }, () => {
     await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
 
     expect(await screen.findByText(MISSING_TAB)).toBeTruthy();
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("com as variantes ainda por ler, salvar os Dados não fecha por cima do preço guardado", async () => {
+    update.mockResolvedValue({
+      changed: true,
+      product: { ...jacket, name: "Casaco", version: 2 },
+    });
+    const user = renderPage();
+    await openTab(user, "Variantes");
+    await user.type(
+      await screen.findByRole("textbox", { name: PRICE }),
+      "49,90"
+    );
+    await closeByFooter(user);
+
+    getVariants.mockReturnValue(new Promise(() => undefined));
+    await user.click(screen.getByRole("button", { name: "Editar Jaqueta" }));
+    await screen.findByRole("dialog");
+    await typeName(user, "Casaco");
+    await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    expect(await screen.findByText(RENAMED_NOTICE)).toBeTruthy();
     expect(screen.getByRole("dialog")).toBeTruthy();
   });
 });

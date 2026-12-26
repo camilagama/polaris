@@ -201,6 +201,15 @@ function keptConfigurationOf(
 
 const NO_KEPT_FIELDS: KeptFields = {};
 
+/** What the page keeps counts too: the sections only report it after the variants are read. */
+function keepsDialogOpen(
+  unsent: readonly UnsentTab[],
+  kept: KeptVariants | null,
+  productId: string
+): boolean {
+  return unsent.length > 0 || kept?.productId === productId;
+}
+
 /**
  * Variants kept for a product still in the list. The product of the open dialog that left it is told apart in
  * `holdsUnsentProductWork`: variants typed for it were not sent.
@@ -709,7 +718,7 @@ export function ProductsPage() {
           await keepLocalRow(workspace, result.product);
           const unsent = unsentTabsRef.current;
           setNotice(editNotice(result.product, result.changed, unsent));
-          if (unsent.length > 0) {
+          if (keepsDialogOpen(unsent, variantsDraft, editingProduct.id)) {
             // the variants or the images typed in another tab are not sent by this button: the dialog stays
             savedProductRef.current = result.product;
             setDraft(productDraftOf(result.product));
