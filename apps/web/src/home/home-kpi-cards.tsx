@@ -319,7 +319,10 @@ function monthModel(figures: HomeFigures): MonthModel {
   };
 }
 
-function periodModel(source: PeriodSource): MonthModel {
+function periodModel(
+  source: PeriodSource,
+  addressDay = source.today
+): MonthModel {
   const { comparison, salesComparison, summary, today } = source;
   const { cards, quality } = summary;
   const kpis = resultKpis({
@@ -344,7 +347,7 @@ function periodModel(source: PeriodSource): MonthModel {
     of: kpis.month ? `em ${kpis.month}` : "do período",
     partialDays: kpis.result.kind === "incomplete",
     quality,
-    resultHref: resultAddress(summary.period, today),
+    resultHref: resultAddress(summary.period, addressDay),
     until: (_read, index) =>
       untilText(
         kpis.days[
@@ -535,10 +538,12 @@ function monthSource(month: MonthPart, own: MonthSource): MonthSource | null {
 }
 
 function MonthGroup({
+  addressDay,
   month,
   own,
   still,
 }: {
+  addressDay: string | undefined;
   month: MonthPart;
   own: MonthSource;
   still: boolean;
@@ -550,8 +555,8 @@ function MonthGroup({
     }
     return source.kind === "month"
       ? monthModel(source.figures)
-      : periodModel(source);
-  }, [source]);
+      : periodModel(source, addressDay);
+  }, [addressDay, source]);
   const [index, setIndex, clear] = useReading();
   const key = partKey(month);
   const [shown, setShown] = useState(key);
@@ -598,11 +603,14 @@ function monthBody(
 }
 
 export function KpiCards({
+  addressDay,
   figures,
   month = { kind: "figures" },
   todaySales,
   todayShown = true,
 }: {
+  /** The store's day now, for the address of the Resultado on a chosen period; the day of its read when absent. */
+  addressDay?: string | undefined;
   figures: HomeFigures;
   month?: MonthPart;
   /** Absent over a copy of the device: `Vendas hoje` leads nowhere. */
@@ -632,7 +640,12 @@ export function KpiCards({
           }
         />
       )}
-      <MonthGroup month={month} own={own} still={still} />
+      <MonthGroup
+        addressDay={addressDay}
+        month={month}
+        own={own}
+        still={still}
+      />
     </div>
   );
 }

@@ -248,9 +248,12 @@ export function chartHelp(grouped: boolean): string {
 
 /** Vendas por dia of the period the Início looks at: the days up to today, or the months when it is longer than 62 days. */
 export function ChartBlock({
+  addressDay,
   summary,
   today,
 }: {
+  /** The store's day now, for the address of the Resultado; `today` when absent. */
+  addressDay?: string | undefined;
   summary: StoredPeriodSummary;
   today: string;
 }) {
@@ -260,7 +263,7 @@ export function ChartBlock({
     <HomeBlock
       footer={{
         capability: "report:read",
-        href: resultAddress(summary.period, today),
+        href: resultAddress(summary.period, addressDay ?? today),
         label: "Ver o resultado",
       }}
       help={{ about: title, text: chartHelp(grouped) }}
