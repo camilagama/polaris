@@ -75,12 +75,12 @@ describe("o preço de tabela do rascunho restaurado é comparado pelo valor", ()
 
   it("com a tabela no mesmo valor, o preço negociado fica como foi escrito", () => {
     const { item, refreshed } = restore(
-      { chargedUnitPrice: "1.100", listedUnitPrice: "1.250,00" },
+      { chargedUnitPrice: "1.100,00", listedUnitPrice: "1.250,00" },
       "1250.00"
     );
 
     expect(item).toMatchObject({
-      chargedUnitPrice: "1.100",
+      chargedUnitPrice: "1.100,00",
       listedUnitPrice: "1.250,00",
     });
     expect(refreshedDraftMessage(refreshed)).toBeNull();

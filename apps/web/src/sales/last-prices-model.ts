@@ -209,8 +209,8 @@ export interface VariantChangePrices {
 
 /**
  * The prices of a line whose variant was swapped for another. `previous` is
- * what the app would have suggested for the old variant: a filled price that
- * differs from it was typed by the operator (the rule of `suggestionHint`).
+ * what the app would have suggested for the old variant: a filled price whose
+ * value differs from it was typed by the operator (the rule of `suggestionHint`).
  * Without typed prices both follow the new variant (last sale, else list
  * price; empty when it has neither, so the old variant's price is never
  * charged by accident). With typed prices the charged one stays, since it is
@@ -252,7 +252,7 @@ export function pricesForVariantChange(
 
 /**
  * The hint under the price fields while they still hold the suggested values.
- * Once either is edited the hint goes away: the operator's number rules.
+ * Once either holds another value the hint goes away: the operator's number rules.
  */
 export function suggestionHint(
   prices: RememberedPrices,
