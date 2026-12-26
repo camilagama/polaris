@@ -277,7 +277,7 @@ export function ChartBlock({
 
 /**
  * The block while the period is read: the shape of the one that comes. The best-day line and the period are two bars, and the
- * plot is the chart's own loading state (the grid that pulses and "Carregando"), in a box of the height the drawing will
+ * plot is the chart's own loading state (the grid and "Carregando"), in a box of the height the drawing will
  * have, so the block does not change height when the chart arrives.
  */
 export function ChartBlockSkeleton({ grouped = false }: { grouped?: boolean }) {
