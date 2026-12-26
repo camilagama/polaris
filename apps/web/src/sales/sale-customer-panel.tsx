@@ -48,6 +48,7 @@ import { filterCustomers } from "../customers/customers-model";
 import { type NewestRead, overtakenResult } from "../lib/newest-read";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
+import { SAVING_TEXT } from "../lib/save-text";
 import { useHoldSwap } from "../lib/unsent-work";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { CurrentCustomerSummary } from "./customer-summary";
@@ -58,6 +59,7 @@ import {
   beginLinkSubmission,
   buildLinkCommand,
   CHOOSE_CUSTOMER_HINT,
+  type CurrentCustomerView,
   type CustomerOption,
   currentCustomerId,
   currentCustomerLoaded,
@@ -142,10 +144,54 @@ function ChooseButton({
   );
 }
 
+/**
+ * Who the sale has now, said above the field when the dialog turned into a change under the person's eyes: the name
+ * that is about to be taken off the sale.
+ */
+function CurrentCustomerLine({
+  id,
+  onRetry,
+  view,
+}: {
+  id: string;
+  onRetry: () => void;
+  view: CurrentCustomerView;
+}) {
+  const failed = view.kind === "customer-error";
+  const nameRef = useRef<HTMLSpanElement>(null);
+  // the button leaves with the touch: the focus goes to the name, which is drawn while it reads
+  const retry = useCallback(() => {
+    nameRef.current?.focus();
+    onRetry();
+  }, [onRetry]);
+  return (
+    <div className="grid justify-items-start gap-2" id={id}>
+      <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 [overflow-wrap:anywhere]">
+        <span className="text-muted-foreground">Cliente atual:</span>{" "}
+        <span
+          className={
+            failed
+              ? "focus-ring rounded-sm text-destructive"
+              : `focus-ring rounded-sm ${NAME_CLASS}`
+          }
+          ref={nameRef}
+          role="status"
+          tabIndex={-1}
+        >
+          {failed ? withoutRetryAsk(view.label) : view.label}
+        </span>
+      </p>
+      {failed ? <RetryButton onClick={retry} /> : null}
+    </div>
+  );
+}
+
 interface ChooseDialogProps {
   action: ActionState;
-  /** What the dialog was opened for: it keeps its words while it fades after the sale got a customer. */
+  /** What the button says and sends: it stays while the dialog fades after the sale got a customer. */
   asking: LinkAction;
+  /** Present only when the dialog turned into a change while open; nothing is sent until the name is in sight. */
+  current: { onRetry: () => void; view: CurrentCustomerView } | null;
   /** What the last attempt said, when it did not go through: said here, since the dialog covers the panel. */
   error: string | null;
   finalFocus: DialogFinalFocus | undefined;
@@ -169,6 +215,7 @@ interface ChooseDialogProps {
 function ChooseDialog({
   action,
   asking,
+  current,
   error,
   finalFocus,
   hintId,
@@ -186,6 +233,13 @@ function ChooseDialog({
     onClosed,
     onDismiss,
   });
+  const currentId = useId();
+  const unnamed = current !== null && current.view.kind !== "customer";
+  // the line describes the button even once named: it came in without being announced, and the name is who goes off
+  const describedBy = [
+    !action.enabled && action.hint ? hintId : null,
+    current ? currentId : null,
+  ].filter(Boolean);
   return (
     <Dialog
       disablePointerDismissal
@@ -204,6 +258,13 @@ function ChooseDialog({
               regionRef={newCustomer.noticeRef}
             />
             {error ? <ResultAlert tone="error">{error}</ResultAlert> : null}
+            {current ? (
+              <CurrentCustomerLine
+                id={currentId}
+                onRetry={current.onRetry}
+                view={current.view}
+              />
+            ) : null}
             {picker}
             {!action.enabled && action.hint ? (
               <p className={SUPPORT_CLASS} id={hintId}>
@@ -222,14 +283,12 @@ function ChooseDialog({
               Cancelar
             </Button>
             <Button
-              aria-describedby={
-                !action.enabled && action.hint ? hintId : undefined
-              }
-              aria-disabled={!action.enabled || undefined}
+              aria-describedby={describedBy.join(" ") || undefined}
+              aria-disabled={!action.enabled || unnamed || undefined}
               size="xl"
               type="submit"
             >
-              {submitting ? action.label : actionButtonLabels[asking]}
+              {submitting ? SAVING_TEXT : actionButtonLabels[asking]}
             </Button>
           </DialogFooter>
         </DialogForm>
@@ -861,6 +920,8 @@ export function useSaleCustomerLink(input: {
   } = data;
   const [choosing, setChoosing] = useState(false);
   const [asking, setAsking] = useState<LinkAction>("assign");
+  // the sale got or lost its customer with the dialog open, and the dialog's words followed
+  const [changedWhileOpen, setChangedWhileOpen] = useState(false);
   const [removing, setRemoving] = useState(false);
   const afterSale = input.afterSale ?? false;
   const chooseButtonRef = useRef<HTMLButtonElement>(null);
@@ -894,10 +955,31 @@ export function useSaleCustomerLink(input: {
   const status = submissionView(state);
   const dialogAction = chooseAction ?? (buttonOnly ? UNREAD_ASSIGN : undefined);
 
+  // a customer the card was not showing (given elsewhere, or saved with the answer lost): "Associar" would change it unseen
+  const alreadyTaken =
+    afterSale &&
+    !changedWhileOpen &&
+    asking === "assign" &&
+    chooseAction?.action === "reassign";
+  // never while sending nor on the save itself, after which the dialog fades with the words it was sent with
+  if (
+    choosing &&
+    !alreadyTaken &&
+    (status.kind === "idle" || status.kind === "error") &&
+    chooseAction &&
+    chooseAction.action !== asking
+  ) {
+    setAsking(chooseAction.action);
+    setChangedWhileOpen(true);
+  }
+  const namesCurrent = changedWhileOpen && asking === "reassign";
+  const unnamed = namesCurrent && currentView.kind !== "customer";
+
   const openChoice = useCallback(() => {
     if (chooseAction) {
       setAsking(chooseAction.action);
     }
+    setChangedWhileOpen(false);
     setChoosing(true);
     if (state.link.status === "error") {
       handleRetry().catch(() => undefined);
@@ -911,9 +993,6 @@ export function useSaleCustomerLink(input: {
       loadCustomers().catch(() => undefined);
     }
   }, [afterSale, loadCustomers]);
-  // a customer the card was not showing (given elsewhere, or saved with the answer lost): "Associar" would change it unseen
-  const alreadyTaken =
-    afterSale && asking === "assign" && chooseAction?.action === "reassign";
   useEffect(() => {
     if (alreadyTaken) {
       setChoosing(false);
@@ -946,15 +1025,16 @@ export function useSaleCustomerLink(input: {
     async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
       // off until a customer is picked: the button says why, and Enter on it sends nothing
-      if (!chooseAction?.enabled) {
+      if (!chooseAction?.enabled || unnamed) {
         return;
       }
       clearNotice();
-      if (await handleAction(chooseAction.action)) {
+      // what the button said, never another action the sale came to allow
+      if (await handleAction(asking)) {
         setChoosing(false);
       }
     },
-    [chooseAction, clearNotice, handleAction]
+    [asking, chooseAction, clearNotice, handleAction, unnamed]
   );
   const askRemove = useCallback(() => setRemoving(true), []);
   const cancelRemove = useCallback(() => setRemoving(false), []);
@@ -999,12 +1079,14 @@ export function useSaleCustomerLink(input: {
     linkedCustomerId,
     linkRetryFocus,
     nameLine,
+    namesCurrent,
     newCustomer,
     openChoice,
     picker: pickerView(state),
     ready: state.link.status === "ready",
     removeAction,
     removing,
+    rereadName: handleRetryName,
     retryChoice,
     retryName,
     setRemoving,
@@ -1041,6 +1123,11 @@ export function CustomerDialogs({
         <ChooseDialog
           action={link.dialogAction}
           asking={link.asking}
+          current={
+            link.namesCurrent
+              ? { onRetry: link.rereadName, view: link.currentView }
+              : null
+          }
           error={
             link.choosing && link.status.kind === "error"
               ? link.status.message
