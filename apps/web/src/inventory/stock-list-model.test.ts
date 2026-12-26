@@ -511,7 +511,9 @@ describe("views", () => {
     );
     expect(
       stockEmptyMessage({ ...defaultStockFilters, stock: "with_stock" })
-    ).toContain("Receber");
+    ).toBe(
+      "Nenhuma variante com saldo. Tire o filtro para ver as variantes e dar entrada no estoque."
+    );
     expect(
       stockEmptyMessage({ ...defaultStockFilters, stock: "without_stock" })
     ).toContain("têm saldo");

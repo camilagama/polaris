@@ -173,7 +173,7 @@ test("abre pelo menu na aba Imagens do produto, com o foco na aba, com as imagen
     page.getByRole("button", { name: "Enviar imagem" })
   ).toBeDisabled();
   // Fechar gives the focus back to the menu of the product
-  await page.getByRole("button", { name: "Fechar" }).click();
+  await page.getByRole("button", { name: "Fechar" }).last().click();
   await expect(
     page.getByRole("button", { name: "Mais ações para Camiseta do teste" })
   ).toBeFocused();

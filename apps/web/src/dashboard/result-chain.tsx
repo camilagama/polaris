@@ -15,6 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/ui/table";
+import { expensesAddressOfPeriod } from "../expenses/expense-month-link";
 import type { StoredPeriodSummary } from "../lib/period-summary-cache";
 import {
   CHAIN_LINES,
@@ -123,15 +124,23 @@ const SKELETON_ROWS: readonly ChainRow[] = CHAIN_LINES.map((line) => ({
 /** "Como chegamos a este resultado": from gross sales to the estimated result, line by line. */
 export function ResultChain({
   canCreateExpense,
+  storeToday,
   summary,
 }: {
   /** `expense:create`: the line of the period's expenses leads to the screen that registers them only for who can. */
   canCreateExpense: boolean;
+  /** The store's day now: with it, the link opens Despesas on the month of a period of another month. */
+  storeToday?: string;
   summary: StoredPeriodSummary;
 }) {
   return (
     <ChainCard
       canCreateExpense={canCreateExpense}
+      {...(storeToday === undefined
+        ? {}
+        : {
+            expensesHref: expensesAddressOfPeriod(summary.period, storeToday),
+          })}
       parts={<PartsBar chain={summary.chain} quality={summary.quality} />}
       rows={chainRows(summary.chain, summary.quality)}
     />
@@ -171,11 +180,13 @@ function ChainValue({ loading, value }: { loading: boolean; value: string }) {
 
 function ChainCard({
   canCreateExpense = false,
+  expensesHref = "/expenses",
   loading = false,
   parts,
   rows,
 }: {
   canCreateExpense?: boolean;
+  expensesHref?: string;
   loading?: boolean;
   parts: ReactNode;
   rows: readonly ChainRow[];
@@ -194,7 +205,7 @@ function ChainCard({
                 // below md the link wraps under the title; its left padding goes so its text starts where the title does (a negative margin would take it out of its container)
                 <LinkButton
                   className="max-md:pl-0"
-                  href="/expenses"
+                  href={expensesHref}
                   size="sm"
                   variant="ghost"
                 >

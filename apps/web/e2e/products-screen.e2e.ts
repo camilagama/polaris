@@ -233,7 +233,7 @@ async function useEveryControl(page: Page) {
   await page.getByRole("option", { exact: true, name: "Azul" }).click();
   await expect(color).toContainText("Azul");
   await page.getByRole("button", { name: "Remover combinação 1" }).click();
-  await page.getByRole("button", { name: "Fechar" }).click();
+  await page.getByRole("button", { name: "Fechar" }).last().click();
   await expect(menuOf(page, "Camiseta do teste")).toBeFocused();
 
   // the search and the archived list
@@ -327,7 +327,7 @@ test("a 320 px nada transborda: a lista, o formulário com erro, as variantes, a
     page.getByRole("heading", { level: 3, name: "Imagens associadas" })
   ).toBeVisible();
   await expectNoSidewaysScroll(page);
-  await page.getByRole("button", { name: "Fechar" }).click();
+  await page.getByRole("button", { name: "Fechar" }).last().click();
 
   await page.getByLabel("Rede disponível").uncheck();
   await page.getByRole("button", { name: "Novo produto" }).first().click();
@@ -421,6 +421,7 @@ for (const theme of THEMES) {
       await expect(page.locator("html")).toHaveClass(
         theme.dark ? DARK : NOT_DARK
       );
+      await dialog.getByRole("tab", { name: "Dados" }).click();
       const controls = [
         dialog.getByRole("link", { exact: true, name: "Ver estoque" }),
         dialog.getByRole("button", { exact: true, name: "Cancelar" }),
@@ -458,6 +459,7 @@ for (const theme of THEMES) {
     await expect(page.locator("html")).toHaveClass(
       theme.dark ? DARK : NOT_DARK
     );
+    await dialog.getByRole("tab", { name: "Dados" }).click();
     const boxes = await Promise.all(
       [
         dialog.getByRole("link", { exact: true, name: "Ver estoque" }),
@@ -857,7 +859,7 @@ test("?produto=<uuid> abre o produto na aba Variantes, com o foco na aba", async
     dialog.getByRole("heading", { name: "Produto 01" })
   ).toBeInViewport();
   // closing it gives the focus back to the row, as when it is opened by the menu
-  await dialog.getByRole("button", { name: "Fechar" }).click();
+  await dialog.getByRole("button", { name: "Fechar" }).last().click();
   await expect(menuOf(page, "Produto 01")).toBeFocused();
 });
 
@@ -2463,11 +2465,12 @@ test("variantes digitadas voltam depois do Esc e do Fechar; Cancelar as descarta
   await expect(values).toHaveValue("Azul\nPreta");
   await expect(page.getByText("Combinação 1")).toBeVisible();
 
-  await page.getByRole("button", { name: "Fechar" }).click();
+  await page.getByRole("button", { name: "Fechar" }).last().click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await openVariants();
   await expect(values).toHaveValue("Azul\nPreta");
 
+  await page.getByRole("tab", { name: "Dados" }).click();
   await page.getByRole("button", { name: "Cancelar" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await openVariants();
@@ -2727,6 +2730,7 @@ test("preço e SKU digitados na aba Variantes e o botão do rodapé: o aviso diz
   const skuSection = page.getByRole("region", { name: "SKU das variantes" });
   await priceSection.getByRole("textbox").fill("59,90");
   await skuSection.getByRole("textbox").fill("CAM-1");
+  await page.getByRole("tab", { name: "Dados" }).click();
   await page.getByRole("button", { name: "Salvar alterações" }).click();
   const notice = page.getByText(
     "Falta tocar em Salvar preço e Salvar SKU na aba Variantes."
@@ -2736,6 +2740,7 @@ test("preço e SKU digitados na aba Variantes e o botão do rodapé: o aviso diz
   await expect(page.getByRole("dialog")).toBeVisible();
   expect(updates).toHaveLength(1);
 
+  await page.getByRole("tab", { name: "Variantes" }).click();
   const footer = page.locator('[data-slot="dialog-footer"]');
   const expectAboveFooter = async (button: Locator) => {
     await button.scrollIntoViewIfNeeded();
@@ -2822,11 +2827,13 @@ test("sem internet no produto aberto: a faixa com 'Tentar agora', Salvar desliga
   await expect(
     dialog.getByRole("button", { name: "Tentar agora" })
   ).toBeVisible();
+  await dialog.getByRole("tab", { name: "Dados" }).click();
   const save = dialog.getByRole("button", { name: "Salvar alterações" });
   await expect(save).toHaveAttribute("aria-disabled", "true");
   await expect(save).toHaveAccessibleDescription("Não dá para salvar agora.");
   await save.click({ force: true });
   // the picked image and its crop are still there, on the device
+  await dialog.getByRole("tab", { name: "Imagens" }).click();
   await expect(
     page.getByRole("button", {
       name: "Área de recorte. Arraste ou use as setas para ajustar.",

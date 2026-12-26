@@ -44,7 +44,7 @@ const FOOTER_EXPENSE = "src/expenses/expense-form-parts.tsx";
 
 const FORM_BUTTONS: readonly Expected[] = [
   { file: "src/catalog/category-form.tsx", other: 1, submit: 1 },
-  { file: "src/catalog/product-dialog.tsx", other: 1, submit: 1 },
+  { file: "src/catalog/product-dialog.tsx", other: 2, submit: 1 },
   { file: "src/catalog/product-media-panel.tsx", other: 0, submit: 1 },
   { file: "src/catalog/product-variants-form.tsx", other: 1, submit: 1 },
   { file: "src/catalog/public-catalog-panels.tsx", other: 0, submit: 1 },

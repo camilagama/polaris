@@ -280,3 +280,12 @@ export function addressWithPeriod(
   }
   return `${url.pathname}${url.search}${url.hash}`;
 }
+
+/** The address that opens the Resultado on a period; "Este mês" writes nothing in it. */
+export function resultAddress(period: Period, today: string): string {
+  const preset = presetOfPeriod(period, today);
+  return addressWithPeriod("/dashboard", {
+    custom: preset === "custom" ? period : null,
+    preset,
+  });
+}

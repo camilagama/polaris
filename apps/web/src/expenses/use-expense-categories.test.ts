@@ -115,7 +115,7 @@ describe("useExpenseCategories", () => {
       await result.current.reload();
     });
     expect(result.current.state.error).toBe(
-      expenseErrorMessage(failure, "load")
+      expenseErrorMessage(failure, "category-load")
     );
     expect(result.current.state.isLoading).toBe(false);
     expect(idsOf(result.current.state.categories)).toEqual(["cat-1"]);

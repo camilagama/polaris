@@ -7,11 +7,11 @@ import { focusLater } from "../lib/focus";
 import { orpcClient } from "../lib/orpc";
 import { rpcErrorCode } from "../lib/rpc-error";
 import { useHoldSwap } from "../lib/unsent-work";
+import { useKeptFieldDrafts } from "./kept-variant-fields";
 import { ProductTextField } from "./product-fields";
 import {
   changedIds,
   draftText,
-  type FieldDrafts,
   saveOneAfterAnother,
   savedSectionText,
   withDraft,
@@ -127,11 +127,15 @@ export function ProductVariantSkuSection({
   const sectionReload = useSectionReload(onReload, outcome, setOutcome);
   const saveFocus = useSaveFocus(isPending, sectionReload.focus.title);
   const [fieldError, setFieldError] = useState<SkuFieldError | null>(null);
-  const [drafts, setDrafts] = useState<FieldDrafts>({});
   const rows = configuration.variants.map((variant) => ({
     id: variant.id,
     saved: variant.sku ?? "",
   }));
+  const [drafts, setDrafts, forgetKept] = useKeptFieldDrafts(
+    productId,
+    "sku",
+    rows
+  );
   // a SKU saved from elsewhere (the warning's clear button of the default variant) shows in the field: a draft that
   // started from another saved text is stale, so the field shows what is saved
   const texts = rows.map((row) => draftText(drafts, row.id, row.saved));
@@ -195,6 +199,7 @@ export function ProductVariantSkuSection({
         (row, result) => {
           onUpdated(result.configuration, result.product);
           setDrafts((current) => withoutDraft(current, row.id));
+          forgetKept(row.id, row.text);
         }
       );
       setIsPending(false);

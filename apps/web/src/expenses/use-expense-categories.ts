@@ -58,7 +58,7 @@ export function useExpenseCategories(organizationId: string) {
       reading.current = false;
       setState((current) => ({
         ...current,
-        error: expenseErrorMessage(caughtError, "load"),
+        error: expenseErrorMessage(caughtError, "category-load"),
         isLoading: false,
       }));
       return false;

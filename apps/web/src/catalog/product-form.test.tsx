@@ -101,7 +101,7 @@ describe("form of a new product", () => {
       "Deixe vazio se ainda não tem estoque ou se vai criar variantes (tamanho, cor)."
     );
     expect(markup).toContain(
-      "Variações (cor, tamanho), SKU e fotos ficam nas abas do produto depois de salvar."
+      "Variantes (tamanho, cor), SKU e fotos ficam nas abas do produto depois de salvar."
     );
   });
 
@@ -158,7 +158,7 @@ describe("form of an edit", () => {
     expect(markup).not.toContain("Preço de tabela");
     expect(markup).not.toContain("Quantos você tem agora");
     expect(markup).not.toContain("Custo de cada unidade");
-    expect(markup).not.toContain("Variações (cor, tamanho)");
+    expect(markup).not.toContain("Variantes (tamanho, cor), SKU");
   });
 
   it("opens the details, where the category and the description are what changes", () => {
