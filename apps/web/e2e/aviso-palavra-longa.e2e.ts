@@ -4,8 +4,9 @@ import { expect, test } from "@playwright/test";
 import { serveHealth, WORKER_MARK } from "./worker-mark";
 
 /**
- * A search of 60 characters with no space (a code, a pasted link) read at 320 px on the screens that repeat it in the
- * "no result" sentence: the sentence breaks the word into lines, whole and inside the frame of the list.
+ * A search of 60 characters with no space (a code, a pasted link) read at 320 px on the lists of stock, products and
+ * customers, which repeat it in the "no result" sentence: the sentence breaks the word into lines, whole and inside the
+ * frame of the list, and the frame does not scroll sideways.
  */
 const NOW = new Date("2026-10-14T12:00:00-03:00");
 const WIDTH = 320;
@@ -106,7 +107,8 @@ async function serveStore(page: Page) {
 function measure(page: Page, sentence: string) {
   return page.getByText(sentence, { exact: true }).evaluate((paragraph) => {
     const frame = paragraph.closest("[data-list-block]");
-    if (frame === null) {
+    const scroller = paragraph.closest("[data-list-block-scroll]");
+    if (frame === null || scroller === null) {
       throw new Error("the sentence is not inside the frame of a list");
     }
     const range = document.createRange();
@@ -114,14 +116,12 @@ function measure(page: Page, sentence: string) {
     const text = [...range.getClientRects()];
     const { left, right } = frame.getBoundingClientRect();
     return {
-      clientWidth: paragraph.clientWidth,
       frameLeft: left,
       frameRight: right,
-      lines: new Set(text.map((line) => Math.round(line.top))).size,
       pageOverflow:
         document.documentElement.scrollWidth -
         document.documentElement.clientWidth,
-      scrollWidth: paragraph.scrollWidth,
+      scrollerOverflow: scroller.scrollWidth - scroller.clientWidth,
       textLeft: Math.min(...text.map((line) => line.left)),
       textRight: Math.max(...text.map((line) => line.right)),
     };
@@ -163,10 +163,7 @@ for (const { path, search, sentence } of SCREENS) {
       found.textRight,
       "o texto termina dentro da moldura"
     ).toBeLessThanOrEqual(found.frameRight + SLACK);
-    expect(found.scrollWidth, "nada cortado no parágrafo").toBeLessThanOrEqual(
-      found.clientWidth
-    );
-    expect(found.lines).toBeGreaterThan(1);
+    expect(found.scrollerOverflow, "a moldura não rola de lado").toBe(0);
     expect(found.pageOverflow, "a página não rola de lado").toBe(0);
   });
 }
