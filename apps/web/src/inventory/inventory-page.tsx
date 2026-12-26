@@ -69,6 +69,7 @@ import {
   heldRowBusy,
   heldRowGone,
   heldRowRead,
+  heldRowSuperseded,
   keepsHeldRow,
   type StockHeldRow,
   stockHeldRow,
@@ -151,7 +152,9 @@ function keptRow(
     view.kind === "ready" &&
     view.rows.some((row) => row.id === held.entry.variantId);
   const kept = !listed && keepsHeldRow(held, asked, read) ? held : null;
-  return { gone: !listed && kept === null, kept };
+  const gone =
+    (!listed && kept === null) || heldRowSuperseded(held, asked, read);
+  return { gone, kept };
 }
 
 /** Whether a search or a filter leaves variants out: without one, a row the list lacks is on a later page or gone. */

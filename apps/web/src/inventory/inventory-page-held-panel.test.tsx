@@ -526,6 +526,27 @@ describe("quando a linha mantida pode sair", () => {
     expect(stockRows()).toHaveLength(0);
   });
 
+  it("voltar ao filtro de antes não traz de volta a linha cujo lançamento já terminou", async () => {
+    window.history.replaceState(null, "", "/inventory?filtro=sem-saldo");
+    const mug = stockEntry(MUG, "Caneca", { quantity: 0 });
+    world.entries = [stockEntry(SHIRT, "Camiseta", { quantity: 0 }), mug];
+    world.rpc.receiveStock.mockImplementation(() => {
+      world.entries = [stockEntry(SHIRT, "Camiseta", { quantity: 8 }), mug];
+      return Promise.resolve(recorded(SHIRT, 8));
+    });
+    await open();
+    typeReceipt();
+    press("Revisar");
+    press("Confirmar recebimento");
+    await screen.findByText("Recebimento registrado.");
+    press("Tirar o filtro Saldo");
+    await screen.findByText("2 variantes");
+    fireEvent.click(await screen.findByRole("link", { name: WITHOUT_STOCK }));
+    await screen.findByText("1 variante");
+    expect(stockRows()).toHaveLength(1);
+    expect(screen.queryByText("Recebimento registrado.")).toBeNull();
+  });
+
   it("sem conexão, o movimento guardado numa linha mantida mostra o resultado e o saldo do aparelho", async () => {
     world.workspace = device(1);
     // the device's copy carries the queued movement from then on

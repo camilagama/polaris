@@ -61,7 +61,21 @@ export function heldRowBusy(
     : { ...held, busy, endedIn: busy ? null : filtersKey(asked) };
 }
 
-/** The row left the page: a search typed later does not bring it back by itself. */
+/** The list was read for a search or filter chosen after the work ended, whether or not it brought the row. */
+export function heldRowSuperseded(
+  held: StockHeldRow,
+  asked: StockFilters,
+  read: StockFilters | null
+): boolean {
+  return (
+    held.endedIn !== null &&
+    read !== null &&
+    held.endedIn !== filtersKey(asked) &&
+    filtersKey(read) === filtersKey(asked)
+  );
+}
+
+/** Nothing keeps the row any more: going back to an earlier search does not bring it back by itself. */
 export function heldRowGone(held: StockHeldRow): StockHeldRow {
   return held.endedIn === null ? held : { ...held, endedIn: null };
 }
@@ -190,7 +204,7 @@ export function useReadKeptEntry({
           onRead(entry, writer !== undefined);
         }
       })
-      // the row keeps its last read; a failed list already says so on the screen
+      // the row keeps its last read, and the next read of the list tries again
       .catch(() => undefined);
     return () => {
       current = false;
