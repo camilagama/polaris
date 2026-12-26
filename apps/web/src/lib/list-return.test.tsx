@@ -16,11 +16,8 @@ vi.mock("./browser-connection", () => ({
   },
 }));
 
-import {
-  clearListReturns,
-  forgetListReturnOnReload,
-  useListReturn,
-} from "./list-return";
+import { forgetListReturnOnReload, useListReturn } from "./list-return";
+import { clearListReturns } from "./list-return-storage";
 
 const ORG = "0199c2d0-0000-7000-8000-00000000a001";
 const SEARCH = "11 90000-0002";

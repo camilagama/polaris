@@ -22,11 +22,8 @@ import { focusLater } from "../lib/focus";
 import { formatQuantity } from "../lib/format";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { useCurrentOrganization } from "../lib/current-organization";
-import {
-  type ListOpening,
-  useListReturn,
-  useScrollBackOnce,
-} from "../lib/list-return";
+import { useListReturn, useScrollBackOnce } from "../lib/list-return";
+import type { ListOpening } from "../lib/list-return-storage";
 import { useStoreToday } from "../lib/use-store-today";
 import { orpcClient } from "../lib/orpc";
 import { isConnectionFailure, rpcErrorCode } from "../lib/rpc-error";

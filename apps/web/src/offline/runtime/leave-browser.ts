@@ -4,7 +4,7 @@ import {
   browserStorage,
   clearOrganizationsCache,
 } from "../../lib/current-organization-model";
-import { clearListReturns } from "../../lib/list-return";
+import { clearListReturns } from "../../lib/list-return-storage";
 import { clearOrganizationsClosedHere } from "../../lib/organization-closed";
 import { clearPaymentProfileCaches } from "../../lib/payment-profile-cache";
 import { clearPeriodSummaryCaches } from "../../lib/period-summary-cache";

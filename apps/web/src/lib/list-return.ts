@@ -19,71 +19,24 @@ import {
 import { sessionStorageOrNull } from "../sales/sale-attempt-storage";
 import { browserSessionLookup } from "./browser-connection";
 import { isRecord } from "./is-record";
+import {
+  clearListReturns,
+  type ListChoice,
+  type ListOpening,
+  readStored,
+  removeStored,
+  type StoredReturn,
+  wasErased,
+  writeStored,
+} from "./list-return-storage";
 import { isPlainClick } from "./plain-click";
-import { type ListableStorage, storedKeys } from "./stored-keys";
 import { uuidv7 } from "./uuidv7";
 
-const KEY_PREFIX = "polaris.lists.return.v1:";
 const MARK = "polarisListReturn";
-
-/** What the person chose in a list; how a screen writes its filters in `filter` is the screen's own. */
-export interface ListChoice {
-  filter: string;
-  query: string;
-}
-
-export interface ListOpening extends ListChoice {
-  scrollY: number;
-}
-
-interface StoredReturn extends ListOpening {
-  list: string;
-  organizationId: string;
-  userId: string | null;
-}
-
-/** Set once what a session kept was erased: from then on, only a user the server names is written for. */
-let erased = false;
 
 function markedId(): string | null {
   const id = readNavigationState(MARK);
   return typeof id === "string" ? id : null;
-}
-
-function readStored(id: string | null): StoredReturn | null {
-  if (id === null) {
-    return null;
-  }
-  let value: unknown;
-  try {
-    value = JSON.parse(
-      sessionStorageOrNull()?.getItem(`${KEY_PREFIX}${id}`) ?? "null"
-    );
-  } catch {
-    // storage blocked or a corrupted value
-    return null;
-  }
-  if (!isRecord(value)) {
-    return null;
-  }
-  const { filter, list, organizationId, query, scrollY, userId } = value;
-  if (
-    typeof filter !== "string" ||
-    typeof list !== "string" ||
-    typeof organizationId !== "string" ||
-    typeof query !== "string" ||
-    typeof scrollY !== "number"
-  ) {
-    return null;
-  }
-  return {
-    filter,
-    list,
-    organizationId,
-    query,
-    scrollY,
-    userId: typeof userId === "string" ? userId : null,
-  };
 }
 
 /** Takes the mark out of the current entry, and what it pointed at out of the tab. */
@@ -93,25 +46,7 @@ function forgetMarked(): void {
     return;
   }
   dropNavigationState(MARK);
-  try {
-    sessionStorageOrNull()?.removeItem(`${KEY_PREFIX}${id}`);
-  } catch {
-    // storage blocked
-  }
-}
-
-/** The session is over: what was typed in any list of this tab goes. */
-export function clearListReturns(store: ListableStorage | null): void {
-  erased = true;
-  try {
-    for (const key of storedKeys(store, (name) =>
-      name.startsWith(KEY_PREFIX)
-    )) {
-      store?.removeItem(key);
-    }
-  } catch {
-    // storage blocked
-  }
+  removeStored(id);
 }
 
 /** At the start of the page: a reload keeps `history.state`, and must open the list as the menu opens it. */
@@ -204,7 +139,7 @@ export function useListReturn(list: string, organizationId: string) {
     ({ filter, query }: ListChoice) => {
       const userId = browserSessionLookup.lastUserId() ?? null;
       // the list may still be on screen after its session ended
-      if (erased && userId === null) {
+      if (wasErased() && userId === null) {
         return;
       }
       const id = uuidv7();
@@ -216,16 +151,9 @@ export function useListReturn(list: string, organizationId: string) {
         scrollY: Math.round(window.scrollY),
         userId,
       };
-      try {
-        sessionStorageOrNull()?.setItem(
-          `${KEY_PREFIX}${id}`,
-          JSON.stringify(stored)
-        );
-      } catch {
-        // storage blocked or full: the list opens clean on the way back
-        return;
+      if (writeStored(id, stored)) {
+        keepNavigationState(MARK, id);
       }
-      keepNavigationState(MARK, id);
     },
     [list, organizationId]
   );
