@@ -166,7 +166,9 @@ export function expenseErrorMessage(
     return notFoundMessage(action);
   }
   if (code === "SERVICE_UNAVAILABLE") {
-    return "As despesas estão temporariamente indisponíveis. Tente novamente.";
+    return action === "category-load"
+      ? "As categorias estão temporariamente indisponíveis. Tente novamente."
+      : "As despesas estão temporariamente indisponíveis. Tente novamente.";
   }
   return fallbackMessage(action);
 }

@@ -943,6 +943,11 @@ export const SPEC_SCREENS = {
   "apps/web/e2e-real/pilha/limite-de-taxa.e2e.ts": ["home"],
   "apps/web/e2e/account-screen.e2e.ts": ["home", "settings"],
   "apps/web/e2e/app-shell.e2e.ts": "all",
+  "apps/web/e2e/aviso-palavra-longa.e2e.ts": [
+    "inventory",
+    "products",
+    "customers",
+  ],
   "apps/web/e2e/bloco-cabecalho-e-kpis.e2e.ts": ["home", "dashboard"],
   "apps/web/e2e/breakpoints-rem.e2e.ts": [
     "home",
@@ -1028,6 +1033,7 @@ export const SPEC_SCREENS = {
     "sale-detail",
     "expenses",
   ],
+  "apps/web/e2e/home/mes-virado-sem-conexao.e2e.ts": ["home", "dashboard"],
   "apps/web/e2e/home/meta-anel-largura.e2e.ts": ["home", "inventory"],
   "apps/web/e2e/home/meta-carrossel.e2e.ts": ["home", "inventory"],
   "apps/web/e2e/home/meta-ritmo.e2e.ts": ["home", "inventory"],

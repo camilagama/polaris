@@ -339,6 +339,8 @@ function useSummaryRead(
 }
 
 const NONE_RUNNING: ReadonlySet<string> = new Set();
+/** The last action of the person when it was "Sair e entrar de novo", which runs no command of a card. */
+const SIGN_OUT = Symbol("sign out");
 
 /**
  * The commands under way, one per card. The ref answers a second tap that arrives before the screen is drawn again;
@@ -346,14 +348,14 @@ const NONE_RUNNING: ReadonlySet<string> = new Set();
  */
 function useRunningCommands() {
   const running = useRef(new Set<string>());
-  const lastStarted = useRef<string | null>(null);
+  const lastActed = useRef<string | typeof SIGN_OUT | null>(null);
   const [busy, setBusy] = useState(NONE_RUNNING);
   const start = useCallback((commandId: string) => {
     if (running.current.has(commandId)) {
       return false;
     }
     running.current.add(commandId);
-    lastStarted.current = commandId;
+    lastActed.current = commandId;
     setBusy(new Set(running.current));
     return true;
   }, []);
@@ -361,22 +363,26 @@ function useRunningCommands() {
     running.current.delete(commandId);
     setBusy(new Set(running.current));
   }, []);
+  const startSignOut = useCallback(() => {
+    lastActed.current = SIGN_OUT;
+  }, []);
   /**
    * The end of this command leaves the focus to the card the person acted on last: that one is still under way, or
-   * its own end (`pending`) is still waiting for the screen to be drawn.
+   * its own end (`pending`) is still waiting for the screen to be drawn. After "Sair e entrar de novo" it always
+   * does: every command under way is older than that tap, and the sign-out never ends here.
    */
   const yieldsFocus = useCallback(
     (commandId: string, pending: string | undefined) => {
-      const last = lastStarted.current;
+      const last = lastActed.current;
       return (
         last !== null &&
         last !== commandId &&
-        (running.current.has(last) || pending === last)
+        (last === SIGN_OUT || running.current.has(last) || pending === last)
       );
     },
     []
   );
-  return { busy, end, start, yieldsFocus };
+  return { busy, end, start, startSignOut, yieldsFocus };
 }
 
 const without = <T extends { commandId: string }>(
@@ -400,7 +406,7 @@ export function AttentionPage() {
   );
   const [redoProblems, setRedoProblems] = useState<readonly RedoProblem[]>([]);
   const [errors, setErrors] = useState<readonly AttentionError[]>([]);
-  const { busy, end, start, yieldsFocus } = useRunningCommands();
+  const { busy, end, start, startSignOut, yieldsFocus } = useRunningCommands();
   const [settled, setSettled] = useState<AttentionSettled | null>(null);
   const clearSettled = useCallback(() => setSettled(null), []);
   const settle = useCallback(
@@ -570,9 +576,10 @@ export function AttentionPage() {
     (item: AttentionItem) => {
       signInFrom.current = item.commandId;
       setErrors((shown) => without(shown, item.commandId));
+      startSignOut();
       startLogout();
     },
-    [startLogout]
+    [startLogout, startSignOut]
   );
   // the panel that said what the sign-out would lose is gone once the person keeps the session: the focus goes back to
   // the button that asked

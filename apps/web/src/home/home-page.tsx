@@ -475,9 +475,18 @@ function readBlocks(
   figures: HomeFigures,
   chosen: ChosenView | null,
   rhythm: Rhythm,
-  todayShown = true,
-  todaySales?: TodaySales
+  {
+    copyDay,
+    todayShown = true,
+    todaySales,
+  }: {
+    /** The store's day now (`serverNow`), given over a copy of the device: the copy's own day may be of a month already over. */
+    copyDay?: string;
+    todayShown?: boolean;
+    todaySales?: TodaySales;
+  }
 ): Blocks {
+  const addressDay = chosen?.addressDay ?? copyDay;
   const shown = chosen ? chosen.summary : figures.month;
   // a period that sold nothing has no ranking to read: the block says so, as the chart does
   const top =
@@ -495,18 +504,14 @@ function readBlocks(
     );
   } else if (shown?.daily !== undefined && (chosen !== null || series)) {
     chart = (
-      <ChartBlock
-        addressDay={chosen?.addressDay}
-        summary={shown}
-        today={chartToday}
-      />
+      <ChartBlock addressDay={addressDay} summary={shown} today={chartToday} />
     );
   }
   return {
     chart,
     main: (
       <KpiCards
-        addressDay={chosen?.addressDay}
+        addressDay={addressDay}
         figures={figures}
         month={chosen?.month ?? { kind: "figures" }}
         todaySales={todaySales}
@@ -610,8 +615,7 @@ function figureBlocks(
     figures.data,
     chosen,
     { focus: focus.rhythm, onRetry: onRetryRhythm, source: state.rhythm },
-    true,
-    todaySales
+    { todaySales }
   );
 }
 
@@ -638,7 +642,10 @@ function staleCopyBlocks(
     figures,
     chosen,
     { onRetry: retry.rhythm, source: { data: failed.rhythm, status: "copy" } },
-    figures.todayShown
+    {
+      copyDay: calendarDayInTimezone(now, timezone),
+      todayShown: figures.todayShown,
+    }
   );
   return {
     blocks: {
@@ -770,7 +777,10 @@ function pageBlocks({
         onRetry: retryRhythm,
         source: { data: offline.rhythm, status: "copy" },
       },
-      offline.figures.todayShown
+      {
+        copyDay: calendarDayInTimezone(now, timezone),
+        todayShown: offline.figures.todayShown,
+      }
     ),
     oneLine: !offline.figures.stale,
     updated: copyLine(

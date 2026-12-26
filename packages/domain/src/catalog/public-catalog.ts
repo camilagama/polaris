@@ -178,7 +178,7 @@ export function instagramHandle(raw: string): string {
 
 /**
  * Checks what an organization typed for its public profile. The WhatsApp number
- * is kept as digits only (country code included, 10 to 15 digits) and the
+ * is kept as digits only (10 to 15, with or without the country code) and the
  * Instagram name without the @, both optional.
  */
 export function normalizePublicProfile(
