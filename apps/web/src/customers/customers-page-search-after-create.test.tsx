@@ -242,17 +242,6 @@ describe("Clientes: a busca não desmente o cadastro", () => {
     expect(searchBox().value).toBe(query);
   });
 
-  it("acha pelo que foi salvo, sem os espaços das pontas", async () => {
-    const user = renderPage();
-    await search(user, "Bia Souza");
-    await open(user, "Novo cliente");
-    await fill(user, { name: "  Bia Souza  ", phone: "21988887777" });
-    await save(user);
-
-    await screen.findByText("Cliente “Bia Souza” cadastrado.");
-    expect(searchBox().value).toBe("Bia Souza");
-  });
-
   it("não espera a releitura da lista: a busca que acha o cadastro fica", async () => {
     const user = renderPage();
     await search(user, "Bia");

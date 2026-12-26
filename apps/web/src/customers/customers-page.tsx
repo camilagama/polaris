@@ -9,28 +9,24 @@ import {
   useRef,
   useState,
 } from "react";
-import { ResultNotice } from "@/ui/result-notice";
-import { SegmentedFilter } from "@/ui/segmented-filter";
-import { useFeedbackFocus } from "@/ui/use-feedback-focus";
-import { navigateInApp } from "../app-shell/address";
-import { OfflineNotice } from "../app-shell/offline-notice";
-import { shownListCount } from "../catalog/list-page-model";
-import { LoadErrorNotice } from "../catalog/products-page-parts";
 import { REGISTRY_LIST_WIDTH } from "../catalog/screen-parts";
+import { LoadErrorNotice } from "../catalog/products-page-parts";
+import { shownListCount } from "../catalog/list-page-model";
+import { SegmentedFilter } from "@/ui/segmented-filter";
 import {
   browserConnection,
   useConnectionReturn,
   workerAnswers,
 } from "../lib/browser-connection";
-import { useCurrentOrganization } from "../lib/current-organization";
 import { focusLater } from "../lib/focus";
 import { formatQuantity } from "../lib/format";
-import { orpcClient } from "../lib/orpc";
-import { readWithRetry } from "../lib/read-with-retry";
-import { isConnectionFailure, rpcErrorCode } from "../lib/rpc-error";
-import { isDraftChanged, useHoldSwap } from "../lib/unsent-work";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
+import { useCurrentOrganization } from "../lib/current-organization";
 import { useStoreToday } from "../lib/use-store-today";
+import { orpcClient } from "../lib/orpc";
+import { isConnectionFailure, rpcErrorCode } from "../lib/rpc-error";
+import { readWithRetry } from "../lib/read-with-retry";
+import { isDraftChanged, useHoldSwap } from "../lib/unsent-work";
 import {
   createOfflineCustomer,
   type PendingCustomer,
@@ -43,8 +39,6 @@ import {
   updateOfflineCustomer,
 } from "../offline/customer-update";
 import { useLocalWorkspace } from "../offline/runtime/use-local-workspace";
-import { rememberCustomerPurchases } from "../sales/history-return";
-import { sessionStorageOrNull } from "../sales/sale-attempt-storage";
 import {
   type CustomerDraft,
   draftOfCustomer,
@@ -66,18 +60,24 @@ import {
   newCustomerSubject,
   STATUS_OPTIONS,
 } from "./customers-model";
-import {
-  CustomerImportSlot,
-  CustomerSearch,
-  CustomersHeader,
-  useCustomerImportDialog,
-} from "./customers-page-parts";
 import { listLocalCustomers } from "./local-customers";
 import {
   findDuplicateCustomers,
   keepLocalRow,
   useCustomerSave,
 } from "./use-customer-save";
+import { navigateInApp } from "../app-shell/address";
+import { OfflineNotice } from "../app-shell/offline-notice";
+import { rememberCustomerPurchases } from "../sales/history-return";
+import { sessionStorageOrNull } from "../sales/sale-attempt-storage";
+import {
+  CustomerImportSlot,
+  CustomerSearch,
+  CustomersHeader,
+  useCustomerImportDialog,
+} from "./customers-page-parts";
+import { ResultNotice } from "@/ui/result-notice";
+import { useFeedbackFocus } from "@/ui/use-feedback-focus";
 
 const CUSTOMER_NOUN = ["cliente", "clientes"] as const;
 const SAVED_ON_DEVICE = "Salvo neste aparelho. Envia quando a conexão voltar.";
