@@ -6,10 +6,10 @@ import { describe, expect, it } from "vitest";
 /**
  * The muted line that says what the screen is doing is the `StatusLine` of `src/ui/status-line.tsx`, which writes the
  * status role and the tone once. A `<p>` with `role="status"` and the class `text-muted-foreground`, written by hand,
- * is a copy of the piece; the guard also takes that class with `text-pretty` (before or after it) and with
- * `[overflow-wrap:anywhere]` (last), as the piece writes them. A paragraph with another class (`text-support`,
- * `text-sm`, spacing) is another size on the screen and is not read. The rule reads the `.tsx` of `src/` (tests
- * excluded) and a control case is planted for each way to break it.
+ * is a copy of the piece; the guard also takes that class with the `text-pretty` the piece writes, in either order,
+ * and with the `[overflow-wrap:anywhere]` it writes last. A paragraph with another class (`text-support`, `text-sm`,
+ * spacing) is another size on the screen and is not read. The rule reads the `.tsx` of `src/` (tests excluded) and a
+ * control case is planted for each way to break it.
  *
  * `EXCEPTIONS` is the closed list of the files that may keep the paragraph by hand, each with why. An entry whose
  * file no longer writes the paragraph, or is gone, fails too, so the list only shrinks.
