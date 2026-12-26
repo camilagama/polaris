@@ -104,6 +104,12 @@ describe("Despesas: a read that failed names what did not load", () => {
       `Não foi possível carregar as categorias: ${MISSING}`,
       `Não foi possível carregar as despesas: ${MISSING}`,
     ],
+    [
+      "a 503",
+      () => new ORPCError("SERVICE_UNAVAILABLE", { status: 503 }),
+      "As categorias estão temporariamente indisponíveis.",
+      "As despesas estão temporariamente indisponíveis.",
+    ],
   ])(
     "both reads, %s: two different sentences",
     async (_case, failure, categories, expenses) => {
@@ -123,7 +129,7 @@ describe("Despesas: a read that failed names what did not load", () => {
     [
       "service out",
       "SERVICE_UNAVAILABLE",
-      "As despesas estão temporariamente indisponíveis.",
+      "As categorias estão temporariamente indisponíveis.",
     ],
   ])(
     "keeps the sentence of a specific reason: %s",

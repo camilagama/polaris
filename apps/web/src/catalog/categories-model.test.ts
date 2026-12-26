@@ -106,7 +106,7 @@ describe("what the screen says when a call fails", () => {
       );
     }
     expect(categoryErrorMessage(busy)).toBe(
-      "O catálogo está temporariamente indisponível. Tente novamente."
+      "As categorias estão temporariamente indisponíveis. Tente novamente."
     );
   });
 
@@ -127,7 +127,7 @@ describe("what the screen says when a call fails", () => {
       );
     }
     expect(categoryErrorMessage(other)).toBe(
-      "O catálogo está temporariamente indisponível. Tente novamente."
+      "As categorias estão temporariamente indisponíveis. Tente novamente."
     );
   });
 
@@ -136,7 +136,7 @@ describe("what the screen says when a call fails", () => {
       "Não foi possível concluir a alteração. Tente novamente."
     );
     expect(categoryErrorMessage(refusal("SERVICE_UNAVAILABLE"))).toBe(
-      "O catálogo está temporariamente indisponível. Tente novamente."
+      "As categorias estão temporariamente indisponíveis. Tente novamente."
     );
   });
 });

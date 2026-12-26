@@ -209,7 +209,7 @@ test("Categorias: a lista que não carrega diz o motivo, não é uma lista vazia
   });
   const alert = page.getByRole("alert");
   await expect(alert).toContainText(
-    "O catálogo está temporariamente indisponível."
+    "As categorias estão temporariamente indisponíveis."
   );
   await expect(page.getByText("Nenhuma categoria ativa.")).toHaveCount(0);
   await alert.getByRole("button", { name: "Tentar novamente" }).click();
