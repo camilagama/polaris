@@ -1,4 +1,9 @@
-import { type ReactNode, useCallback, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { cn } from "@/lib/utils";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { CopyButton, type CopyResult } from "@/ui/copy-button";
@@ -7,7 +12,15 @@ import { SUPPORT_CLASS } from "@/ui/title-class";
 import { PrivacyLink, TermsLink } from "../app-shell/legal-links";
 import { HELP_LABEL } from "../app-shell/navigation-model";
 import { ScreenTitle, TitleLine } from "../app-shell/screen-title";
-import { DPO_EMAIL, mailtoHref, SUPPORT_EMAIL } from "../lib/support-contact";
+import {
+  DPO_EMAIL,
+  mailtoHref,
+  SUPPORT_EMAIL,
+  supportMailtoHref,
+} from "../lib/support-contact";
+import { readPageBuild } from "../pwa/page-build";
+import { getUpdateStore } from "../pwa/runtime";
+import { versionText } from "../settings/app-version-line";
 
 export const HELP_INTRO =
   "O Polaris não tem chat nem telefone. Escreva um e-mail e diga o nome da loja e o que aconteceu.";
@@ -43,13 +56,38 @@ function CopyAddress({ address }: { address: string }) {
   );
 }
 
-function AddressLink({ address, label }: { address: string; label: string }) {
+const subscribeToNothing = () => () => undefined;
+
+/**
+ * The version line of Configurações, from the same build. A page under a service worker learns it after the first
+ * paint, so the line is followed; it is null until then.
+ */
+function useVersionLine(): string | null {
+  const store = getUpdateStore();
+  const read = () =>
+    versionText(store ? store.getSnapshot().current : readPageBuild());
+  return useSyncExternalStore(
+    store?.subscribe ?? subscribeToNothing,
+    read,
+    read
+  );
+}
+
+function AddressLink({
+  address,
+  href,
+  label,
+}: {
+  address: string;
+  href: string;
+  label: string;
+}) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-5">
       <TextLink
         aria-label={`${label}: ${address}`}
         className="w-fit max-w-full select-text text-section [overflow-wrap:anywhere]"
-        href={mailtoHref(address)}
+        href={href}
       >
         {address}
       </TextLink>
@@ -61,12 +99,14 @@ function AddressLink({ address, label }: { address: string; label: string }) {
 function ContactCard({
   address,
   children,
+  href,
   id,
   label,
   title,
 }: {
   address: string;
   children: ReactNode;
+  href: string;
   id: string;
   label: string;
   title: string;
@@ -78,7 +118,7 @@ function ContactCard({
         <p className="m-0 text-pretty text-muted-foreground text-sm">
           {children}
         </p>
-        <AddressLink address={address} label={label} />
+        <AddressLink address={address} href={href} label={label} />
       </BlockPanel>
     </Block>
   );
@@ -89,6 +129,7 @@ function ContactCard({
  * the shell. The addresses are the ones of the legal texts (`lib/support-contact`).
  */
 export function HelpPage() {
+  const version = useVersionLine();
   return (
     <div className="grid max-w-read gap-6">
       <div className="grid gap-4">
@@ -100,6 +141,7 @@ export function HelpPage() {
         </header>
         <ContactCard
           address={SUPPORT_EMAIL}
+          href={supportMailtoHref(SUPPORT_EMAIL, version)}
           id="ajuda-suporte"
           label="Escrever para o suporte"
           title="Suporte"
@@ -108,6 +150,7 @@ export function HelpPage() {
         </ContactCard>
         <ContactCard
           address={DPO_EMAIL}
+          href={mailtoHref(DPO_EMAIL)}
           id="ajuda-dados-pessoais"
           label="Escrever ao encarregado de dados"
           title="Dados pessoais"
