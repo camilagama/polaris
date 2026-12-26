@@ -56,6 +56,26 @@ async function readBalance(
   }
 }
 
+/** The neighbour a deletion owes the focus to while the list is read again; `tab` holds it until the person leaves. */
+interface AwaitedNeighbour {
+  id: string;
+  tab: HTMLElement | null;
+}
+
+function holdOnStatusTab(awaited: AwaitedNeighbour): HTMLElement | null {
+  const tab = document.querySelector<HTMLElement>(STATUS_TAB);
+  awaited.tab = tab;
+  const left = () => {
+    // a window that loses the focus blurs the tab too, and the tab stays the active element
+    if (document.activeElement !== tab) {
+      awaited.tab = null;
+      tab?.removeEventListener("blur", left);
+    }
+  };
+  tab?.addEventListener("blur", left);
+  return tab;
+}
+
 interface ProductDeleteOptions {
   /** The list of the status on screen, read again after a refusal: the asked product follows it. */
   isLoading: boolean;
@@ -67,8 +87,8 @@ interface ProductDeleteOptions {
   /** What the last action said goes away when this one starts. */
   onStart: () => void;
   organizationId: string;
-  /** Reads the list again (a refusal says the list may be old). */
-  refresh: () => void;
+  /** Reads the list again (a refusal says the list may be old). The answer, when there is one, comes once the read ended. */
+  refresh: () => unknown;
   workspace: Workspace;
 }
 
@@ -97,6 +117,8 @@ export function useProductDelete({
   const unanswered = useRef<boolean>(false);
   // where the focus goes when the dialog closes: the product's own menu after a cancel, a neighbour after a deletion
   const focusAfter = useRef<() => HTMLElement | null>(() => null);
+  const awaitedNeighbour = useRef<AwaitedNeighbour | null>(null);
+  const [reread, setReread] = useState<AwaitedNeighbour | null>(null);
 
   const ask = useCallback(
     (product: ProductReadModel, shown: ProductReadModel[]) => {
@@ -127,6 +149,26 @@ export function useProductDelete({
     }
   }, []);
 
+  /** After a deletion: the neighbour's menu, or, while the server's list is read again, the status tab first. */
+  const aimAtNeighbour = useCallback(
+    (id: string | null, read: unknown) => {
+      // without the local copy the list is a skeleton until read again, and the neighbour's menu leaves with it
+      const awaited =
+        !workspace && id && read instanceof Promise ? { id, tab: null } : null;
+      awaitedNeighbour.current = awaited;
+      focusAfter.current = () =>
+        awaited && awaitedNeighbour.current === awaited
+          ? holdOnStatusTab(awaited)
+          : ((id ? document.querySelector<HTMLElement>(MENU_OF(id)) : null) ??
+            document.querySelector<HTMLElement>(STATUS_TAB));
+      if (awaited) {
+        // a failed read swaps the list for its alert: no menu to go to, and the wait ends the same way
+        Promise.resolve(read).then(() => setReread(awaited));
+      }
+    },
+    [workspace]
+  );
+
   const confirm = useCallback(async () => {
     if (!target || sending.current) {
       return;
@@ -142,14 +184,9 @@ export function useProductDelete({
       });
       // the server already deleted it: a failed write on this device must not read as a refusal
       await keepLocalRow(workspace, result.product).catch(() => undefined);
-      const neighbourId = neighbour.current;
-      focusAfter.current = () =>
-        (neighbourId
-          ? document.querySelector<HTMLElement>(MENU_OF(neighbourId))
-          : null) ?? document.querySelector<HTMLElement>(STATUS_TAB);
       setTarget(null);
       onDeleted(result.product);
-      refresh();
+      aimAtNeighbour(neighbour.current, refresh());
     } catch (cause: unknown) {
       const stock =
         (cause as { data?: { reason?: unknown } } | null)?.data?.reason ===
@@ -173,7 +210,7 @@ export function useProductDelete({
       sending.current = false;
       setPending(false);
     }
-  }, [onDeleted, organizationId, refresh, target, workspace]);
+  }, [aimAtNeighbour, onDeleted, organizationId, refresh, target, workspace]);
 
   const listed = target
     ? products.find((item) => item.id === target.id)
@@ -196,6 +233,23 @@ export function useProductDelete({
       retarget(listed);
     }
   }, [cancel, isLoading, listed, onLeftList, pending, retarget, target]);
+
+  // after the render that draws the list read again
+  useEffect(() => {
+    if (!reread || isLoading || awaitedNeighbour.current !== reread) {
+      return;
+    }
+    awaitedNeighbour.current = null;
+    const { id, tab } = reread;
+    // another tab may be the selected one by now, chosen by a tap that did not take the focus
+    if (
+      tab &&
+      document.activeElement === tab &&
+      tab.getAttribute("aria-selected") === "true"
+    ) {
+      document.querySelector<HTMLElement>(MENU_OF(id))?.focus();
+    }
+  }, [isLoading, reread]);
 
   const finalFocus = useCallback(() => focusAfter.current() ?? true, []);
 

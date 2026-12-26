@@ -482,6 +482,12 @@ test.describe("a tela de entrada, com o servidor interceptado", () => {
     await serve(page, server);
     await page.goto("/entrar");
     await expect(googleButton(page)).toBeEnabled();
+    // the picture of the right half is asked for when the browser is idle: only once it is decided nothing is left to go out
+    await expect(
+      page.locator(
+        '[data-entry-art]:is([data-art-state="reserve"], [data-art-state="shown"])'
+      )
+    ).toHaveCount(1);
 
     const calls: Request[] = [];
     page.on("request", (request) => {
