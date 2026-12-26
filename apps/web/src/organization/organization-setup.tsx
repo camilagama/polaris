@@ -102,7 +102,7 @@ export function OrganizationSetup({ onOpened }: OrganizationSetupProps) {
     <EntryScreen
       halves={false}
       help
-      support="Dê um nome à sua loja. Dá para mudar depois."
+      support="Dê um nome à sua loja."
       title={TITLE}
     >
       <form
