@@ -17,6 +17,7 @@ describe("o endereço da entrada de estoque", () => {
 
   it("lê a variante do endereço e só aceita um id", () => {
     expect(readStockEntryRequest(`?entrada=${variantId}&de=venda`)).toEqual({
+      fromSale: true,
       quantity: 1,
       variantId,
     });
