@@ -1611,11 +1611,14 @@ test.describe("loja sem venda: o checklist (AC-22, AC-23)", () => {
         name: "Dar entrada no estoque de Produto 1, Variante padrão",
       })
     ).toBeEnabled();
-    // the list itself is read with the filter, not only the count of the strip above it (limit 100 or 1)
+    // limit 50 is the list's own read: the count of the strip above it asks the same filter with limit 100
     expect(
       server.calls
         .slice(readsBefore)
-        .filter(({ procedure }) => procedure === "inventory/listBalances")
+        .filter(
+          ({ input, procedure }) =>
+            procedure === "inventory/listBalances" && input.limit === 50
+        )
         .map(({ input }) => input.stock)
     ).toContain("without_stock");
   });
