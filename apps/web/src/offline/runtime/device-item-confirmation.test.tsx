@@ -133,6 +133,9 @@ describe("Aparelhos: a opção de encerrar as outras sessões", () => {
     await openConfirmation();
 
     await press(screen.getByRole("checkbox", END_OTHERS));
+    expect(
+      screen.getByRole("checkbox", END_OTHERS).getAttribute("aria-checked")
+    ).toBe("true");
     await press(screen.getByRole("checkbox", END_OTHERS));
 
     expect(
@@ -187,13 +190,22 @@ describe("Aparelhos: o que a confirmação não faz", () => {
     expect(screen.getByRole("dialog")).toBeTruthy();
   });
 
+  it("antes de revogar, Esc fecha a confirmação", async () => {
+    await openConfirmation();
+
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    await pass(500);
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("enquanto revoga, Esc não fecha a confirmação", async () => {
     hang();
     await openConfirmation();
     await press(button(CONFIRM));
 
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
-    await pass(100);
+    await pass(500);
 
     expect(screen.getByRole("dialog")).toBeTruthy();
   });
@@ -203,6 +215,7 @@ describe("Aparelhos: a revogação sem resposta", () => {
   it("o aviso continua na confirmação quando a conexão cai", async () => {
     const lost = new TypeError("Failed to fetch");
     const failure = revokeFailure(lost);
+    expect(failure.kind).toBe("message");
     const text = failure.kind === "message" ? failure.text : "";
     api.revoke.mockRejectedValue(lost);
     const connect = await openConfirmation();

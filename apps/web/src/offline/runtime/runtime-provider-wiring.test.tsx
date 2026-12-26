@@ -44,11 +44,16 @@ const world = vi.hoisted(() => {
       pageReturned: vi.fn(),
       retriesQuietly: () => false,
       set,
+      // como o de verdade: abrir uma loja fecha antes a que estava aberta
       start: vi.fn((_organizationId: string) => {
+        set({ phase: "off" });
         set({ phase: "ready" });
         return Promise.resolve();
       }),
-      stop: vi.fn(() => Promise.resolve()),
+      stop: vi.fn(() => {
+        set({ phase: "off" });
+        return Promise.resolve();
+      }),
       subscribe: (listener: () => void) => {
         listeners.add(listener);
         return () => {
@@ -279,7 +284,7 @@ describe("a sincronização de cada minuto", () => {
     expect(await syncsInAMinute(first, second)).toEqual([1, 1]);
   });
 
-  it("uma aba cuja loja não abriu deixa a outra puxar", async () => {
+  it("uma aba em que a loja fica indisponível deixa a outra puxar", async () => {
     const stuck = await mount();
     act(() => stuck.runtime.set({ phase: "unavailable" }));
     const second = await mount();
@@ -294,6 +299,19 @@ describe("a sincronização de cada minuto", () => {
     await first.unmount();
 
     expect(await syncsInAMinute(second)).toEqual([1]);
+  });
+});
+
+describe("a vez de puxar depois de trocar de loja", () => {
+  it("a aba que saiu da loja não fica com a vez dela", async () => {
+    const moved = await mount();
+    world.load = { current: { id: "org-b" }, status: "ready" };
+    await moved.rerender();
+
+    world.load = { current: { id: "org-a" }, status: "ready" };
+    const newcomer = await mount();
+
+    expect(await syncsInAMinute(newcomer)).toEqual([1]);
   });
 });
 
@@ -354,7 +372,7 @@ describe("a conexão que o runtime enxerga", () => {
     expect(screen.getByRole("status").textContent).toBe("sem conexão");
   });
 
-  it("o runtime também", async () => {
+  it("o runtime sabe quando o navegador perde a rede", async () => {
     await mount();
     const dependencies = world.dependencies[0] as RuntimeDependencies;
     expect(dependencies.isOnline()).toBe(true);

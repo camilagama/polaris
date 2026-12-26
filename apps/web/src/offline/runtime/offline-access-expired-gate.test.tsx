@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ACCESS_RENEW_FAILED,
   ACCESS_RENEWED,
-  ACCESS_RENEWING,
   ACCESS_RETRY,
   OfflineAccessGate,
   useOfflineAccessExpired,
@@ -118,7 +117,7 @@ describe("o aviso de acesso vencido: a linha da renovação", () => {
   it("sem conexão não diz que a conexão voltou, mesmo com uma sincronização ainda correndo", () => {
     mount({ online: false, syncing: true });
 
-    expect(statusText()).not.toContain(ACCESS_RENEWING);
+    expect(statusText()).toBe("");
   });
 });
 
