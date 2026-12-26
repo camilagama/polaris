@@ -284,16 +284,16 @@ describe("a divisão dos testes no ci.yml", () => {
     expect(workflowProblems(workflow)).toEqual([]);
   });
 
-  it("reprova matriz [1, 2] com /4, e matriz fora de 1..n", () => {
-    const two = plant(workflow, "shard: [1, 2, 3, 4]", "shard: [1, 2]");
+  it("reprova matriz [1, 2] com /5, e matriz fora de 1..n", () => {
+    const two = plant(workflow, "shard: [1, 2, 3, 4, 5]", "shard: [1, 2]");
     expect(workflowProblems(two)).toEqual(
       expect.arrayContaining([
         expect.stringContaining("o nome do unit-tests não é"),
         "o comando do unit-tests não corta em 2 partes",
-        "a guarda do agregador lê 4 shards, a matriz tem 2",
+        "a guarda do agregador lê 5 shards, a matriz tem 2",
       ])
     );
-    const gap = plant(workflow, "shard: [1, 2, 3, 4]", "shard: [1, 3, 4]");
+    const gap = plant(workflow, "shard: [1, 2, 3, 4, 5]", "shard: [1, 3, 4]");
     expect(workflowProblems(gap)).toContain(
       "a matriz do unit-tests não é exatamente 1..n: [1,3,4]"
     );
@@ -305,21 +305,21 @@ describe("a divisão dos testes no ci.yml", () => {
       workflowProblems(
         plant(
           workflow,
-          `Unit tests (shard ${shard}/4)`,
+          `Unit tests (shard ${shard}/5)`,
           `Unit tests (shard ${shard}/3)`
         )
       )
     ).toEqual([expect.stringContaining("o nome do unit-tests não é")]);
     expect(
       workflowProblems(
-        plant(workflow, `--shard=${shard}/4`, `--shard=${shard}/3`)
+        plant(workflow, `--shard=${shard}/5`, `--shard=${shard}/3`)
       )
     ).toEqual(
-      expect.arrayContaining(["o comando do unit-tests não corta em 4 partes"])
+      expect.arrayContaining(["o comando do unit-tests não corta em 5 partes"])
     );
     expect(
-      workflowProblems(plant(workflow, "--shards 4", "--shards 3"))
-    ).toEqual(["a guarda do agregador lê 3 shards, a matriz tem 4"]);
+      workflowProblems(plant(workflow, "--shards 5", "--shards 3"))
+    ).toEqual(["a guarda do agregador lê 3 shards, a matriz tem 5"]);
   });
 
   it("reprova filtro no comando dos shards e continue-on-error nos jobs da divisão", () => {
