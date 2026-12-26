@@ -42,6 +42,9 @@ interface StoredReturn extends ListOpening {
   userId: string | null;
 }
 
+/** Set once what a session kept was erased: from then on, only a user the server names is written for. */
+let erased = false;
+
 function markedId(): string | null {
   const id = readNavigationState(MARK);
   return typeof id === "string" ? id : null;
@@ -99,6 +102,7 @@ function forgetMarked(): void {
 
 /** The session is over: what was typed in any list of this tab goes. */
 export function clearListReturns(store: ListableStorage | null): void {
+  erased = true;
   try {
     for (const key of storedKeys(store, (name) =>
       name.startsWith(KEY_PREFIX)
@@ -149,8 +153,9 @@ function isForThisPerson(
 /**
  * For the screen of a list. `opening` is what the list opens with: `null`, clean; `undefined`, not known yet (only on
  * the step back to an entry that was left, while the server says who is signed in); otherwise what was left there.
- * `remember` keeps the choice right before the list is left; `rememberOnLink` does it for a plain click on a link drawn
- * by the list or by a dialog of it.
+ * `remember` keeps the choice right before the list is left; `rememberOnLink` does it for a plain click on a link of the
+ * list. Both write in the current entry of the history, so they need it to be the list's: a dialog on the phone has an
+ * entry of its own, and a way out of a dialog calls `remember` after that entry is gone.
  */
 export function useListReturn(list: string, organizationId: string) {
   const isMine = useCallback(
@@ -177,6 +182,9 @@ export function useListReturn(list: string, organizationId: string) {
       // read again: the session may have ended while the server was asked
       const stored = readStored(markedId());
       forgetMarked();
+      if (asked === null) {
+        clearListReturns(sessionStorageOrNull());
+      }
       setOpening(
         isMine(stored) && isForThisPerson(stored, asked)
           ? {
@@ -194,6 +202,11 @@ export function useListReturn(list: string, organizationId: string) {
 
   const remember = useCallback(
     ({ filter, query }: ListChoice) => {
+      const userId = browserSessionLookup.lastUserId() ?? null;
+      // the list may still be on screen after its session ended
+      if (erased && userId === null) {
+        return;
+      }
       const id = uuidv7();
       const stored: StoredReturn = {
         filter,
@@ -201,7 +214,7 @@ export function useListReturn(list: string, organizationId: string) {
         organizationId,
         query,
         scrollY: Math.round(window.scrollY),
-        userId: browserSessionLookup.lastUserId() ?? null,
+        userId,
       };
       try {
         sessionStorageOrNull()?.setItem(

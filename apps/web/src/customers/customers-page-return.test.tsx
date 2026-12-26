@@ -246,6 +246,18 @@ describe("Clientes: voltar traz a lista como estava", () => {
     await expectClean();
   });
 
+  it("sessão vencida com a lista ainda na tela: sair por ela não guarda o texto de novo", async () => {
+    app();
+    const user = await chooseAndScroll();
+    endSessionHere();
+    // the lookup of the tab is forgotten with the session
+    api.lastUser.current = undefined;
+
+    await viewPurchases(user);
+
+    expect(storedText()).not.toContain(SEARCH);
+  });
+
   it("em outra loja, nada é restaurado", async () => {
     const view = app();
     await viewPurchases(await chooseAndScroll());

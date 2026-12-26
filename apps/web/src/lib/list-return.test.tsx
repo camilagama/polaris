@@ -169,6 +169,18 @@ describe("useListReturn", () => {
     expect(api.session).not.toHaveBeenCalled();
   });
 
+  it("o servidor diz que não há sessão: o que outras entradas guardaram também some", async () => {
+    await leftByTheList();
+    window.history.pushState(null, "", "/lista");
+    await leftByTheList();
+    api.session.mockResolvedValue({ body: null, status: 200 });
+
+    await opened();
+
+    expect(seen.current?.opening).toBeNull();
+    expect(storedText()).not.toContain(SEARCH);
+  });
+
   it("um clique num link para outra tela do app guarda", async () => {
     const view = await opened();
     clickOn(view.getByText("Outra tela"));
