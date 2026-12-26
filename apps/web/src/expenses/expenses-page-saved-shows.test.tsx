@@ -534,7 +534,7 @@ describe("a criada aparece na lista das outras partes", () => {
     api.createRule.mockImplementation((input: ExpenseRuleReadModel) => {
       const rule: ExpenseRuleReadModel = {
         amount: "12.00",
-        categoryArchived: false,
+        archivedAt: null,
         categoryGroup: "operational",
         categoryId: input.categoryId,
         categoryName: "Frete",
@@ -542,6 +542,7 @@ describe("a criada aparece na lista das outras partes", () => {
         description: input.description,
         endsOn: null,
         frequency: "monthly",
+        generatedCount: 0,
         id: "r1",
         nextOccurrenceOn: "2026-12-15",
         organizationId,
@@ -576,7 +577,7 @@ describe("a criada aparece na lista das outras partes", () => {
   it('editar uma recorrente pausada continua em "Pausadas"', async () => {
     const paused: ExpenseRuleReadModel = {
       amount: "12.00",
-      categoryArchived: false,
+      archivedAt: null,
       categoryGroup: "operational",
       categoryId: FRETE,
       categoryName: "Frete",
@@ -584,6 +585,7 @@ describe("a criada aparece na lista das outras partes", () => {
       description: "Internet",
       endsOn: null,
       frequency: "monthly",
+      generatedCount: 0,
       id: "r1",
       nextOccurrenceOn: "2026-12-15",
       organizationId,
