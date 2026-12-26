@@ -56,7 +56,11 @@ import { receiptImportAction } from "./receipt-import-link";
 import { StockActionStrip } from "./stock-action-strip";
 import { isStockAction, type StockAction } from "./stock-command-model";
 import { StockCommandPanel } from "./stock-command-panel";
-import { StockFiltersBar } from "./stock-filters";
+import {
+  focusStockFilterAfterClear,
+  StockFiltersBar,
+  stockFilters,
+} from "./stock-filters";
 import {
   framedListState,
   readStockLinkFilters,
@@ -320,11 +324,21 @@ const LIST_TITLE = "Saldos em estoque";
 /** The first control of a row in DOM order: the link to the product, else the first command. */
 const STOCK_ROW_CONTROL = "a[href], button:not(:disabled)";
 
-/** The sentence of a search or filter with no result, in the panel of the frame; nothing for the other states. */
-function frameNotice(view: StockListView) {
-  return view.kind === "empty" ? (
-    <ListNoResult>{view.message}</ListNoResult>
-  ) : null;
+/** The sentence of a search or filter with no result, in the panel of the frame, with the way out of the filters; nothing for the other states. */
+function frameNotice(view: StockListView, onClearFilters: () => void) {
+  if (view.kind !== "empty") {
+    return null;
+  }
+  return (
+    <>
+      <ListNoResult>{view.message}</ListNoResult>
+      {view.clearFilters ? (
+        <Button onClick={onClearFilters} type="button" variant="outline">
+          Limpar filtros
+        </Button>
+      ) : null}
+    </>
+  );
 }
 
 /** "Carregar mais", the retry of the refresh warning and the retry of the full-screen error never show together, and a re-read always passes through a loading render between them, so the hook sees one render with none. */
@@ -468,6 +482,11 @@ export function InventoryPage() {
     (query: string) => setFilters({ query }),
     [setFilters]
   );
+  const handleClearFilters = useCallback(() => {
+    // no rule is every pill taken out; the search is not one of them
+    setFilters(stockFilters([]));
+    focusStockFilterAfterClear();
+  }, [setFilters]);
   const handleOpen = useCallback(
     (event: MouseEvent<HTMLButtonElement>) => {
       const { stockAction, variantId } = event.currentTarget.dataset;
@@ -656,7 +675,7 @@ export function InventoryPage() {
         <ListBlock
           className={REGISTRY_LIST_WIDTH}
           count={countText ?? ""}
-          emptyNotice={frameNotice(view)}
+          emptyNotice={frameNotice(view, handleClearFilters)}
           skeleton={<RowSkeleton mark="none" />}
           state={framedState}
           title={LIST_TITLE}

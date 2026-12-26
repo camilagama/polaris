@@ -474,6 +474,11 @@ const BALANCE_NARROWS: Record<StockFilter, boolean> = {
   without_stock: true,
 };
 
+/** Whether the balance or the cost filter can hide a variant that exists; the archived switch only adds to the list. */
+function narrowsList(filters: StockFilters): boolean {
+  return filters.unknownCost || BALANCE_NARROWS[filters.stock];
+}
+
 export function stockEmptyMessage(
   filters: StockFilters,
   costUnavailable = false
@@ -483,7 +488,7 @@ export function stockEmptyMessage(
     return STOCK_UNKNOWN_COST_OFFLINE;
   }
   if (query !== "") {
-    return filters.unknownCost || BALANCE_NARROWS[filters.stock]
+    return narrowsList(filters)
       ? `Nenhuma variante encontrada para “${query}” com estes filtros.`
       : `Nenhuma variante com “${query}”.`;
   }
@@ -507,7 +512,13 @@ export function stockEmptyMessage(
 export type StockListView =
   | { kind: "loading" }
   | { kind: "error"; message: string }
-  | { kind: "empty"; message: string; showCatalogLink: boolean }
+  | {
+      kind: "empty";
+      /** A balance or cost filter left the list empty: the screen offers to take every pill out. */
+      clearFilters: boolean;
+      message: string;
+      showCatalogLink: boolean;
+    }
   | { kind: "ready"; rows: StockRow[] };
 
 export function stockListView(
@@ -533,6 +544,7 @@ export function stockListView(
       !readFor.unknownCost;
     return {
       kind: "empty",
+      clearFilters: narrowsList(readFor),
       message: stockEmptyMessage(readFor, costUnavailable),
       showCatalogLink: unfiltered,
     };
