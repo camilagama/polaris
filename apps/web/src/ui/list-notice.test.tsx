@@ -4,7 +4,7 @@ import { ListBlock } from "./list-block";
 import { ListNoResult, ListNoticeBody, NoResultNotice } from "./list-notice";
 
 const SENTENCE = "Nenhum x com “a”.";
-const PARAGRAPH = `<p class="text-pretty text-muted-foreground" role="status">${SENTENCE}</p>`;
+const PARAGRAPH = `<p class="text-pretty text-muted-foreground [overflow-wrap:anywhere]" role="status">${SENTENCE}</p>`;
 const NOTICE = /<div[^>]*data-list-block-notice=""[^>]*>(.*?)<\/div><\/div>/s;
 
 describe("ListNoResult", () => {

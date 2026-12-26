@@ -1,4 +1,5 @@
 import type { ProductReadModel } from "@polaris/contracts";
+import { MAX_PRODUCT_NAME_LENGTH } from "@polaris/domain/catalog/product";
 import {
   type ComponentType,
   type FormEvent,
@@ -201,6 +202,26 @@ function keptConfigurationOf(
 
 const NO_KEPT_FIELDS: KeptFields = {};
 
+/** The data a new product's form starts with when the search opened it: the searched text is its name. */
+function draftFromSearch(typed: string): ProductDraft {
+  const name = typed.trim().slice(0, MAX_PRODUCT_NAME_LENGTH).trim();
+  return { ...emptyDraft, name };
+}
+
+/** Typed in a new product's form: neither what it opened with (the searched name is not the person's) nor nothing. */
+function isNewDraftTyped(draft: ProductDraft, start: ProductDraft): boolean {
+  return (
+    isProductDraftChanged(draft, start) &&
+    isProductDraftChanged(draft, emptyDraft)
+  );
+}
+
+/** The search stays only if it finds the product just made, which has one variant with no SKU and no values. */
+function queryThatFinds(query: string, name: string): string {
+  const made = { name, variants: [{ listPrice: null, sku: null, values: [] }] };
+  return filterProducts([made], query).length > 0 ? query : "";
+}
+
 /** What the page keeps counts too: the sections only report it after the variants are read. */
 function keepsDialogOpen(
   unsent: readonly UnsentTab[],
@@ -252,12 +273,13 @@ interface UnsentProductWorkInput {
   draft: ProductDraft;
   lastShown: LastShown | null;
   products: ProductReadModel[];
+  start: ProductDraft;
   variantsDraft: KeptVariants | null;
 }
 
 /**
- * Typed and not sent: the form against an empty one (a new product), against the product being edited, or, once that
- * product left the list, against what it showed last (the draft kept for it is that data until someone types).
+ * Typed and not sent: the form against what it opened with (a new product), against the product being edited, or, once
+ * that product left the list, against what it showed last (the draft kept for it is that data until someone types).
  * `lastShown` is set by the same render's `useLeftListNotice`, so it is current here.
  */
 function holdsUnsentProductWork({
@@ -266,6 +288,7 @@ function holdsUnsentProductWork({
   draft,
   lastShown,
   products,
+  start,
   variantsDraft,
 }: UnsentProductWorkInput): boolean {
   const left =
@@ -274,11 +297,11 @@ function holdsUnsentProductWork({
     lastShown?.id === dialogProductId
       ? lastShown
       : null;
-  const initial = dialogProduct
-    ? productDraftOf(dialogProduct)
-    : (left?.draft ?? emptyDraft);
+  const saved = dialogProduct ? productDraftOf(dialogProduct) : left?.draft;
   return (
-    isProductDraftChanged(draft, initial) ||
+    (saved
+      ? isProductDraftChanged(draft, saved)
+      : isNewDraftTyped(draft, start)) ||
     isKeptFor(variantsDraft, products) ||
     (left !== null && variantsDraft?.productId === left.id)
   );
@@ -365,6 +388,7 @@ interface ProductsReturn {
   draft: ProductDraft;
   keptKey: string | null;
   names: NewProductIds | null;
+  start: ProductDraft;
   variantsDraft: KeptVariants | null;
 }
 
@@ -394,6 +418,7 @@ const NOTHING_KEPT: ProductsReturn = {
   draft: emptyDraft,
   keptKey: null,
   names: null,
+  start: emptyDraft,
   variantsDraft: null,
 };
 
@@ -502,6 +527,8 @@ export function ProductsPage() {
   // the product a save that kept the dialog open answered with, until the list read again brings it
   const savedProductRef = useRef<ProductReadModel | null>(null);
   const [draft, setDraft] = useState<ProductDraft>(returned.draft);
+  // what a new product's form opened with (empty, or the searched name): only what differs from it was typed
+  const [start, setStart] = useState<ProductDraft>(returned.start);
   // what was typed in the variants and not saved (configuration, SKU, price), kept like the data by Esc, × and the step
   // back (the dialog's popup leaves the page when it closes, and the fields with it); "Cancelar" and its save drop it
   const [variantsDraft, setVariantsDraft] = useState<KeptVariants | null>(
@@ -634,18 +661,25 @@ export function ProductsPage() {
 
   /**
    * Opens the dialog of a product (or of a new one) on a tab. A draft kept by Esc for the same product comes back;
-   * any other starts from the product (or empty), and a new product gets new names at its first try.
+   * any other starts from the product (or empty; a new one the search asked for, from the searched name), and a new
+   * product gets new names at its first try.
    */
   const openDialog = useCallback(
-    (product: ProductReadModel | null, tab: ProductTab) => {
+    (
+      product: ProductReadModel | null,
+      tab: ProductTab,
+      fromSearch?: ProductDraft
+    ) => {
       const key = product?.id ?? "new";
       if (keptRef.current !== key) {
         newProductNames.current = null;
+        const next = fromSearch ?? emptyDraft;
         setDraft(
           product
             ? productDraftOf(newestOf(product, savedProductRef.current))
-            : emptyDraft
+            : next
         );
+        setStart(next);
       }
       // the variants typed for this product come back; those of another are dropped, as its data
       setVariantsDraft((current) =>
@@ -654,12 +688,15 @@ export function ProductsPage() {
       keptRef.current = null;
       // back to where the person was: the row (Dados), the row's menu (Variantes, Imagens) or the new button
       const opener = tab === "dados" ? "[data-row-open]" : "[aria-haspopup]";
+      // looked up when the dialog closes: a list read again draws its rows and its buttons anew
+      let selector = fromSearch ? "[data-create-from-search]" : null;
+      if (product) {
+        selector = `[data-product-id="${product.id}"] ${opener}`;
+      }
       originRef.current = () =>
-        product
-          ? (rootRef.current?.querySelector<HTMLElement>(
-              `[data-product-id="${product.id}"] ${opener}`
-            ) ?? newButtonRef.current)
-          : newButtonRef.current;
+        (selector
+          ? rootRef.current?.querySelector<HTMLElement>(selector)
+          : null) ?? newButtonRef.current;
       setDialogProductId(product?.id ?? null);
       setDialogTab(tab);
       setFocusVariantId(null);
@@ -727,6 +764,8 @@ export function ProductsPage() {
           }
         } else {
           newProductNames.current ??= newProductIds();
+          // once sent, the searched name is the person's too: kept, with the names, as any send that failed
+          setStart(emptyDraft);
           const created = await createFromDraft(
             workspace,
             organizationId,
@@ -741,6 +780,7 @@ export function ProductsPage() {
           }
           setNotice(created);
           setUsageVersion((version) => version + 1);
+          setQuery((current) => queryThatFinds(current, draft.name));
           newProductNames.current = null;
         }
         keptRef.current = null;
@@ -838,6 +878,10 @@ export function ProductsPage() {
   }, [handleRetryLink, refresh]);
 
   const handleNew = useCallback(() => openDialog(null, "dados"), [openDialog]);
+  const handleNewFromSearch = useCallback(
+    () => openDialog(null, "dados", draftFromSearch(query)),
+    [openDialog, query]
+  );
   const handleEdit = useCallback(
     (product: ProductReadModel) => openDialog(product, "dados"),
     [openDialog]
@@ -869,19 +913,19 @@ export function ProductsPage() {
    */
   const handleDismissDialog = useCallback(() => {
     const product = products.find((item) => item.id === dialogProductId);
-    const changed = isProductDraftChanged(
-      draft,
-      product
-        ? productDraftOf(newestOf(product, savedProductRef.current))
-        : emptyDraft
-    );
+    const changed = product
+      ? isProductDraftChanged(
+          draft,
+          productDraftOf(newestOf(product, savedProductRef.current))
+        )
+      : isNewDraftTyped(draft, start);
     keptRef.current = changed ? (dialogProductId ?? "new") : null;
     keptListRef.current =
       dialogProductId === null ? null : { productId: dialogProductId, status };
     setDialogOpen(false);
     setError(null);
     setNotice(null);
-  }, [dialogProductId, draft, products, status]);
+  }, [dialogProductId, draft, products, start, status]);
 
   /** The draft is empty again only once the dialog has finished closing (and only when nothing was kept). */
   const handleDialogClosed = useCallback(() => {
@@ -891,6 +935,7 @@ export function ProductsPage() {
       newProductNames.current = null;
       setDialogProductId(null);
       setDraft(emptyDraft);
+      setStart(emptyDraft);
     }
     // what the save said takes the focus, on the notice itself
     if (noticeRef.current) {
@@ -1065,6 +1110,7 @@ export function ProductsPage() {
       draft,
       lastShown: lastShownRef.current,
       products,
+      start,
       variantsDraft,
     })
   );
@@ -1075,6 +1121,7 @@ export function ProductsPage() {
     draft,
     keptKey: keptRef.current,
     names: newProductNames.current,
+    start,
     variantsDraft,
   });
   useEffect(
@@ -1286,6 +1333,7 @@ export function ProductsPage() {
                   ) : null
                 }
                 onArchive={handleArchiveProduct}
+                onCreateFromSearch={handleNewFromSearch}
                 onDelete={handleDeleteProduct}
                 onEdit={handleEdit}
                 onManageMedia={handleManageMedia}

@@ -11,7 +11,6 @@ import {
   rpcErrorCode,
   rpcErrorReason,
 } from "../lib/rpc-error";
-import { CATALOG_UNAVAILABLE_TEXT } from "./product-errors";
 
 export type CategoryListStatus = "active" | "archived" | "deleted";
 export type CategoryAction = "archive" | "delete" | "restore";
@@ -136,7 +135,7 @@ export function categoryErrorMessage(
       : NOT_FOUND_TEXT;
   }
   if (code === "SERVICE_UNAVAILABLE") {
-    return CATALOG_UNAVAILABLE_TEXT;
+    return "As categorias estão temporariamente indisponíveis. Tente novamente.";
   }
   return action === undefined
     ? `${LOAD_FAILED_TEXT} Tente novamente.`
