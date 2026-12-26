@@ -29,6 +29,7 @@ import { REGISTRY_LIST_WIDTH } from "../catalog/screen-parts";
 import {
   browserConnection,
   useConnectionOnline,
+  useConnectionReturn,
 } from "../lib/browser-connection";
 import { quantityText } from "../lib/count-text";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
@@ -395,6 +396,12 @@ export function ExpenseRulesPanel({
     organizationId,
     reload,
     upsert,
+  });
+  // only the rules that are not on screen; a part never opened has asked for none
+  useConnectionReturn(() => {
+    if (state.error !== null && state.rules.length === 0) {
+      reload();
+    }
   });
   const [view, setView] = useState<RuleView>("active");
   const form = useFormDialog<ExpenseRuleReadModel, RuleDraft>({

@@ -156,6 +156,10 @@ const skeleton = () => document.querySelector('[data-state="loading"]');
 const field = (label: string) =>
   screen.getByLabelText(label) as HTMLInputElement;
 
+/** The sentence of the strip of the shell; an open form dialog says its own copy of it. */
+const stripText = () =>
+  document.getElementById("connection-required-text")?.textContent;
+
 describe("Despesas, o que a volta da conexão lê", () => {
   beforeEach(() => {
     vi.useFakeTimers({
@@ -241,6 +245,32 @@ describe("Despesas, o que a volta da conexão lê", () => {
 
     expect(server.list).toHaveBeenCalledTimes(1);
     expect(server.listCategories).toHaveBeenCalledTimes(2);
+  });
+
+  it("as recorrentes não lidas são lidas de novo na volta, e as lidas não", async () => {
+    window.history.replaceState(null, "", "/expenses?ver=recorrentes");
+    server.listRules.mockRejectedValueOnce(noAnswer());
+    await openOffline();
+
+    await connection(true);
+
+    expect(server.listRules).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("Nenhuma despesa recorrente.")).toBeTruthy();
+
+    await dropAndReturn();
+
+    expect(server.listRules).toHaveBeenCalledTimes(2);
+  });
+
+  it("com um formulário aberto e nada lido, a faixa diz que o digitado fica", async () => {
+    const user = userEvent.setup();
+    await openOffline();
+    await user.click(screen.getByRole("tab", { name: "Categorias" }));
+    expect(screen.getByText(LOADS_BY_ITSELF)).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: "Nova categoria" }));
+
+    expect(stripText()).toBe(TYPED_STAYS);
   });
 
   it("uma categoria salva sem a lista de categorias lida não a faz passar por lida", async () => {
@@ -337,6 +367,7 @@ describe("Despesas, o que a volta da conexão lê", () => {
     await openOffline();
     await user.click(screen.getByRole("button", { name: "Nova despesa" }));
     await user.type(field("Descrição"), "Internet");
+    expect(stripText()).toBe(TYPED_STAYS);
 
     await connection(true);
 

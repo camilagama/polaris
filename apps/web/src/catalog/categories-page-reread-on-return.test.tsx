@@ -105,6 +105,10 @@ const skeleton = () => document.querySelector('[data-state="loading"]');
 const nameField = () =>
   screen.getByLabelText("Nome da categoria") as HTMLInputElement;
 
+/** The sentence of the strip of the shell; an open form dialog says its own copy of it. */
+const stripText = () =>
+  document.getElementById("connection-required-text")?.textContent;
+
 describe("Categorias, o que a volta da conexão lê", () => {
   beforeEach(() => {
     server.create.mockReset();
@@ -211,6 +215,7 @@ describe("Categorias, o que a volta da conexão lê", () => {
     await openPage();
     await user.click(screen.getByRole("button", { name: "Nova categoria" }));
     await user.type(nameField(), "Bonés");
+    expect(stripText()).toBe(TYPED_STAYS);
 
     await connection(true);
 
