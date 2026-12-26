@@ -6,10 +6,18 @@ import { FilterBar } from "@/ui/filter-bar";
 import type { FilterField, FilterRule } from "@/ui/filter-bar-model";
 
 /** The animated layer arrives when the test lets it, as a download that finishes while the person is in the bar. */
-const download = vi.hoisted(() => Promise.withResolvers<void>());
+const download = vi.hoisted(() => {
+  const arrived = new EventTarget();
+  return {
+    arrive: () => arrived.dispatchEvent(new Event("arrive")),
+    done: new Promise((resolve) =>
+      arrived.addEventListener("arrive", resolve, { once: true })
+    ),
+  };
+});
 
 vi.mock("@/ui/filter-bar-motion", async () => {
-  await download.promise;
+  await download.done;
   return {
     PillFrame: ({ children }: { children: ReactNode }) => (
       <div data-animated="">{children}</div>
@@ -63,7 +71,7 @@ describe("a camada animada das pílulas", () => {
     act(() => pill.focus());
 
     await act(async () => {
-      download.resolve();
+      download.arrive();
       await vi.dynamicImportSettled();
     });
     expect(pill.isConnected).toBe(true);
