@@ -157,7 +157,7 @@ test("produto: categoria, produto, preço e estoque de abertura num passo aparec
 
 const DUPLICATE_NAME = "Já existe uma categoria com esse nome nesta loja.";
 const PRODUCTS_LINKED =
-  "Desvincule os produtos desta categoria antes de excluí-la.";
+  "Há produtos nesta categoria, e os excluídos também contam. Troque a categoria deles ou deixe esta arquivada.";
 
 interface CategoryRow {
   archived: boolean;

@@ -73,7 +73,7 @@ describe("what the screen says when a call fails", () => {
 
   it("explains a removal that products block and a restore that cannot be", () => {
     expect(categoryErrorMessage(refusal("CONFLICT"), "delete")).toBe(
-      "Desvincule os produtos desta categoria antes de excluí-la."
+      "Há produtos nesta categoria, e os excluídos também contam. Troque a categoria deles ou deixe esta arquivada."
     );
     expect(categoryErrorMessage(refusal("CONFLICT"), "restore")).toBe(
       "Categorias excluídas não podem ser restauradas."
@@ -202,7 +202,9 @@ describe("a category that is gone when the call arrives", () => {
         refusalWithReason("CONFLICT", "category_in_use"),
         "delete"
       )
-    ).toBe("Desvincule os produtos desta categoria antes de excluí-la.");
+    ).toBe(
+      "Há produtos nesta categoria, e os excluídos também contam. Troque a categoria deles ou deixe esta arquivada."
+    );
   });
 
   it("asks to read the list again only when the category is gone", () => {
