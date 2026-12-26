@@ -553,10 +553,7 @@ export function SalePage() {
           () => spareId,
           outcomeUnknown
         );
-        const message = refreshedDraftMessage(refreshed);
-        if (message === null) {
-          return;
-        }
+        // no sentence does not mean no change: a new name has none
         setForm(
           (current) =>
             refreshRestoredItems(
@@ -567,6 +564,10 @@ export function SalePage() {
               outcomeUnknown
             ).form
         );
+        const message = refreshedDraftMessage(refreshed);
+        if (message === null) {
+          return;
+        }
         const redoNoticeNow = openRedoNotice(redoKeyRef.current, restoredDraft);
         setDraftNotice(redoNoticeNow ? `${redoNoticeNow} ${message}` : message);
       })
