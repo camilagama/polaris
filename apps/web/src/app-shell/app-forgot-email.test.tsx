@@ -10,6 +10,10 @@ vi.mock("../sign-in/forgot-password-page", () => ({
   ForgotPasswordPage: () => null,
 }));
 vi.mock("../legal/legal-app", () => ({ LegalApp: () => null }));
+vi.mock("../lib/current-organization", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lib/current-organization")>()),
+  OrganizationProvider: () => null,
+}));
 
 const EMAIL = "quem@exemplo.com";
 
@@ -26,7 +30,8 @@ afterEach(() => {
 });
 
 describe("App: o e-mail levado de Entrar dura uma carga de página", () => {
-  it.each(["/entrar", "/criar-conta", "/termos"])(
+  // "/" is where whoever just signed in lands
+  it.each(["/", "/entrar", "/criar-conta", "/termos"])(
     "a carga de %s apaga o que o destino não leu",
     (path) => {
       window.history.replaceState({}, "", path);
