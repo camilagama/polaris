@@ -32,12 +32,12 @@ import {
 } from "./product-variants-model";
 
 interface ProductVariantsPanelProps {
+  /** What was typed in the configuration before the dialog closed by Esc, × or the step back. */
+  configurationDraft: VariantConfigurationDraft | null;
   /** The list price of the first variant takes the focus once the variants are shown ("Alterar preço"). */
   focusPrice?: boolean | undefined;
   /** The variant the address named: its SKU field takes the focus once the variants are shown. */
   focusVariantId: string | null;
-  /** What was typed in the configuration before the dialog closed by Esc, × or the step back. */
-  configurationDraft: VariantConfigurationDraft | null;
   onConfigurationDraftChange: (
     productId: string,
     draft: VariantConfigurationDraft | null
@@ -317,8 +317,18 @@ export function ProductVariantsPanel({
       if (focusPrice && !focusWasNotMoved(focus.title.current)) {
         return;
       }
-      const field = focusPrice ? "price" : "sku";
-      document.getElementById(`product-variant-${field}-${target.id}`)?.focus();
+      const name = focusPrice ? "price" : "sku";
+      const field = document.getElementById(
+        `product-variant-${name}-${target.id}`
+      );
+      field?.focus();
+      if (focusPrice) {
+        // the button that saves the price comes into view too: a title of two lines leaves it under the footer
+        field
+          ?.closest("form")
+          ?.querySelector('button[type="submit"]')
+          ?.scrollIntoView({ block: "nearest" });
+      }
     });
   }, [configuration, focus.title, focusPrice, focusVariantId]);
   // a conflict reads the variants again, and a product configured meanwhile swaps the form, with its failure notice and the focus in it, for the variants

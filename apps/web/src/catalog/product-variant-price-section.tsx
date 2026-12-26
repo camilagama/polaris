@@ -10,11 +10,11 @@ import { focusLater } from "../lib/focus";
 import { orpcClient } from "../lib/orpc";
 import { commonOrInDoubtMessage, rpcErrorCode } from "../lib/rpc-error";
 import { useHoldSwap } from "../lib/unsent-work";
+import { useKeptFieldDrafts } from "./kept-variant-fields";
 import { ProductTextField } from "./product-fields";
 import {
   changedIds,
   draftText,
-  type FieldDrafts,
   savedSectionText,
   saveOneAfterAnother,
   withDraft,
@@ -184,12 +184,16 @@ export function ProductVariantPriceSection({
   const [outcome, setOutcome] = useState<VariantSaveOutcome | null>(null);
   const sectionReload = useSectionReload(onReload, outcome, setOutcome);
   const saveFocus = useSaveFocus(isPending, sectionReload.focus.title);
-  const [drafts, setDrafts] = useState<FieldDrafts>({});
   const [invalidIds, setInvalidIds] = useState<string[]>([]);
   const rows = configuration.variants.map((variant) => ({
     id: variant.id,
     saved: listPriceFieldText(variant.listPrice),
   }));
+  const [drafts, setDrafts, forgetKept] = useKeptFieldDrafts(
+    productId,
+    "price",
+    rows
+  );
   const changed = changedIds(drafts, rows);
   // typed texts that differ from the saved prices are unsent (a save puts the saved text back)
   const saveLabel =
@@ -272,6 +276,7 @@ export function ProductVariantPriceSection({
         (row, result) => {
           onUpdated(result.configuration, result.product);
           setDrafts((current) => withoutDraft(current, row.id));
+          forgetKept(row.id);
         }
       );
       setIsPending(false);
@@ -295,11 +300,13 @@ export function ProductVariantPriceSection({
       configuration.productVersion,
       configuration.variants,
       drafts,
+      forgetKept,
       isPending,
       onUpdated,
       organizationId,
       productId,
       saveFocus,
+      setDrafts,
     ]
   );
 
