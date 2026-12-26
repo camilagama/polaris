@@ -10,7 +10,16 @@ const STORE = "http://127.0.0.1:5176/paginada";
 const SECOND_PAGE = `${STORE}?after=${SECOND_PAGE_CURSOR}`;
 const PRODUCT_URL = /\/paginada\/p\/[0-9a-f-]{36}$/;
 
-const hydrated = (page: Page) => page.waitForFunction(() => !("$_TSR" in self));
+/**
+ * React has taken the page over: a click before that loads a new document, which has nothing in its history
+ * entry. The `$_TSR` global goes away before React renders, so the sign is React's own mark on a link.
+ */
+const hydrated = (page: Page) =>
+  page.waitForFunction(() =>
+    Object.keys(document.querySelector("main a") ?? {}).some((key) =>
+      key.startsWith("__reactProps")
+    )
+  );
 
 async function open(page: Page, url: string) {
   await page.goto(url);
@@ -102,14 +111,18 @@ test.describe("o botão da loja volta à página da lista de onde o visitante sa
   }) => {
     await open(page, SECOND_PAGE);
     await openFirstProduct(page);
+    await expect(storeButton(page)).toHaveAttribute(
+      "href",
+      `/paginada?after=${SECOND_PAGE_CURSOR}`
+    );
+
+    // the router follows replaceState, so the button has to change from the cursor to the first page
     await page.evaluate(() => {
       history.replaceState(
         { ...history.state, listAfter: "//outro.example/loja" },
         ""
       );
     });
-    await page.reload();
-    await hydrated(page);
 
     await expect(storeButton(page)).toHaveAttribute("href", "/paginada");
     await storeButton(page).click();
