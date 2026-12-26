@@ -235,9 +235,10 @@ function ChooseDialog({
   });
   const currentId = useId();
   const unnamed = current !== null && current.view.kind !== "customer";
-  const reasons = [
+  // the line describes the button even once named: it came in without being announced, and the name is who goes off
+  const describedBy = [
     !action.enabled && action.hint ? hintId : null,
-    unnamed ? currentId : null,
+    current ? currentId : null,
   ].filter(Boolean);
   return (
     <Dialog
@@ -282,7 +283,7 @@ function ChooseDialog({
               Cancelar
             </Button>
             <Button
-              aria-describedby={reasons.join(" ") || undefined}
+              aria-describedby={describedBy.join(" ") || undefined}
               aria-disabled={!action.enabled || unnamed || undefined}
               size="xl"
               type="submit"

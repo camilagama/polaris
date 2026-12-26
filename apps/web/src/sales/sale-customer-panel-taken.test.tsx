@@ -199,7 +199,11 @@ describe("Associar cliente recusado porque outra pessoa já pôs um", () => {
     expect(field(dialog).value).toBe("Ana");
     const submit = submitButton(dialog, SWITCH);
     expect(submit.getAttribute("aria-disabled")).toBeNull();
-    expect(submit.getAttribute("aria-describedby")).toBeNull();
+    // whoever does not see the line hears the name with the button
+    const described = submit.getAttribute("aria-describedby") ?? "";
+    expect(document.getElementById(described)?.textContent).toBe(
+      `${CURRENT_PREFIX} Bruno`
+    );
     expect(document.activeElement).toBe(submit);
     expect(within(dialog).getAllByRole("alert")).toHaveLength(1);
     expect(within(dialog).getByRole("alert").textContent).toMatch(REFUSAL);
