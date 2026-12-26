@@ -65,10 +65,10 @@ export interface RedoProblem {
  * passes the summary and the handlers.
  */
 export interface AttentionPanelProps {
-  /** The command being resolved right now, if any (its buttons are disabled). */
-  busyCommandId?: string | null;
+  /** The commands being resolved right now (the buttons of their cards are disabled). */
+  busyCommandIds?: ReadonlySet<string>;
   /** What the last attempt to resolve an item said, drawn inside the card of that item. */
-  error?: AttentionError | null;
+  error?: CardNotices<AttentionError>;
   onDiscard: (item: AttentionItem) => void;
   onRedo?: (item: AttentionItem) => void;
   onResubmit: (item: AttentionItem) => void;
@@ -76,7 +76,7 @@ export interface AttentionPanelProps {
   notices?: ReactNode;
   onSignInAgain: (item: AttentionItem) => void;
   /** Why "Refazer esta venda" did not open Vender, shown in the card of that sale. */
-  redoProblem?: RedoProblem | null;
+  redoProblem?: CardNotices<RedoProblem>;
   /** The last command that ended, once the queue was read again: the focus it dropped is put back. */
   settled?: AttentionSettled | null;
   /** The focus of `settled` was decided: the owner forgets it, so a later mount of the panel does not repeat it. */
@@ -89,6 +89,23 @@ export interface AttentionPanelProps {
 export interface AttentionError {
   commandId: string;
   message: string;
+}
+
+/** The notice of one card, or of several cards at once. */
+type CardNotices<T> = T | readonly T[] | null;
+
+const isList = <T,>(notices: T | readonly T[]): notices is readonly T[] =>
+  Array.isArray(notices);
+
+function noticeFor<T extends { commandId: string }>(
+  notices: CardNotices<T>,
+  commandId: string
+): T | null {
+  if (notices === null) {
+    return null;
+  }
+  const all = isList(notices) ? notices : [notices];
+  return all.find((notice) => notice.commandId === commandId) ?? null;
 }
 
 /** A command of one card has ended: where the focus goes if the person did not move it elsewhere meanwhile. */
@@ -473,6 +490,7 @@ export function refusedText(summary: AttentionSummary): string {
 }
 
 const noRedo = () => undefined;
+const NONE_BUSY: ReadonlySet<string> = new Set();
 
 /**
  * The pressed button may be gone once the card changes its actions: the card's own first action takes the focus.
@@ -495,7 +513,7 @@ function firstButtonOfCard(
 }
 
 export function AttentionPanel({
-  busyCommandId = null,
+  busyCommandIds = NONE_BUSY,
   error = null,
   notices = null,
   onDiscard,
@@ -563,19 +581,15 @@ export function AttentionPanel({
       <ul className="grid gap-3" ref={cards}>
         {summary.items.map((item) => (
           <ItemCard
-            busy={busyCommandId === item.commandId}
-            errorMessage={
-              error?.commandId === item.commandId ? error.message : null
-            }
+            busy={busyCommandIds.has(item.commandId)}
+            errorMessage={noticeFor(error, item.commandId)?.message ?? null}
             item={item}
             key={item.commandId}
             onDiscard={onDiscard}
             onRedo={onRedo}
             onResubmit={onResubmit}
             onSignInAgain={onSignInAgain}
-            redoProblem={
-              redoProblem?.commandId === item.commandId ? redoProblem : null
-            }
+            redoProblem={noticeFor(redoProblem, item.commandId)}
             registerNotice={registerNotice}
             signingOut={signingOut}
           />

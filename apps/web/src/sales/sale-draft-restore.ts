@@ -2,7 +2,7 @@ import type { InventoryBalanceEntryReadModel } from "@polaris/contracts";
 import { addCalendarDays } from "@polaris/domain/inventory/calendar-date";
 import { calendarDayInTimezone } from "../lib/dates";
 import { formatBrlAmount } from "../lib/format";
-import { priceFieldText } from "./last-prices-model";
+import { priceFieldText, samePriceText } from "./last-prices-model";
 import { clearSaleConsequenceText, type SaleCount } from "./sale-count-text";
 import {
   createBlankSaleForm,
@@ -48,11 +48,14 @@ function repricedItem(
     return null;
   }
   const fresh = priceFieldText(listPrice);
-  if (item.listedUnitPrice === fresh) {
+  if (samePriceText(item.listedUnitPrice, fresh)) {
     return null;
   }
   // a negotiated price is the person's number and stays; one that followed the list follows it again
-  const followedList = item.chargedUnitPrice === item.listedUnitPrice;
+  const followedList = samePriceText(
+    item.chargedUnitPrice,
+    item.listedUnitPrice
+  );
   return {
     followedList,
     item: {
