@@ -20,7 +20,6 @@ export function expensesAddressOfPeriod(
     : "/expenses";
 }
 
-/** The month the address asks for, or null when it asks for none that Despesas can show. */
 export function requestedExpenseMonth(search: string): string | null {
   const month = new URLSearchParams(search).get(MONTH_PARAMETER);
   return month !== null &&
@@ -30,7 +29,6 @@ export function requestedExpenseMonth(search: string): string | null {
     : null;
 }
 
-/** The path, query and hash of `href` with no month asked for. */
 export function addressWithoutExpenseMonth(href: string): string {
   const url = new URL(href, "https://polaris.invalid");
   url.searchParams.delete(MONTH_PARAMETER);
