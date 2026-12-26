@@ -56,6 +56,18 @@ export type AttentionAction =
   | "open_subscription"
   | "sign_in_again";
 
+/** A line of a refused sale, as this device keeps it. */
+interface SaleLine {
+  quantity: number;
+  variantId: string;
+}
+
+/** A line as the card of the refused sale lists it. */
+export interface CardLine {
+  key: string;
+  text: string;
+}
+
 export interface AttentionItem {
   actions: AttentionAction[];
   /** True when the command is the one currently holding the queue. */
@@ -68,6 +80,8 @@ export interface AttentionItem {
   kind: "customer" | "customer_update" | "product" | "sale" | "stock";
   /** True when the sale was redone: a new sale was confirmed or kept, and this refused one can go. */
   redone: boolean;
+  /** What the refused sale had, in the order of the sale; absent for the rest and when the payload does not say. */
+  saleLines?: readonly SaleLine[];
   title: string;
 }
 
@@ -238,6 +252,49 @@ function titleOf(command: OutboxCommand, kind: AttentionItem["kind"]): string {
   return typeof quantity === "number"
     ? `${label}: ${formatQuantity(quantity)}`
     : label;
+}
+
+// all or nothing: a list that skips a line would pass for the whole sale
+function saleLinesOf(command: OutboxCommand): SaleLine[] | null {
+  const items = field(command, "items");
+  if (!Array.isArray(items) || items.length === 0) {
+    return null;
+  }
+  const lines = items.flatMap((item: unknown) =>
+    isRecord(item) &&
+    typeof item.quantity === "number" &&
+    typeof item.variantId === "string"
+      ? [{ quantity: item.quantity, variantId: item.variantId }]
+      : []
+  );
+  return lines.length === items.length ? lines : null;
+}
+
+const GONE_PRODUCT = "produto que não está mais neste aparelho";
+
+/**
+ * "2 × Camiseta · Azul / M", per refused sale (by command). The names come from the caller, out of the catalog on the
+ * device, keyed by variant.
+ */
+export function saleLineTexts(
+  items: readonly AttentionItem[],
+  names: ReadonlyMap<string, string>
+): ReadonlyMap<string, readonly CardLine[]> {
+  return new Map(
+    items.flatMap(({ commandId, saleLines }) =>
+      saleLines
+        ? [
+            [
+              commandId,
+              saleLines.map(({ quantity, variantId }, position) => ({
+                key: `${position}:${variantId}`,
+                text: `${formatQuantity(quantity)} × ${names.get(variantId) ?? GONE_PRODUCT}`,
+              })),
+            ] as const,
+          ]
+        : []
+    )
+  );
 }
 
 const REVOKED_CODE = "authorization_revoked";
@@ -454,6 +511,7 @@ export function buildAttention(
     const cause = causeOf(code);
     const isRedone = kind === "sale" && redone.has(command.commandId);
     const split = kind === "sale" ? splitSaleFacts(command) : null;
+    const saleLines = kind === "sale" ? saleLinesOf(command) : null;
     return [
       {
         actions: actionsFor(cause, kind, {
@@ -473,6 +531,7 @@ export function buildAttention(
         }),
         kind,
         redone: isRedone,
+        ...(saleLines ? { saleLines } : {}),
         title: titleOf(command, kind),
       },
     ];

@@ -39,6 +39,7 @@ import {
   type AttentionAction,
   type AttentionItem,
   type AttentionSummary,
+  type CardLine,
   discardWarning,
 } from "./attention";
 import {
@@ -77,6 +78,8 @@ export interface AttentionPanelProps {
   onSignInAgain: (item: AttentionItem) => void;
   /** Why "Refazer esta venda" did not open Vender, shown in the card of that sale. */
   redoProblem?: CardNotices<RedoProblem>;
+  /** What each refused sale had, by command; a card without an entry is drawn without the list. */
+  saleLines?: ReadonlyMap<string, readonly CardLine[]> | undefined;
   /** The last command that ended, once the queue was read again: the focus it dropped is put back. */
   settled?: AttentionSettled | null;
   /** The focus of `settled` was decided: the owner forgets it, so a later mount of the panel does not repeat it. */
@@ -322,6 +325,7 @@ interface ItemCardProps {
   busy: boolean;
   errorMessage: string | null;
   item: AttentionItem;
+  lines: readonly CardLine[] | undefined;
   onDiscard: (item: AttentionItem) => void;
   onRedo: (item: AttentionItem) => void;
   onResubmit: (item: AttentionItem) => void;
@@ -335,6 +339,7 @@ function ItemCard({
   busy,
   errorMessage,
   item,
+  lines,
   onDiscard,
   onRedo,
   onResubmit,
@@ -396,6 +401,18 @@ function ItemCard({
           </p>
         ) : null}
         <p className="text-pretty [overflow-wrap:anywhere]">{item.detail}</p>
+        {lines ? (
+          <ul
+            aria-label="Itens desta venda"
+            className="grid list-disc gap-1 pl-5"
+          >
+            {lines.map((line) => (
+              <li className="[overflow-wrap:anywhere]" key={line.key}>
+                {line.text}
+              </li>
+            ))}
+          </ul>
+        ) : null}
         <Collapsible className="-ml-1.25">
           <CollapsibleTrigger
             render={
@@ -522,6 +539,7 @@ export function AttentionPanel({
   onSettledHandled = noRedo,
   onSignInAgain,
   redoProblem = null,
+  saleLines,
   settled = null,
   signingOut = false,
   summary,
@@ -585,6 +603,7 @@ export function AttentionPanel({
             errorMessage={noticeFor(error, item.commandId)?.message ?? null}
             item={item}
             key={item.commandId}
+            lines={saleLines?.get(item.commandId)}
             onDiscard={onDiscard}
             onRedo={onRedo}
             onResubmit={onResubmit}
