@@ -523,7 +523,7 @@ describe("checklist (AC-22, § 5.4)", () => {
     // the step has its own two ways (Cadastrar à mão, Importar planilha): no button repeats them
     expect(checklistLink(checklistNext(null, false))).toBeNull();
     expect(checklistLink(checklistNext(productId, false))).toEqual({
-      href: `/products?produto=${productId}`,
+      href: "/inventory?filtro=sem-saldo",
       label: "Dar entrada no estoque",
     });
     expect(checklistLink(checklistNext(productId, true))).toEqual({
