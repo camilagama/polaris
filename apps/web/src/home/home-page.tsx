@@ -188,6 +188,8 @@ interface Rhythm {
  * Mais vendidos show in its place (the figures of the month stay for Hoje, the goal and the map).
  */
 interface ChosenView {
+  /** The store's day now, which names the shortcut in the address of the Resultado: the figures may be of a copy read on another day. */
+  addressDay: string;
   month: MonthPart;
   /** The line beside the picker about what is on screen (a copy of the device). */
   note: React.ReactNode;
@@ -275,12 +277,14 @@ function chosenView(
   picked: ReturnType<typeof useHomePeriod>,
   selection: HomeSelection,
   note: NoteParts | null,
-  focus: { block: RetryFocus; note: RetryFocus }
+  focus: { block: RetryFocus; note: RetryFocus },
+  addressDay: string
 ): ChosenView | null {
   if (!picked.chosen) {
     return null;
   }
   const base = {
+    addressDay,
     period: picked.period,
     rankingTitle: topProductsTitle(selection, picked.period),
     today: picked.today,
@@ -394,10 +398,13 @@ function useChosenPeriod({
   const blockFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
     periodBlockRetry(picked)
   );
-  const chosen = chosenView(picked, selection, note, {
-    block: blockFocus,
-    note: noteFocus,
-  });
+  const chosen = chosenView(
+    picked,
+    selection,
+    note,
+    { block: blockFocus, note: noteFocus },
+    calendarDayInTimezone(new Date(now), timezone)
+  );
   const noteTitle = noteFocus.title;
   const blockTitle = blockFocus.title;
   const titleRef = useCallback(
@@ -487,12 +494,19 @@ function readBlocks(
       />
     );
   } else if (shown?.daily !== undefined && (chosen !== null || series)) {
-    chart = <ChartBlock summary={shown} today={chartToday} />;
+    chart = (
+      <ChartBlock
+        addressDay={chosen?.addressDay}
+        summary={shown}
+        today={chartToday}
+      />
+    );
   }
   return {
     chart,
     main: (
       <KpiCards
+        addressDay={chosen?.addressDay}
         figures={figures}
         month={chosen?.month ?? { kind: "figures" }}
         todaySales={todaySales}
