@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { navigateInApp } from "../../app-shell/address";
 import { PageLoading } from "../../app-shell/page-loading";
+import { variantFullLabel } from "../../inventory/stock-target";
 import { canManageBilling } from "../../lib/billing-access";
 import { useCurrentOrganization } from "../../lib/current-organization";
 import { browserStorage } from "../../lib/current-organization-model";
@@ -20,8 +21,10 @@ import {
   type AttentionItem,
   type AttentionSummary,
   buildAttention,
+  type CardLine,
   discardAttentionItem,
   resubmitAttentionItem,
+  saleLineTexts,
 } from "../attention";
 import {
   type AttentionError,
@@ -34,6 +37,7 @@ import {
   type RedoProblem,
   signInAgainButtonId,
 } from "../attention-panel";
+import { localStockEntries, readLocalCatalog } from "../local-stock-entries";
 import type { NamespaceKey } from "../namespace";
 import type { Outbox } from "../outbox/outbox";
 import {
@@ -53,6 +57,7 @@ import {
   startSaleRedo,
 } from "../sale-redo-storage";
 import { LogoutNotices, useLogout } from "./logout-control";
+import type { OfflineRuntime } from "./offline-runtime";
 import { useOfflineRuntime, useRuntimeSnapshot } from "./runtime-context";
 
 const READ_ERROR_ID = "attention-read-error";
@@ -338,6 +343,53 @@ function useSummaryRead(
   };
 }
 
+/**
+ * What each refused sale had, named by the catalog on this device, read only while there is one. The cards never wait
+ * for it: until it answers, and when it fails, they are drawn without the list. A copy that is not complete yet
+ * (`bootstrapped` false) is not read: it would call every product gone.
+ */
+function useSaleLines(
+  runtime: OfflineRuntime | null,
+  organizationId: string,
+  summary: AttentionSummary | null,
+  { bootstrapped, dataVersion }: { bootstrapped: boolean; dataVersion: number }
+) {
+  const [read, setRead] = useState<{
+    lines: ReadonlyMap<string, readonly CardLine[]>;
+    organizationId: string;
+  } | null>(null);
+  useEffect(() => {
+    const context = runtime?.context();
+    const items = summary?.items ?? [];
+    if (
+      !bootstrapped ||
+      context?.organizationId !== organizationId ||
+      !items.some((item) => item.saleLines)
+    ) {
+      return;
+    }
+    let current = true;
+    readLocalCatalog(context.writer, context.outbox)
+      .then((rows) => {
+        if (current) {
+          const names = new Map(
+            localStockEntries(rows).map((entry) => [
+              entry.variantId,
+              variantFullLabel(entry),
+            ])
+          );
+          setRead({ lines: saleLineTexts(items, names), organizationId });
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+    // the catalog on the device changes with each sync and each write of a screen
+  }, [runtime, organizationId, summary, bootstrapped, dataVersion]);
+  return read?.organizationId === organizationId ? read.lines : undefined;
+}
+
 const NONE_RUNNING: ReadonlySet<string> = new Set();
 /** The last action of the person when it was "Sair e entrar de novo", which runs no command of a card. */
 const SIGN_OUT = Symbol("sign out");
@@ -349,6 +401,7 @@ const SIGN_OUT = Symbol("sign out");
 function useRunningCommands() {
   const running = useRef(new Set<string>());
   const lastActed = useRef<string | typeof SIGN_OUT | null>(null);
+  const signOuts = useRef(0);
   const [busy, setBusy] = useState(NONE_RUNNING);
   const start = useCallback((commandId: string) => {
     if (running.current.has(commandId)) {
@@ -365,6 +418,12 @@ function useRunningCommands() {
   }, []);
   const startSignOut = useCallback(() => {
     lastActed.current = SIGN_OUT;
+    signOuts.current += 1;
+  }, []);
+  /** Answers, when asked later, whether "Sair e entrar de novo" was tapped since this call. */
+  const watchSignOut = useCallback(() => {
+    const before = signOuts.current;
+    return () => signOuts.current !== before;
   }, []);
   /**
    * The end of this command leaves the focus to the card the person acted on last: that one is still under way, or
@@ -382,7 +441,7 @@ function useRunningCommands() {
     },
     []
   );
-  return { busy, end, start, startSignOut, yieldsFocus };
+  return { busy, end, start, startSignOut, watchSignOut, yieldsFocus };
 }
 
 const without = <T extends { commandId: string }>(
@@ -406,7 +465,8 @@ export function AttentionPage() {
   );
   const [redoProblems, setRedoProblems] = useState<readonly RedoProblem[]>([]);
   const [errors, setErrors] = useState<readonly AttentionError[]>([]);
-  const { busy, end, start, startSignOut, yieldsFocus } = useRunningCommands();
+  const { busy, end, start, startSignOut, watchSignOut, yieldsFocus } =
+    useRunningCommands();
   const [settled, setSettled] = useState<AttentionSettled | null>(null);
   const clearSettled = useCallback(() => setSettled(null), []);
   const settle = useCallback(
@@ -457,6 +517,10 @@ export function AttentionPage() {
     retrying,
     summary,
   } = useSummaryRead(readSummary, organizationId, counts, snapshot?.phase);
+  const saleLines = useSaleLines(runtime, organizationId, summary, {
+    bootstrapped: snapshot?.bootstrapped ?? false,
+    dataVersion: snapshot?.dataVersion ?? 0,
+  });
 
   const resolve = useCallback(
     async (
@@ -534,6 +598,7 @@ export function AttentionPage() {
       setRedoProblems((shown) => without(shown, item.commandId));
       setErrors((shown) => without(shown, item.commandId));
       const scope = screen.current;
+      const askedToLeave = watchSignOut();
       redoSale(
         item.commandId,
         context.outbox,
@@ -548,7 +613,10 @@ export function AttentionPage() {
             return;
           }
           if (outcome === "opened") {
-            navigateInApp(SALE_PATH);
+            // the sale stays filled in Vender, but the screen that says what leaving would lose is not taken away
+            if (!askedToLeave()) {
+              navigateInApp(SALE_PATH);
+            }
             return;
           }
           setRedoProblems((shown) => [
@@ -567,7 +635,15 @@ export function AttentionPage() {
         })
         .finally(() => end(item.commandId));
     },
-    [end, organization.timezone, organizationId, runtime, settle, start]
+    [
+      end,
+      organization.timezone,
+      organizationId,
+      runtime,
+      settle,
+      start,
+      watchSignOut,
+    ]
   );
   const { blocked, start: startLogout } = logout;
   const signInFrom = useRef<string | null>(null);
@@ -637,6 +713,7 @@ export function AttentionPage() {
       onResubmit={handleResubmit}
       onSignInAgain={handleSignInAgain}
       redoProblem={redoProblems}
+      saleLines={saleLines}
       onSettledHandled={clearSettled}
       settled={settled}
       signingOut={logout.busy}
