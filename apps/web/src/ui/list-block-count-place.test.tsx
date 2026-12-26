@@ -102,14 +102,9 @@ describe("ListBlock: onde a contagem fica no celular", () => {
     expect(count(host).alignedRight).toBe(false);
   });
 
-  it("mede de novo quando as linhas chegam depois do carregamento", () => {
+  it("mede de novo quando as linhas mudam, com o mesmo texto na contagem", () => {
     const view = mount(
-      <ListBlock
-        count=""
-        skeleton={<span>forma</span>}
-        state="loading"
-        title="Produtos"
-      />
+      <ListBlock count="2 produtos" state="rows" title="Produtos" />
     );
     expect(count(view.host).inset).toBe("0px");
     view.rerender(ready);

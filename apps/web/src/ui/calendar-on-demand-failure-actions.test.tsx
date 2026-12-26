@@ -20,6 +20,10 @@ let unmount: (() => void) | null = null;
 let clearUnsent: (() => void) | null = null;
 /** The second tries asked for, in order, and how to let each one through. */
 let asked: { number: number; pass: () => void }[] = [];
+/** The first download of Safari, which fails; counted so a test knows it was asked for. */
+const firstDownload = vi.fn(() =>
+  Promise.reject(new Error("Importing a module script failed."))
+);
 
 afterEach(() => {
   unmount?.();
@@ -27,6 +31,7 @@ afterEach(() => {
   clearUnsent?.();
   clearUnsent = null;
   asked = [];
+  firstDownload.mockClear();
   vi.restoreAllMocks();
   vi.doUnmock("./calendar");
   vi.resetModules();
@@ -39,9 +44,7 @@ async function fresh(browser: "chrome" | "safari") {
     // `__mocks__/calendar.tsx` fails with the message of Chrome, which names the chunk
     vi.doMock("./calendar");
   } else {
-    vi.doMock("./calendar", () =>
-      Promise.reject(new Error("Importing a module script failed."))
-    );
+    vi.doMock("./calendar", firstDownload);
   }
   for (const number of [1, 2, 3]) {
     vi.doMock(
@@ -164,6 +167,7 @@ describe("OnDemandCalendar, os pedidos do arquivo", () => {
     try {
       // nothing is drawn: a calendar would take the same answer and hide whether the warm-up handled it
       app.warm();
+      await until(app, () => firstDownload.mock.calls.length > 0);
       await vi.dynamicImportSettled();
       // a rejection with no handler is told after the microtasks drain
       await new Promise((resolve) => setImmediate(resolve));

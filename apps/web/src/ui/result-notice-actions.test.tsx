@@ -176,6 +176,7 @@ describe("ResultNotice: o foco", () => {
     act(() => button("Tentar novamente")?.focus());
     act(() => button("Tentar novamente")?.blur());
     click("a leitura chegou");
+    expect(button("Tentar novamente")).toBeUndefined();
     expect(document.activeElement).not.toBe(title());
   });
 });
