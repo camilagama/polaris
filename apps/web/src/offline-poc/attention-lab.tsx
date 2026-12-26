@@ -86,7 +86,7 @@ export function AttentionLab() {
   const [userId, setUserId] = useState("user-a");
   const [organizationId, setOrganizationId] = useState("org-1");
   const [summary, setSummary] = useState<AttentionSummary>(EMPTY);
-  const [busy, setBusy] = useState<string | null>(null);
+  const [busy, setBusy] = useState<ReadonlySet<string>>(new Set<string>());
   const [message, setMessage] = useState("Laboratório fechado.");
   const storeRef = useRef<OutboxStore | null>(null);
   const counterRef = useRef(1);
@@ -213,12 +213,16 @@ export function AttentionLab() {
 
   const resolve = useCallback(
     (label: string, item: AttentionItem, action: () => Promise<void>) => {
-      setBusy(item.commandId);
+      setBusy((ids) => new Set(ids).add(item.commandId));
       run(label, async () => {
         await action();
       })
         .catch(() => undefined)
-        .finally(() => setBusy(null));
+        .finally(() =>
+          setBusy(
+            (ids) => new Set([...ids].filter((id) => id !== item.commandId))
+          )
+        );
     },
     [run]
   );
@@ -294,7 +298,7 @@ export function AttentionLab() {
         </button>
       </div>
       <AttentionPanel
-        busyCommandId={busy}
+        busyCommandIds={busy}
         onDiscard={handleDiscard}
         onResubmit={handleResubmit}
         onSignInAgain={handleSignInAgain}

@@ -198,6 +198,12 @@ export async function redoSale(
 /** "Sair e entrar de novo": the queue is protected first, then the sign-in screen brings the person back here. */
 const SIGN_IN_AGAIN = signInPath({ reason: "saiu", returnTo: "/attention" });
 
+/** The list of one read of the queue, numbered in the order the reads began. */
+interface TicketedRead {
+  summary: AttentionSummary;
+  ticket: number;
+}
+
 interface SummaryRead {
   failed: boolean;
   organizationId: string;
@@ -225,9 +231,22 @@ function useSummaryRead(
   useEffect(() => {
     shownOrganization.current = organizationId;
   }, [organizationId]);
+  const readsBegun = useRef(0);
+  const shownTicket = useRef(0);
+  const ticketedRead = useCallback(async (): Promise<TicketedRead | null> => {
+    readsBegun.current += 1;
+    const ticket = readsBegun.current;
+    const summary = await readSummary();
+    return summary ? { summary, ticket } : null;
+  }, [readSummary]);
+  // reads can answer out of order: one that began before the list on screen would bring back a card that left
   const accept = useCallback(
-    (summary: AttentionSummary) => {
-      if (shownOrganization.current === organizationId) {
+    ({ summary, ticket }: TicketedRead) => {
+      if (
+        shownOrganization.current === organizationId &&
+        ticket > shownTicket.current
+      ) {
+        shownTicket.current = ticket;
         setRead({ failed: false, organizationId, summary });
       }
     },
@@ -244,7 +263,7 @@ function useSummaryRead(
   }, [organizationId]);
   useEffect(() => {
     let current = true;
-    readSummary()
+    ticketedRead()
       .then((next) => {
         if (current && next) {
           // the notice leaves with this read: a focus that sat on its button goes to the title, as after a press
@@ -266,14 +285,14 @@ function useSummaryRead(
       current = false;
     };
     // the figures change whenever the queue does, and the context of the queue appears with the ready phase
-  }, [readSummary, accept, fail, trigger, phase]);
+  }, [ticketedRead, accept, fail, trigger, phase]);
   const retry = useCallback(() => {
     if (retryingNow.current === organizationId) {
       return;
     }
     retryingNow.current = organizationId;
     setRetryingFor(organizationId);
-    readSummary()
+    ticketedRead()
       .catch(() => null)
       .then((next) => {
         if (retryingNow.current === organizationId) {
@@ -292,7 +311,7 @@ function useSummaryRead(
         }
         setFocusRequest(next ? "title" : "button");
       });
-  }, [accept, fail, organizationId, readSummary]);
+  }, [accept, fail, organizationId, ticketedRead]);
   // the focus moves after the commit that took the notice off or kept it, never at a guessed time
   useEffect(() => {
     if (!focusRequest) {
@@ -312,11 +331,58 @@ function useSummaryRead(
   return {
     accept,
     failed: mine?.failed ?? false,
+    read: ticketedRead,
     retry,
     retrying: retryingFor === organizationId,
     summary: mine?.summary ?? null,
   };
 }
+
+const NONE_RUNNING: ReadonlySet<string> = new Set();
+
+/**
+ * The commands under way, one per card. The ref answers a second tap that arrives before the screen is drawn again;
+ * the state is what the cards are drawn from.
+ */
+function useRunningCommands() {
+  const running = useRef(new Set<string>());
+  const lastStarted = useRef<string | null>(null);
+  const [busy, setBusy] = useState(NONE_RUNNING);
+  const start = useCallback((commandId: string) => {
+    if (running.current.has(commandId)) {
+      return false;
+    }
+    running.current.add(commandId);
+    lastStarted.current = commandId;
+    setBusy(new Set(running.current));
+    return true;
+  }, []);
+  const end = useCallback((commandId: string) => {
+    running.current.delete(commandId);
+    setBusy(new Set(running.current));
+  }, []);
+  /**
+   * The end of this command leaves the focus to the card the person acted on last: that one is still under way, or
+   * its own end (`pending`) is still waiting for the screen to be drawn.
+   */
+  const yieldsFocus = useCallback(
+    (commandId: string, pending: string | undefined) => {
+      const last = lastStarted.current;
+      return (
+        last !== null &&
+        last !== commandId &&
+        (running.current.has(last) || pending === last)
+      );
+    },
+    []
+  );
+  return { busy, end, start, yieldsFocus };
+}
+
+const without = <T extends { commandId: string }>(
+  notices: readonly T[],
+  commandId: string
+) => notices.filter((notice) => notice.commandId !== commandId);
 
 /**
  * The page of operations that need attention (ADR 0038), over the runtime's real
@@ -332,11 +398,18 @@ export function AttentionPage() {
     billingSelfService,
     organization.role
   );
-  const [redoProblem, setRedoProblem] = useState<RedoProblem | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<AttentionError | null>(null);
+  const [redoProblems, setRedoProblems] = useState<readonly RedoProblem[]>([]);
+  const [errors, setErrors] = useState<readonly AttentionError[]>([]);
+  const { busy, end, start, yieldsFocus } = useRunningCommands();
   const [settled, setSettled] = useState<AttentionSettled | null>(null);
   const clearSettled = useCallback(() => setSettled(null), []);
+  const settle = useCallback(
+    (next: AttentionSettled) =>
+      setSettled((pending) =>
+        yieldsFocus(next.commandId, pending?.commandId) ? pending : next
+      ),
+    [yieldsFocus]
+  );
   const logout = useLogout(SIGN_IN_AGAIN);
   const screen = useRef<{ left: boolean }>({ left: false });
   useEffect(() => {
@@ -373,6 +446,7 @@ export function AttentionPage() {
   const {
     accept,
     failed: readFailed,
+    read,
     retry,
     retrying,
     summary,
@@ -385,8 +459,10 @@ export function AttentionPage() {
       message: string,
       kind: "discard" | "resubmit"
     ) => {
-      setBusy(item.commandId);
-      setError(null);
+      if (!start(item.commandId)) {
+        return;
+      }
+      setErrors((shown) => without(shown, item.commandId));
       let failed = false;
       try {
         await work();
@@ -394,21 +470,24 @@ export function AttentionPage() {
         runtime?.syncNow().catch(() => undefined);
       } catch {
         failed = true;
-        setError({ commandId: item.commandId, message });
+        setErrors((shown) => [
+          ...without(shown, item.commandId),
+          { commandId: item.commandId, message },
+        ]);
       }
       // the card leaves with this read, so the focus is put back after it, not when the command ends
-      const fresh = failed ? null : await readSummary().catch(() => null);
-      setBusy(null);
+      const fresh = failed ? null : await read().catch(() => null);
+      end(item.commandId);
       if (fresh) {
         accept(fresh);
       }
-      setSettled({
+      settle({
         buttonId: commandButtonId(item, kind),
         commandId: item.commandId,
         failed,
       });
     },
-    [accept, readSummary, runtime]
+    [accept, end, read, runtime, settle, start]
   );
 
   const handleDiscard = useCallback(
@@ -443,12 +522,11 @@ export function AttentionPage() {
     (item: AttentionItem) => {
       const context = runtime?.context();
       const namespaceKey = runtime?.namespaceKey(organizationId) ?? null;
-      if (!(context && namespaceKey)) {
+      if (!(context && namespaceKey && start(item.commandId))) {
         return;
       }
-      setRedoProblem(null);
-      setError(null);
-      setBusy(item.commandId);
+      setRedoProblems((shown) => without(shown, item.commandId));
+      setErrors((shown) => without(shown, item.commandId));
       const scope = screen.current;
       redoSale(
         item.commandId,
@@ -467,20 +545,23 @@ export function AttentionPage() {
             navigateInApp(SALE_PATH);
             return;
           }
-          setRedoProblem({
-            commandId: item.commandId,
-            lines: outcome.lines ?? [],
-            message: outcome.message,
-          });
-          setSettled({
+          setRedoProblems((shown) => [
+            ...without(shown, item.commandId),
+            {
+              commandId: item.commandId,
+              lines: outcome.lines ?? [],
+              message: outcome.message,
+            },
+          ]);
+          settle({
             buttonId: commandButtonId(item, "redo"),
             commandId: item.commandId,
             failed: true,
           });
         })
-        .finally(() => setBusy(null));
+        .finally(() => end(item.commandId));
     },
-    [organization.timezone, organizationId, runtime]
+    [end, organization.timezone, organizationId, runtime, settle, start]
   );
   const { blocked, start: startLogout } = logout;
   const signInFrom = useRef<string | null>(null);
@@ -488,7 +569,7 @@ export function AttentionPage() {
   const handleSignInAgain = useCallback(
     (item: AttentionItem) => {
       signInFrom.current = item.commandId;
-      setError(null);
+      setErrors((shown) => without(shown, item.commandId));
       startLogout();
     },
     [startLogout]
@@ -541,14 +622,14 @@ export function AttentionPage() {
   }
   return (
     <AttentionPanel
-      busyCommandId={busy}
-      error={error}
+      busyCommandIds={busy}
+      error={errors}
       notices={notices}
       onDiscard={handleDiscard}
       onRedo={handleRedo}
       onResubmit={handleResubmit}
       onSignInAgain={handleSignInAgain}
-      redoProblem={redoProblem}
+      redoProblem={redoProblems}
       onSettledHandled={clearSettled}
       settled={settled}
       signingOut={logout.busy}
