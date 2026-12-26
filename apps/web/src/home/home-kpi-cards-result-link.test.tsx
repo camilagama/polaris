@@ -116,6 +116,24 @@ describe("o link do cartão Resultado estimado", () => {
     expect(cardHref()).toBe("/dashboard");
   });
 
+  it.each([
+    ["no mesmo mês", "2026-10-31", "/dashboard"],
+    ["no mês seguinte", "2026-11-05", "/dashboard?periodo=mes-passado"],
+    [
+      "dois meses depois",
+      "2026-12-01",
+      "/dashboard?de=2026-10-01&ate=2026-10-31",
+    ],
+  ])(
+    "o mês de uma cópia, visto %s, abre o Resultado no mês do cartão",
+    (_name, addressDay, href) => {
+      const markup = renderToStaticMarkup(
+        <KpiCards addressDay={addressDay} figures={FIGURES} />
+      );
+      expect(CARD_LINK.exec(markup)?.[1]?.replaceAll("&amp;", "&")).toBe(href);
+    }
+  );
+
   it("enquanto o período escolhido carrega, o esqueleto não tem link", () => {
     const markup = cards({ kind: "loading" });
     expect(markup).toContain("Carregando o período…");

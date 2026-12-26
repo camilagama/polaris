@@ -38,17 +38,22 @@ export function priceParts(
 
 const QUESTION_NAME_LIMIT = 120;
 const WHATSAPP_NUMBER = /^[0-9]{10,15}$/;
+const BRAZILIAN_MOBILE_WITHOUT_COUNTRY = /^[1-9]{2}9[0-9]{8}$/;
 
 /**
- * WhatsApp link for a number stored as digits (country code included). The origin is fixed and the number
- * must be 10 to 15 digits, so nothing else can end up in the address; anything else is no link at all.
+ * WhatsApp link for a number stored as digits. The origin is fixed and the number must be 10 to 15 digits, so
+ * nothing else can end up in the address; anything else is no link at all. `wa.me` needs the country code, so a
+ * Brazilian mobile number stored without it gets 55; any other number is used as stored.
  * `text` is the message the chat opens with, percent-encoded here.
  */
 export function whatsappLink(digits: string, text?: string): string | null {
   if (!WHATSAPP_NUMBER.test(digits)) {
     return null;
   }
-  const base = `https://wa.me/${digits}`;
+  const number = BRAZILIAN_MOBILE_WITHOUT_COUNTRY.test(digits)
+    ? `55${digits}`
+    : digits;
+  const base = `https://wa.me/${number}`;
   return text === undefined ? base : `${base}?text=${encodeURIComponent(text)}`;
 }
 

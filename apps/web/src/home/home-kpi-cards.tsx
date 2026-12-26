@@ -296,7 +296,10 @@ interface MonthModel {
   until: (read: KpiReading, index: number | null) => string;
 }
 
-function monthModel(figures: HomeFigures): MonthModel {
+function monthModel(
+  figures: HomeFigures,
+  addressDay = figures.today
+): MonthModel {
   const { cards, quality } = figures.month;
   const before = figures.before.daily ?? NO_DAYS;
   const month = figures.month.daily ?? NO_DAYS;
@@ -314,7 +317,7 @@ function monthModel(figures: HomeFigures): MonthModel {
     of: `em ${name}`,
     partialDays: false,
     quality,
-    resultHref: resultAddress(figures.month.period, figures.today),
+    resultHref: resultAddress(figures.month.period, addressDay),
     until: (read) => `Até ${read.date.replace("1 a ", "")}`,
   };
 }
@@ -554,7 +557,7 @@ function MonthGroup({
       return null;
     }
     return source.kind === "month"
-      ? monthModel(source.figures)
+      ? monthModel(source.figures, addressDay)
       : periodModel(source, addressDay);
   }, [addressDay, source]);
   const [index, setIndex, clear] = useReading();
@@ -609,7 +612,7 @@ export function KpiCards({
   todaySales,
   todayShown = true,
 }: {
-  /** The store's day now, for the address of the Resultado on a chosen period; the day of its read when absent. */
+  /** The store's day now, for the address of the Resultado on a chosen period or on a copy of the device; the day of the read when absent. */
   addressDay?: string | undefined;
   figures: HomeFigures;
   month?: MonthPart;
