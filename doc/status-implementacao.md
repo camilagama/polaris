@@ -3867,3 +3867,10 @@ O comportamento está no `DESIGN.md` ("Peças de padrão"); aqui fica o estado d
 | --- | --- | --- |
 | Telas | Em revisão | Estoque (Configurações), Formas de receber, Catálogo público e detalhe da venda sem nada lido leem sozinhas na volta da conexão, também com o erro de leitura na tela; sem queda o erro espera "Tentar novamente" ([DESIGN.md](../DESIGN.md), tela que só funciona com conexão). |
 | Fora | Outro item | Assinatura (só o título durante a releitura depois de uma queda sem leitura), Categorias e Despesas. |
+
+### Categorias, Despesas e Assinatura na volta da conexão (t4851; sem migration)
+
+| Item | Estado | Detalhe |
+| --- | --- | --- |
+| Telas | Em revisão | Categorias e Despesas (a lista do mês, as categorias e as recorrentes) sem nada na tela leem sozinhas na volta da conexão, e a faixa diz "Ela carrega sozinha" enquanto não há lista, formulário nem rascunho; a Assinatura mostra o esqueleto nessa releitura ([DESIGN.md](../DESIGN.md), tela que só funciona com conexão). |
+| Fora | Outro item | A Assinatura com erro de leitura do servidor continua esperando "Tentar novamente". |

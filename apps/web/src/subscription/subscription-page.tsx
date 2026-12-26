@@ -577,7 +577,7 @@ function SubscriptionScreen({ organizationId }: { organizationId: string }) {
             refusal={loadError}
           />
         ) : null}
-        {loading && plan === null && loadError === null && !stale ? (
+        {loading && plan === null && loadError === null ? (
           <PlanLoading />
         ) : null}
         <AbandonedNotice plan={plan} returned={returned} />
