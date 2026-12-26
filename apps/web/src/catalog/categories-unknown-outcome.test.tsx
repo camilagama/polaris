@@ -92,7 +92,7 @@ describe("the message of a category write whose outcome is unknown", () => {
     });
   }
 
-  it("reading the list keeps the sentence it has", () => {
+  it("reading the list says the categories did not load", () => {
     expect(categoryErrorMessage(new TypeError("Failed to fetch"))).toBe(
       "Não foi possível carregar as categorias. Tente novamente."
     );

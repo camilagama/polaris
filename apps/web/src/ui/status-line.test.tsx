@@ -5,7 +5,7 @@ import { StatusLine } from "./status-line";
 describe("StatusLine", () => {
   it("escreve o parágrafo de status apagado, sem id", () => {
     expect(renderToStaticMarkup(<StatusLine>Salvando…</StatusLine>)).toBe(
-      '<p class="text-pretty text-muted-foreground" role="status">Salvando…</p>'
+      '<p class="text-pretty text-muted-foreground [overflow-wrap:anywhere]" role="status">Salvando…</p>'
     );
   });
 
@@ -13,7 +13,7 @@ describe("StatusLine", () => {
     expect(
       renderToStaticMarkup(<StatusLine id="reconhecimento">Pronto.</StatusLine>)
     ).toBe(
-      '<p class="text-pretty text-muted-foreground" id="reconhecimento" role="status">Pronto.</p>'
+      '<p class="text-pretty text-muted-foreground [overflow-wrap:anywhere]" id="reconhecimento" role="status">Pronto.</p>'
     );
   });
 
@@ -25,7 +25,7 @@ describe("StatusLine", () => {
         </StatusLine>
       )
     ).toBe(
-      '<p class="text-pretty text-muted-foreground" role="status">a <strong>b</strong></p>'
+      '<p class="text-pretty text-muted-foreground [overflow-wrap:anywhere]" role="status">a <strong>b</strong></p>'
     );
   });
 });
