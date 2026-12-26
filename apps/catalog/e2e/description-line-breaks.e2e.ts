@@ -30,9 +30,12 @@ const linesOf = (paragraph: Locator) =>
       Number.parseFloat(getComputedStyle(element).lineHeight)
   );
 
+// against clientWidth: an emulated phone grows innerWidth along with the content that overflows
 const fitsTheWidth = (page: Page) =>
   page.evaluate(
-    () => document.documentElement.scrollWidth <= window.innerWidth
+    () =>
+      document.documentElement.scrollWidth <=
+      document.documentElement.clientWidth
   );
 
 const DESCRIPTIONS = [
