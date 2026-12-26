@@ -52,7 +52,7 @@ describe("o foco de um controle que ficou desligado ao fim de um comando", () =>
     rerender(
       <AttentionPanel
         {...handlers}
-        busyCommandId={SECOND.commandId}
+        busyCommandIds={new Set([SECOND.commandId])}
         settled={settledFirst}
         summary={summary}
       />
