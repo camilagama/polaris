@@ -1028,6 +1028,7 @@ export const SPEC_SCREENS = {
     "sale-detail",
     "expenses",
   ],
+  "apps/web/e2e/home/mes-virado-sem-conexao.e2e.ts": ["home", "dashboard"],
   "apps/web/e2e/home/meta-anel-largura.e2e.ts": ["home", "inventory"],
   "apps/web/e2e/home/meta-carrossel.e2e.ts": ["home", "inventory"],
   "apps/web/e2e/home/meta-ritmo.e2e.ts": ["home", "inventory"],
