@@ -128,4 +128,20 @@ describe("Configurações no celular: onde o foco fica", () => {
     expect(rowOf("formas-de-receber")).toBeTruthy();
     expect(document.activeElement).toBe(outside);
   });
+
+  it("trocar de aba no computador e estreitar a janela não puxa o foco para a linha da aba anterior", () => {
+    world.phone = false;
+    window.history.replaceState(null, "", `${LIST}?aba=assinatura`);
+    const view = render(<SettingsScreen />);
+    fireEvent.click(screen.getByRole("tab", { name: "Formas de receber" }));
+    const outside = document.createElement("button");
+    document.body.append(outside);
+    act(() => outside.focus());
+
+    world.phone = true;
+    view.rerender(<SettingsScreen />);
+
+    expect(rowOf("assinatura")).toBeTruthy();
+    expect(document.activeElement).toBe(outside);
+  });
 });
