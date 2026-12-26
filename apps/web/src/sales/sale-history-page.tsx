@@ -28,6 +28,7 @@ import {
   RESULT_PERIOD_STATE,
   rangeProblem,
 } from "../dashboard/result-period";
+import { useScrollBackOnce } from "../lib/list-return";
 import { useCurrentOrganization } from "../lib/current-organization";
 import {
   LIST_REFRESH_FAILED_TEXT,
@@ -273,16 +274,6 @@ function useRememberHistoryOnOpen(
       }),
     [organizationId]
   );
-}
-
-function useScrollBackOnce(listReady: boolean, scrollY: number): void {
-  const pending = useRef(scrollY);
-  useEffect(() => {
-    if (listReady && pending.current > 0) {
-      window.scrollTo({ top: pending.current });
-      pending.current = 0;
-    }
-  }, [listReady]);
 }
 
 /** "Carregar mais" keeps the focus while it reads and hands it to the first sale of the new page; the second tap is ignored. */

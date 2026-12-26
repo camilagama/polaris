@@ -22,6 +22,11 @@ import { focusLater } from "../lib/focus";
 import { formatQuantity } from "../lib/format";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { useCurrentOrganization } from "../lib/current-organization";
+import {
+  type ListOpening,
+  useListReturn,
+  useScrollBackOnce,
+} from "../lib/list-return";
 import { useStoreToday } from "../lib/use-store-today";
 import { orpcClient } from "../lib/orpc";
 import { isConnectionFailure, rpcErrorCode } from "../lib/rpc-error";
@@ -68,6 +73,7 @@ import {
 } from "./use-customer-save";
 import { navigateInApp } from "../app-shell/address";
 import { OfflineNotice } from "../app-shell/offline-notice";
+import { PageLoading } from "../app-shell/page-loading";
 import { rememberCustomerPurchases } from "../sales/history-return";
 import { sessionStorageOrNull } from "../sales/sale-attempt-storage";
 import {
@@ -134,6 +140,34 @@ function saveFailureText(
 }
 
 export function CustomersPage() {
+  const { organizationId } = useCurrentOrganization();
+  const { opening, remember, rememberOnLink } = useListReturn(
+    "customers",
+    organizationId
+  );
+  // only a step back to a list that was left waits, for the server to say who is signed in
+  if (opening === undefined) {
+    return <PageLoading />;
+  }
+  return (
+    <CustomersScreen
+      opening={opening}
+      remember={remember}
+      rememberOnLink={rememberOnLink}
+    />
+  );
+}
+
+type CustomersScreenProps = Pick<
+  ReturnType<typeof useListReturn>,
+  "remember" | "rememberOnLink"
+> & { opening: ListOpening | null };
+
+function CustomersScreen({
+  opening,
+  remember,
+  rememberOnLink,
+}: CustomersScreenProps) {
   const { organization, organizationId } = useCurrentOrganization();
   const today = useStoreToday(organization.timezone);
   const workspace = useLocalWorkspace(organizationId);
@@ -143,9 +177,11 @@ export function CustomersPage() {
   const [updateStates, setUpdateStates] = useState<
     ReadonlyMap<string, PendingCustomerUpdate>
   >(new Map());
-  const [status, setStatus] = useState<CustomerListStatus>("active");
+  const [status, setStatus] = useState<CustomerListStatus>(
+    opening?.filter === "archived" ? "archived" : "active"
+  );
   const [customers, setCustomers] = useState<CustomerReadModel[]>([]);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(opening?.query ?? "");
   const [draft, setDraft] = useState<CustomerDraft>(emptyCustomerDraft);
   // what a new customer's form opened with (empty, or the search): only what differs from it was typed by the person
   const [start, setStart] = useState<CustomerDraft>(emptyCustomerDraft);
@@ -768,6 +804,7 @@ export function CustomersPage() {
 
   const handleViewPurchases = useCallback(
     (customer: CustomerReadModel) => {
+      remember({ filter: status, query });
       rememberCustomerPurchases(
         sessionStorageOrNull(),
         organizationId,
@@ -775,7 +812,14 @@ export function CustomersPage() {
       );
       navigateInApp("/sales/history");
     },
-    [organizationId]
+    [organizationId, query, remember, status]
+  );
+
+  // "Resolver em Pendências" of a row is a link: the choice is kept as it is clicked
+  const handleLeaveByLink = useCallback(
+    (event: MouseEvent<HTMLDivElement>) =>
+      rememberOnLink(event, { filter: status, query }),
+    [query, rememberOnLink, status]
   );
 
   const handleImportLoadFailed = useCallback(() => {
@@ -827,6 +871,7 @@ export function CustomersPage() {
   const isPending = pendingAction !== null;
   const foundCustomers = filterCustomers(customers, query);
   const listIsShown = !(isLoading || loadError);
+  useScrollBackOnce(listIsShown, opening?.scrollY ?? 0);
   const retryFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
     loadError !== null
   );
@@ -858,7 +903,7 @@ export function CustomersPage() {
   );
 
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-4" onClickCapture={handleLeaveByLink}>
       <CustomersHeader
         importButton={importButton}
         newButton={newButton}
