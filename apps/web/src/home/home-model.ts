@@ -567,14 +567,13 @@ export function attentionLines(input: AttentionInput): AttentionLine[] {
 }
 
 /** What the checklist of a store with no sale asks next (AC-22, § 5.4). */
-export type ChecklistNext =
-  | { kind: "product" }
-  | { kind: "sale" }
-  | { kind: "stock"; productId: string };
+export interface ChecklistNext {
+  kind: "product" | "sale" | "stock";
+}
 
 /**
  * The next step: with no product, the first one; with a product but no variant with stock (the quantity is
- * optional when registering), "Dar entrada no estoque" on that product's panel; with stock, the first sale.
+ * optional when registering), "Dar entrada no estoque" on the Estoque, where the entry is made; with stock, the first sale.
  */
 export function checklistNext(
   firstProductId: string | null,
@@ -583,9 +582,7 @@ export function checklistNext(
   if (firstProductId === null) {
     return { kind: "product" };
   }
-  return hasStock
-    ? { kind: "sale" }
-    : { kind: "stock", productId: firstProductId };
+  return { kind: hasStock ? "sale" : "stock" };
 }
 
 /**
@@ -601,7 +598,7 @@ export function checklistLink(next: ChecklistNext): {
       return null;
     case "stock":
       return {
-        href: `/products?produto=${encodeURIComponent(next.productId)}`,
+        href: "/inventory?filtro=sem-saldo",
         label: "Dar entrada no estoque",
       };
     default:
