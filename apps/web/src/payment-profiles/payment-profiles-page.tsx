@@ -2,6 +2,7 @@ import type { PaymentProfileReadModel } from "@polaris/contracts";
 import PlusIcon from "lucide-react/dist/esm/icons/plus";
 import {
   type FormEvent,
+  type RefObject,
   useCallback,
   useEffect,
   useRef,
@@ -44,6 +45,7 @@ import {
   type RuleDraft,
   ruleFieldId,
   ruleInput,
+  savedContentKey,
 } from "./payment-profile-draft";
 import { PaymentProfileForm } from "./payment-profile-form";
 import { PaymentProfileList } from "./payment-profile-list";
@@ -133,15 +135,89 @@ export function errorText(
   return fallback;
 }
 
-/** The form keeps the row it was opened on; after a conflict the list is read again and the next save sends that row's version. */
-function currentVersion(
-  profiles: PaymentProfileReadModel[],
+/**
+ * What an edit learned since its form opened: the version the next save sends, and the content of its saves that had no
+ * certain answer.
+ */
+interface EditTrail {
+  id: string;
+  unconfirmed: string[];
+  version: number;
+}
+
+function trailOf(
+  trail: EditTrail | null,
   editing: PaymentProfileReadModel
-): number {
-  return (
-    profiles.find((profile) => profile.id === editing.id)?.version ??
-    editing.version
+): EditTrail {
+  return trail?.id === editing.id
+    ? trail
+    : { id: editing.id, unconfirmed: [], version: editing.version };
+}
+
+/** A row that holds what this person sent is their own save: its version is the one to send. */
+function followOwnSave(
+  trail: EditTrail,
+  rows: PaymentProfileReadModel[]
+): EditTrail {
+  const row = rows.find((profile) => profile.id === trail.id);
+  return row && trail.unconfirmed.includes(savedContentKey(profileDraft(row)))
+    ? { ...trail, version: row.version }
+    : trail;
+}
+
+/**
+ * The version an edit sends: the one of the row its form opened on, until the person is told that it changed, or their
+ * own save with no certain answer is found on the row.
+ */
+function useEditVersion(
+  loadProfiles: () => Promise<boolean>,
+  rowsRef: RefObject<PaymentProfileReadModel[]>
+) {
+  const trailRef = useRef<EditTrail | null>(null);
+  const forget = useCallback(() => {
+    trailRef.current = null;
+  }, []);
+  const versionToSend = useCallback(
+    async (editing: PaymentProfileReadModel) => {
+      let trail = trailOf(trailRef.current, editing);
+      // that save may be on the row already: the list is read before the change is sent again; if this read fails, the
+      // last one that came back still says it, and the server refuses a version that moved since
+      if (trail.unconfirmed.length > 0) {
+        await loadProfiles();
+        trail = followOwnSave(trail, rowsRef.current);
+        trailRef.current = trail;
+      }
+      return trail.version;
+    },
+    [loadProfiles, rowsRef]
   );
+  /** Taken once, from the reread the person is told about: a later change is warned about again. */
+  const takeReread = useCallback(
+    (editing: PaymentProfileReadModel) => {
+      const row = rowsRef.current.find((profile) => profile.id === editing.id);
+      if (row) {
+        trailRef.current = {
+          id: row.id,
+          unconfirmed: [],
+          version: row.version,
+        };
+      }
+    },
+    [rowsRef]
+  );
+  const keepUnconfirmed = useCallback(
+    (editing: PaymentProfileReadModel | null, sent: string) => {
+      if (editing) {
+        const trail = trailOf(trailRef.current, editing);
+        trailRef.current = {
+          ...trail,
+          unconfirmed: [...trail.unconfirmed, sent],
+        };
+      }
+    },
+    []
+  );
+  return { forget, keepUnconfirmed, takeReread, versionToSend };
 }
 
 /** A restore refused for a version that moved or a profile that is gone cannot be sent again: the same "Desfazer" would fail the same way. */
@@ -252,6 +328,8 @@ export function PaymentProfilesPage() {
   const readOnce = useRef<boolean>(false);
   const [listRead, setListRead] = useState(false);
   const profilesRequest = useRef(0);
+  // the state only changes on a later render, and a save needs the rows of a read as soon as it ends
+  const serverRowsRef = useRef<PaymentProfileReadModel[]>([]);
   const onScreen = useRef<boolean>(false);
   const draftTyped =
     profileDraftKey(draft) !==
@@ -297,6 +375,7 @@ export function PaymentProfilesPage() {
       if (!isLatest()) {
         return false;
       }
+      serverRowsRef.current = result.profiles;
       setProfiles(result.profiles);
       setNotLoaded(false);
       readOnce.current = true;
@@ -339,21 +418,27 @@ export function PaymentProfilesPage() {
   useEffect(() => {
     loadProfiles().catch(() => undefined);
   }, [loadProfiles]);
+  const editVersion = useEditVersion(loadProfiles, serverRowsRef);
   // a version conflict means the list on screen is old: it is read now, the server has just answered; a create has no
   // version to be old. "The list was updated" is said only after a read that came back; without it the person is told to
   // update the list
   const failureTextAfterRead = useCallback(
-    async (cause: unknown, hasVersion: boolean) => {
-      if (
-        hasVersion &&
-        rpcErrorCode(cause) === "CONFLICT" &&
-        !(await loadProfiles())
-      ) {
-        return CONFLICT_NOT_READ_TEXT;
+    async (
+      cause: unknown,
+      hasVersion: boolean,
+      edited?: PaymentProfileReadModel | null
+    ) => {
+      if (hasVersion && rpcErrorCode(cause) === "CONFLICT") {
+        if (!(await loadProfiles())) {
+          return CONFLICT_NOT_READ_TEXT;
+        }
+        if (edited) {
+          editVersion.takeReread(edited);
+        }
       }
       return errorText(cause);
     },
-    [loadProfiles]
+    [editVersion.takeReread, loadProfiles]
   );
   // an isolated cut (the Worker still answers): the list is read now, never the change sent again
   const readAgainIfAnswers = useCallback(() => {
@@ -521,17 +606,19 @@ export function PaymentProfilesPage() {
       showNotice(null);
       setUncertain(null);
       let saved = false;
+      const sentContent = savedContentKey(draft);
       try {
         const rules = draft.rules.map(ruleInput);
         const name = draft.name.trim();
         if (editing) {
           await orpcClient.paymentProfile.update({
-            expectedVersion: currentVersion(profiles, editing),
+            expectedVersion: await editVersion.versionToSend(editing),
             id: editing.id,
             name,
             organizationId,
             rules,
           });
+          editVersion.forget();
           showNotice(`Forma de receber “${name}” atualizada.`);
         } else {
           await orpcClient.paymentProfile.create({
@@ -549,8 +636,11 @@ export function PaymentProfilesPage() {
       } catch (cause) {
         const notConfirmed = saveNotConfirmedText(cause);
         if (notConfirmed === null) {
-          setError(await failureTextAfterRead(cause, editing !== null));
+          setError(
+            await failureTextAfterRead(cause, editing !== null, editing)
+          );
         } else {
+          editVersion.keepUnconfirmed(editing, sentContent);
           setUncertain(notConfirmed);
           setMaybeSaved(true);
           readAgainIfAnswers();
@@ -568,6 +658,9 @@ export function PaymentProfilesPage() {
       draft,
       duplicateAsk,
       editing,
+      editVersion.forget,
+      editVersion.keepUnconfirmed,
+      editVersion.versionToSend,
       focusFeedback,
       loadProfiles,
       maybeSaved,
@@ -586,9 +679,13 @@ export function PaymentProfilesPage() {
           `[data-profile-id="${profile.id}"] [data-profile-edit]`
         ) ?? null;
       const kept = takeEdit(profile.id);
+      // a form opened from the list starts from its row; a kept one keeps what it learned
+      if (!kept) {
+        editVersion.forget();
+      }
       openForm(kept?.profile ?? profile, kept);
     },
-    [openForm, takeEdit]
+    [editVersion.forget, openForm, takeEdit]
   );
   const changeLifecycle = useCallback(
     async (profile: PaymentProfileReadModel, isUndo = false) => {
