@@ -185,7 +185,7 @@ describe("Importar planilha: a entrada de estoque", () => {
     expect(button("Ver a prévia")).toBeTruthy();
   });
 
-  it("Parar depois desta linha diz que está parando e não aceita outro toque", async () => {
+  it("Parar depois desta linha diz que está parando e se desliga", async () => {
     const user = userEvent.setup();
     runImport.mockReturnValue(new Promise(() => undefined));
     render(dialog());
@@ -213,6 +213,8 @@ describe("Importar planilha: a entrada de estoque", () => {
       name: "Continuar de onde parou",
     });
     expect(resume.getAttribute("aria-disabled")).toBe("true");
+    await user.click(resume);
+    expect(runImport).toHaveBeenCalledTimes(1);
   });
 
   it("Concluir no resultado fecha o diálogo", async () => {
@@ -247,6 +249,7 @@ describe("Importar planilha: a entrada de estoque", () => {
     const { rerender } = render(dialog());
     await chooseReceipts(user);
     await chooseFile(user);
+    expect(screen.getByText("reposicao.csv")).toBeTruthy();
 
     await user.click(button("Cancelar"));
     rerender(dialog({ open: false }));

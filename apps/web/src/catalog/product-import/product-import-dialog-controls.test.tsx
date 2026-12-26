@@ -2,7 +2,15 @@
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 import { IMPORT_MAX_ROWS } from "../product-import-csv";
 import type { ImportRun, ImportStop } from "../product-import-send";
 import { IMPORT_PICK_BUTTON_ID } from "./import-file-step";
@@ -167,7 +175,7 @@ describe("Importar planilha: o arquivo", () => {
     expect(radio(RECEIPTS).getAttribute("aria-checked")).toBe("false");
   });
 
-  it("o leitor de tela ouve o arquivo escolhido e o limite, no aviso e no botão de escolher", async () => {
+  it("o nome do arquivo é anunciado, e o botão de escolher descreve o arquivo e o limite", async () => {
     const user = userEvent.setup();
     render(dialog());
     await chooseFile(user);
@@ -216,6 +224,8 @@ describe("Importar planilha: a execução", () => {
       name: "Continuar de onde parou",
     });
     expect(resume.getAttribute("aria-disabled")).toBe("true");
+    await user.click(resume);
+    expect(runImport).toHaveBeenCalledTimes(1);
   });
 
   it("na pausa em que o Polaris está ocupado, o foco continua no botão de parar", async () => {
@@ -258,7 +268,6 @@ describe("Importar planilha: a execução", () => {
     runImport.mockImplementation((run: ImportRun) => {
       calls += 1;
       if (calls === 1) {
-        // the first row goes in, then the second is never answered
         const [first] = run.rows;
         if (first) {
           run.results.set(first.rowNumber, {
@@ -349,6 +358,7 @@ describe("Importar planilha: fechar e recomeçar", () => {
   it("ao fechar, o foco volta para quem a página indica", async () => {
     const opener = document.createElement("button");
     document.body.append(opener);
+    onTestFinished(() => opener.remove());
     const finalFocus = () => opener;
     const { rerender } = render(dialog({ finalFocus }));
     await waitFor(() =>
@@ -358,6 +368,5 @@ describe("Importar planilha: fechar e recomeçar", () => {
     rerender(dialog({ finalFocus, open: false }));
 
     await waitFor(() => expect(document.activeElement === opener).toBe(true));
-    opener.remove();
   });
 });
