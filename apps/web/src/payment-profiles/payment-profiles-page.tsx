@@ -150,6 +150,16 @@ function undoIsStale(cause: unknown): boolean {
   return code === "CONFLICT" || code === "NOT_FOUND";
 }
 
+/** What Esc or "Fechar" left typed in a form, and whether its save may already have reached the server. */
+interface KeptDraft {
+  draft: ProfileDraft;
+  maybeSaved: boolean;
+}
+
+interface KeptEdit extends KeptDraft {
+  profile: PaymentProfileReadModel;
+}
+
 /** "Desfazer" of the archived notice: off while a command runs or there is no connection, where it points at the shell's reason. */
 function undoNoticeProps(
   undoProfile: PaymentProfileReadModel | null,
@@ -162,6 +172,53 @@ function undoNoticeProps(
     undoDisabled: !online || pending,
     undoReasonId: connectionControlProps(online)["aria-describedby"],
   };
+}
+
+/**
+ * The new profile and the edit have a slot each, so neither replaces the other (state, not refs: the connection strip
+ * and the build swap are told again when a draft is kept or taken back). Taking a draft empties its slot; "Cancelar"
+ * and a save only ever meet the open form, so they touch no slot.
+ */
+function useKeptDrafts() {
+  const [keptNew, setKeptNew] = useState<KeptDraft | null>(null);
+  const [keptEdit, setKeptEdit] = useState<KeptEdit | null>(null);
+  const takeNew = useCallback(() => {
+    setKeptNew(null);
+    return keptNew;
+  }, [keptNew]);
+  // one slot for edits: opening another profile's drops what the previous one held
+  const takeEdit = useCallback(
+    (id: string) => {
+      setKeptEdit(null);
+      return keptEdit?.profile.id === id ? keptEdit : null;
+    },
+    [keptEdit]
+  );
+  const keep = useCallback(
+    (
+      editing: PaymentProfileReadModel | null,
+      left: KeptDraft,
+      typed: boolean
+    ) => {
+      // an edit left as it opened is not kept, even in doubt: it is read again from the list
+      if (editing) {
+        setKeptEdit(typed ? { ...left, profile: editing } : null);
+      } else if (typed || left.maybeSaved) {
+        setKeptNew(left);
+      }
+    },
+    []
+  );
+  const hasKeptDraft = keptNew !== null || keptEdit !== null;
+  return { hasKeptDraft, keep, takeEdit, takeNew };
+}
+
+/** The doubt of a save left behind is about that form: another one does not say it. */
+function formUncertain(
+  uncertain: string | null,
+  maybeSaved: boolean
+): string | null {
+  return uncertain === MAYBE_SAVED_TEXT && !maybeSaved ? null : uncertain;
 }
 
 export function PaymentProfilesPage() {
@@ -188,8 +245,8 @@ export function PaymentProfilesPage() {
   // a create the connection cut may have been saved: the draft stays, and before it is sent again the list is checked
   const [maybeSaved, setMaybeSaved] = useState(false);
   const [duplicateAsk, setDuplicateAsk] = useState(false);
-  // the draft kept when the form was closed by Esc or "Fechar": "new", or the id of the profile being edited
-  const [kept, setKept] = useState<string | null>(null);
+  // what Esc or "Fechar" left typed
+  const { hasKeptDraft, keep, takeEdit, takeNew } = useKeptDrafts();
   // the form is a dialog: it opens for a new profile or for an edit, and the draft is only cleared once it has closed
   const [formOpen, setFormOpen] = useState(false);
   const feedbackRef = useRef<HTMLDivElement>(null);
@@ -205,10 +262,9 @@ export function PaymentProfilesPage() {
   const draftTyped =
     profileDraftKey(draft) !==
     profileDraftKey(editing ? profileDraft(editing) : blankDraft());
-  // offline the notice says the typed text stays only when there is a form: the list was read, or a closed form
-  // kept a draft with something typed (state, not a ref: the strip is drawn again when the draft is kept or let go)
-  useConnectionNoticeForm(listRead || (kept !== null && draftTyped));
-  useHoldSwap(!pending && draftTyped);
+  // offline the notice says the typed text stays only when there is a form: the list was read, or a closed one kept a draft
+  useConnectionNoticeForm(listRead || hasKeptDraft);
+  useHoldSwap((!pending && draftTyped) || hasKeptDraft);
 
   // a notice says the last action; the undo belongs to that sentence and goes with it
   const showNotice = useCallback(
@@ -371,23 +427,30 @@ export function PaymentProfilesPage() {
     focusLater(() => document.getElementById("payment-add-rule")?.focus());
   }, []);
 
+  /** The form of a new profile (`profile` null) or of an edit, with what was kept of it, doubt included. */
+  const openForm = useCallback(
+    (profile: PaymentProfileReadModel | null, kept: KeptDraft | null) => {
+      setEditing(profile);
+      setDraft(kept?.draft ?? (profile ? profileDraft(profile) : blankDraft()));
+      setMaybeSaved(kept?.maybeSaved ?? false);
+      // a save of the other form takes the page's messages away, and the doubt of this one is said again
+      if (kept?.maybeSaved) {
+        setUncertain(MAYBE_SAVED_TEXT);
+      }
+      setDuplicateAsk(false);
+      setFieldErrors({});
+      setError(null);
+      showNotice(null);
+      setFormOpen(true);
+    },
+    [showNotice]
+  );
   const handleNew = useCallback(() => {
     originRef.current = () => newButtonRef.current;
-    if (kept !== "new") {
-      setEditing(null);
-      setDraft(blankDraft());
-      setMaybeSaved(false);
-    }
-    setKept(null);
-    setDuplicateAsk(false);
-    setFieldErrors({});
-    setError(null);
-    showNotice(null);
-    setFormOpen(true);
-  }, [kept]);
+    openForm(null, takeNew());
+  }, [openForm, takeNew]);
   /** "Cancelar": the form closes and what was typed is thrown away, and with it the doubt about a save. */
   const handleCancelEdit = useCallback(() => {
-    setKept(null);
     if (maybeSaved) {
       setMaybeSaved(false);
       setUncertain(null);
@@ -399,7 +462,7 @@ export function PaymentProfilesPage() {
   }, [maybeSaved]);
   /** Esc, "Fechar" and "Fechar e conferir": the form closes and the draft stays, in memory, with the doubt. */
   const handleDismiss = useCallback(() => {
-    setKept(editing?.id ?? "new");
+    keep(editing, { draft, maybeSaved }, draftTyped);
     if (maybeSaved) {
       setUncertain(MAYBE_SAVED_TEXT);
     }
@@ -407,15 +470,13 @@ export function PaymentProfilesPage() {
     setFormOpen(false);
     setFieldErrors({});
     setError(null);
-  }, [editing, maybeSaved]);
-  /** The form is empty again only once it has finished closing (and only when nothing was kept). */
+  }, [draft, draftTyped, editing, keep, maybeSaved]);
+  /** The form is empty again only once it has finished closing: what was kept is in its slot. */
   const handleFormClosed = useCallback(() => {
-    if (kept === null) {
-      setEditing(null);
-      setDraft(blankDraft());
-      setFieldErrors({});
-    }
-  }, [kept]);
+    setEditing(null);
+    setDraft(blankDraft());
+    setFieldErrors({});
+  }, []);
   /**
    * What the save said takes the focus when the form closes; a cancel (the notice was cleared when it opened) goes
    * back to what opened the form, even with the warning of a cut connection still on screen.
@@ -487,7 +548,6 @@ export function PaymentProfilesPage() {
           });
           showNotice(`Forma de receber “${name}” criada.`);
         }
-        setKept(null);
         setMaybeSaved(false);
         setDuplicateAsk(false);
         setFormOpen(false);
@@ -532,19 +592,10 @@ export function PaymentProfilesPage() {
         rootRef.current?.querySelector<HTMLElement>(
           `[data-profile-id="${profile.id}"] [data-profile-edit]`
         ) ?? null;
-      if (kept !== profile.id) {
-        setEditing(profile);
-        setDraft(profileDraft(profile));
-        setMaybeSaved(false);
-      }
-      setKept(null);
-      setDuplicateAsk(false);
-      setFieldErrors({});
-      setError(null);
-      showNotice(null);
-      setFormOpen(true);
+      const kept = takeEdit(profile.id);
+      openForm(kept?.profile ?? profile, kept);
     },
-    [kept]
+    [openForm, takeEdit]
   );
   const changeLifecycle = useCallback(
     async (profile: PaymentProfileReadModel, isUndo = false) => {
@@ -665,7 +716,7 @@ export function PaymentProfilesPage() {
                 error={error}
                 notice={null}
                 regionRef={feedbackRef}
-                uncertain={uncertain}
+                uncertain={formUncertain(uncertain, maybeSaved)}
                 uncertainAction={
                   maybeSaved && offersCheckAndClose(uncertain)
                     ? { label: CHECK_AND_CLOSE_LABEL, onClick: handleDismiss }
