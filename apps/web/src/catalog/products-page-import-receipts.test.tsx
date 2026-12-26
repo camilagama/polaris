@@ -1,7 +1,15 @@
 // @vitest-environment happy-dom
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 const productList = vi.fn();
 const categoryList = vi.fn();
@@ -64,6 +72,11 @@ function renderPage() {
 
 const openAddress = (search: string) =>
   window.history.replaceState(null, "", `/products${search}`);
+
+// The first import of the dialog transforms and runs its whole module graph, which takes about as long as the whole wait for the dialog: it happens before the tests, so that wait measures the screen.
+beforeAll(async () => {
+  await import("./product-import/product-import-dialog");
+});
 
 beforeEach(() => {
   connection.online = true;
