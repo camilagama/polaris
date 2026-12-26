@@ -3,6 +3,7 @@ import CheckIcon from "lucide-react/dist/esm/icons/check";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import {
   type FormEvent,
+  type MouseEvent,
   type RefObject,
   useCallback,
   useEffect,
@@ -14,9 +15,12 @@ import { Button } from "@/ui/button";
 import { FieldSet } from "@/ui/field";
 import { MoneyText } from "@/ui/hidden-values";
 import { InsetBlock } from "@/ui/inset-block";
+import { LinkButton } from "@/ui/link-button";
+import { navigateInApp } from "../app-shell/address";
 import { formatBrlCents } from "../lib/format";
 import { focusIsLost, focusLater } from "../lib/focus";
 import { orpcClient } from "../lib/orpc";
+import { isPlainClick } from "../lib/plain-click";
 import { readWithRetry } from "../lib/read-with-retry";
 import { useHoldSwap } from "../lib/unsent-work";
 import type { LocalWorkspace } from "../offline/runtime/use-local-workspace";
@@ -71,8 +75,20 @@ import { SUPPORT_CLASS } from "@/ui/title-class";
 
 const newId = () => crypto.randomUUID();
 
+const SALE_PATH = "/sales";
+
+/** No load of the page: without a connection the app on screen stays, with the movement it has just kept. */
+function returnToSale(event: MouseEvent<HTMLAnchorElement>) {
+  if (isPlainClick(event)) {
+    event.preventDefault();
+    navigateInApp(SALE_PATH);
+  }
+}
+
 interface StockCommandPanelProps {
   action: StockAction;
+  /** Opened by the link from the sale: the success offers the way back to it. */
+  fromSale?: boolean | undefined;
   /** Without a connection: the movement is kept on this device instead of sent. */
   local?: LocalWorkspace | undefined;
   organizationId: string;
@@ -233,6 +249,69 @@ function StockBalanceLine({ balance }: { balance: InventoryBalanceReadModel }) {
   );
 }
 
+interface SuccessViewProps {
+  fromSale: boolean;
+  onClose: () => void;
+  prefix: string;
+  statusRef: RefObject<HTMLDivElement | null>;
+  submission: Extract<StockCommandState["submission"], { phase: "success" }>;
+  title: string;
+}
+
+/** What the panel says once the movement is sent or kept, and the way out: back to the sale when it came from one. */
+function SuccessView({
+  fromSale,
+  onClose,
+  prefix,
+  statusRef,
+  submission,
+  title,
+}: SuccessViewProps) {
+  return (
+    <InsetBlock
+      aria-labelledby={`${prefix}-title`}
+      className="grid gap-3"
+      role="region"
+    >
+      <div
+        className="focus-ring grid gap-1 rounded-sm"
+        ref={statusRef}
+        role="status"
+        tabIndex={-1}
+      >
+        <h3
+          className="flex items-center gap-2 text-section"
+          id={`${prefix}-title`}
+        >
+          <CheckIcon aria-hidden="true" className="size-4 shrink-0" />
+          {title}
+        </h3>
+        <p>
+          <MoneyText inline text={submission.message} />
+        </p>
+        {submission.queued ? null : (
+          <StockBalanceLine balance={submission.balance} />
+        )}
+      </div>
+      <PanelOpenReason />
+      <div className="flex flex-wrap gap-3">
+        {fromSale ? (
+          <LinkButton href={SALE_PATH} onClick={returnToSale}>
+            Voltar para a venda
+          </LinkButton>
+        ) : null}
+        <Button
+          onClick={onClose}
+          type="button"
+          variant={fromSale ? "ghost" : "default"}
+        >
+          Fechar
+        </Button>
+      </div>
+    </InsetBlock>
+  );
+}
+
 /**
  * One stock command on one variant, in two steps: fill in and review, then
  * confirm. An unknown outcome locks the attempt and a retry resends the same
@@ -240,6 +319,7 @@ function StockBalanceLine({ balance }: { balance: InventoryBalanceReadModel }) {
  */
 export function StockCommandPanel({
   action,
+  fromSale = false,
   local,
   onBalance,
   onClose,
@@ -545,38 +625,14 @@ export function StockCommandPanel({
 
   if (submission.phase === "success") {
     return (
-      <InsetBlock
-        aria-labelledby={`${prefix}-title`}
-        className="grid gap-3"
-        role="region"
-      >
-        <div
-          className="focus-ring grid gap-1 rounded-sm"
-          ref={statusRef}
-          role="status"
-          tabIndex={-1}
-        >
-          <h3
-            className="flex items-center gap-2 text-section"
-            id={`${prefix}-title`}
-          >
-            <CheckIcon aria-hidden="true" className="size-4 shrink-0" />
-            {labels.title}
-          </h3>
-          <p>
-            <MoneyText inline text={submission.message} />
-          </p>
-          {submission.queued ? null : (
-            <StockBalanceLine balance={submission.balance} />
-          )}
-        </div>
-        <PanelOpenReason />
-        <div>
-          <Button onClick={onClose} type="button">
-            Fechar
-          </Button>
-        </div>
-      </InsetBlock>
+      <SuccessView
+        fromSale={fromSale}
+        onClose={onClose}
+        prefix={prefix}
+        statusRef={statusRef}
+        submission={submission}
+        title={labels.title}
+      />
     );
   }
 

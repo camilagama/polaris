@@ -76,6 +76,7 @@ import {
 import { RowActions, triggerId } from "./stock-row-actions";
 import { type StockTarget, stockTarget } from "./stock-target";
 import { useStockAttention } from "./use-stock-attention";
+import { readStockEntryRequest } from "./stock-entry-link";
 import { useStockEntryLink } from "./use-stock-entry-link";
 import { useStockList } from "./use-stock-list";
 import {
@@ -87,6 +88,8 @@ interface OpenCommand {
   action: StockAction;
   /** Opened by the link from the sale: it stands above the list, whether or not the list holds the variant. */
   standalone: boolean;
+  /** The panel the link of the sale opened: its success offers the way back to the sale. */
+  fromSale?: boolean;
   /** The quantity the link from the sale asks the receive panel to open with. */
   quantity?: number;
   /** The balance as the row showed it when the panel opened. */
@@ -393,6 +396,10 @@ export function InventoryPage() {
     return read;
   }, [reloadList]);
   const [open, setOpen] = useState<OpenCommand | null>(null);
+  // read in the first render: the hook below takes the parameters out of the address right after it
+  const [entryFromSale] = useState(
+    () => readStockEntryRequest(window.location.search)?.fromSale === true
+  );
   const entryLink = useStockEntryLink(organizationId, offlineWorkspace);
   const offlineRef = useRef(offline);
   offlineRef.current = offline;
@@ -400,6 +407,7 @@ export function InventoryPage() {
     if (entryLink.status === "found") {
       setOpen({
         action: "receive",
+        fromSale: entryFromSale,
         quantity: entryLink.quantity,
         standalone: true,
         target: stockTarget(entryLink.entry, {
@@ -407,7 +415,7 @@ export function InventoryPage() {
         }),
       });
     }
-  }, [entryLink]);
+  }, [entryFromSale, entryLink]);
   const today = useStoreToday(organization.timezone);
   const view = stockListView(state, filters, offline, lowStockThreshold);
   const more = stockMoreView(state, listKey);
@@ -598,6 +606,7 @@ export function InventoryPage() {
         <Block variant="plain">
           <StockCommandPanel
             action={open.action}
+            fromSale={open.fromSale}
             key={`${open.target.variantId}-${open.action}`}
             local={offlineWorkspace ?? undefined}
             onBalance={applyBalance}
