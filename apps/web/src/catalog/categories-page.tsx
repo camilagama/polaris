@@ -6,10 +6,14 @@ import { ResultNotice } from "@/ui/result-notice";
 import { useFeedbackFocus } from "@/ui/use-feedback-focus";
 import { HelpTip } from "@/ui/help-tip";
 import { SegmentedFilter } from "@/ui/segmented-filter";
+import { useConnectionNoticeForm } from "../app-shell/connection-required-notice";
 import { ScreenTitle, TitleLine, useInTab } from "../app-shell/screen-title";
 import { FormDialogFrame } from "../expenses/form-dialog-frame";
 import { categoryFormOrigin, useFormDialog } from "../expenses/use-form-dialog";
-import { useConnectionOnline } from "../lib/browser-connection";
+import {
+  useConnectionOnline,
+  useConnectionReturn,
+} from "../lib/browser-connection";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { type NewestRead, overtakenResult } from "../lib/newest-read";
 import { NOTHING_CHANGED_TEXT } from "../lib/nothing-changed-text";
@@ -48,7 +52,7 @@ export function CategoriesPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [refreshVersion, setRefreshVersion] = useState(0);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const feedbackRef = useRef<HTMLDivElement>(null);
   // the list read again after a save keeps its rows (a refusal reads through loadList and never shows the skeleton): the
   // row that opened the dialog holds the focus on return, and the list does not blink into the skeleton under the notice
@@ -120,6 +124,12 @@ export function CategoriesPage() {
     () => setRefreshVersion((version) => version + 1),
     []
   );
+  // the error notice takes the place of the list, so with it on screen there is no list to keep
+  useConnectionReturn(() => {
+    if (loadError !== null) {
+      refresh();
+    }
+  });
   // a closed form holds nothing, so the screen holds for the drafts it left, or the tab is dropped and they go with
   // it. A category known to be gone has no form to bring its draft back, so that one holds nothing
   const [hasNewDraft, setHasNewDraft] = useState(false);
@@ -181,6 +191,10 @@ export function CategoriesPage() {
     }
   }, [close]);
   const handleNew = useCallback(() => openForm("new"), [openForm]);
+  const listShown = !isLoading && loadError === null;
+  useConnectionNoticeForm(
+    listShown || form.open || hasNewDraft || renameDraftOf !== null
+  );
 
   const savingForm =
     pendingAction === "create" || pendingAction?.startsWith("rename:") === true;

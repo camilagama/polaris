@@ -7,6 +7,7 @@ import {
   type ComponentProps,
   type RefObject,
   useCallback,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -58,6 +59,8 @@ interface ExpenseRulesPanelProps {
    * when the list is read.
    */
   onChanged: () => Promise<void>;
+  /** Whether the form of this part is open or keeps something typed, for the sentence of the offline strip. */
+  onTypingHeld?: ((held: boolean) => void) | undefined;
   organizationId: string;
   /** The title of the screen: it takes the focus when the notice of a failed read leaves under the retry button. */
   titleRef?: RefObject<HTMLElement | null>;
@@ -376,6 +379,7 @@ export function ExpenseRulesPanel({
   categories,
   enabled,
   onChanged,
+  onTypingHeld,
   organizationId,
   titleRef,
   today,
@@ -399,6 +403,10 @@ export function ExpenseRulesPanel({
     originOf: ruleFormOrigin,
   });
   const { close: closeForm, editing, openForm } = form;
+  const typingHeld = form.open || form.hasDraft;
+  useEffect(() => {
+    onTypingHeld?.(typingHeld);
+  }, [onTypingHeld, typingHeld]);
   const handleNew = useCallback(() => openForm("new"), [openForm]);
   const handleRetry = useCallback(() => {
     reload();
