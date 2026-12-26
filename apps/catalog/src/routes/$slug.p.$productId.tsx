@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { productHead } from "../seo";
 import { getProduct } from "../server/catalog";
-import { ProductView, useFooterHref } from "../views";
+import { ProductView, useFooterHref, useListCursor } from "../views";
 
 export const Route = createFileRoute("/$slug/p/$productId")({
   loader: ({ params }) =>
@@ -20,8 +20,10 @@ export const Route = createFileRoute("/$slug/p/$productId")({
 function ProductDetail() {
   const { origin, product, profile } = Route.useLoaderData();
   const { slug } = Route.useParams();
+  const after = useListCursor();
   return (
     <ProductView
+      {...(after === undefined ? {} : { after })}
       footerHref={useFooterHref()}
       origin={origin}
       product={product}

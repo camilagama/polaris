@@ -211,6 +211,17 @@ const horizonteProducts: PublicCatalogPage["products"] = [
   })),
 ];
 
+/** The pages behind the extra cards: the second page of the paginated store is made of them. */
+const EXTRA_PRODUCTS: PublicCatalogProduct[] = EXTRA.map(
+  ([name, price], index) => ({
+    description: null,
+    id: id(10 + index),
+    media: [],
+    name,
+    variants: [{ id: id(220 + index), label: null, price }],
+  })
+);
+
 /** The pages of the paginated store: the first four products and then the rest. */
 const PAGE_SIZE_OF_PAGINADA = 4;
 
@@ -234,7 +245,7 @@ const reader: PublicCatalogReader = {
   product: (slug, productId) =>
     Promise.resolve(
       STORES[slug]
-        ? ([...PRODUCTS, POUCO_PRODUCT, LINHAS_PRODUCT].find(
+        ? ([...PRODUCTS, ...EXTRA_PRODUCTS, POUCO_PRODUCT, LINHAS_PRODUCT].find(
             (product) => product.id === productId
           ) ?? null)
         : null

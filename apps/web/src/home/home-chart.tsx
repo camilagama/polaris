@@ -277,11 +277,12 @@ export function ChartBlock({
 
 /**
  * The block while the period is read: the shape of the one that comes. The best-day line and the period are two bars, and the
- * plot is the chart's own loading state (the grid that pulses and "Carregando"), in a box of the height the drawing will
+ * plot is the chart's own loading state (the grid and "Carregando"), in a box of the height the drawing will
  * have, so the block does not change height when the chart arrives.
  */
 export function ChartBlockSkeleton({ grouped = false }: { grouped?: boolean }) {
   const { height: least, still } = usePlotHeight();
+  const { box, filled: height } = useFilledHeight(least);
   return (
     <BlockSkeleton foot label="Carregando o gráfico…">
       <div aria-hidden="true" className="flex flex-1 flex-col gap-3">
@@ -289,6 +290,7 @@ export function ChartBlockSkeleton({ grouped = false }: { grouped?: boolean }) {
         <div
           className="relative -mt-5 flex-1"
           data-chart-skeleton=""
+          ref={box}
           style={{ minHeight: least + EXTRA_HEIGHT }}
         >
           <div className="absolute inset-0">
@@ -297,7 +299,7 @@ export function ChartBlockSkeleton({ grouped = false }: { grouped?: boolean }) {
               data={[]}
               failed={null}
               formatValue={moneyText}
-              height={least}
+              height={height}
               label="Carregando o gráfico"
               loading
               loadingLabel="Carregando"

@@ -3889,6 +3889,13 @@ O comportamento está no `DESIGN.md` ("Peças de padrão"); aqui fica o estado d
 | Catálogo público | Em revisão | O botão da loja e o "Perguntar no WhatsApp" do produto completam o 55 do celular brasileiro salvo sem ele, inclusive nos já salvos; o dado guardado e o formulário não mudam ([public-catalog.md](../docs/business-rules/public-catalog.md)). |
 | Fora | Outro item | Telefone fixo de 10 dígitos sem o 55 e WhatsApp de cliente no app. |
 
+### Catálogo público: o botão da loja volta à mesma página (corte de 26/12/2026, EK; sem migration)
+
+| Item | Estado | Detalhe |
+| --- | --- | --- |
+| Catálogo público | Em revisão | O botão com o nome da loja, no produto, volta à página da lista de onde o visitante saiu; por link direto, em aba nova e sem JavaScript vai à primeira. O endereço do produto não muda. |
+| Fora | Outro item | Busca ou filtro no catálogo e rolagem até o cartão. |
+
 ### Recorrente vencida conta no resultado sem abrir Despesas (corte de 26/12/2026, EI; sem migration)
 
 | Item | Estado | Detalhe |
