@@ -25,6 +25,7 @@ import {
 } from "@/ui/combobox";
 import { EmptyState } from "@/ui/empty-state";
 import { Field, FieldError, FieldLabel } from "@/ui/field";
+import { MoneyText } from "@/ui/hidden-values";
 import { InputGroup, InputGroupAddon } from "@/ui/input-group";
 import { RetryButton } from "@/ui/retry-button";
 import { NAME_CLASS } from "@/ui/title-class";
@@ -140,7 +141,7 @@ function VariantOption({
   );
 }
 
-/** What a suggestion says: the full name, then the balance and the SKU (the warning tone when there is no balance). */
+/** What a suggestion says: the full name, then the balance, the list price and the SKU (the warning tone when there is no balance). */
 export function VariantOptionText({ option }: { option: PickerOption }) {
   return (
     <>
@@ -151,7 +152,7 @@ export function VariantOptionText({ option }: { option: PickerOption }) {
           option.tone === "warning" ? "text-warning" : "text-muted-foreground"
         )}
       >
-        {option.detail}
+        <MoneyText inline text={option.detail} />
       </span>
     </>
   );
