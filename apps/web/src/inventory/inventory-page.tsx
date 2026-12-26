@@ -25,7 +25,7 @@ import { MoneyText } from "@/ui/hidden-values";
 import { LabeledValue } from "@/ui/labeled-value";
 import { LinkButton } from "@/ui/link-button";
 import { ListBlock } from "@/ui/list-block";
-import { ListNoResult, ListNoticeBody } from "@/ui/list-notice";
+import { ListNoResult, NoResultNotice } from "@/ui/list-notice";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { RefreshButton } from "@/ui/refresh-button";
 import { ResultAlert } from "@/ui/result-notice";
@@ -383,7 +383,9 @@ function restOfKeptList(view: StockListView, onClearFilters: () => void) {
   }
   return (
     <ListBlock.Row className="block py-6">
-      <ListNoticeBody>{frameNotice(view, onClearFilters)}</ListNoticeBody>
+      <NoResultNotice action={clearFiltersAction(view, onClearFilters)}>
+        {view.message}
+      </NoResultNotice>
     </ListBlock.Row>
   );
 }
@@ -403,6 +405,18 @@ const LIST_TITLE = "Saldos em estoque";
 /** The first control of a row in DOM order: the link to the product, else the first command. */
 const STOCK_ROW_CONTROL = "a[href], button:not(:disabled)";
 
+/** The way out of the filters under the sentence of a search or filter with no result. */
+function clearFiltersAction(
+  view: Extract<StockListView, { kind: "empty" }>,
+  onClearFilters: () => void
+) {
+  return view.clearFilters ? (
+    <Button onClick={onClearFilters} type="button" variant="outline">
+      Limpar filtros
+    </Button>
+  ) : null;
+}
+
 /** The sentence of a search or filter with no result, in the panel of the frame, with the way out of the filters; nothing for the other states. */
 function frameNotice(view: StockListView, onClearFilters: () => void) {
   if (view.kind !== "empty") {
@@ -411,11 +425,7 @@ function frameNotice(view: StockListView, onClearFilters: () => void) {
   return (
     <>
       <ListNoResult>{view.message}</ListNoResult>
-      {view.clearFilters ? (
-        <Button onClick={onClearFilters} type="button" variant="outline">
-          Limpar filtros
-        </Button>
-      ) : null}
+      {clearFiltersAction(view, onClearFilters)}
     </>
   );
 }

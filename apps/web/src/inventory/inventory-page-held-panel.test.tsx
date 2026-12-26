@@ -373,7 +373,10 @@ describe("o digitado não sai da tela", () => {
     more.focus();
     fireEvent.click(more);
     await screen.findByText("Agenda");
-    expect(rowsOf("Agenda")[0]?.contains(document.activeElement)).toBe(true);
+    // the focus moves in an effect, after the rows are on the page
+    await waitFor(() =>
+      expect(rowsOf("Agenda")[0]?.contains(document.activeElement)).toBe(true)
+    );
     receiptKept();
   });
 });
