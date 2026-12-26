@@ -39,6 +39,22 @@ export function mailtoHref(address: string): string {
   return `mailto:${encodeURIComponent(address.slice(0, at))}${address.slice(at)}`;
 }
 
+const SUPPORT_SUBJECT = "Polaris: ajuda";
+/** What the person fills in; nothing of the account or of the store goes into the link. */
+const SUPPORT_SCRIPT = ["Nome da loja: ", "", "O que aconteceu: "];
+
+/** `encodeURIComponent` and not `URLSearchParams`: a mail app reads a `+` as a plus sign, not as a space. */
+export function supportMailtoHref(
+  address: string,
+  version: string | null
+): string {
+  const lines =
+    version === null ? SUPPORT_SCRIPT : [...SUPPORT_SCRIPT, "", "", version];
+  const subject = encodeURIComponent(SUPPORT_SUBJECT);
+  const body = encodeURIComponent(lines.join("\r\n"));
+  return `${mailtoHref(address)}?subject=${subject}&body=${body}`;
+}
+
 const contact = supportContactOf({
   VITE_LEGAL_CONTATO_EMAIL: import.meta.env.VITE_LEGAL_CONTATO_EMAIL,
   VITE_LEGAL_DPO_EMAIL: import.meta.env.VITE_LEGAL_DPO_EMAIL,
