@@ -4,7 +4,7 @@ Os endereços que o app abre fora dos 9 destinos da lateral: Pendências (no she
 
 ## Sub-features
 
-- `pendencias` `/attention`: os registros deste aparelho que o servidor recusou; o item "Pendências" aparece no menu depois de "Histórico" só enquanto houver algum.
+- `pendencias` `/attention`: os registros deste aparelho que o servidor recusou; o item "Pendências" aparece no menu depois de "Histórico" só enquanto houver algum. O cartão de venda recusada traz a `list "Itens desta venda"` ("2 × Camiseta · Azul / M", ou "2 × produto que não está mais neste aparelho") entre o texto e "Detalhes".
 - `entrada` `/entrar`, `/criar-conta`, `/confirmar-email`, `/esqueci-a-senha`, `/redefinir-senha` e `/desbloquear`.
 - `legais` `/termos` (Termos de Uso) e `/privacidade` (Política de Privacidade), públicas.
 - `aceite` `/aceite`: "Termos de Uso e Política de Privacidade", caixa de aceite e "Aceitar e continuar".
@@ -36,7 +36,7 @@ Preconditions:
 - **Endereço antigo.** `await page.goto("/categories")` termina em `/products?aba=categorias`; `/dashboard?aba=despesas&ver=categorias` em `/expenses?ver=categorias`; `/subscription` em `/configuracoes?aba=assinatura`; `/public-catalog` em `/configuracoes?aba=catalogo-publico`; `/devices` em `/conta?aba=aparelhos`; `/payment-profiles` em `/configuracoes`; `/conta/seguranca` e `/configuracoes?aba=senha` em `/conta` (com a senha desligada e sem o runtime, `/conta` volta ao Início). Provado nesta skill.
 - **Loja encerrada.** Encerrar apaga o acesso à loja de teste: use uma loja que não vai mais servir (`seed vazia` numa loja própria) e confirme pelo nome no diálogo. Depois, `$V snap /loja-encerrada`: o `h1` é "{nome} está encerrada". Sem loja encerrada, o `h1` é "Loja encerrada" com "Não encontramos uma loja encerrada nesta conta.". Os estados de cada fase, com a API simulada, estão em `apps/web/e2e/closed-store.e2e.ts`; o diálogo de encerrar em `apps/web/e2e/close-store.e2e.ts`.
 - **Parar as dicas.** O preview do e2e-real leva `UNSUBSCRIBE_TOKEN_SECRET` derivado do segredo do run (`unsubscribeTokenSecretOf` em `apps/web/e2e-real/run-environment.ts`). Num drive em `drives/local/`, leia `run.secret` de `/tmp/polaris-verify/<id>/state.json`, derive o segredo do mesmo jeito, pegue o `user.id` de `page.request.get("/api/auth/get-session")` e monte o token com `createUnsubscribeToken` (`apps/web/src/server/tips-stop/unsubscribe-token.ts`). `page.goto("/api/parar-dicas?t=<token>")` mostra `getByRole("heading", { level: 1, name: "Parar de receber as dicas?" })`; o clique em "Parar de receber" grava uma linha em `email_opt_outs` (`$V sql "SELECT count(*) FROM email_opt_outs"`, que não cresce ao repetir). Provado nesta skill; os estados e o reflow em `apps/web/e2e/parar-dicas-reflow.e2e.ts`. Os 21 pedidos que dão 429 seguram o endereço da loja por um minuto: deixe para o fim.
-- **Pendências.** Precisa de um registro recusado no aparelho, o que a pilha real com loja Free não produz: os estados estão no laboratório (`apps/web/e2e-pwa/ui-device-states.ts`, `attentionStates`).
+- **Pendências.** Precisa de um registro recusado no aparelho, o que a pilha real com loja Free não produz: os estados estão no laboratório (`apps/web/e2e-pwa/ui-device-states.ts`, `attentionStates`). Na pilha real, com `launch --runtime` e a loja `pro`: guarde uma venda sem conexão, baixe o saldo de um item por outro contexto do navegador e devolva a rede; a venda volta recusada por estoque.
 
 ## Gotchas
 
