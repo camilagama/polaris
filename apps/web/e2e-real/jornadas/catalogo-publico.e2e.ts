@@ -517,7 +517,12 @@ test("catálogo público: o interruptor, a escolha dos produtos e o downgrade qu
   await expect(page.getByText("Perfil salvo.")).toBeVisible();
   await page.getByRole("button", { name: "Ligar catálogo" }).click();
   await expect(page.getByText("Catálogo ligado.")).toBeVisible();
-  await expect(page.getByText(LIVE, { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(
+      "No ar, mas sem nenhum produto. Escolha em Produtos, abaixo, o que aparece.",
+      { exact: true }
+    )
+  ).toBeVisible();
   await expect
     .poll(async () => (await storedProfiles(sql, organizationId))[0])
     .toMatchObject({ published: true, version: 2 });
