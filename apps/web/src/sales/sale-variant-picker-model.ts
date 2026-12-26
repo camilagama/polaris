@@ -6,7 +6,7 @@ import type {
 import { STOCK_QUERY_MAX } from "../catalog/products-link-model";
 import { variantFullLabel } from "../inventory/stock-target";
 import { countText } from "../lib/count-text";
-import { formatQuantity } from "../lib/format";
+import { formatBrlAmount, formatQuantity } from "../lib/format";
 import { readErrorMessage } from "../lib/rpc-error";
 import {
   type ItemDraft,
@@ -110,22 +110,29 @@ function stockText(entry: InventoryBalanceEntryReadModel): string {
     : `Saldo ${formatQuantity(entry.quantity)}`;
 }
 
+/** The list faces the customer at the counter: it says the list price, never the average cost. */
+function detailText(entry: InventoryBalanceEntryReadModel): string {
+  const parts = [stockText(entry)];
+  if (entry.listPrice !== null) {
+    // the no-break space keeps the label with its amount when the line wraps
+    parts.push(`Tabela\u00a0${formatBrlAmount(entry.listPrice)}`);
+  }
+  if (entry.sku) {
+    parts.push(`SKU ${entry.sku}`);
+  }
+  return parts.join(" · ");
+}
+
 export function pickerOptions(
   entries: readonly InventoryBalanceEntryReadModel[]
 ): PickerOption[] {
-  return entries.map((entry) => {
-    const parts = [stockText(entry)];
-    if (entry.sku) {
-      parts.push(`SKU ${entry.sku}`);
-    }
-    return {
-      detail: parts.join(" · "),
-      entry,
-      id: entry.variantId,
-      label: variantFullLabel(entry),
-      tone: entry.quantity === 0 ? "warning" : "ok",
-    };
-  });
+  return entries.map((entry) => ({
+    detail: detailText(entry),
+    entry,
+    id: entry.variantId,
+    label: variantFullLabel(entry),
+    tone: entry.quantity === 0 ? "warning" : "ok",
+  }));
 }
 
 export type PickerView =
