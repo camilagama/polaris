@@ -46,8 +46,7 @@ const SHIRT = /Camiseta básica/;
 
 const SEPTEMBER_BEST_DAY = /^Melhor dia: \d\d\/09, R\$ [\d.]+,\d\d$/;
 
-const PRODUCT_LINK =
-  /\/products\?produto=0199c2d0-0000-7000-8000-0000000000b1$/;
+const STOCK_WITHOUT_BALANCE = /\/inventory\?filtro=sem-saldo$/;
 
 /**
  * The estimate of the goal of `23/10` (v7 § 3 item 9): R$ 2.670,60 measured, plus the 7 whole days before today (16 to
@@ -1573,15 +1572,13 @@ test.describe("loja sem venda: o checklist (AC-22, AC-23)", () => {
     expect(taken).toEqual({ direct: 1, queued: 0 });
   });
 
-  test("produto sem quantidade: 'Dar entrada no estoque' abre o painel do produto", async ({
+  test("produto sem quantidade: 'Dar entrada no estoque' abre o Estoque em \"Sem saldo\"", async ({
     page,
   }) => {
-    await openHome(
-      page,
-      new FakeServer(
-        empty({ all: 1, unknownCost: 1, withoutStock: 1, withStock: 0 })
-      )
+    const server = new FakeServer(
+      empty({ all: 2, unknownCost: 2, withoutStock: 2, withStock: 0 })
     );
+    await openHome(page, server);
     const checklist = region(page, "Primeiros passos");
     await expect(checklist).toContainText("Cadastrar o 1º produto (feito)");
     await openMenuFoot(page);
@@ -1595,12 +1592,35 @@ test.describe("loja sem venda: o checklist (AC-22, AC-23)", () => {
     const step = checklist.getByRole("link", {
       name: "Dar entrada no estoque",
     });
-    await expect(step).toHaveAttribute("href", `/products?produto=${PRODUCT}`);
-    await page.route("**/rpc/product/**", (route) =>
-      route.abort("internetdisconnected")
-    );
+    await expect(step).toHaveAttribute("href", "/inventory?filtro=sem-saldo");
+    const readsBefore = server.calls.length;
     await step.click();
-    await page.waitForURL(PRODUCT_LINK);
+    await page.waitForURL(STOCK_WITHOUT_BALANCE);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Estoque" })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", {
+        exact: true,
+        name: "Saldo: Sem saldo, editar",
+      })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", {
+        exact: true,
+        name: "Dar entrada no estoque de Produto 1, Variante padrão",
+      })
+    ).toBeEnabled();
+    // limit 50 is the list's own read: the count of the strip above it asks the same filter with limit 100
+    expect(
+      server.calls
+        .slice(readsBefore)
+        .filter(
+          ({ input, procedure }) =>
+            procedure === "inventory/listBalances" && input.limit === 50
+        )
+        .map(({ input }) => input.stock)
+    ).toEqual(["without_stock"]);
   });
 
   test("o link do pé do menu leva ao bloco, vindo de outra tela e de Mais no celular", async ({
@@ -1648,7 +1668,7 @@ test.describe("loja sem venda: o checklist (AC-22, AC-23)", () => {
       "com produto, sem saldo",
       { all: 1, unknownCost: 1, withoutStock: 1, withStock: 0 },
       "products",
-      [`/products?produto=${PRODUCT}`],
+      ["/inventory?filtro=sem-saldo"],
       "Diga quantas unidades você tem para poder vender.",
     ],
     [

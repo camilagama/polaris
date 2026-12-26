@@ -84,7 +84,12 @@ describe.each([
     "product",
     ["/products?novo=1", "/products?importar=1"],
   ],
-  ["a product with no stock", NO_STOCK, "stock", ["/products?produto=p1"]],
+  [
+    "a product with no stock",
+    NO_STOCK,
+    "stock",
+    ["/inventory?filtro=sem-saldo"],
+  ],
   ["a product with stock", WITH_STOCK, "sale", ["/sales"]],
 ] as const)("from 1024 px, with %s", (_name, checklist, kind, links) => {
   const html = block(true, checklist);
@@ -129,7 +134,12 @@ describe.each([
     "product",
     ["/products?novo=1", "/products?importar=1"],
   ],
-  ["a product with no stock", NO_STOCK, "stock", ["/products?produto=p1"]],
+  [
+    "a product with no stock",
+    NO_STOCK,
+    "stock",
+    ["/inventory?filtro=sem-saldo"],
+  ],
   ["a product with stock", WITH_STOCK, "sale", ["/sales"]],
 ] as const)("under 1024 px, with %s", (_name, checklist, kind, links) => {
   const html = block(false, checklist);
