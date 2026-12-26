@@ -466,6 +466,14 @@ export const STOCK_NO_VARIANTS_TITLE = "Nenhuma variante cadastrada.";
 export const STOCK_NO_VARIANTS_SUPPORT =
   "Cadastre um produto para controlar o estoque dele.";
 
+/** Which balance choices can hide a variant that exists. */
+const BALANCE_NARROWS: Record<StockFilter, boolean> = {
+  all: false,
+  low: true,
+  with_stock: true,
+  without_stock: true,
+};
+
 export function stockEmptyMessage(
   filters: StockFilters,
   costUnavailable = false
@@ -475,7 +483,9 @@ export function stockEmptyMessage(
     return STOCK_UNKNOWN_COST_OFFLINE;
   }
   if (query !== "") {
-    return `Nenhuma variante com “${query}”.`;
+    return filters.unknownCost || BALANCE_NARROWS[filters.stock]
+      ? `Nenhuma variante encontrada para “${query}” com estes filtros.`
+      : `Nenhuma variante com “${query}”.`;
   }
   if (filters.unknownCost) {
     return filters.stock === "all"
@@ -483,7 +493,7 @@ export function stockEmptyMessage(
       : "Nenhuma variante sem custo com esse saldo.";
   }
   if (filters.stock === "with_stock") {
-    return "Nenhuma variante com saldo. Use “Receber” para dar entrada no estoque.";
+    return "Nenhuma variante com saldo. Tire o filtro para ver as variantes e dar entrada no estoque.";
   }
   if (filters.stock === "low") {
     return "Nenhuma variante com saldo baixo.";
