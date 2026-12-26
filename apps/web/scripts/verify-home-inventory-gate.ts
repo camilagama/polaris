@@ -22,7 +22,6 @@ import {
 } from "../../../packages/db/scripts/sales-gate-support";
 import {
   checklistOf,
-  firstProductId,
   hasStock,
   stockOf,
   type WideEntry,
@@ -37,10 +36,10 @@ import {
  * row, one with a known cost and one without, with and without stock:
  *   1. the variant with no balance row arrives in the wide list with quantity 0 and no cost, and the filters count it
  *      (AC-3: otherwise the derivation would be a lie, and the cut goes back to its designer);
- *   2. the derived values equal the filtered reads in a full catalog, an empty one and one that has only variants
- *      with no stock beside an archived one with stock;
- *   3. wrong derivations (`>= 0`, archived ones counted, a cost of zero taken for no cost, the first active product in
- *      the place of the first) give another answer in these catalogs: the catalog tells them apart. What fails when
+ *   2. the derived values equal the filtered reads in a full catalog, an empty one, one that has only variants
+ *      with no stock beside an archived one with stock, and one with only archived products (no first product);
+ *   3. wrong derivations (`>= 0`, archived ones counted, a cost of zero taken for no cost, an archived product taken
+ *      for the first) give another answer in these catalogs: the catalog tells them apart. What fails when
  *      `home-inventory.ts` itself is wrong are the equalities of 2.
  */
 const expectedDatabase =
@@ -152,7 +151,7 @@ async function run() {
         quantity: 7,
       });
       await archive(full, archivedStocked.productId, archivedStocked.version);
-      await named(full, "B com estoque e custo", {
+      const firstActive = await named(full, "B com estoque e custo", {
         cost: "10.00",
         quantity: 5,
       });
@@ -194,6 +193,19 @@ async function run() {
       await named(zeros, "B zerado sem custo", { cost: null, quantity: 0 });
       await withoutRow(zeros, "C sem linha de saldo");
 
+      const onlyArchived = await tenant("only archived");
+      const onlyArchivedStocked = await named(
+        onlyArchived,
+        "A arquivado com estoque",
+        { cost: "4.00", quantity: 7 }
+      );
+      await archive(
+        onlyArchived,
+        onlyArchivedStocked.productId,
+        onlyArchivedStocked.version
+      );
+      await withoutRow(onlyArchived, "B arquivado sem linha", true);
+
       // ----------------------------- what the page read before: four filtered reads, and the wide one
       const read = (
         owner: TenantFixture,
@@ -203,9 +215,7 @@ async function run() {
           listInventoryBalances(tx, identity, options)
         );
       const before = async (owner: TenantFixture) => {
-        const [product] = (
-          await read(owner, { includeArchived: true, limit: 1 })
-        ).entries;
+        const [product] = (await read(owner, { limit: 1 })).entries;
         const stocked = await read(owner, { limit: 1, stock: "with_stock" });
         const withoutStock = await read(owner, {
           limit: 100,
@@ -274,8 +284,8 @@ async function run() {
       assert.deepEqual(derive(fullWide), expectedFull);
       assert.equal(
         expectedFull.checklist.firstProductId,
-        archivedStocked.productId,
-        "the first product is the archived one: the order of the list, not the first active"
+        firstActive.productId,
+        "the first product is the first active one, past the archived one that comes before it"
       );
       assert.equal(expectedFull.checklist.hasStock, true);
       notes += 1;
@@ -300,6 +310,21 @@ async function run() {
         "an archived product's stock is not the store's stock"
       );
       assert.equal(expectedZeros.stock.withoutStock.count, 2);
+      notes += 1;
+
+      const onlyArchivedWide = await wide(onlyArchived);
+      assert.equal(
+        onlyArchivedWide.length,
+        2,
+        "the archived products are in the wide list"
+      );
+      const expectedOnlyArchived = await before(onlyArchived);
+      assert.deepEqual(derive(onlyArchivedWide), expectedOnlyArchived);
+      assert.equal(
+        expectedOnlyArchived.checklist.firstProductId,
+        null,
+        "with only archived products there is no first product"
+      );
       notes += 1;
 
       // 3. mutants of the derivation that these catalogs tell apart
@@ -344,8 +369,8 @@ async function run() {
         },
         {
           differs: () =>
-            fullWide.find(active)?.productId !== firstProductId(fullWide),
-          name: "the first active product in the place of the first",
+            fullWide[0]?.productId !== expectedFull.checklist.firstProductId,
+          name: "an archived product taken for the first",
         },
       ];
       for (const mutant of mutants) {
@@ -356,9 +381,9 @@ async function run() {
       }
       notes += 1;
 
-      assert.equal(notes, 5, "every check of the gate ran");
+      assert.equal(notes, 6, "every check of the gate ran");
       console.log(
-        `gate-note: ${notes} cases passed (the variant with no balance row reads quantity 0 and no cost; the derivation equals the four filtered reads in a full, an empty and a stockless catalog; the seeded catalog tells ${mutants.length} wrong derivations apart)`
+        `gate-note: ${notes} cases passed (the variant with no balance row reads quantity 0 and no cost; the derivation equals the four filtered reads in a full, an empty, a stockless and an all archived catalog; the seeded catalog tells ${mutants.length} wrong derivations apart)`
       );
       console.log(
         JSON.stringify(

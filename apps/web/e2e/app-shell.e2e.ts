@@ -1373,7 +1373,10 @@ async function expectHelpPage(page: Page) {
     name: `Escrever para o suporte: ${SUPPORT_ADDRESS}`,
   });
   await expect(support).toHaveText(SUPPORT_ADDRESS);
-  await expect(support).toHaveAttribute("href", `mailto:${SUPPORT_ADDRESS}`);
+  await expect(support).toHaveAttribute(
+    "href",
+    `mailto:${SUPPORT_ADDRESS}?subject=Polaris%3A%20ajuda&body=Nome%20da%20loja%3A%20%0D%0A%0D%0AO%20que%20aconteceu%3A%20`
+  );
   await expect(page.getByRole("link", { name: DPO_LINK })).toHaveAttribute(
     "href",
     MAILTO
