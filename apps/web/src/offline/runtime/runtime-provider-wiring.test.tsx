@@ -382,6 +382,17 @@ describe("a conexão que o runtime enxerga", () => {
     expect(dependencies.isOnline()).toBe(false);
   });
 
+  // sem este "não", Sair com a fila só de recusadas não faz chamada nenhuma e culpa a recusa, não a rede
+  it("sem rede, o Sair não tenta enviar a fila", async () => {
+    await mount();
+    const dependencies = world.dependencies[0] as RuntimeDependencies;
+    expect(dependencies.mayTry?.()).toBe(true);
+
+    await setNetwork(false);
+
+    expect(dependencies.mayTry?.()).toBe(false);
+  });
+
   it("o aparelho é registrado sem nome tirado do navegador", async () => {
     await mount();
 
