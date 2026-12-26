@@ -402,10 +402,7 @@ export function AcceptancePage() {
     return () => window.removeEventListener("online", retry);
   }, [load]);
 
-  const handleRetry = useCallback(() => {
-    setVersionChanged(false);
-    setRound((value) => value + 1);
-  }, []);
+  const handleRetry = useCallback(() => setRound((value) => value + 1), []);
   const handleVersionChanged = useCallback(() => {
     setVersionChanged(true);
     setRound((value) => value + 1);
