@@ -961,11 +961,12 @@ export function useSaleCustomerLink(input: {
     !changedWhileOpen &&
     asking === "assign" &&
     chooseAction?.action === "reassign";
-  // never while sending nor on the save itself, after which the dialog fades with the words it was sent with
+  // never while sending; the save closes the dialog in the render of its result, so it fades with the words it was sent
+  // with, and a success still on screen is an earlier one
   if (
     choosing &&
     !alreadyTaken &&
-    (status.kind === "idle" || status.kind === "error") &&
+    status.kind !== "submitting" &&
     chooseAction &&
     chooseAction.action !== asking
   ) {

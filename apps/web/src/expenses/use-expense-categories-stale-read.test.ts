@@ -236,7 +236,7 @@ describe("useExpenseCategories: a save while a read is in flight", () => {
     });
     await settle();
     expect(result.current.state.error).toBe(
-      expenseErrorMessage(failure, "load")
+      expenseErrorMessage(failure, "category-load")
     );
     expect(result.current.state.isLoading).toBe(false);
     expect(summaryOf(result.current.state.categories)).toEqual([
