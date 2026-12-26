@@ -85,7 +85,9 @@ describe("the percent with the values hidden", () => {
 
 describe("no cost of the goods known", () => {
   it("has no footnote for an asterisk that no part carries", () => {
-    render(<PartsBar chain={chain} quality={quality(25)} />);
+    render(
+      <PartsBar chain={{ ...chain, cogs: "0.00" }} quality={quality(25)} />
+    );
 
     expect(screen.queryByText("*")).toBeNull();
     expect(screen.queryByText(FOOTNOTE)).toBeNull();
@@ -93,7 +95,7 @@ describe("no cost of the goods known", () => {
 });
 
 describe("the block while the figures are read", () => {
-  it("has the three rows the legend will have, so it keeps its height", () => {
+  it("has the three rows the legend will have", () => {
     const loading = render(<PartsBarSkeleton />);
     const names = [...loading.container.querySelectorAll("li")].map(
       (item) => item.textContent

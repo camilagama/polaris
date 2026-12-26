@@ -115,13 +115,23 @@ const OCTOBER = summaryOf("2026-10-01", "2026-10-31", [
   "30.00",
 ]);
 
+const month = (date: string, to: string, netSales: string) => ({
+  date,
+  days: Number(to.slice(8)),
+  netSales,
+  salesCount: 8,
+  to,
+  unknownDays: 0,
+});
+
 const BY_MONTH = {
   daily: [
-    { date: "2026-08-01", netSales: "900.00", salesCount: 9, to: "2026-08-31" },
-    { date: "2026-09-01", netSales: "800.00", salesCount: 8, to: "2026-09-30" },
+    month("2026-07-01", "2026-07-31", "700.00"),
+    month("2026-08-01", "2026-08-31", "900.00"),
+    month("2026-09-01", "2026-09-30", "800.00"),
   ],
   granularity: "month",
-  period: { from: "2026-08-01", to: "2026-09-30" },
+  period: { from: "2026-07-01", to: "2026-09-30" },
 } as unknown as StoredPeriodSummary;
 
 const slider = (name = "Dia do período") =>
@@ -232,7 +242,7 @@ describe("the period under the best day", () => {
 });
 
 describe("the chart that did not open", () => {
-  it("shows the table of the numbers in its place", () => {
+  it("shows the table of the numbers", () => {
     state.failed = true;
     render(<ChartBlock summary={OCTOBER} today={TODAY} />);
 
@@ -248,6 +258,7 @@ describe("the chart that did not open", () => {
       />
     );
 
+    expect(screen.getByText("Sem vendas no período.")).toBeTruthy();
     expect(shownAs()).toBe("hidden");
   });
 });
@@ -273,7 +284,7 @@ describe("a period by month", () => {
 });
 
 describe("the height of the plot", () => {
-  // the plot and the margins of the blocks: the height the drawing takes on the screen
+  // the height set on the drawing, the margins around the plot included
   const drawnHeight = () =>
     (image().firstElementChild as HTMLElement).style.height;
   const resize = (height: number) => {

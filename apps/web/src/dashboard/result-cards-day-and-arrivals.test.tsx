@@ -12,7 +12,7 @@ import { addDays } from "./result-period";
  * day that turns with the screen open, the period the arrow of the sales card opens and the line each card draws.
  */
 
-// the drawing of each sparkline, as what it is told to draw: the values and the color of the line
+// happy-dom lays nothing out, so the lines are not drawn: the stub keeps what each card asks to have drawn
 vi.mock("@/ui/charts/on-demand", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/ui/charts/on-demand")>()),
   OnDemandSparkline: ({ color, values }: SparklineProps) => (
@@ -62,7 +62,6 @@ function quality(unknown: number, sales: number) {
   };
 }
 
-/** A period from `from` with these days, one after the other; the totals are the sums of the days that are known. */
 function summaryOf(
   days: readonly Day[],
   {
@@ -164,17 +163,24 @@ describe("the chips that arrive after the figures", () => {
 });
 
 describe("a day read on the keyboard control", () => {
-  it("writes the date read on the three cards, and the amounts of that day", () => {
-    render(<ResultCards {...base} />);
+  it("writes the date read on the three cards, and the amounts up to that day", () => {
+    const summary = summaryOf([
+      SOLD,
+      { ...SOLD, netSales: "90.00", salesCount: 3 },
+      SOLD,
+    ]);
+    render(<ResultCards {...base} summary={summary} />);
 
-    fireEvent.change(slider("sales"), { target: { value: "0" } });
+    fireEvent.change(slider("sales"), { target: { value: "1" } });
 
     for (const id of ["result", "sales", "ticket"] as const) {
       expect(card(id).querySelector("[data-kpi-date]")?.textContent).toBe(
-        "Até 01/10"
+        "Até 02/10"
       );
     }
-    expect(spoken("sales")).toBe("Até 01/10: R$ 50,00");
+    expect(spoken("result")).toBe("Até 02/10: R$ 80,00");
+    expect(spoken("sales")).toBe("Até 02/10: R$ 140,00");
+    expect(spoken("ticket")).toBe("Até 02/10: R$ 35,00");
   });
 
   it("goes back to the period when the focus leaves the control", () => {
