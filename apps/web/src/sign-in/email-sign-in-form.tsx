@@ -1,6 +1,7 @@
 import {
   type FormEvent,
   type KeyboardEvent,
+  type MouseEvent,
   useCallback,
   useEffect,
   useId,
@@ -23,6 +24,7 @@ import {
   useProgressive,
   useReveal,
 } from "./entry-ui";
+import { carryForgotEmail } from "./forgot-email-memory";
 import { emailProblem, postAuth, signInOutcome } from "./password-model";
 import {
   CREATE_ACCOUNT_LINK,
@@ -159,6 +161,16 @@ export function EmailSignInForm({
     [progressive]
   );
 
+  // only the plain tap: with a modifier the link opens elsewhere, and the e-mail would stay in this tab
+  const handleForgot = useCallback(
+    (event: MouseEvent) => {
+      if (!(event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)) {
+        carryForgotEmail(email);
+      }
+    },
+    [email]
+  );
+
   const submit = useCallback(
     async (event: FormEvent) => {
       event.preventDefault();
@@ -290,7 +302,12 @@ export function EmailSignInForm({
           id={`${formId}-password`}
           label={PASSWORD_LABEL}
           labelAction={
-            <LinkButton href="/esqueci-a-senha" size="sm" variant="ghost">
+            <LinkButton
+              href="/esqueci-a-senha"
+              onClick={handleForgot}
+              size="sm"
+              variant="ghost"
+            >
               {FORGOT_PASSWORD_LINK}
             </LinkButton>
           }
