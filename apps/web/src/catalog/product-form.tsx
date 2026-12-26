@@ -1,4 +1,4 @@
-import type { CategoryReadModel } from "@polaris/contracts";
+import type { CategoryReadModel, ProductReadModel } from "@polaris/contracts";
 import {
   isBlankProductName,
   MAX_PRODUCT_DESCRIPTION_LENGTH,
@@ -27,6 +27,7 @@ import { FieldGroup } from "@/ui/field-group";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { focusLater } from "../lib/focus";
 import { formatQuantity } from "../lib/format";
+import { isDraftChanged } from "../lib/unsent-work";
 import { SelectField } from "../sales/sale-fields";
 import { ProductTextAreaField, ProductTextField } from "./product-fields";
 import {
@@ -48,6 +49,35 @@ export const emptyDraft: ProductDraft = {
   description: "",
   name: "",
 };
+
+/** The data of a product as the form shows it, to edit or to compare with what was typed. */
+export function productDraftOf(product: ProductReadModel): ProductDraft {
+  return {
+    ...emptyDraft,
+    categoryId: product.categoryId ?? "",
+    description: product.description ?? "",
+    name: product.name,
+  };
+}
+
+function withoutOuterSpaces(draft: ProductDraft): ProductDraft {
+  return {
+    ...draft,
+    description: draft.description.trim(),
+    name: draft.name.trim(),
+  };
+}
+
+/**
+ * Whether the data differ from what is saved (or from the empty form). A space at either end of the name or the
+ * description is not a change: the server drops it.
+ */
+export function isProductDraftChanged(
+  draft: ProductDraft,
+  saved: ProductDraft
+): boolean {
+  return isDraftChanged(withoutOuterSpaces(draft), withoutOuterSpaces(saved));
+}
 
 /** The `<form>` of the product's data: the footer's button of the dialog submits it from any tab (`form=`). */
 export const PRODUCT_FORM_ID = "product-form";
@@ -275,7 +305,7 @@ export function ProductForm({
       </Collapsible>
       {editing ? null : (
         <p className={cn("col-span-full", SUPPORT_CLASS)}>
-          Variações (cor, tamanho), SKU e fotos ficam nas abas do produto depois
+          Variantes (tamanho, cor), SKU e fotos ficam nas abas do produto depois
           de salvar.
         </p>
       )}

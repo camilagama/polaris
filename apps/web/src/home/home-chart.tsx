@@ -18,7 +18,7 @@ import {
   NO_SALES_IN_PERIOD,
 } from "../dashboard/dashboard-model";
 import { usePlotHeight } from "../dashboard/plot-height";
-import { addressWithPeriod, presetOfPeriod } from "../dashboard/result-period";
+import { resultAddress } from "../dashboard/result-period";
 import {
   bestRowText,
   chartMoneyFormats,
@@ -248,25 +248,22 @@ export function chartHelp(grouped: boolean): string {
 
 /** Vendas por dia of the period the Início looks at: the days up to today, or the months when it is longer than 62 days. */
 export function ChartBlock({
+  addressDay,
   summary,
   today,
 }: {
+  /** The store's day now, for the address of the Resultado; `today` when absent. */
+  addressDay?: string | undefined;
   summary: StoredPeriodSummary;
   today: string;
 }) {
   const grouped = summary.granularity === "month";
   const title = grouped ? "Vendas por mês" : "Vendas por dia";
-  const preset = presetOfPeriod(summary.period, today);
   return (
     <HomeBlock
       footer={{
         capability: "report:read",
-        href: addressWithPeriod(
-          "/dashboard",
-          preset === "custom"
-            ? { custom: summary.period, preset }
-            : { custom: null, preset }
-        ),
+        href: resultAddress(summary.period, addressDay ?? today),
         label: "Ver o resultado",
       }}
       help={{ about: title, text: chartHelp(grouped) }}
