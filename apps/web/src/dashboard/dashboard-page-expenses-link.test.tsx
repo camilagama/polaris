@@ -146,6 +146,15 @@ describe("\u201cVer despesas\u201d opens the month of the figures of the Resulta
     expect(href()).toBe("/expenses?mes=2026-10");
   });
 
+  it("the clock rules the current month even when the server's answer is still of the day before", () => {
+    show(
+      "2026-11-02T15:00:00.000Z",
+      { from: "2026-10-01", to: "2026-10-31" },
+      { generatedAt: "2026-10-31T15:00:00.000Z" }
+    );
+    expect(href()).toBe("/expenses?mes=2026-10");
+  });
+
   it("follows the turn of the month with the screen open", () => {
     show("2026-11-01T02:59:00.000Z", { from: "2026-10-01", to: "2026-10-31" });
     expect(href()).toBe("/expenses");

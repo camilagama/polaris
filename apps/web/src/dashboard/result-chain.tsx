@@ -129,7 +129,7 @@ export function ResultChain({
 }: {
   /** `expense:create`: the line of the period's expenses leads to the screen that registers them only for who can. */
   canCreateExpense: boolean;
-  /** The store's day now: with it, the link opens Despesas on the month of a past period. */
+  /** The store's day now: with it, the link opens Despesas on the month of a period of another month. */
   storeToday?: string;
   summary: StoredPeriodSummary;
 }) {
