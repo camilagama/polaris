@@ -310,14 +310,19 @@ export function ExpensesPage() {
     },
     []
   );
+  // a save that took a filter off draws the rows anew: the focus goes back once the read of the new filters ends
+  const returnAfterRead = useRef<(() => HTMLElement | null) | null>(null);
+  const handleFormOpen = useCallback(() => {
+    // another form has its own place to give the focus back to
+    returnAfterRead.current = null;
+    clearFeedback();
+  }, [clearFeedback]);
   const form = useFormDialog<ExpenseReadModel, ExpenseDraft>({
     busy: busy !== null,
-    onOpen: clearFeedback,
+    onOpen: handleFormOpen,
     originOf: formOrigin,
   });
   const { close: closeForm, editing, openCopy, openForm } = form;
-  // a save that took a filter off draws the rows anew: the focus goes back once the read of the new filters ends
-  const returnAfterRead = useRef<(() => HTMLElement | null) | null>(null);
   useEffect(() => {
     const origin = returnAfterRead.current;
     if (!origin || state.isLoading) {

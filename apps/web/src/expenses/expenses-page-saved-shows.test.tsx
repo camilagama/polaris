@@ -5,6 +5,7 @@ import type {
   ExpenseRuleReadModel,
 } from "@polaris/contracts";
 import {
+  act,
   cleanup,
   configure,
   render,
@@ -22,6 +23,8 @@ const api = vi.hoisted(() => ({
   listCategories: vi.fn(),
   listRules: vi.fn(),
   update: vi.fn(),
+  updateRule: vi.fn(),
+  renameCategory: vi.fn(),
 }));
 
 vi.mock("../lib/orpc", () => ({
@@ -334,6 +337,103 @@ describe("a despesa salva aparece na lista", () => {
     await filteredByFrete();
   });
 
+  it("o conflito de versão na edição não muda o filtro", async () => {
+    api.update.mockRejectedValue(
+      Object.assign(new Error("stale"), { code: "CONFLICT" })
+    );
+    const user = userEvent.setup();
+    renderPage();
+    await onlyFrete(user);
+    await user.click(button("Editar despesa Caixas"));
+    await screen.findByLabelText("Descrição");
+    await chooseCategory(user, "Aluguel");
+
+    await user.click(button("Salvar alterações"));
+
+    await closed();
+    await screen.findByRole("alert");
+    await filteredByFrete();
+  });
+
+  it("a releitura demorada não tira o foco de quem já foi a outro controle", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await onlyFrete(user);
+    await user.click(button("Editar despesa Caixas"));
+    await screen.findByLabelText("Descrição");
+    await chooseCategory(user, "Aluguel");
+    let answer: () => void = () => undefined;
+    api.list.mockImplementation(
+      (input: ListInput) =>
+        new Promise((resolve) => {
+          answer = () => resolve(listOf(input));
+        })
+    );
+    await user.click(button("Salvar alterações"));
+    await closed();
+    await waitFor(() => expect(focused()).toBe("Nova despesa"));
+    tab("Recorrentes").focus();
+
+    answer();
+
+    await listedAs("Aluguel da loja");
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(document.activeElement).toBe(tab("Recorrentes"));
+  });
+
+  it('um formulário aberto durante a releitura fica com o foco de "Nova despesa" ao fechar', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await onlyFrete(user);
+    await user.click(button("Editar despesa Caixas"));
+    await screen.findByLabelText("Descrição");
+    await chooseCategory(user, "Aluguel");
+    let answer: () => void = () => undefined;
+    api.list.mockImplementation(
+      (input: ListInput) =>
+        new Promise((resolve) => {
+          answer = () => resolve(listOf(input));
+        })
+    );
+    await user.click(button("Salvar alterações"));
+    await closed();
+    await user.click(button("Nova despesa"));
+    await screen.findByLabelText("Descrição");
+    await user.keyboard("{Escape}");
+    await closed();
+    await waitFor(() => expect(focused()).toBe("Nova despesa"));
+
+    answer();
+
+    await listedAs("Aluguel da loja");
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(focused()).toBe("Nova despesa");
+  });
+
+  it('"Nova despesa" depois de um "Lançar de novo" devolve o foco a "Nova despesa"', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await listedAs("Caixas");
+    await user.click(button("Mais ações para Caixas"));
+    await user.click(
+      await screen.findByRole("menuitem", {
+        name: "Lançar de novo a despesa Caixas",
+      })
+    );
+    await screen.findByRole("dialog", { name: "Nova despesa" });
+    await user.click(button("Cancelar"));
+    await closed();
+    await user.click(tab("Anuladas"));
+    await screen.findByText("Nenhuma despesa anulada neste período.");
+
+    await launch(user, "Motoboy", "Frete");
+
+    await listedAs("Caixas");
+    await closed();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(focused()).toBe("Nova despesa");
+  });
+
   it("a edição para outra categoria tira o filtro e o foco volta ao Editar da linha", async () => {
     const user = userEvent.setup();
     renderPage();
@@ -471,6 +571,68 @@ describe("a criada aparece na lista das outras partes", () => {
     await listedAs("Internet");
     expect(selected("Ativas")).toBe("true");
     screen.getByText("Recorrente criada.");
+  });
+
+  it('editar uma recorrente pausada continua em "Pausadas"', async () => {
+    const paused: ExpenseRuleReadModel = {
+      amount: "12.00",
+      categoryArchived: false,
+      categoryGroup: "operational",
+      categoryId: FRETE,
+      categoryName: "Frete",
+      createdAt: "2026-11-15T12:00:00.000Z",
+      description: "Internet",
+      endsOn: null,
+      frequency: "monthly",
+      id: "r1",
+      nextOccurrenceOn: "2026-12-15",
+      organizationId,
+      payee: null,
+      startsOn: "2026-11-15",
+      status: "archived",
+      updatedAt: "2026-11-15T12:00:00.000Z",
+      version: 1,
+    };
+    rules = [paused];
+    api.updateRule.mockResolvedValue({ rule: paused });
+    const user = userEvent.setup();
+    renderPage("?ver=recorrentes");
+    await user.click(await screen.findByRole("tab", { name: "Pausadas" }));
+    await user.click(button("Editar despesa recorrente Internet"));
+    await screen.findByLabelText("Descrição");
+
+    await user.click(button("Salvar alterações"));
+
+    await screen.findByText("Recorrente atualizada.");
+    expect(selected("Pausadas")).toBe("true");
+  });
+
+  it('renomear uma categoria arquivada continua em "Arquivadas"', async () => {
+    const archived = category(
+      "c0000000-0000-4000-8000-000000000003",
+      "Brindes",
+      "archived"
+    );
+    api.listCategories.mockResolvedValue({ categories: [archived] });
+    api.renameCategory.mockResolvedValue({
+      category: { ...archived, name: "Mimos", version: 2 },
+    });
+    const user = userEvent.setup();
+    renderPage("?ver=categorias");
+    await user.click(await screen.findByRole("tab", { name: "Arquivadas" }));
+    await user.click(button("Mais ações para Brindes"));
+    await user.click(
+      await screen.findByRole("menuitem", {
+        name: "Renomear categoria Brindes",
+      })
+    );
+    await user.clear(await screen.findByLabelText("Nome da categoria"));
+    await user.type(screen.getByLabelText("Nome da categoria"), "Mimos");
+
+    await user.click(button("Salvar alterações"));
+
+    await screen.findByText("Categoria “Mimos” renomeada.");
+    expect(selected("Arquivadas")).toBe("true");
   });
 
   it('a categoria criada a partir de "Arquivadas" volta para "Ativas"', async () => {
