@@ -100,6 +100,25 @@ function savedMessage(
     : `${base} Ela pertence a ${formatMonthLabel(month)}, que não é o mês exibido.`;
 }
 
+/**
+ * The filters that would keep the saved expense off the list of the month on screen come off; `null` when none does.
+ * One of another month leaves them alone: the notice says where it went.
+ */
+function filtersShowing(
+  saved: Pick<ExpenseInput, "categoryId" | "competenceOn">,
+  shown: ExpenseFilters
+): Pick<ExpenseFilters, "categoryId" | "status"> | null {
+  const categoryId =
+    shown.categoryId === saved.categoryId ? shown.categoryId : "";
+  if (
+    monthOfDay(saved.competenceOn) !== shown.month ||
+    (shown.status === "active" && categoryId === shown.categoryId)
+  ) {
+    return null;
+  }
+  return { categoryId, status: "active" };
+}
+
 /** The home's copy of the days before the month no longer holds once an expense of a past competence changed here. */
 function dropPreviousWindow(organizationId: string, competences: string[]) {
   for (const competenceOn of competences) {
@@ -167,19 +186,14 @@ function expenseMenuTrigger(id: string): HTMLElement | null {
   );
 }
 
-/** What opened the form (or, when its row left the list, the button of a new one): "Nova despesa" or the "Editar" of the expense. */
-function expenseFormOrigin(next: ExpenseReadModel | "new") {
-  return next === "new"
-    ? () => document.querySelector<HTMLElement>("[data-expense-new]")
-    : () =>
-        expenseEditOrigin(next.id) ??
-        document.querySelector<HTMLElement>("[data-expense-new]");
+function expenseNewButton(): HTMLElement | null {
+  return document.querySelector<HTMLElement>("[data-expense-new]");
 }
 
 /** The focus fell to the page (what had it left the list): "Nova despesa" takes it. */
 function focusNewWhenLost() {
   if (focusIsLost()) {
-    document.querySelector<HTMLElement>("[data-expense-new]")?.focus();
+    expenseNewButton()?.focus();
   }
 }
 
@@ -283,12 +297,44 @@ export function ExpensesPage() {
     reloadCategories,
     totalsByCategory,
   ]);
+  // the row "Lançar de novo" started from: its menu is where that form gives the focus back
+  const copiedId = useRef<string | null>(null);
+  /** What opened the form, or the button of a new one when its row left the list. */
+  const formOrigin = useCallback(
+    (next: ExpenseReadModel | "new") => () => {
+      if (next !== "new") {
+        return expenseEditOrigin(next.id) ?? expenseNewButton();
+      }
+      const copied = copiedId.current;
+      return (copied && expenseMenuTrigger(copied)) || expenseNewButton();
+    },
+    []
+  );
+  // a save that took a filter off draws the rows anew: the focus goes back once the read of the new filters ends
+  const returnAfterRead = useRef<(() => HTMLElement | null) | null>(null);
+  const handleFormOpen = useCallback(() => {
+    // another form has its own place to give the focus back to
+    returnAfterRead.current = null;
+    clearFeedback();
+  }, [clearFeedback]);
   const form = useFormDialog<ExpenseReadModel, ExpenseDraft>({
     busy: busy !== null,
-    onOpen: clearFeedback,
-    originOf: expenseFormOrigin,
+    onOpen: handleFormOpen,
+    originOf: formOrigin,
   });
   const { close: closeForm, editing, openCopy, openForm } = form;
+  useEffect(() => {
+    const origin = returnAfterRead.current;
+    if (!origin || state.isLoading) {
+      return;
+    }
+    returnAfterRead.current = null;
+    focusLater(() => {
+      if (focusIsLost() || document.activeElement === expenseNewButton()) {
+        origin()?.focus();
+      }
+    });
+  }, [state]);
   const [categoryTypingHeld, setCategoryTypingHeld] = useState(false);
   const [ruleTypingHeld, setRuleTypingHeld] = useState(false);
   useConnectionNoticeForm(
@@ -357,6 +403,13 @@ export function ExpensesPage() {
         );
       }
       closeForm();
+      const shown = outcome === "ok" ? filtersShowing(input, filters) : null;
+      if (shown) {
+        returnAfterRead.current = formOrigin(target ?? "new");
+        // the new filters read the list themselves
+        setChoices((current) => ({ ...current, ...shown }));
+        return true;
+      }
       const listRead = await refresh();
       // the dialog may have finished closing before the list was read again: the focus went back to the "Editar" of a
       // row the save took out of the list (another month), and fell to the page with it
@@ -369,7 +422,8 @@ export function ExpensesPage() {
     [
       closeForm,
       editing,
-      filters.month,
+      filters,
+      formOrigin,
       organizationId,
       readAfterDoubt,
       refresh,
@@ -458,13 +512,16 @@ export function ExpensesPage() {
       if (view !== "lancamentos") {
         selectView("lancamentos");
       }
+      copiedId.current = null;
       openForm("new", event.currentTarget);
     },
     [openForm, selectView, view]
   );
   const handleRepeat = useCallback(
-    (expense: ExpenseReadModel) =>
-      openCopy(expense, expenseMenuTrigger(expense.id)),
+    (expense: ExpenseReadModel) => {
+      copiedId.current = expense.id;
+      openCopy(expense, expenseMenuTrigger(expense.id));
+    },
     [openCopy]
   );
   const handleMonth = useCallback(
