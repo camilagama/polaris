@@ -612,6 +612,12 @@ h1:focus-visible {
 .empty {
   overflow-wrap: anywhere;
 }
+/* The descriptions of the store and of the product keep the lines the owner typed. Each is the one paragraph without a
+   class in its box: the contacts and the price beside it stay as they are. */
+.store-header p:not([class]),
+.product-info > p:not([class]) {
+  white-space: pre-line;
+}
 /* "Voltar" with a long store name stays on one line and ends in an ellipsis; the arrow keeps its place */
 .crumbs .btn {
   max-width: 100%;
