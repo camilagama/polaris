@@ -2,6 +2,7 @@ import type { CategoryReadModel, ProductReadModel } from "@polaris/contracts";
 import TagIcon from "lucide-react/dist/esm/icons/tag";
 import { type ReactNode, useCallback, useMemo } from "react";
 import { Badge } from "@/ui/badge";
+import { Button } from "@/ui/button";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/ui/dropdown-menu";
 import { EmptyState } from "@/ui/empty-state";
 import { MoneyText } from "@/ui/hidden-values";
@@ -360,6 +361,8 @@ interface ProductListProps extends RowActions {
   pendingAction: string | null;
   /** What loads the next page: the last line of the frame, before the end of the list. */
   loadMore?: ReactNode;
+  /** A new product named after the search; offered on "Ativos" when the search found nobody. */
+  onCreateFromSearch?: () => void;
   /** The products that match the search. */
   products: ProductReadModel[];
   /** The typed search; empty when none. */
@@ -377,6 +380,7 @@ export function ProductList({
   isLoading,
   isOffline,
   loadMore,
+  onCreateFromSearch,
   pendingAction,
   products,
   query,
@@ -424,7 +428,19 @@ export function ProductList({
         className={REGISTRY_LIST_WIDTH}
         count={count}
         emptyNotice={
-          <ListNoResult>Nenhum produto com “{query.trim()}”.</ListNoResult>
+          <>
+            <ListNoResult>Nenhum produto com “{query.trim()}”.</ListNoResult>
+            {status === "active" && onCreateFromSearch ? (
+              <Button
+                data-create-from-search=""
+                onClick={onCreateFromSearch}
+                type="button"
+                variant="outline"
+              >
+                Cadastrar produto
+              </Button>
+            ) : null}
+          </>
         }
         id={PRODUCT_LIST_TITLE_ID}
         state="filtered-empty"
