@@ -454,6 +454,12 @@ export function InventoryPage() {
       focus.title
     ),
   };
+  const noVariantsAtAll = view.kind === "empty" && view.showCatalogLink;
+  // clearing the filters of a store with no active variant takes "Filtrar" away with the whole bar
+  const clearFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    !noVariantsAtAll,
+    focus.title
+  );
   const moreFocus = useLoadMoreFocus({
     controlSelector: STOCK_ROW_CONTROL,
     failed: more.error !== null,
@@ -485,8 +491,9 @@ export function InventoryPage() {
   const handleClearFilters = useCallback(() => {
     // no rule is every pill taken out; the search is not one of them
     setFilters(stockFilters([]));
+    clearFocus.onFocus();
     focusStockFilterAfterClear();
-  }, [setFilters]);
+  }, [clearFocus.onFocus, setFilters]);
   const handleOpen = useCallback(
     (event: MouseEvent<HTMLButtonElement>) => {
       const { stockAction, variantId } = event.currentTarget.dataset;
@@ -564,8 +571,6 @@ export function InventoryPage() {
     framedState !== null,
     loadMoreButton
   );
-  const noVariantsAtAll = view.kind === "empty" && view.showCatalogLink;
-
   const panelMounted = isPanelMounted(
     open,
     view.kind === "ready" ? view.rows : null

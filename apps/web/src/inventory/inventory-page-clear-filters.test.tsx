@@ -96,34 +96,51 @@ describe("Limpar filtros do Estoque sem resultado", () => {
     }
   );
 
-  it("o toque tira todas as pílulas, mantém a busca, relê a lista e leva o foco a Filtrar", async () => {
-    open("/inventory?filtro=sem-custo&busca=caneca&arquivados=1");
-    await screen.findByText(
-      "Nenhuma variante encontrada para “caneca” com estes filtros."
-    );
-    const reads = rpc.listBalances.mock.calls.length;
-    const button = screen.getByRole("button", CLEAR);
-    button.focus();
-    fireEvent.click(button);
+  it.each([
+    ["sem custo", "sem-custo"],
+    ["sem saldo", "sem-saldo"],
+  ])(
+    "com o filtro %s, o toque tira todas as pílulas, mantém a busca, relê a lista e leva o foco a Filtrar",
+    async (_, filter) => {
+      open(`/inventory?filtro=${filter}&busca=caneca&arquivados=1`);
+      await screen.findByText(
+        "Nenhuma variante encontrada para “caneca” com estes filtros."
+      );
+      const reads = rpc.listBalances.mock.calls.length;
+      const button = screen.getByRole("button", CLEAR);
+      button.focus();
+      fireEvent.click(button);
 
-    await screen.findByText("Nenhuma variante com “caneca”.");
-    expect(rpc.listBalances.mock.calls.length).toBeGreaterThan(reads);
-    expect(lastRequest()).toMatchObject({
-      productStatus: "active",
-      query: "caneca",
-      stock: "all",
-    });
-    expect(lastRequest()).not.toHaveProperty("cost");
-    expect(screen.queryByRole("button", REMOVE_PILL)).toBeNull();
-    expect(
-      screen.getByRole<HTMLInputElement>("searchbox", {
-        name: "Buscar no estoque",
-      }).value
-    ).toBe("caneca");
-    expect(screen.queryByRole("button", CLEAR)).toBeNull();
+      await screen.findByText("Nenhuma variante com “caneca”.");
+      expect(rpc.listBalances.mock.calls.length).toBeGreaterThan(reads);
+      expect(lastRequest()).toMatchObject({
+        productStatus: "active",
+        query: "caneca",
+        stock: "all",
+      });
+      expect(lastRequest()).not.toHaveProperty("cost");
+      expect(screen.queryByRole("button", REMOVE_PILL)).toBeNull();
+      expect(
+        screen.getByRole<HTMLInputElement>("searchbox", {
+          name: "Buscar no estoque",
+        }).value
+      ).toBe("caneca");
+      expect(screen.queryByRole("button", CLEAR)).toBeNull();
+      await waitFor(() =>
+        expect(document.activeElement).toBe(
+          screen.getByRole("button", { name: "Filtrar" })
+        )
+      );
+    }
+  );
+
+  it("quando a barra sai junto, o foco vai para o título", async () => {
+    open("/inventory?filtro=sem-saldo");
+    fireEvent.click(await screen.findByRole("button", CLEAR));
+    await screen.findByText("Nenhuma variante cadastrada.");
     await waitFor(() =>
       expect(document.activeElement).toBe(
-        screen.getByRole("button", { name: "Filtrar" })
+        screen.getByRole("heading", { level: 1, name: "Estoque" })
       )
     );
   });
