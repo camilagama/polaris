@@ -491,7 +491,8 @@ const ONLINE_ONLY_ROUTES: readonly RouteId[] = [
 /**
  * Online-only screens that show nothing to type until they load: offline, the connection notice says the
  * screen loads by itself instead of "o que você digitou fica aqui". The public catalog and Formas de receber
- * declare their form once they loaded (`useConnectionNoticeForm`).
+ * declare their form once they loaded (`useConnectionNoticeForm`). Categorias and Despesas are not listed and
+ * declare theirs too: the route's sentence stands for them only until the screen mounts.
  */
 const ONLINE_ONLY_WITHOUT_FORM: readonly RouteId[] = [
   "payment-profiles",

@@ -1,6 +1,6 @@
 import type { ExpenseCategoryReadModel } from "@polaris/contracts";
 import PlusIcon from "lucide-react/dist/esm/icons/plus";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
 import { DropdownMenuItem } from "@/ui/dropdown-menu";
@@ -46,6 +46,8 @@ export type CategoryChange = "create" | "update";
 interface ExpenseCategoriesPanelProps {
   onReadAfterChange?: (() => Promise<void>) | undefined;
   onReload: () => Promise<boolean>;
+  /** Whether the form of this part is open or keeps something typed, for the sentence of the offline strip. */
+  onTypingHeld?: ((held: boolean) => void) | undefined;
   onUpsert: (
     category: ExpenseCategoryReadModel,
     change: CategoryChange
@@ -226,6 +228,7 @@ function useCategoryCommands({
 export function ExpenseCategoriesPanel({
   onReadAfterChange,
   onReload,
+  onTypingHeld,
   onUpsert,
   organizationId,
   state,
@@ -244,6 +247,10 @@ export function ExpenseCategoriesPanel({
     originOf: categoryFormOrigin,
   });
   const { close: closeForm, editing, openForm } = form;
+  const typingHeld = form.open || form.hasDraft;
+  useEffect(() => {
+    onTypingHeld?.(typingHeld);
+  }, [onTypingHeld, typingHeld]);
   const handleNew = useCallback(() => openForm("new"), [openForm]);
   const noticeRef = useRef<HTMLDivElement>(null);
   const handleToggle = useCallback(

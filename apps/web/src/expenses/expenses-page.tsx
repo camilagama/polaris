@@ -20,8 +20,14 @@ import {
   TITLE_ACTION_CLASS,
   TitleLine,
 } from "../app-shell/screen-title";
-import { connectionControlProps } from "../app-shell/connection-required-notice";
-import { useConnectionOnline } from "../lib/browser-connection";
+import {
+  connectionControlProps,
+  useConnectionNoticeForm,
+} from "../app-shell/connection-required-notice";
+import {
+  useConnectionOnline,
+  useConnectionReturn,
+} from "../lib/browser-connection";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { invalidatePreviousWindow } from "../home/previous-window-copy";
 import { browserStorage } from "../lib/current-organization-model";
@@ -208,6 +214,17 @@ export function ExpensesPage() {
     filters
   );
   const reloadCategories = categories.reload;
+  // on screen: the rows, or the month read and found empty
+  const listShown =
+    state.expenses.length > 0 || !(state.isLoading || state.error !== null);
+  useConnectionReturn(() => {
+    if (state.error !== null && state.expenses.length === 0) {
+      refresh();
+    }
+    if (categories.state.error !== null && !categories.read) {
+      reloadCategories();
+    }
+  });
   // the three notices share the one title: each hook moves the focus only for the retry button of its own notice
   const listFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
     state.error !== null
@@ -261,6 +278,15 @@ export function ExpensesPage() {
     originOf: expenseFormOrigin,
   });
   const { close: closeForm, editing, openCopy, openForm } = form;
+  const [categoryTypingHeld, setCategoryTypingHeld] = useState(false);
+  const [ruleTypingHeld, setRuleTypingHeld] = useState(false);
+  useConnectionNoticeForm(
+    listShown ||
+      form.open ||
+      form.hasDraft ||
+      categoryTypingHeld ||
+      ruleTypingHeld
+  );
 
   /**
    * A write that may have been saved: the totals of the other screens and the list are read again (the person checks
@@ -589,6 +615,7 @@ export function ExpensesPage() {
             categories={categories.state.categories}
             enabled={rulesAsked}
             onChanged={handleRulesChanged}
+            onTypingHeld={setRuleTypingHeld}
             organizationId={organizationId}
             titleRef={rulesTitle}
             today={today}
@@ -599,6 +626,7 @@ export function ExpensesPage() {
           <ExpenseCategoriesPanel
             onReadAfterChange={readAfterCategoryDoubt}
             onReload={reloadCategories}
+            onTypingHeld={setCategoryTypingHeld}
             onUpsert={handleCategoryUpsert}
             organizationId={organizationId}
             state={categories.state}
