@@ -403,6 +403,28 @@ describe("Formas de receber: a versão que a edição salva", {
     expect(rows[0]?.rules[0]?.processingFee.percentage).toBe("5.000000");
   });
 
+  it("outro aparelho volta a um conteúdo já enviado e superado: é conflito", async () => {
+    server.update
+      .mockImplementationOnce(savedButCut())
+      .mockImplementationOnce(savedButCut());
+    render(<PaymentProfilesPage />);
+    await openEdit("Maquininha");
+    type(PERCENTAGE_FIELD, "4");
+    await save(1);
+    await listReads(2);
+    type(PERCENTAGE_FIELD, "4,5");
+    await save(2);
+    await listReads(4);
+    changeElsewhere("4.000000");
+    await readAgain();
+
+    await save(3);
+
+    expect(sentVersions()).toEqual([1, 2, 2]);
+    expect(await screen.findByText(CHANGED_TEXT)).toBeTruthy();
+    expect(rows[0]?.rules[0]?.processingFee.percentage).toBe("4.000000");
+  });
+
   it("duas edições salvas em sequência na mesma tela não acusam conflito", async () => {
     render(<PaymentProfilesPage />);
     await openEdit("Maquininha");

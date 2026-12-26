@@ -135,13 +135,16 @@ export function errorText(
   return fallback;
 }
 
-/**
- * What an edit learned since its form opened: the version the next save sends, and the content of its saves that had no
- * certain answer.
- */
+/** A save with no certain answer: what it sent, on which version. */
+interface UnconfirmedSave {
+  content: string;
+  version: number;
+}
+
+/** What an edit learned since its form opened: the version the next save sends, and its saves with no certain answer. */
 interface EditTrail {
   id: string;
-  unconfirmed: string[];
+  unconfirmed: UnconfirmedSave[];
   version: number;
 }
 
@@ -154,15 +157,23 @@ function trailOf(
     : { id: editing.id, unconfirmed: [], version: editing.version };
 }
 
-/** A row that holds what this person sent is their own save: its version is the one to send. */
+/**
+ * A row one version past a save and holding what it sent is that save: its version is the one to send. Further ahead,
+ * someone else wrote in between, even if the content went back to what was sent.
+ */
 function followOwnSave(
   trail: EditTrail,
   rows: PaymentProfileReadModel[]
 ): EditTrail {
   const row = rows.find((profile) => profile.id === trail.id);
-  return row && trail.unconfirmed.includes(savedContentKey(profileDraft(row)))
-    ? { ...trail, version: row.version }
-    : trail;
+  if (!row) {
+    return trail;
+  }
+  const content = savedContentKey(profileDraft(row));
+  const own = trail.unconfirmed.some(
+    (save) => save.version + 1 === row.version && save.content === content
+  );
+  return own ? { ...trail, version: row.version } : trail;
 }
 
 /**
@@ -211,7 +222,10 @@ function useEditVersion(
         const trail = trailOf(trailRef.current, editing);
         trailRef.current = {
           ...trail,
-          unconfirmed: [...trail.unconfirmed, sent],
+          unconfirmed: [
+            ...trail.unconfirmed,
+            { content: sent, version: trail.version },
+          ],
         };
       }
     },
