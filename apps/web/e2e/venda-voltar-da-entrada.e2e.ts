@@ -37,7 +37,8 @@ const rpc = (json: unknown) => ({
 
 async function install(page: Page) {
   const shirt = variant("001", "Camiseta Azul", 1);
-  const mug = variant("002", "Caneca", 10);
+  // one product with a registered price (the form fills it) and one without (the person types it)
+  const mug = { ...variant("002", "Caneca", 10), listPrice: "22.00" };
   const stock = [shirt, mug];
   await page.clock.setFixedTime(NOW);
   await serveHealth(page);
@@ -119,7 +120,9 @@ test("da venda com falta à entrada e de volta, com o que foi digitado e sem o a
   await choose(page, 2, "Caneca");
   await item(page, 2).getByLabel("Quantidade").fill("2");
   await item(page, 2).getByLabel("Preço cobrado").fill("19,90");
-  await item(page, 2).getByLabel("Preço de tabela").fill("22,00");
+  await expect(item(page, 2).getByLabel("Preço de tabela")).toHaveValue(
+    "22,00"
+  );
   await expect(item(page, 1).getByText(SHORT_WARNING)).toBeVisible();
 
   await item(page, 1)
@@ -147,6 +150,9 @@ test("da venda com falta à entrada e de volta, com o que foi digitado e sem o a
 
   await expect(page).toHaveURL(SALE_URL);
   expect(await page.evaluate(() => "sameDocument" in window)).toBe(true);
+  // the new balance on screen says the variants were read again: what follows is what that read left
+  await expect(item(page, 1).getByText("Saldo 3")).toBeVisible();
+  await expect(page.getByText(SHORT_WARNING)).toHaveCount(0);
   await expect(item(page, 1).getByLabel("Quantidade")).toHaveValue("3");
   await expect(item(page, 1).getByLabel("Preço cobrado")).toHaveValue("45,50");
   await expect(item(page, 1).getByLabel("Preço de tabela")).toHaveValue(
@@ -163,6 +169,4 @@ test("da venda com falta à entrada e de volta, com o que foi digitado e sem o a
   await expect(
     item(page, 2).getByText("Caneca", { exact: true })
   ).toBeVisible();
-  await expect(item(page, 1).getByText("Saldo 3")).toBeVisible();
-  await expect(page.getByText(SHORT_WARNING)).toHaveCount(0);
 });
