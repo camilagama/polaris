@@ -70,7 +70,7 @@ function repricedItem(
  * A cart that came back from the tab is checked against a fresh read of its variants: a line whose variant left the
  * catalog is taken out, and the list price and the label are the current ones. Only the variants that were read are
  * judged: a line picked after the read came from a fresh search already. The total is never kept: it is computed from
- * the lines again.
+ * the lines again. With nothing different the same `form` comes back, so it does not count as a change.
  *
  * With an attempt whose outcome is unknown (sent, no answer), the cart is left as it was sent: any change to its body
  * gives the next confirmation a new command ID, and a sale the server already recorded would be recorded again. The
@@ -105,7 +105,11 @@ export function refreshRestoredItems(
       removed.push(item.label);
       continue;
     }
-    const current = { ...item, ...itemChangesForEntry(entry) };
+    const changes = itemChangesForEntry(entry);
+    const current =
+      changes.label === item.label && changes.productId === item.productId
+        ? item
+        : { ...item, ...changes };
     const priced = repricedItem(current, entry.listPrice);
     if (priced && entry.listPrice !== null) {
       repriced.push({
@@ -116,6 +120,12 @@ export function refreshRestoredItems(
       });
     }
     items.push(priced?.item ?? current);
+  }
+  if (
+    items.length === form.items.length &&
+    items.every((item, index) => item === form.items[index])
+  ) {
+    return { form, removed, repriced };
   }
   return {
     form: {
