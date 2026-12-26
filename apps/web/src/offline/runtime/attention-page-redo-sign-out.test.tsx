@@ -201,7 +201,7 @@ describe("Pendências: Sair e entrar de novo enquanto uma venda é refeita", () 
     expect(navigateInApp).toHaveBeenCalledExactlyOnceWith("/sales");
   });
 
-  it("leva para Vender no refazer pedido depois de desistir da saída", async () => {
+  it("leva para Vender no refazer pedido depois de um toque anterior em sair", async () => {
     await mount();
     act(() => buttonOf("sign-in", SECOND).click());
     await redo(FIRST);

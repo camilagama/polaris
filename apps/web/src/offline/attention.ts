@@ -56,13 +56,11 @@ export type AttentionAction =
   | "open_subscription"
   | "sign_in_again";
 
-/** A line of a refused sale, as this device keeps it. */
 interface SaleLine {
   quantity: number;
   variantId: string;
 }
 
-/** A line as the card of the refused sale lists it. */
 export interface CardLine {
   key: string;
   text: string;

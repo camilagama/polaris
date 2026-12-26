@@ -345,13 +345,14 @@ function useSummaryRead(
 
 /**
  * What each refused sale had, named by the catalog on this device, read only while there is one. The cards never wait
- * for it: until it answers, and when it fails, they are drawn without the list.
+ * for it: until it answers, and when it fails, they are drawn without the list. A copy that is not complete yet
+ * (`bootstrapped` false) is not read: it would call every product gone.
  */
 function useSaleLines(
   runtime: OfflineRuntime | null,
   organizationId: string,
   summary: AttentionSummary | null,
-  dataVersion: number | undefined
+  { bootstrapped, dataVersion }: { bootstrapped: boolean; dataVersion: number }
 ) {
   const [read, setRead] = useState<{
     lines: ReadonlyMap<string, readonly CardLine[]>;
@@ -361,6 +362,7 @@ function useSaleLines(
     const context = runtime?.context();
     const items = summary?.items ?? [];
     if (
+      !bootstrapped ||
       context?.organizationId !== organizationId ||
       !items.some((item) => item.saleLines)
     ) {
@@ -384,7 +386,7 @@ function useSaleLines(
       current = false;
     };
     // the catalog on the device changes with each sync and each write of a screen
-  }, [runtime, organizationId, summary, dataVersion]);
+  }, [runtime, organizationId, summary, bootstrapped, dataVersion]);
   return read?.organizationId === organizationId ? read.lines : undefined;
 }
 
@@ -515,12 +517,10 @@ export function AttentionPage() {
     retrying,
     summary,
   } = useSummaryRead(readSummary, organizationId, counts, snapshot?.phase);
-  const saleLines = useSaleLines(
-    runtime,
-    organizationId,
-    summary,
-    snapshot?.dataVersion
-  );
+  const saleLines = useSaleLines(runtime, organizationId, summary, {
+    bootstrapped: snapshot?.bootstrapped ?? false,
+    dataVersion: snapshot?.dataVersion ?? 0,
+  });
 
   const resolve = useCallback(
     async (

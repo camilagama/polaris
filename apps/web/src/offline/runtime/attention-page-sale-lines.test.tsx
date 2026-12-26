@@ -115,6 +115,7 @@ const storeWith = (queue: OutboxCommand[]): Store => {
 let stores = new Map<string, Store>();
 let current = ORG;
 let snapshot = {
+  bootstrapped: true,
   counts: { pending: 0, rejected: 1, sending: 0 },
   dataVersion: 1,
   online: true,
@@ -226,6 +227,7 @@ beforeEach(() => {
   stores = new Map([[ORG, storeWith([sale(ORG, uuid(500), TWO_ITEMS)])]]);
   contexts.clear();
   snapshot = {
+    bootstrapped: true,
     counts: { pending: 0, rejected: 1, sending: 0 },
     dataVersion: 1,
     online: true,
@@ -357,7 +359,7 @@ describe("Pendências: os itens da venda recusada", () => {
             answerFirst = resolve;
           })
         : Promise.resolve(CATALOG[collection] ?? []);
-    const second = storeWith([sale(OTHER_ORG, uuid(600), TWO_ITEMS)]);
+    const second = storeWith([sale(OTHER_ORG, uuid(500), TWO_ITEMS)]);
     second.rows = () => new Promise(() => undefined);
     stores.set(OTHER_ORG, second);
     const view = render(tree(ORG));
@@ -377,12 +379,62 @@ describe("Pendências: os itens da venda recusada", () => {
     expect(lists()).toEqual([]);
   });
 
+  it("não acusa produto fora do aparelho enquanto a cópia local está incompleta", async () => {
+    storeOf(ORG).catalog = {};
+    snapshot = { ...snapshot, bootstrapped: false };
+    render(tree(ORG));
+
+    await waitFor(() => expect(cards()).toHaveLength(1));
+    await settle();
+    expect(lists()).toEqual([]);
+
+    storeOf(ORG).catalog = CATALOG;
+    publish({ bootstrapped: true, dataVersion: 2 });
+
+    await waitFor(() =>
+      expect(linesOf()).toEqual([["2 × Camiseta · Azul / M", "1 × Caneca"]])
+    );
+  });
+
+  it("fica com os nomes da leitura mais nova quando a antiga responde depois", async () => {
+    let answerOld: (rows: readonly unknown[]) => void = () => undefined;
+    const store = storeOf(ORG);
+    store.rows = (collection) =>
+      collection === "products"
+        ? new Promise((resolve) => {
+            answerOld = resolve;
+          })
+        : Promise.resolve(CATALOG[collection] ?? []);
+    render(tree(ORG));
+    await waitFor(() => expect(rowsAsked).toHaveBeenCalled());
+
+    store.rows = (collection) =>
+      Promise.resolve(store.catalog[collection] ?? []);
+    store.catalog = {
+      ...CATALOG,
+      products: [
+        product(SHIRT_PRODUCT, "Camiseta lisa"),
+        product(MUG_PRODUCT, "Caneca"),
+      ],
+    };
+    publish({ dataVersion: 2 });
+    await waitFor(() =>
+      expect(linesOf()[0]?.[0]).toBe("2 × Camiseta lisa · Azul / M")
+    );
+    await act(async () => {
+      answerOld(CATALOG.products ?? []);
+      await new Promise((done) => setImmediate(done));
+    });
+
+    expect(linesOf()[0]?.[0]).toBe("2 × Camiseta lisa · Azul / M");
+  });
+
   it("não lê o catálogo de uma loja para os cartões de outra", async () => {
     stores.set(OTHER_ORG, storeWith([]));
     // the screen already asks for the new store while the runtime still holds the old one
     render(tree(OTHER_ORG));
 
-    await settle();
+    await waitFor(() => expect(cards()).toHaveLength(1));
     await settle();
 
     expect(rowsAsked).not.toHaveBeenCalled();
