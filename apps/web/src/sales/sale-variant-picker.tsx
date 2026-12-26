@@ -148,7 +148,8 @@ export function VariantOptionText({ option }: { option: PickerOption }) {
       <span className={NAME_CLASS}>{option.label}</span>
       <span
         className={cn(
-          "text-support",
+          // a long SKU with no space must not push the list sideways
+          "text-support [overflow-wrap:anywhere]",
           option.tone === "warning" ? "text-warning" : "text-muted-foreground"
         )}
       >
