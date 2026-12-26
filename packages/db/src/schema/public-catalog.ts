@@ -45,7 +45,7 @@ export const publicCatalogProfiles = pgTable(
       .defaultNow()
       .notNull(),
     version: integer("version").default(1).notNull(),
-    /** Digits only, country code included (optional). */
+    /** Digits only, with or without the country code (optional). */
     whatsapp: text("whatsapp"),
   },
   (table) => [
