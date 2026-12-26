@@ -276,6 +276,10 @@ export function ExpenseCategoriesPanel({
         ? await rename(current, draft.name)
         : await create(draft.group, draft.name);
       if (outcome === "ok") {
+        // a new category is born active: seen from "Arquivadas", it would not be on the list
+        if (!current) {
+          setView("active");
+        }
         closeForm();
       }
     },
