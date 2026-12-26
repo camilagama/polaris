@@ -14,7 +14,7 @@ Despesas (`/expenses`) é a tela das despesas da loja, um destino do menu no gru
 - Celular: "Mais" e o link `Despesas` (2 toques).
 - Resultado: o link "Ver despesas", sob a linha "(−) Despesas do período (sem venda)" da cadeia (só com `expense:create`).
 - Resultado vazio: o link "Nova despesa" (só com `expense:create`).
-- Endereço: `/expenses`; `/dashboard?aba=despesas` (e `&ver=`) abre a mesma tela no próprio navegador, sem carga nova.
+- Endereço: `/expenses`; `/expenses?mes=AAAA-MM` abre naquele mês (lido uma vez: `mes` sai do endereço, e um valor que não é mês, ou anterior a 2000, é ignorado); `/dashboard?aba=despesas` (e `&ver=`) abre a mesma tela no próprio navegador, sem carga nova.
 
 ## Driving it with verify.sh (Playwright)
 
@@ -31,4 +31,4 @@ Preconditions:
 ## Gotchas
 
 - Despesas é tela só do servidor: sem conexão não carrega.
-- O link "Ver despesas" do Resultado é um link comum (`<a href="/expenses">`): a tela abre com a carga da página.
+- O link "Ver despesas" do Resultado é um link comum (`<a>`): a tela abre com a carga da página. Com um mês diferente do corrente em vista ("Mês passado", por exemplo) o `href` é `/expenses?mes=AAAA-MM` e a tela abre naquele mês; no mês corrente ou num período que cruza meses, `/expenses`.

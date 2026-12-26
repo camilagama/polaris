@@ -8,6 +8,7 @@ import {
   type Ref,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -15,6 +16,7 @@ import {
 import { Button } from "@/ui/button";
 import { HelpTip } from "@/ui/help-tip";
 import { SectionTabContent, SectionTabs } from "@/ui/section-tabs";
+import { replaceAddress } from "../app-shell/address";
 import {
   ScreenTitle,
   TITLE_ACTION_CLASS,
@@ -42,6 +44,10 @@ import {
 import { ExpenseByCategory } from "./expense-by-category";
 import { LoadError } from "./expense-fields";
 import { ExpenseForm } from "./expense-form";
+import {
+  addressWithoutExpenseMonth,
+  requestedExpenseMonth,
+} from "./expense-month-link";
 import { ExpenseFiltersBar, focusFilterAfterClear } from "./expense-filters";
 import { ExpenseList } from "./expense-list";
 import {
@@ -191,11 +197,16 @@ export function ExpensesPage() {
   if (view === "recorrentes" && !rulesAsked) {
     setRulesAsked(true);
   }
-  const [choices, setChoices] = useState<ExpenseChoices>({
+  // a link may ask for a month (`?mes=`): read as the screen opens and taken out of the address in place, so a reload
+  // opens as the menu does
+  const [choices, setChoices] = useState<ExpenseChoices>(() => ({
     categoryId: "",
-    chosenMonth: null,
+    chosenMonth: requestedExpenseMonth(window.location.search),
     status: "active",
-  });
+  }));
+  useLayoutEffect(() => {
+    replaceAddress(addressWithoutExpenseMonth(window.location.href));
+  }, []);
   const filters = useMemo<ExpenseFilters>(
     () => ({
       categoryId: choices.categoryId,
