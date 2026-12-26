@@ -28,6 +28,12 @@ export interface SessionLookup {
   read: (options?: { fresh?: boolean }) => Promise<SessionAnswer>;
 }
 
+/** The lookup the tab makes: it also says, with no request, who it last heard of. */
+export interface RememberingSessionLookup extends SessionLookup {
+  /** The user of the last session the server answered with, of any age. */
+  lastUserId: () => string | undefined;
+}
+
 interface Dependencies {
   fetch: (input: string, init?: RequestInit) => Promise<Response>;
   memoryMs?: number;
@@ -65,7 +71,9 @@ function onlyTheUser(body: unknown): unknown {
  * Held in memory, per tab, and never written to the device: the e-mail in the answer is "never kept on the device".
  * A failure, a non-2xx and the "no session" answer are not remembered, so a session that ended is seen at once.
  */
-export function createSessionLookup(dependencies: Dependencies): SessionLookup {
+export function createSessionLookup(
+  dependencies: Dependencies
+): RememberingSessionLookup {
   const {
     fetch: load,
     memoryMs = SESSION_MEMORY_MS,
@@ -121,11 +129,17 @@ export function createSessionLookup(dependencies: Dependencies): SessionLookup {
     return lookup;
   }
 
-  const lookup: SessionLookup = {
+  const lookup: RememberingSessionLookup = {
     forget() {
       epoch += 1;
       remembered = null;
       flying = null;
+    },
+    lastUserId() {
+      const body = remembered?.answer.body;
+      const user = isRecord(body) ? body.user : undefined;
+      const id = isRecord(user) ? user.id : undefined;
+      return typeof id === "string" ? id : undefined;
     },
     read(options) {
       if (options?.fresh) {

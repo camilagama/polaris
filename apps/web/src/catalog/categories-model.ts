@@ -92,7 +92,7 @@ function conflictMessage(error: unknown, action?: CategoryFailure): string {
     return "Categorias excluídas não podem ser restauradas.";
   }
   if (action === "delete") {
-    return "Desvincule os produtos desta categoria antes de excluí-la.";
+    return "Há produtos nesta categoria, e os excluídos também contam. Troque a categoria deles ou deixe esta arquivada.";
   }
   return "O estado da categoria mudou. Atualize a lista e tente novamente.";
 }
