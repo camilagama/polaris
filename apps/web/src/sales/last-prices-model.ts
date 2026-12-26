@@ -2,6 +2,7 @@ import type { PreferenceStorage } from "../lib/current-organization-model";
 import { isCalendarDate } from "../lib/dates";
 import { formatCalendarDate } from "../lib/format";
 import { isRecord } from "../lib/is-record";
+import { parseMoneyText } from "./sale-form-model";
 
 /**
  * The catalog has no list price yet, so the sale form remembers, per variant,
@@ -126,6 +127,21 @@ export function priceFieldText(price: string): string {
   return `${match[1] ?? "0"},${fraction}`;
 }
 
+/**
+ * Whether two price fields hold the same money, however each is written. A text that does not read as money (empty,
+ * half typed) is only the same as that very text.
+ */
+export function samePriceText(left: string, right: string): boolean {
+  if (left === right) {
+    return true;
+  }
+  const first = parseMoneyText(left);
+  const second = parseMoneyText(right);
+  return (
+    first.kind === "ok" && second.kind === "ok" && first.value === second.value
+  );
+}
+
 export interface PriceSuggestion {
   chargedUnitPrice: string;
   listedUnitPrice: string;
@@ -208,9 +224,13 @@ export function pricesForVariantChange(
 ): VariantChangePrices {
   const chargedFilled = hasText(item.chargedUnitPrice);
   const typed =
-    (chargedFilled && item.chargedUnitPrice !== previous?.chargedUnitPrice) ||
+    (chargedFilled &&
+      !samePriceText(
+        item.chargedUnitPrice,
+        previous?.chargedUnitPrice ?? ""
+      )) ||
     (hasText(item.listedUnitPrice) &&
-      item.listedUnitPrice !== previous?.listedUnitPrice);
+      !samePriceText(item.listedUnitPrice, previous?.listedUnitPrice ?? ""));
   if (!typed) {
     return {
       chargedUnitPrice: next?.chargedUnitPrice ?? "",
@@ -224,7 +244,8 @@ export function pricesForVariantChange(
       : (next?.chargedUnitPrice ?? ""),
     keptTyped:
       chargedFilled &&
-      (next === null || next.chargedUnitPrice !== item.chargedUnitPrice),
+      (next === null ||
+        !samePriceText(next.chargedUnitPrice, item.chargedUnitPrice)),
     listedUnitPrice: next?.listedUnitPrice ?? "",
   };
 }
@@ -248,8 +269,8 @@ export function suggestionHint(
   if (
     suggestion === null ||
     remembered === undefined ||
-    item.listedUnitPrice !== suggestion.listedUnitPrice ||
-    item.chargedUnitPrice !== suggestion.chargedUnitPrice
+    !samePriceText(item.listedUnitPrice, suggestion.listedUnitPrice) ||
+    !samePriceText(item.chargedUnitPrice, suggestion.chargedUnitPrice)
   ) {
     return null;
   }
