@@ -55,6 +55,9 @@ vi.mock("../legal/acceptance/acceptance-page", () => ({
 vi.mock("../legal/legal-app", () => ({
   LegalApp: () => <p>tela dos termos</p>,
 }));
+vi.mock("../organization/closed-store-page", () => ({
+  ClosedStorePage: () => <p>tela da loja encerrada</p>,
+}));
 
 const PANEL = "Esta tela não abriu";
 const reload = vi.fn<() => void>();
@@ -92,6 +95,7 @@ describe("App: Tentar novamente pede a tela outra vez", () => {
     ["na entrada", "/entrar", "tela de entrada"],
     ["no aceite", "/aceite", "tela do aceite"],
     ["numa página legal", "/termos", "tela dos termos"],
+    ["na loja encerrada", "/loja-encerrada", "tela da loja encerrada"],
   ])("%s", async (_name, address, content) => {
     failNextDownload(new Error("falhou uma vez"));
     open(address);
