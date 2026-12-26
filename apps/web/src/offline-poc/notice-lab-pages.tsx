@@ -1,14 +1,15 @@
-import { PLAN_REFUSED_REASON } from "../offline/runtime/offline-runtime";
 import {
   type AttentionItem,
   type AttentionSummary,
   detailOf,
+  saleLineTexts,
 } from "../offline/attention";
 import {
   type AttentionError,
   AttentionPanel,
   AttentionUnavailable,
 } from "../offline/attention-panel";
+import { PLAN_REFUSED_REASON } from "../offline/runtime/offline-runtime";
 
 /**
  * Pendências in the lab of the screens (`?screen=attention`), for the interface guardrails: the panel of what the
@@ -23,6 +24,11 @@ const LAB_DETAIL_OPTIONS = {
   split: null,
   subscriptionAvailable: true,
 };
+
+const LAB_NAMES: ReadonlyMap<string, string> = new Map([
+  ["shirt", "Camiseta Básica · Azul / M"],
+  ["mug", "Caneca"],
+]);
 
 const ITEMS: AttentionItem[] = [
   {
@@ -39,6 +45,10 @@ const ITEMS: AttentionItem[] = [
     ),
     kind: "sale",
     redone: false,
+    saleLines: [
+      { quantity: 1, variantId: "shirt" },
+      { quantity: 2, variantId: "mug" },
+    ],
     title: "Venda de R$ 20,00 · 14/10, 09:30",
   },
   {
@@ -87,6 +97,7 @@ const ITEMS: AttentionItem[] = [
     ),
     kind: "sale",
     redone: false,
+    saleLines: [{ quantity: 1, variantId: "removed" }],
     title: "Venda de R$ 89,90 · 01/11, 14:20",
   },
 ];
@@ -140,6 +151,7 @@ export function AttentionLabPage() {
       onDiscard={noop}
       onResubmit={noop}
       onSignInAgain={noop}
+      saleLines={saleLineTexts(summary.items, LAB_NAMES)}
       summary={summary}
     />
   );
