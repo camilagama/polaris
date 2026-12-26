@@ -297,6 +297,23 @@ export function stockMoreFailed(
   );
 }
 
+/** The entry with the balance a command (or a fresh read) returned, when it is the variant's. */
+export function entryWithBalance(
+  entry: InventoryBalanceEntryReadModel,
+  balance: InventoryBalanceReadModel,
+  updatedAt: string | null
+): InventoryBalanceEntryReadModel {
+  return entry.variantId === balance.variantId
+    ? {
+        ...entry,
+        movingAverageCost: balance.movingAverageCost,
+        quantity: balance.quantity,
+        updatedAt: updatedAt ?? entry.updatedAt,
+        version: balance.version,
+      }
+    : entry;
+}
+
 /**
  * Applies the balance a command (or a fresh read) returned to the row it
  * belongs to. The balance comes from the same transaction that moved stock, so
@@ -310,15 +327,7 @@ export function stockBalanceUpdated(
   return {
     ...state,
     entries: state.entries.map((entry) =>
-      entry.variantId === balance.variantId
-        ? {
-            ...entry,
-            movingAverageCost: balance.movingAverageCost,
-            quantity: balance.quantity,
-            updatedAt: updatedAt ?? entry.updatedAt,
-            version: balance.version,
-          }
-        : entry
+      entryWithBalance(entry, balance, updatedAt)
     ),
   };
 }
