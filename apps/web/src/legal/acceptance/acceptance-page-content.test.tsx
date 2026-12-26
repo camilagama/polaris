@@ -117,13 +117,23 @@ describe("o que o aceite dos termos mostra", () => {
 
   it("o que mudou aparece no documento que mudou", async () => {
     rpc.legalStatus.mockResolvedValue({
-      pending: [{ ...TERMS, changes: "O prazo de cancelamento mudou." }],
+      pending: [
+        { ...TERMS, changes: "O prazo de cancelamento mudou." },
+        PRIVACY,
+      ],
     });
 
     await open();
 
-    expect(screen.getByText(ACCEPTANCE_WHAT_CHANGED)).toBeTruthy();
-    expect(screen.getByText("O prazo de cancelamento mudou.")).toBeTruthy();
+    const [terms] = screen.getAllByRole("listitem");
+    if (!terms) {
+      throw new Error("sem a linha dos Termos");
+    }
+    expect(within(terms).getByRole("link", { name: TERMS_LINK })).toBeTruthy();
+    expect(
+      within(terms).getByText("O prazo de cancelamento mudou.")
+    ).toBeTruthy();
+    expect(screen.getAllByText(ACCEPTANCE_WHAT_CHANGED)).toHaveLength(1);
   });
 
   it("cada documento tem um único link Ler, para o texto dele, em outra aba", async () => {
@@ -202,8 +212,10 @@ describe("o aceite registrado e as outras abas", () => {
   it("outra aba que pedia o aceite para de pedir", async () => {
     vi.useRealTimers();
     // outra instância do módulo faz o papel da outra aba: só o canal entre abas as liga
+    const thisTab = await import("../../lib/legal-acceptance");
     vi.resetModules();
     const otherTab = await import("../../lib/legal-acceptance");
+    expect(otherTab).not.toBe(thisTab);
     otherTab.markLegalAcceptanceRequired();
     expect(otherTab.isLegalAcceptanceRequired()).toBe(true);
     rpc.acceptLegal.mockResolvedValue({ pending: [] });

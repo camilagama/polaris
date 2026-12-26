@@ -97,6 +97,10 @@ describe("Aceitar e continuar sem marcar a caixa", () => {
   it("marcar a caixa tira o aviso e o estado de inválida", async () => {
     const box = await open();
     await press();
+    expect(screen.getByRole("alert").textContent).toBe(
+      ACCEPTANCE_CHECKBOX_MISSING
+    );
+    expect(box.getAttribute("aria-invalid")).toBe("true");
 
     fireEvent.click(box);
 

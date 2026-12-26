@@ -7,7 +7,7 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { navigateInApp, replaceAddress } from "../app-shell/address";
+import { navigateInApp } from "../app-shell/address";
 
 const world = vi.hoisted(() => ({ phone: true }));
 
@@ -81,7 +81,7 @@ describe("Configurações no celular: onde o foco fica", () => {
     expect(document.activeElement).toBe(back());
   });
 
-  it("a seta Voltar devolve o foco à linha da aba de onde a pessoa veio", () => {
+  it("a seta Voltar devolve o foco à linha da aba que estava aberta", () => {
     window.history.replaceState(null, "", TAB);
     render(<SettingsScreen />);
 
@@ -94,8 +94,11 @@ describe("Configurações no celular: onde o foco fica", () => {
     render(<SettingsScreen />);
     act(() => navigateInApp(`${LIST}?aba=assinatura`));
 
-    // o que o voltar do navegador faz: o endereço da lista e a tela avisada
-    act(() => replaceAddress(LIST));
+    // o que o voltar do navegador faz: o endereço anterior e o popstate
+    act(() => {
+      window.history.replaceState(null, "", LIST);
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
 
     expect(document.activeElement).toBe(rowOf("assinatura"));
   });

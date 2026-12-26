@@ -35,6 +35,7 @@ vi.mock("../payment-profiles/payment-profiles-page", () => ({
 const { SettingsScreen } = await import("./settings-screen");
 
 const LIST = "/configuracoes";
+const TITLE = "Configurações da loja";
 
 const where = () => `${window.location.pathname}${window.location.search}`;
 
@@ -52,7 +53,7 @@ describe("Configurações no computador e no celular: abas, linhas e versão", (
     expect(screen.getByRole("tab", { name: "Formas de receber" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Assinatura" })).toBeTruthy();
     expect(await screen.findByText("tela das formas de receber")).toBeTruthy();
-    expect(document.querySelector("[data-settings-row]")).toBeNull();
+    expect(screen.queryByRole("list", { name: TITLE })).toBeNull();
   });
 
   it("com a assinatura pelo app desligada, o dono não vê a aba Assinatura", () => {
@@ -64,7 +65,7 @@ describe("Configurações no computador e no celular: abas, linhas e versão", (
     expect(screen.queryByRole("tab", { name: "Assinatura" })).toBeNull();
   });
 
-  it("um endereço antigo da Assinatura abre a tela dela mesmo sem a aba liberada", async () => {
+  it("um endereço que aponta a Assinatura abre a tela dela mesmo sem a aba liberada", async () => {
     world.selfService = false;
     window.history.replaceState(null, "", `${LIST}?aba=assinatura`);
 
@@ -79,6 +80,7 @@ describe("Configurações no computador e no celular: abas, linhas e versão", (
     render(<SettingsScreen />);
     await screen.findByText("2 formas");
 
+    expect(screen.getByRole("list", { name: TITLE })).toBeTruthy();
     expect(
       screen.getByRole("link", {
         description: "2 formas",
@@ -87,9 +89,13 @@ describe("Configurações no computador e no celular: abas, linhas e versão", (
     ).toBeTruthy();
   });
 
-  it("a linha com a versão do app fica ao pé da tela", () => {
+  it("a linha com a versão do app fica ao pé da tela, depois das abas", () => {
     render(<SettingsScreen />);
 
-    expect(screen.getByText("linha da versão do app")).toBeTruthy();
+    const tabs = screen.getByRole("tablist");
+    const version = screen.getByText("linha da versão do app");
+    expect(tabs.compareDocumentPosition(version)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
   });
 });
