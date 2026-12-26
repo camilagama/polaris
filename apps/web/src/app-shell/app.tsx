@@ -8,6 +8,7 @@ import { useIsMobile } from "../lib/use-mobile";
 import { isLegalAcceptancePath } from "../lib/legal-acceptance";
 import { withoutTrailingSlashes } from "../lib/pathname";
 import { OfflineRuntimeProvider } from "../offline/runtime/runtime-provider";
+import { forgetForgotEmail } from "../sign-in/forgot-email-memory";
 import { legacyCheckoutReturnPath } from "../subscription/plan-notice";
 import { ExpensesLoading } from "../expenses/expenses-loading";
 import { useAddress } from "./address";
@@ -266,6 +267,10 @@ function StoreApp() {
  * no menu, no offline runtime. The acceptance screen too, though it needs a session.
  */
 export function App() {
+  // entering and leaving an account load a page: whatever its destination did not take stops here
+  if (entryPageFor(window.location.pathname) !== "forgot-password") {
+    forgetForgotEmail();
+  }
   const legalDocument = resolveLegalRoute(window.location.pathname);
   if (legalDocument) {
     return (

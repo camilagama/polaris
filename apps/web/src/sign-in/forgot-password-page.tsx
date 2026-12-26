@@ -21,6 +21,7 @@ import {
   EntrySuccess,
   SubmitButton,
 } from "./entry-ui";
+import { takeForgotEmail } from "./forgot-email-memory";
 import { commonFailure, emailProblem, postAuth } from "./password-model";
 import {
   EMAIL_LABEL,
@@ -142,14 +143,16 @@ function ForgotRequest({
  * e-mail. The form is not kept hidden: its challenge widget lives in it, and the way back mounts a new one.
  */
 function ForgotPasswordForm({
+  carriedEmail,
   siteKey,
   titleRef,
 }: {
+  carriedEmail: string;
   siteKey: string | null;
   titleRef: RefObject<HTMLHeadingElement | null>;
 }) {
   const [sentTo, setSentTo] = useState<string | null>(null);
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState(carriedEmail);
   const [back, setBack] = useState(false);
 
   useEffect(() => {
@@ -210,6 +213,8 @@ function ForgotPasswordForm({
 
 /** `/esqueci-a-senha` (AC-53): an e-mail, the challenge, and an answer that never says who has an account. */
 export function ForgotPasswordPage() {
+  // taken by the page, not by the form: it leaves the tab as the screen opens, even while the gate still loads
+  const [carriedEmail] = useState(() => takeForgotEmail());
   useEffect(() => {
     document.title = documentTitle(FORGOT_TITLE);
   }, []);
@@ -217,6 +222,7 @@ export function ForgotPasswordPage() {
     <EntryGate help title={FORGOT_TITLE}>
       {(methods) => (
         <ForgotPasswordForm
+          carriedEmail={carriedEmail}
           siteKey={methods.siteKey}
           titleRef={methods.titleRef}
         />
