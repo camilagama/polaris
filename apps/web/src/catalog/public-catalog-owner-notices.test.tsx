@@ -198,6 +198,7 @@ describe("catálogo no ar sem produto", () => {
     server.publishProducts.mockRejectedValue(new TypeError("Failed to fetch"));
     server.workerAnswers.mockResolvedValue(false);
     await renderPage();
+    expect(stateSentence()).toBe(NONE_CHOSEN);
 
     fireEvent.click(mugSwitch());
 
@@ -245,6 +246,7 @@ describe("troca do endereço do catálogo", () => {
       .mockResolvedValueOnce(setupWith({ slug: "loja-nova" }));
     await renderPage();
     typeAddress("loja-nova");
+    expect(addressHelp()).toBe(RULE_AND_WARNING);
 
     fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
 

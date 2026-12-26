@@ -61,7 +61,6 @@ const LIVE_NONE_CHOSEN_TEXT =
 const LIVE_NO_PRODUCT_TEXT =
   "No ar, mas sem nenhum produto. Cadastre um produto e escolha mostrá-lo no catálogo.";
 
-/** How many active products the store has, and how many of them are in the catalog. */
 interface ActiveProducts {
   shown: number;
   total: number;
@@ -307,7 +306,7 @@ export function ProfileForm(props: ProfileFormProps) {
 }
 
 interface SwitchCardProps {
-  /** Left out while the screen does not know: the card then says nothing about the products. */
+  /** Left out while the screen does not know, so the card never claims an empty catalog it cannot see. */
   activeProducts?: ActiveProducts | undefined;
   canOpenSubscription: boolean;
   changed: boolean;
