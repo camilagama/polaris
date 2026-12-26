@@ -18,6 +18,7 @@ const { SaleReceipt } = await import("./sale-receipt");
 const { ConfirmedSalePanel } = await import("./sale-confirmed-panel");
 
 const CONFIRMED_LABEL = /^Confirmada no Polaris/;
+const DAY_AND_TIME = /^01\/05\/2026,\s\d{2}:\d{2}$/;
 const ID = "11111111-1111-4111-8111-111111111111";
 const OTHER_ID = "22222222-2222-4222-8222-222222222222";
 
@@ -110,7 +111,7 @@ describe.each([
     state.hidden = true;
     render(screenOf());
 
-    expect(shown()).toContain("Custo unitário registrado: R$ ••••");
+    expect(shown().split("Custo unitário registrado: R$ ••••")).toHaveLength(3);
     expect(shown()).not.toContain("7,15");
   });
 
@@ -136,7 +137,7 @@ describe("the summary after confirming", () => {
 
     const labels = screen.getAllByText(CONFIRMED_LABEL);
     expect(labels).toHaveLength(1);
-    expect(labels[0]?.nextElementSibling?.textContent).toContain("01/05/2026");
+    expect(labels[0]?.nextElementSibling?.textContent).toMatch(DAY_AND_TIME);
   });
 
   it.each(["desconhecida, não é zero", "desconhecido, não é zero"])(

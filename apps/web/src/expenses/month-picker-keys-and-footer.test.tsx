@@ -1,6 +1,5 @@
 // @vitest-environment happy-dom
 import {
-  act,
   cleanup,
   fireEvent,
   render,
@@ -49,19 +48,6 @@ function openGrid({
   return trigger;
 }
 
-/** The frames in which the popup places its own initial focus. */
-const settle = () =>
-  act(
-    () =>
-      new Promise<void>((resolve) => {
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            requestAnimationFrame(() => resolve());
-          });
-        });
-      })
-  );
-
 afterEach(cleanup);
 
 describe("MonthPicker: the arrows of the year", () => {
@@ -96,6 +82,7 @@ describe("MonthPicker: the month pressed", () => {
 
     expect(cell(MONTH).getAttribute("aria-pressed")).toBe("true");
     expect(cell("2026-04").getAttribute("aria-pressed")).toBe("false");
+    expect(cell("2026-04").getAttribute("tabindex")).toBe("0");
   });
 });
 
@@ -139,7 +126,6 @@ describe("MonthPicker: the focus on a quick reopening", () => {
   it("is on the month on screen again when the popup is reopened while still leaving", async () => {
     const user = userEvent.setup();
     const trigger = openGrid();
-    await settle();
     // the popup stays on the page while its exit animation runs, as in a browser
     const popup = screen.getByRole("dialog");
     Object.defineProperty(popup, "getAnimations", {
@@ -157,7 +143,6 @@ describe("MonthPicker: the focus on a quick reopening", () => {
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
     expect(popup.isConnected).toBe(true);
     await user.click(trigger);
-    await settle();
 
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
     expect(document.activeElement).toBe(cell(MONTH));
