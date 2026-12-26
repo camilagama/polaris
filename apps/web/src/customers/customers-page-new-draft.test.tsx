@@ -331,6 +331,32 @@ describe("Clientes: a edição tem uma vaga só", () => {
     expect(values()).toEqual(TYPED);
   });
 
+  it.each([
+    ["como estava", 3, "Ana Lima Souza"],
+    ["com o cadastro atual, se ele mudou em outro aparelho", 4, "Ana Lima"],
+  ])(
+    "Usar existente do mesmo cliente abre a edição %s",
+    async (_, version, name) => {
+      api.findPossibleDuplicates.mockResolvedValue({
+        matches: [{ customer: { ...ana, version }, matchedBy: ["phone"] }],
+      });
+      const user = renderPage();
+      await openEdit(user, EDIT_ANA);
+      await user.type(field(NAME_LABEL), " Souza");
+      await pressEscape(user);
+      await openNew(user);
+      await user.type(field(NAME_LABEL), "Bia");
+      await user.type(field(PHONE_LABEL), "11900000001");
+      await press(user, "Cadastrar cliente");
+
+      await user.click(
+        await screen.findByRole("button", { name: "Usar existente: Ana Lima" })
+      );
+
+      expect(field(NAME_LABEL).value).toBe(name);
+    }
+  );
+
   it("abrir a edição de outro cliente a descarta, sem tocar no novo", async () => {
     const user = renderPage();
     await openEdit(user, EDIT_ANA);

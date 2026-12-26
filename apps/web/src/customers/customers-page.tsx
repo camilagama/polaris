@@ -509,9 +509,13 @@ export function CustomersPage() {
       setStatus(customer.status);
       // the form now shows the match's data, so its version is the one to send
       rereadVersionOfRef.current = null;
+      // what was typed in this customer's edit comes back only over the data it was typed on
+      const sameEdit =
+        keptEdit?.customer.id === customer.id &&
+        keptEdit.customer.version === customer.version;
       setKeptEdit(null);
       setEditingCustomer(customer);
-      setDraft(draftOfCustomer(customer));
+      setDraft(sameEdit ? keptEdit.draft : draftOfCustomer(customer));
       setDuplicateMatches([]);
       setError(null);
       setNotice(
@@ -522,7 +526,7 @@ export function CustomersPage() {
       // the button that was pressed is gone with the panel: the notice, in the form, is where the focus goes
       focusFeedback();
     },
-    [focusFeedback, syncStates, updateStates]
+    [focusFeedback, keptEdit, syncStates, updateStates]
   );
 
   /** "Cancelar": the form closes and what was typed is thrown away. */
