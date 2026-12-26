@@ -36,9 +36,9 @@ export function wholeCatalog(list: {
 
 const isActive = (entry: WideEntry) => entry.productStatus === "active";
 
-/** The first product, in the order of the server's list (archived ones included); null for an empty catalog. */
+/** The first active product, in the order of the server's list; null with none (an empty or all archived catalog). */
 export function firstProductId(entries: readonly WideEntry[]): string | null {
-  return entries[0]?.productId ?? null;
+  return entries.find(isActive)?.productId ?? null;
 }
 
 /** Some variant of an active product has stock. */
