@@ -350,6 +350,30 @@ function AreaTop({
   );
 }
 
+/** The margins of the plot: the left one fits the widest label of the y axis; with no point there is no label to fit. */
+function plotMargin(widest: string, bare: boolean) {
+  return {
+    ...MARGIN,
+    left: bare ? MARGIN.left : Math.max(LEFT_MARGIN_MIN, yAxisMargin(widest)),
+  };
+}
+
+/** What is read of the day in focus. With no point (the period is being read) there is no day to ask a note of. */
+function dayReading({
+  active,
+  points,
+  readingNote,
+  ...rest
+}: Pick<DayReading, "formatValue" | "name" | "secondary"> & {
+  active: number;
+  points: ChartPoint[];
+  readingNote: ((index: number) => string | null) | undefined;
+}): DayReading {
+  const point = points.at(active);
+  const note = point ? (readingNote?.(active) ?? null) : null;
+  return { ...rest, note, point };
+}
+
 interface PlotProps {
   axisText: (value: number, isTop: boolean, isBottom: boolean) => string;
   best: number | null;
@@ -391,6 +415,9 @@ function Plot({
   yLines,
 }: PlotProps) {
   const motion = useMotion(still);
+  // no point yet (the period is being read): only the grid and the label. An axis would write the dates and amounts
+  // of the placeholder series of the blocks, and their pulsing line does not stop by itself on a quiet level
+  const bare = points.length === 0;
   const labels = useMemo(() => points.map((item) => item.label), [points]);
   const gaps = hasUnknown(secondary?.data);
   const runs = useMemo(
@@ -437,15 +464,16 @@ function Plot({
         yDomainTween={motion.yDomainTween}
       >
         <Grid numTicksRows={yLines} />
-        <DateAxis labels={labels} />
-        <YAxis formatValue={axisText} numTicks={yLines} />
+        {bare ? null : <DateAxis labels={labels} />}
+        {bare ? null : <YAxis formatValue={axisText} numTicks={yLines} />}
         <Area
           animate={motion.animate}
           dataKey="drawn"
           showMarkers={points.length === 1}
+          {...(bare && !motion.animate ? { loading: false } : {})}
           {...(color ? { fill: color, stroke: color } : {})}
         />
-        {secondary && !gaps ? (
+        {secondary && !gaps && !bare ? (
           <Area
             animate={motion.animate}
             dashArray={DASH}
@@ -571,11 +599,8 @@ export function AreaChart({
   );
   const top = Math.max(seriesMax(data), seriesMax(secondaryData ?? []));
   const margin = useMemo(
-    () => ({
-      ...MARGIN,
-      left: Math.max(LEFT_MARGIN_MIN, yAxisMargin(axisText(top, true, false))),
-    }),
-    [axisText, top]
+    () => plotMargin(axisText(top, true, false), last < 0),
+    [axisText, last, top]
   );
 
   const walk = useCallback(
@@ -604,17 +629,18 @@ export function AreaChart({
     }
   }, [signature]);
 
-  if (data.length === 0) {
+  if (data.length === 0 && !loading) {
     return <EmptyChart className={className} height={height} label={label} />;
   }
 
-  const reading = {
+  const reading = dayReading({
+    active,
     formatValue,
     name,
-    note: readingNote?.(active) ?? null,
-    point: points[active],
+    points,
+    readingNote,
     secondary,
-  };
+  });
   const boxHeight = height + EXTRA_HEIGHT;
   const place = readingPlace({
     atRest: readingAtRest,
