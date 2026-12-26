@@ -1620,7 +1620,7 @@ test.describe("loja sem venda: o checklist (AC-22, AC-23)", () => {
             procedure === "inventory/listBalances" && input.limit === 50
         )
         .map(({ input }) => input.stock)
-    ).toContain("without_stock");
+    ).toEqual(["without_stock"]);
   });
 
   test("o link do pé do menu leva ao bloco, vindo de outra tela e de Mais no celular", async ({
