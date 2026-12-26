@@ -67,8 +67,10 @@ describe("a lista larga do Início", () => {
       expect(firstProductId([])).toBeNull();
     });
 
-    it("é a primeira entrada, arquivada ou não (a ordem é a do servidor)", () => {
-      expect(firstProductId([ARCHIVED_STOCKED, ACTIVE_STOCKED])).toBe("x");
+    it("é a primeira entrada ativa, na ordem do servidor: a arquivada não conta", () => {
+      expect(
+        firstProductId([ARCHIVED_STOCKED, ACTIVE_STOCKED, ACTIVE_EMPTY])
+      ).toBe("a");
     });
   });
 
@@ -156,7 +158,7 @@ describe("a lista larga do Início", () => {
         hasStock: false,
       });
       expect(checklistOf([ARCHIVED_EMPTY, ACTIVE_STOCKED])).toEqual({
-        firstProductId: "y",
+        firstProductId: "a",
         hasStock: true,
       });
     });
