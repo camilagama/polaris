@@ -2,7 +2,21 @@ import type {
   InventoryBalanceEntryReadModel,
   InventoryBalanceReadModel,
 } from "@polaris/contracts";
-import { entryWithBalance, type StockFilters } from "./stock-list-model";
+import { useEffect } from "react";
+import { orpcClient } from "../lib/orpc";
+import { readWithRetry } from "../lib/read-with-retry";
+import {
+  filterLocalStockEntries,
+  localStockEntries,
+  readLocalCatalog,
+} from "../offline/local-stock-entries";
+import type { LocalWorkspace } from "../offline/runtime/use-local-workspace";
+import {
+  entryWithBalance,
+  stockEntryRequest,
+  type StockFilters,
+  type StockListState,
+} from "./stock-list-model";
 
 /**
  * The row of the open panel, kept apart from the list: what the panel holds lives only in the panel, so its row has to
@@ -14,11 +28,20 @@ export interface StockHeldRow {
   /** The entry came from the device, which does not have the cost. */
   costUnavailable: boolean;
   /**
-   * The filters the list had been read for when the work ended. Until it is read for others, the row stays with the
+   * The search and filters asked for when the work ended. Until the list is read for others, the row stays with the
    * result or the emptied form: taking it out at that instant would hide what was just recorded.
    */
-  endedIn: StockFilters | null;
+  endedIn: string | null;
   entry: InventoryBalanceEntryReadModel;
+}
+
+function filtersKey({
+  includeArchived,
+  query,
+  stock,
+  unknownCost,
+}: StockFilters): string {
+  return JSON.stringify([query, stock, unknownCost, includeArchived]);
 }
 
 export function stockHeldRow(
@@ -31,11 +54,16 @@ export function stockHeldRow(
 export function heldRowBusy(
   held: StockHeldRow,
   busy: boolean,
-  readFilters: StockFilters | null
+  asked: StockFilters
 ): StockHeldRow {
   return held.busy === busy
     ? held
-    : { ...held, busy, endedIn: busy ? null : readFilters };
+    : { ...held, busy, endedIn: busy ? null : filtersKey(asked) };
+}
+
+/** The row left the page: a search typed later does not bring it back by itself. */
+export function heldRowGone(held: StockHeldRow): StockHeldRow {
+  return held.endedIn === null ? held : { ...held, endedIn: null };
 }
 
 /** The list brought the row again: the copy follows it. */
@@ -58,10 +86,114 @@ export function heldRowBalance(
   };
 }
 
-/** Whether a row the list does not have stays on the page. */
+/**
+ * Whether a row the list does not have stays on the page. A search still being read has not taken it out yet, so an
+ * answer that arrives in between does not depend on which of the two came first.
+ */
 export function keepsHeldRow(
   held: StockHeldRow,
-  readFilters: StockFilters | null
+  asked: StockFilters,
+  read: StockFilters | null
 ): boolean {
-  return held.busy || (held.endedIn !== null && held.endedIn === readFilters);
+  if (held.busy) {
+    return true;
+  }
+  return (
+    held.endedIn !== null &&
+    (held.endedIn === filtersKey(asked) ||
+      (read !== null && filtersKey(read) !== filtersKey(asked)))
+  );
+}
+
+interface StockEntryRead {
+  isCurrent: () => boolean;
+  organizationId: string;
+  /** With `writer`, the device's copy answers instead of the server. */
+  outbox: LocalWorkspace["stores"]["outbox"] | undefined;
+  variantId: string;
+  writer: LocalWorkspace["stores"]["writer"] | undefined;
+}
+
+/** One variant by id, whatever the list is showing; `undefined` when it is not there. */
+export function readStockEntry({
+  isCurrent,
+  organizationId,
+  outbox,
+  variantId,
+  writer,
+}: StockEntryRead): Promise<InventoryBalanceEntryReadModel | undefined> {
+  return writer && outbox
+    ? readLocalCatalog(writer, outbox).then(
+        (rows) =>
+          filterLocalStockEntries(localStockEntries(rows), {
+            productStatus: "all",
+            variantIds: [variantId],
+          }).entries[0]
+      )
+    : readWithRetry(
+        (signal) =>
+          orpcClient.inventory.listBalances(
+            stockEntryRequest(organizationId, variantId),
+            { signal }
+          ),
+        { isCurrent }
+      ).then((page) => page.entries[0]);
+}
+
+interface KeptEntryRead {
+  entries: StockListState["entries"];
+  local: LocalWorkspace | null;
+  onRead: (
+    entry: InventoryBalanceEntryReadModel,
+    costUnavailable: boolean
+  ) => void;
+  organizationId: string;
+  status: StockListState["status"];
+  /** The variant of the kept row; `null` while no row is kept. */
+  variantId: string | null;
+}
+
+/**
+ * Reads the kept variant again after each read of the list that does not bring it: its balance is what the person
+ * checks before discarding a movement in doubt, so it cannot stay as it was when the row left the list.
+ */
+export function useReadKeptEntry({
+  entries,
+  local,
+  onRead,
+  organizationId,
+  status,
+  variantId,
+}: KeptEntryRead): void {
+  // the device's collections are only looked at while a row is kept
+  const stores = variantId === null ? undefined : local?.stores;
+  const writer = stores?.writer;
+  const outbox = stores?.outbox;
+  useEffect(() => {
+    if (
+      variantId === null ||
+      status !== "ready" ||
+      entries.some((entry) => entry.variantId === variantId)
+    ) {
+      return;
+    }
+    let current = true;
+    readStockEntry({
+      isCurrent: () => current,
+      organizationId,
+      outbox,
+      variantId,
+      writer,
+    })
+      .then((entry) => {
+        if (current && entry) {
+          onRead(entry, writer !== undefined);
+        }
+      })
+      // the row keeps its last read; a failed list already says so on the screen
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [entries, onRead, organizationId, outbox, status, variantId, writer]);
 }

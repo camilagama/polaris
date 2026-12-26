@@ -36,9 +36,11 @@ vi.mock("../lib/orpc", () => ({
         cursor?: string;
         query?: string;
         stock: string;
+        variantIds?: string[];
       }) => {
         const found = world.entries.filter(
           (entry) =>
+            (input.variantIds?.includes(entry.variantId) ?? true) &&
             (input.stock !== "without_stock" || entry.quantity === 0) &&
             (input.cost !== "unknown" || entry.movingAverageCost === null) &&
             entry.productName
@@ -298,8 +300,27 @@ describe("o digitado não sai da tela", () => {
     typeReceipt();
     world.entries = [stockEntry(MUG, "Caneca")];
     press("Atualizar");
-    await waitFor(() => expect(keptNote()).not.toBeNull());
+    await screen.findByText("1 variante");
     receiptKept();
+    expect(stockRows()).toHaveLength(2);
+    // no search and no filter: the row is not said to be outside one
+    expect(keptNote()).toBeNull();
+  });
+
+  it("a linha mantida mostra o saldo de agora, não o de quando saiu da lista", async () => {
+    window.history.replaceState(null, "", "/inventory?filtro=sem-saldo");
+    world.entries = [stockEntry(SHIRT, "Camiseta", { quantity: 0 })];
+    world.rpc.receiveStock.mockRejectedValue(new TypeError("Failed to fetch"));
+    await open();
+    typeReceipt();
+    press("Revisar");
+    press("Confirmar recebimento");
+    await screen.findByRole("button", { name: "Descartar esta tentativa" });
+    // the server did record it
+    world.entries = [stockEntry(SHIRT, "Camiseta", { quantity: 8 })];
+    press("Atualizar");
+    await waitFor(() => expect(balanceOf("Camiseta")).toBe("8"));
+    expect(keptNote()).not.toBeNull();
   });
 
   it("a releitura que não traz variante nenhuma não troca o painel pelo vazio", async () => {
@@ -307,7 +328,7 @@ describe("o digitado não sai da tela", () => {
     typeReceipt();
     world.entries = [];
     press("Atualizar");
-    await waitFor(() => expect(keptNote()).not.toBeNull());
+    await screen.findByText("0 variantes");
     receiptKept();
     expect(screen.queryByText("Nenhuma variante cadastrada.")).toBeNull();
   });
@@ -345,7 +366,9 @@ describe("o digitado não sai da tela", () => {
       stockEntry("0199c2d0-0000-7000-8000-00000000b004", "Agenda"),
     ];
     press("Atualizar");
-    await waitFor(() => expect(keptNote()).not.toBeNull());
+    await waitFor(() =>
+      expect(stockRows()[0]?.textContent).toContain("Camiseta")
+    );
     const more = await screen.findByRole("button", { name: "Carregar mais" });
     more.focus();
     fireEvent.click(more);
@@ -379,7 +402,7 @@ describe("com o envio em andamento ou em dúvida", () => {
     await screen.findByText("2 variantes");
     world.entries = [stockEntry(MUG, "Caneca", { quantity: 0 })];
     press("Atualizar");
-    await waitFor(() => expect(keptNote()).not.toBeNull());
+    await waitFor(() => expect(stockRows()).toHaveLength(2));
   }
 
   it("enviando: o painel fica e nada é enviado de novo", async () => {
@@ -459,7 +482,10 @@ describe("quando a linha mantida pode sair", () => {
   });
 
   it("o sucesso fica à vista, com o saldo novo, até a busca mudar", async () => {
-    world.rpc.receiveStock.mockResolvedValue(recorded(SHIRT, 13));
+    world.rpc.receiveStock.mockImplementation(() => {
+      world.entries = [stockEntry(SHIRT, "Camiseta", { quantity: 13 })];
+      return Promise.resolve(recorded(SHIRT, 13));
+    });
     await open();
     typeReceipt();
     await searchAway();
@@ -474,11 +500,38 @@ describe("quando a linha mantida pode sair", () => {
     expect(stockRows()).toHaveLength(0);
   });
 
+  it("o sucesso não depende de a busca em andamento chegar antes ou depois da resposta", async () => {
+    let answer: (value: unknown) => void = () => undefined;
+    world.rpc.receiveStock.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      })
+    );
+    await open();
+    typeReceipt();
+    press("Revisar");
+    press("Confirmar recebimento");
+    search("nada");
+    answer(recorded(SHIRT, 13));
+    await screen.findByText("Recebimento registrado.");
+    await screen.findByText(NOTHING_FOUND);
+    expect(screen.getByText("Recebimento registrado.")).toBeTruthy();
+    // the next search takes it out, and typing again does not bring it back
+    search("outra");
+    await screen.findByText("Nenhuma variante com “outra”.");
+    search("outras");
+    expect(stockRows()).toHaveLength(0);
+  });
+
   it("sem conexão, o movimento guardado numa linha mantida mostra o resultado e o saldo do aparelho", async () => {
     world.workspace = device(1);
-    world.queue.mockResolvedValue({
-      balance: { ...recorded(SHIRT, 13).balance, movingAverageCost: null },
-      replayed: false,
+    // the device's copy carries the queued movement from then on
+    world.queue.mockImplementation(() => {
+      world.entries = [stockEntry(SHIRT, "Camiseta", { quantity: 13 })];
+      return Promise.resolve({
+        balance: { ...recorded(SHIRT, 13).balance, movingAverageCost: null },
+        replayed: false,
+      });
     });
     const view = await open();
     typeReceipt();

@@ -1,4 +1,7 @@
-import type { InventoryBalanceReadModel } from "@polaris/contracts";
+import type {
+  InventoryBalanceEntryReadModel,
+  InventoryBalanceReadModel,
+} from "@polaris/contracts";
 import PackageIcon from "lucide-react/dist/esm/icons/package";
 import {
   type Dispatch,
@@ -53,7 +56,10 @@ import { isPlainClick } from "../lib/plain-click";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { useLoadMoreFocus } from "../lib/use-load-more-focus";
 import { useStoreToday } from "../lib/use-store-today";
-import { useLocalWorkspace } from "../offline/runtime/use-local-workspace";
+import {
+  type LocalWorkspace,
+  useLocalWorkspace,
+} from "../offline/runtime/use-local-workspace";
 import { receiptImportAction } from "./receipt-import-link";
 import { StockActionStrip } from "./stock-action-strip";
 import { isStockAction, type StockAction } from "./stock-command-model";
@@ -61,10 +67,12 @@ import { StockCommandPanel } from "./stock-command-panel";
 import {
   heldRowBalance,
   heldRowBusy,
+  heldRowGone,
   heldRowRead,
   keepsHeldRow,
   type StockHeldRow,
   stockHeldRow,
+  useReadKeptEntry,
 } from "./stock-held-row";
 import {
   focusStockFilterAfterClear,
@@ -132,16 +140,26 @@ function withHeldRow(
 function keptRow(
   open: OpenCommand | null,
   view: StockListView,
-  readFilters: StockFilters | null
-): StockHeldRow | null {
+  asked: StockFilters,
+  read: StockFilters | null
+) {
   const held = open?.held;
   if (held === undefined) {
-    return null;
+    return { gone: false, kept: null };
   }
   const listed =
     view.kind === "ready" &&
     view.rows.some((row) => row.id === held.entry.variantId);
-  return !listed && keepsHeldRow(held, readFilters) ? held : null;
+  const kept = !listed && keepsHeldRow(held, asked, read) ? held : null;
+  return { gone: !listed && kept === null, kept };
+}
+
+/** Whether a search or a filter leaves variants out: without one, a row the list lacks is on a later page or gone. */
+function narrowed(read: StockFilters | null): boolean {
+  return (
+    read !== null &&
+    (read.query.trim() !== "" || read.stock !== "all" || read.unknownCost)
+  );
 }
 
 const KEPT_ROW_TEXT =
@@ -176,7 +194,6 @@ interface StockItemProps {
   children: ReactNode;
   /** The list no longer brings this row: it is here for the open panel. */
   kept: boolean;
-  /** Says why the row is here. */
   keptNote: boolean;
   onOpen: (event: MouseEvent<HTMLButtonElement>) => void;
   otherPanelOpen: boolean;
@@ -412,9 +429,13 @@ function hasFocusableControl(
 }
 
 interface KeptStockRowInput {
+  /** The search and filters as the inputs show them; the list may still be read for others. */
+  filters: StockFilters;
+  local: LocalWorkspace | null;
   lowStockThreshold: LowStockThreshold;
   offline: boolean;
   open: OpenCommand | null;
+  organizationId: string;
   setOpen: Dispatch<SetStateAction<OpenCommand | null>>;
   state: StockListState;
   view: StockListView;
@@ -425,15 +446,18 @@ interface KeptStockRowInput {
  * element by key in both places, so the panel is not mounted again and keeps what it holds.
  */
 function useKeptStockRow({
+  filters,
+  local,
   lowStockThreshold,
   offline,
   open,
+  organizationId,
   setOpen,
   state,
   view,
 }: KeptStockRowInput) {
-  const readFiltersRef = useRef(state.readFilters);
-  readFiltersRef.current = state.readFilters;
+  const filtersRef = useRef(filters);
+  filtersRef.current = filters;
   const offlineRef = useRef(offline);
   offlineRef.current = offline;
   const openEntry = state.entries.find(
@@ -452,14 +476,39 @@ function useKeptStockRow({
   }, [openEntry, setOpen]);
   const handleBusyChange = useCallback(
     (busy: boolean) => {
-      const readFilters = readFiltersRef.current;
+      const asked = filtersRef.current;
       setOpen((current) =>
-        withHeldRow(current, (held) => heldRowBusy(held, busy, readFilters))
+        withHeldRow(current, (held) => heldRowBusy(held, busy, asked))
       );
     },
     [setOpen]
   );
-  const kept = keptRow(open, view, state.readFilters);
+  const { gone, kept } = keptRow(open, view, filters, state.readFilters);
+  useEffect(() => {
+    if (gone) {
+      setOpen((current) => withHeldRow(current, heldRowGone));
+    }
+  }, [gone, setOpen]);
+  const handleKeptRead = useCallback(
+    (entry: InventoryBalanceEntryReadModel, costUnavailable: boolean) =>
+      setOpen((current) =>
+        withHeldRow(current, (held) =>
+          held.entry.variantId === entry.variantId
+            ? // the read of one variant carries no cover: the one the row had stays
+              heldRowRead(held, { ...held.entry, ...entry }, costUnavailable)
+            : held
+        )
+      ),
+    [setOpen]
+  );
+  useReadKeptEntry({
+    entries: state.entries,
+    local,
+    onRead: handleKeptRead,
+    organizationId,
+    status: state.status,
+    variantId: kept?.entry.variantId ?? null,
+  });
   const listedRows = view.kind === "ready" ? view.rows : [];
   const shownRows =
     kept === null
@@ -474,9 +523,10 @@ function useKeptStockRow({
         ];
   // said only of a list that was read: while it loads or after it failed nothing is known about the search
   const keptNoteShown =
-    kept?.busy === true && (view.kind === "ready" || view.kind === "empty");
+    kept?.busy === true &&
+    narrowed(state.readFilters) &&
+    (view.kind === "ready" || view.kind === "empty");
   return {
-    // a kept row is drawn in the frame whatever the list has to say
     framedState: kept === null ? framedListState(view) : "rows",
     handleBusyChange,
     kept,
@@ -586,9 +636,12 @@ export function InventoryPage() {
     panelMounted,
     shownRows,
   } = useKeptStockRow({
+    filters,
+    local: offlineWorkspace,
     lowStockThreshold,
     offline,
     open,
+    organizationId,
     setOpen,
     state,
     view,
