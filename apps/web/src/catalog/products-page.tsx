@@ -643,6 +643,8 @@ export function ProductsPage() {
     null
   );
   const [pendingAction, setPendingAction] = useState<string | null>(null);
+  // the open form's send is on the way
+  const isSaving = pendingAction === "create" || pendingAction === "update";
   // the names of the product the open form creates: born with the first try, kept for its retries, dropped with the form
   const newProductNames = useRef<NewProductIds | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -953,8 +955,8 @@ export function ProductsPage() {
       focusFeedback();
     },
     onProduct: (product, variantId) => {
-      // nothing takes a form away while its send is on the way: the person is at the new product
-      if (pendingAction === "create") {
+      // nothing takes a form away while its send is on the way: what it answers belongs to that form
+      if (isSaving) {
         return;
       }
       // the address can answer over a new product's form already filled
@@ -1344,9 +1346,7 @@ export function ProductsPage() {
                   focusPrice={focusPrice}
                   focusVariantId={focusVariantId}
                   isOffline={isOffline}
-                  isPending={
-                    pendingAction === "create" || pendingAction === "update"
-                  }
+                  isPending={isSaving}
                   notice={dialogShown ? notice : null}
                   onCancel={handleCancelDialog}
                   onChange={handleDraftChange}

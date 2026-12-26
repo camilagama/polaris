@@ -40,7 +40,7 @@ vi.mock("../lib/browser-connection", async (importOriginal) => ({
 
 import { TabPanelScope } from "../app-shell/screen-title";
 import { StaticOrganizationProvider } from "../lib/current-organization";
-import { leaveForReturn } from "../lib/kept-for-return";
+import { keptCount, leaveForReturn } from "../lib/kept-for-return";
 import { hasUnsentWork } from "../lib/unsent-work";
 import { ProductsPage } from "./products-page";
 
@@ -295,6 +295,25 @@ describe("Produtos: o ?produto= que chega com o produto novo preenchido", () => 
   });
 });
 
+describe("Produtos: o ?produto= que chega com a edição sendo salva", () => {
+  it("não troca o formulário; se o envio falhar, o digitado continua", async () => {
+    const send = deferred<never>();
+    api.update.mockReturnValueOnce(send.promise);
+    const answer = linkTo(shirt);
+    const { user } = renderPage();
+    await openEdit(user, "Jaqueta");
+    await rename(user, "Casaco");
+    await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    await answer();
+    expect(screen.queryByRole("dialog", { name: "Camisa" })).toBeNull();
+    await act(async () => send.reject(new TypeError("Failed to fetch")));
+    await screen.findByRole("alert");
+
+    expect(field(NAME_FIELD).value).toBe("Casaco");
+  });
+});
+
 describe("Produtos: o ?produto= que troca o formulário antes de a lista dele chegar", () => {
   it("produto arquivado no endereço: abre, e o novo volta", async () => {
     const answer = linkTo(boot);
@@ -333,7 +352,7 @@ describe("Produtos: o ?produto= que troca o formulário antes de a lista dele ch
 });
 
 describe("Produtos: excluir um produto limpa só a edição dele", () => {
-  it("os Dados e as Variantes guardados do excluído deixam de contar", async () => {
+  it("os Dados guardados do excluído deixam de contar", async () => {
     const { user } = renderPage();
     await screen.findByRole("button", { name: "Editar Jaqueta" });
     await showArchived(user);
@@ -345,6 +364,24 @@ describe("Produtos: excluir um produto limpa só a edição dele", () => {
     await deleteProduct(user, "Bota");
 
     await waitFor(() => expect(hasUnsentWork()).toBe(false));
+  });
+
+  it("os Dados e as Variantes do excluído não ficam para a volta", async () => {
+    const view = renderPage();
+    const { user } = view;
+    await screen.findByRole("button", { name: "Editar Jaqueta" });
+    await showArchived(user);
+    await openMenu(user, "Bota", "Variantes");
+    await user.click(await screen.findByRole("checkbox", { name: "Cor" }));
+    await user.click(screen.getByRole("tab", { name: "Dados" }));
+    await rename(user, "Coturno");
+    await pressEscape(user);
+
+    await deleteProduct(user, "Bota");
+    leaveForReturn();
+    view.unmount();
+
+    expect(keptCount()).toBe(0);
   });
 
   it("a edição guardada de outro produto continua", async () => {
