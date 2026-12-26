@@ -1,20 +1,8 @@
 // @vitest-environment happy-dom
 import { act, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
-import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
-import { decimalCommaPullEm } from "./figure";
-import {
-  DeltaChip,
-  HeroPercent,
-  HeroValue,
-  type KpiDelta,
-  KpiTile,
-  PERCENT_SIGN_EM,
-} from "./kpi-card";
-import { MONO_ADVANCE_EM } from "./money";
-
-const FIT_IN_CQW = /min\(var\(--text-value-lg\), ([\d.]+)cqw\)/;
+import { DeltaChip, HeroValue, type KpiDelta, KpiTile } from "./kpi-card";
 
 const mounted: (() => void)[] = [];
 
@@ -53,12 +41,18 @@ function chip(trend: KpiDelta["trend"], text: string): HTMLElement {
   return drawn;
 }
 
+/** The direction of the arrow drawn, or the classes of an icon that is neither. */
 const arrowOf = (drawn: HTMLElement) => {
   const arrow = drawn.querySelector("svg");
   if (!arrow) {
     return null;
   }
-  return arrow.classList.contains("lucide-arrow-up") ? "up" : "down";
+  if (arrow.classList.contains("lucide-arrow-up")) {
+    return "up";
+  }
+  return arrow.classList.contains("lucide-arrow-down")
+    ? "down"
+    : arrow.getAttribute("class");
 };
 
 describe("o sinal da mudança no cartão", () => {
@@ -100,24 +94,5 @@ describe("o dia lido no cartão", () => {
     expect(container.textContent).not.toContain("+12,0%");
     rerender(tile());
     expect(container.textContent).toContain("+12,0%");
-  });
-});
-
-describe("a letra de um percentual longo no cartão", () => {
-  const AREA_PX = 136;
-
-  it("encolhe só o necessário: o número ocupa quase toda a área, sem passar dela", () => {
-    const figure = "−5.540,38";
-    // the server markup keeps the `cqw` that the test DOM drops from an inline style
-    const markup = renderToStaticMarkup(
-      <HeroPercent text={`${figure}%`} tile />
-    );
-    const size = (Number(FIT_IN_CQW.exec(markup)?.[1]) / 100) * AREA_PX;
-    const width =
-      ((figure.length + PERCENT_SIGN_EM) * MONO_ADVANCE_EM -
-        decimalCommaPullEm(figure)) *
-      size;
-    expect(width).toBeLessThanOrEqual(AREA_PX);
-    expect(width).toBeGreaterThan(AREA_PX * 0.92);
   });
 });

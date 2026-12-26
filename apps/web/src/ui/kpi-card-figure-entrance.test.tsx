@@ -35,7 +35,7 @@ function unmountAll() {
   }
 }
 
-// a mouse screen with motion allowed: the only place where the entrance plays
+// no query matches, so the motion level is `full`: the one where the entrance plays
 beforeEach(() => {
   hiddenValues.hidden = false;
   vi.stubGlobal("matchMedia", (query: string) => ({
