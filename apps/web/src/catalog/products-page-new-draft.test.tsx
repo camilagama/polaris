@@ -11,6 +11,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({
+  archive: vi.fn(),
   create: vi.fn(),
   getVariants: vi.fn(),
   list: vi.fn(),
@@ -409,6 +410,60 @@ describe("Produtos: a edição tem uma vaga só, separada da do novo", () => {
     await openNew(user);
 
     expect(field(NAME_FIELD).value).toBe("Caneca");
+  });
+});
+
+describe("Produtos: as duas vagas na volta e o produto que saiu da lista", () => {
+  it("sair para outra tela e voltar traz a edição guardada e o novo", async () => {
+    const first = renderPage();
+    await openEdit(first.user, "Jaqueta");
+    await rename(first.user, "Casaco");
+    await pressEscape(first.user);
+    await openNew(first.user);
+    await first.user.type(field(NAME_FIELD), "Caneca");
+    await pressEscape(first.user);
+    leaveForReturn();
+    first.unmount();
+
+    const { user } = renderPage();
+    await openEdit(user, "Jaqueta");
+    expect(field(NAME_FIELD).value).toBe("Casaco");
+    await pressEscape(user);
+    await openNew(user);
+
+    expect(field(NAME_FIELD).value).toBe("Caneca");
+  });
+
+  it("saiu da lista sem nada digitado: ao voltar, o produto abre como a lista o tem agora", async () => {
+    let listed = [jacket, shirt];
+    api.list.mockImplementation(() => Promise.resolve({ products: listed }));
+    api.update.mockImplementation(() => {
+      // the reread after the failed send no longer brings the product: archived on another device
+      listed = [shirt];
+      return Promise.reject(new TypeError("Failed to fetch"));
+    });
+    api.archive.mockImplementation(() => {
+      listed = [{ ...jacket, name: "Parka", version: 3 }];
+      return Promise.resolve({
+        changed: true,
+        product: { ...shirt, status: "archived", version: 2 },
+      });
+    });
+    const { user } = renderPage();
+    await openEdit(user, "Jaqueta");
+    await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
+    await gone();
+    await openNew(user);
+    await pressEscape(user);
+    expect(hasUnsentWork()).toBe(false);
+    await user.click(
+      screen.getByRole("button", { name: "Mais ações para Camisa" })
+    );
+    await user.click(await screen.findByRole("menuitem", { name: "Arquivar" }));
+
+    await openEdit(user, "Parka");
+
+    expect(field(NAME_FIELD).value).toBe("Parka");
   });
 });
 

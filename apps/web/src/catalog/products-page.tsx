@@ -276,7 +276,8 @@ interface KeptNew {
 
 /** What was left typed in the data of a product that exists: one slot, apart from the new product's. */
 interface KeptEdit {
-  draft: ProductDraft;
+  /** `null` for a product that left the list with its data untouched: the slot only answers for its variants. */
+  draft: ProductDraft | null;
   productId: string;
 }
 
@@ -338,7 +339,12 @@ function holdsUnsentProductWork({
   const listed = products.find((product) => product.id === edit.productId);
   const last = lastShown?.id === edit.productId ? lastShown : null;
   return (
-    isEditUnsent(edit.draft, listed && newestOf(listed, savedProduct), last) ||
+    (edit.draft !== null &&
+      isEditUnsent(
+        edit.draft,
+        listed && newestOf(listed, savedProduct),
+        last
+      )) ||
     // variants typed for a product that left the list were not sent
     (last !== null && variantsDraft?.productId === edit.productId)
   );
@@ -702,10 +708,9 @@ export function ProductsPage() {
       fromSearch?: ProductDraft
     ) => {
       if (product) {
+        const kept = keptEdit?.productId === product.id ? keptEdit.draft : null;
         setDraft(
-          keptEdit?.productId === product.id
-            ? keptEdit.draft
-            : productDraftOf(newestOf(product, savedProductRef.current))
+          kept ?? productDraftOf(newestOf(product, savedProductRef.current))
         );
         // one slot for edits: what another product's held goes, its variants too
         setKeptEdit(null);
@@ -1116,7 +1121,9 @@ export function ProductsPage() {
   // the draft stays kept, as when Esc closes the dialog
   const handleProductLeft = useCallback(
     (productId: string, left: ProductDraft, message: string) => {
-      setKeptEdit({ draft: left, productId });
+      // untouched data is not kept: back on the list, the product opens as the list has it then
+      const typed = isEditUnsent(left, undefined, lastShownRef.current);
+      setKeptEdit({ draft: typed ? left : null, productId });
       setDialogOpen(false);
       setError(null);
       setUndoProduct(null);
