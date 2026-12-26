@@ -249,7 +249,7 @@ const publicCatalogProfile = z.object({
   published: z.boolean(),
   slug: z.string().min(1),
   version: z.number().int().positive(),
-  /** Digits only, country code included. */
+  /** Digits only, with or without the country code. */
   whatsapp: z.string().nullable(),
 });
 

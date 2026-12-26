@@ -3881,3 +3881,10 @@ O comportamento está no `DESIGN.md` ("Peças de padrão"); aqui fica o estado d
 | --- | --- | --- |
 | Tela | Em revisão | Cada sugestão com preço cadastrado diz "Tabela R$ X" entre o saldo e o SKU, do servidor ou da cópia do aparelho, mascarado por "Esconder valores"; o custo médio segue fora da lista ([DESIGN.md](../DESIGN.md), Venda). |
 | Fora | Outro item | Preço da última venda na lista, promoção, ordenar por preço, lista do Estoque e catálogo público. |
+
+### WhatsApp do catálogo salvo sem o 55 (corte de 26/12/2026, DV; sem migration)
+
+| Item | Estado | Detalhe |
+| --- | --- | --- |
+| Catálogo público | Em revisão | O botão da loja e o "Perguntar no WhatsApp" do produto completam o 55 do celular brasileiro salvo sem ele, inclusive nos já salvos; o dado guardado e o formulário não mudam ([public-catalog.md](../docs/business-rules/public-catalog.md)). |
+| Fora | Outro item | Telefone fixo de 10 dígitos sem o 55 e WhatsApp de cliente no app. |
