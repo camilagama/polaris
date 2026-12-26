@@ -213,7 +213,6 @@ function ForgotPasswordForm({
 
 /** `/esqueci-a-senha` (AC-53): an e-mail, the challenge, and an answer that never says who has an account. */
 export function ForgotPasswordPage() {
-  // taken by the page, not by the form: it leaves the tab as the screen opens, even while the gate still loads
   const [carriedEmail] = useState(() => takeForgotEmail());
   useEffect(() => {
     document.title = documentTitle(FORGOT_TITLE);

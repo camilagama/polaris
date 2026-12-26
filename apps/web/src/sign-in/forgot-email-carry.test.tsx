@@ -20,6 +20,7 @@ import {
 const mocks = vi.hoisted(() => ({
   challengeToken: vi.fn(),
   postAuth: vi.fn(),
+  useEntryMethods: vi.fn(),
 }));
 
 vi.mock("./turnstile", () => {
@@ -36,10 +37,7 @@ vi.mock("./turnstile", () => {
 });
 
 vi.mock("./entry-methods", () => ({
-  useEntryMethods: () => ({
-    methods: { google: true, siteKey: "k", state: "ready" },
-    retry: vi.fn(),
-  }),
+  useEntryMethods: mocks.useEntryMethods,
 }));
 
 vi.mock("./password-model", async (importOriginal) => ({
@@ -64,13 +62,15 @@ function mountSignIn() {
   );
 }
 
-/** Types the e-mail on "Entrar" and taps the link; the page load it starts is what the unmount stands for. */
-function tapForgot(email = EMAIL, init?: MouseEventInit) {
+function typeTapForgotAndLeave(email = EMAIL, init?: MouseEventInit) {
   const view = mountSignIn();
   fireEvent.change(emailField(), { target: { value: email } });
   fireEvent.click(forgotLink(), init);
   view.unmount();
 }
+
+// the next page load starts with no copy in the memory of the former page
+const startNewPageLoad = () => forgetForgotEmail(null);
 
 const stored = () =>
   JSON.stringify([{ ...sessionStorage }, { ...localStorage }]);
@@ -84,6 +84,10 @@ const stay = (event: Event) => {
 
 beforeEach(() => {
   document.addEventListener("click", stay);
+  mocks.useEntryMethods.mockReturnValue({
+    methods: { google: true, siteKey: "k", state: "ready" },
+    retry: vi.fn(),
+  });
   mocks.challengeToken.mockResolvedValue({ token: "tok" });
   mocks.postAuth.mockResolvedValue({ body: null, code: null, status: 200 });
 });
@@ -100,7 +104,7 @@ afterEach(() => {
 
 describe("o e-mail de Entrar chega em Esqueci a senha", () => {
   it("o toque no link abre a outra tela com o mesmo valor no campo", () => {
-    tapForgot();
+    typeTapForgotAndLeave();
 
     render(<ForgotPasswordPage />);
 
@@ -128,13 +132,13 @@ describe("o e-mail de Entrar chega em Esqueci a senha", () => {
     ["Shift", { shiftKey: true }],
     ["Alt", { altKey: true }],
   ])("com %s o link abre em outro lugar: nada fica nesta aba", (_, init) => {
-    tapForgot(EMAIL, init);
+    typeTapForgotAndLeave(EMAIL, init);
 
     expect(stored()).not.toContain("maria");
   });
 
   it("é lido uma vez: apagado da aba, e a tela aberta de novo (voltar e avançar) vem vazia", () => {
-    tapForgot();
+    typeTapForgotAndLeave();
 
     const first = render(<ForgotPasswordPage />);
     expect(emailField().value).toBe(EMAIL);
@@ -143,6 +147,19 @@ describe("o e-mail de Entrar chega em Esqueci a senha", () => {
 
     render(<ForgotPasswordPage />);
     expect(emailField().value).toBe("");
+  });
+
+  it("sai da aba ao abrir a tela, mesmo antes de o formulário aparecer", () => {
+    mocks.useEntryMethods.mockReturnValue({
+      methods: { state: "loading" },
+      retry: vi.fn(),
+    });
+    typeTapForgotAndLeave();
+
+    render(<ForgotPasswordPage />);
+
+    expect(screen.queryByLabelText(EMAIL_LABEL)).toBeNull();
+    expect(stored()).not.toContain("maria");
   });
 
   it("aberta direto, o campo vem vazio", () => {
@@ -155,9 +172,8 @@ describe("o e-mail de Entrar chega em Esqueci a senha", () => {
     vi.spyOn(window, "sessionStorage", "get").mockImplementation(() => {
       throw new DOMException("recusado", "SecurityError");
     });
-    tapForgot();
-    // the next page load starts with no memory of the former page
-    forgetForgotEmail();
+    typeTapForgotAndLeave();
+    startNewPageLoad();
 
     render(<ForgotPasswordPage />);
     expect(emailField().value).toBe("");

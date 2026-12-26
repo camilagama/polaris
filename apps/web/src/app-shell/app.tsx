@@ -267,7 +267,6 @@ function StoreApp() {
  * no menu, no offline runtime. The acceptance screen too, though it needs a session.
  */
 export function App() {
-  // entering and leaving an account load a page: whatever its destination did not take stops here
   if (entryPageFor(window.location.pathname) !== "forgot-password") {
     forgetForgotEmail();
   }
