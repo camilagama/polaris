@@ -115,7 +115,9 @@ async function openFromMenu(item: string) {
 }
 
 async function close(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole("button", { name: "Fechar" }));
+  // the footer's button has the same name: this is the ×, the last in the dialog
+  const cross = screen.getAllByRole("button", { name: "Fechar" }).at(-1);
+  await user.click(cross as HTMLElement);
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   await waitFor(() =>
     expect(document.activeElement).toBe(

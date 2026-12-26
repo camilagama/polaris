@@ -94,10 +94,12 @@ describe("the message of a category write whose outcome is unknown", () => {
 
   it("reading the list keeps the sentence it has", () => {
     expect(categoryErrorMessage(new TypeError("Failed to fetch"))).toBe(
-      CHANGE_FAILED_TEXT
+      "Não foi possível carregar as categorias. Tente novamente."
     );
     for (const status of SERVER_FAULTS) {
-      expect(categoryErrorMessage({ status })).toBe(CHANGE_FAILED_TEXT);
+      expect(categoryErrorMessage({ status })).toBe(
+        "Não foi possível carregar as categorias. Tente novamente."
+      );
     }
   });
 });

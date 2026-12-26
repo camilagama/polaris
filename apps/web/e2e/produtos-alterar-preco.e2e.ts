@@ -148,7 +148,7 @@ test('"Alterar preço" abre o diálogo com o foco no preço de tabela; salvar e 
   await page.keyboard.type("59,90");
   await page.getByRole("button", { name: "Salvar preço" }).click();
   await expect(page.getByText("Preço salvo.")).toBeVisible();
-  await page.getByRole("button", { name: "Fechar" }).click();
+  await page.getByRole("button", { name: "Fechar" }).last().click();
   await expect(menuOf(page)).toBeFocused();
   await expect(
     page.getByRole("button", { exact: true, name: "Editar Camiseta" })
@@ -170,7 +170,7 @@ test("quem leva o foco a outro controle enquanto as variantes carregam fica nele
   const store = await openList(page, { hold: true });
   await choosePriceItem(page);
   await expect(page.getByRole("tab", { name: "Variantes" })).toBeFocused();
-  const close = page.getByRole("button", { name: "Fechar" });
+  const close = page.getByRole("button", { name: "Fechar" }).last();
   await close.focus();
   store.release();
   await expect(page.getByRole("textbox", { name: PRICE_FIELD })).toBeVisible();

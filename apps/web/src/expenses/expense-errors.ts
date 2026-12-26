@@ -10,6 +10,7 @@ import {
 export type ExpenseAction =
   | "category-archive"
   | "category-create"
+  | "category-load"
   | "category-rename"
   | "category-restore"
   | "load"
@@ -90,6 +91,9 @@ function notFoundMessage(action: ExpenseAction): string {
 }
 
 function fallbackMessage(action: ExpenseAction): string {
+  if (action === "category-load") {
+    return "Não foi possível carregar as categorias. Tente novamente.";
+  }
   if (action === "load") {
     return "Não foi possível carregar as despesas. Tente novamente.";
   }
@@ -102,6 +106,7 @@ function fallbackMessage(action: ExpenseAction): string {
 const UNAUTHORIZED_TEXTS: Readonly<Record<ExpenseAction, string>> = {
   "category-archive": "A categoria não foi arquivada.",
   "category-create": "A categoria não foi criada.",
+  "category-load": "Não foi possível carregar as categorias.",
   "category-rename": "A categoria não foi renomeada.",
   "category-restore": "A categoria não foi restaurada.",
   load: "Não foi possível carregar as despesas.",
@@ -121,6 +126,7 @@ function unauthorizedText(action: ExpenseAction): string {
 
 /** What each read action loads, for the text of the missing legal acceptance (the other actions are writes). */
 const READ_SUBJECTS: Partial<Record<ExpenseAction, string>> = {
+  "category-load": "as categorias",
   load: "as despesas",
   "rule-load": "as regras",
 };

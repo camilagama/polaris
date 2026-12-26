@@ -4,8 +4,10 @@ import {
   type FormEvent,
   type ReactNode,
   type Ref,
+  type RefObject,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -15,6 +17,7 @@ import { Button } from "@/ui/button";
 import {
   Dialog,
   DialogBody,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -30,16 +33,19 @@ import { useGuardedDialog } from "@/ui/use-guarded-dialog";
 import { useLeavingClick } from "@/ui/use-leaving-click";
 import { navigateInApp } from "../app-shell/address";
 import { OfflineNotice } from "../app-shell/offline-notice";
-import { focusLater } from "../lib/focus";
+import { focusIsLost, focusLater } from "../lib/focus";
 import { leaveForReturn } from "../lib/kept-for-return";
 import { SAVE_CHANGES_TEXT, SAVING_TEXT } from "../lib/save-text";
 import { UnsentWorkScope, useUnsentWorkScope } from "../lib/unsent-work";
 import {
+  isProductDraftChanged,
   PRODUCT_FORM_ID,
   type ProductDraft,
   ProductForm,
+  productDraftOf,
   productFormHasErrors,
 } from "./product-form";
+import { useHasKeptFields } from "./kept-variant-fields";
 import { ProductMediaPanel } from "./product-media-panel";
 import type { VariantConfigurationDraft } from "./product-variants-model";
 import { ProductVariantsPanel } from "./product-variants-panel";
@@ -205,9 +211,14 @@ function ProductTabs({
   tab,
   variantsDraft,
 }: ProductTabsProps) {
-  // a tab is drawn the first time it opens (its reads start then) and stays, hidden, so what was typed in it is kept
+  // a tab is drawn the first time it opens (its reads start then) and stays, hidden, so what was typed in it is kept.
+  // The variants are also drawn when something typed in them was kept: a save of the data must not close over it
+  const hasKeptFields = useHasKeptFields();
   const [seen, setSeen] = useState<ReadonlySet<ProductTab>>(
-    () => new Set([tab])
+    () =>
+      new Set<ProductTab>(
+        hasKeptFields || variantsDraft !== null ? [tab, "variantes"] : [tab]
+      )
   );
   useEffect(() => {
     setSeen((current) =>
@@ -239,7 +250,7 @@ function ProductTabs({
       }))}
       value={tab}
     >
-      {/* the data is always in the page: the footer's button submits its form from any tab */}
+      {/* the data is always in the page: a change not sent is saved by the footer's button from any tab */}
       <SectionTabContent keepMounted value="dados">
         {form}
       </SectionTabContent>
@@ -283,6 +294,28 @@ type BodyProps = Omit<
 };
 
 /**
+ * A button of the footer that leaves the page with the focus in it hands the focus to the tab on screen. It runs
+ * before the page's own effects, so a save that sends the focus to the alert still wins.
+ */
+function useFocusKeptOnSwap(
+  closeOnly: boolean,
+  bodyRef: RefObject<HTMLDivElement | null>
+): void {
+  const before = useRef(closeOnly);
+  useLayoutEffect(() => {
+    if (before.current === closeOnly) {
+      return;
+    }
+    before.current = closeOnly;
+    if (focusIsLost()) {
+      bodyRef.current
+        ?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+        ?.focus();
+    }
+  }, [bodyRef, closeOnly]);
+}
+
+/**
  * What the open dialog holds: its own state (the errors shown, the tabs seen) starts again at each opening, because
  * the popup leaves the page when the dialog closes.
  */
@@ -317,6 +350,12 @@ function ProductDialogBody({
   const bodyRef = useRef<HTMLDivElement>(null);
   const dataInvalid = showRequired && productFormHasErrors(draft, editing);
   const offlineEdit = isOffline && editing;
+  // the other tabs save by their own buttons: with nothing of the data to send, the footer only closes
+  const closeOnly =
+    product !== null &&
+    tab !== "dados" &&
+    !isProductDraftChanged(draft, productDraftOf(product));
+  useFocusKeptOnSwap(closeOnly, bodyRef);
 
   const unsentTabs = useRef(new Map<ProductTab, readonly string[]>());
   const handleUnsent = useCallback<TabUnsentReport>(
@@ -420,7 +459,7 @@ function ProductDialogBody({
             form
           )}
         </DialogBody>
-        {offlineEdit ? (
+        {offlineEdit && !closeOnly ? (
           <p
             className={cn(FORM_NOTICE_CLASS, SUPPORT_CLASS)}
             id={OFFLINE_REASON_ID}
@@ -432,25 +471,38 @@ function ProductDialogBody({
           {stockHref === null ? null : (
             <SeeStockLink href={stockHref} onLeave={onLeave} />
           )}
-          <Button
-            disabled={isPending}
-            onClick={onCancel}
-            size="xl"
-            type="button"
-            variant="outline"
-          >
-            Cancelar
-          </Button>
-          <Button
-            aria-describedby={offlineEdit ? OFFLINE_REASON_ID : undefined}
-            aria-disabled={offlineEdit || undefined}
-            disabled={isPending}
-            form={PRODUCT_FORM_ID}
-            size="xl"
-            type="submit"
-          >
-            {submitLabel}
-          </Button>
+          {closeOnly ? (
+            // the same way out as × and Esc: what was typed is kept, and a save on its way holds the dialog
+            <DialogClose
+              render={
+                <Button disabled={isPending} size="xl" variant="outline" />
+              }
+            >
+              Fechar
+            </DialogClose>
+          ) : (
+            <>
+              <Button
+                disabled={isPending}
+                onClick={onCancel}
+                size="xl"
+                type="button"
+                variant="outline"
+              >
+                Cancelar
+              </Button>
+              <Button
+                aria-describedby={offlineEdit ? OFFLINE_REASON_ID : undefined}
+                aria-disabled={offlineEdit || undefined}
+                disabled={isPending}
+                form={PRODUCT_FORM_ID}
+                size="xl"
+                type="submit"
+              >
+                {submitLabel}
+              </Button>
+            </>
+          )}
         </DialogFooter>
       </div>
     </>

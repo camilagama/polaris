@@ -60,6 +60,7 @@ const GONE_REASONS: ReadonlySet<string> = new Set([
   "category_lifecycle_conflict",
 ]);
 
+const LOAD_FAILED_TEXT = "Não foi possível carregar as categorias.";
 const LIST_REFRESHED_SENTENCE = " A lista foi atualizada.";
 const GONE_ELSEWHERE_TEXT = `Esta categoria foi excluída em outro lugar.${LIST_REFRESHED_SENTENCE}`;
 const NOT_FOUND_TEXT = `A categoria não existe mais nesta loja.${LIST_REFRESHED_SENTENCE}`;
@@ -120,7 +121,7 @@ export function categoryErrorMessage(
   const code = rpcErrorCode(error);
   if (code === "UNAUTHORIZED") {
     return action === undefined
-      ? "Não foi possível carregar as categorias."
+      ? LOAD_FAILED_TEXT
       : "A categoria não foi alterada.";
   }
   if (code === "FORBIDDEN") {
@@ -137,7 +138,9 @@ export function categoryErrorMessage(
   if (code === "SERVICE_UNAVAILABLE") {
     return CATALOG_UNAVAILABLE_TEXT;
   }
-  return CHANGE_FAILED_TEXT;
+  return action === undefined
+    ? `${LOAD_FAILED_TEXT} Tente novamente.`
+    : CHANGE_FAILED_TEXT;
 }
 
 /**

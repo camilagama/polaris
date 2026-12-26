@@ -6,6 +6,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -18,7 +19,7 @@ import { focusLater } from "../lib/focus";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { orpcClient } from "../lib/orpc";
 import { keepForReturn, takeKept } from "../lib/kept-for-return";
-import { isDraftChanged, useHoldSwap } from "../lib/unsent-work";
+import { useHoldSwap } from "../lib/unsent-work";
 import { useLocalWorkspace } from "../offline/runtime/use-local-workspace";
 import {
   LimitHelp,
@@ -47,6 +48,15 @@ import {
 import type { ProductImportDialogProps } from "./product-import/product-import-dialog";
 import type { ImportMode } from "./stock-receipt-import/receipt-import-model";
 import {
+  type FieldKeeper,
+  type KeptFields,
+  KeptFieldsScope,
+  type KeptVariants,
+  keptWithConfiguration,
+  keptWithFields,
+  keptWithoutField,
+} from "./kept-variant-fields";
+import {
   isCategoryUnavailable,
   isProductAlreadyCreated,
   PRODUCT_CHANGED_ASK_REFRESH,
@@ -55,7 +65,12 @@ import {
   productErrorClaimsReread,
   productErrorMessage,
 } from "./product-errors";
-import { emptyDraft, type ProductDraft } from "./product-form";
+import {
+  emptyDraft,
+  isProductDraftChanged,
+  type ProductDraft,
+  productDraftOf,
+} from "./product-form";
 import {
   PRODUCT_LIST_TITLE_ID,
   ProductList,
@@ -91,24 +106,14 @@ import { ResultNotice } from "@/ui/result-notice";
 import { useFeedbackFocus } from "@/ui/use-feedback-focus";
 import { useLazyDialog } from "@/ui/use-lazy-dialog";
 
-/** The data of a product as the form shows it, to edit or to compare with what was typed. */
-function draftOf(product: ProductReadModel): ProductDraft {
-  return {
-    ...emptyDraft,
-    categoryId: product.categoryId ?? "",
-    description: product.description ?? "",
-    name: product.name,
-  };
-}
-
-/** The version an edit is sent with: the list's, or the newer one a save that kept the dialog open answered with. */
-function versionToSend(
-  product: ProductReadModel,
-  saved: { id: string; version: number } | null
-): number {
-  return saved?.id === product.id
-    ? Math.max(product.version, saved.version)
-    : product.version;
+/** The product as saved: the list's, or the newer one a save that kept the dialog open answered with. */
+function newestOf(
+  listed: ProductReadModel,
+  saved: ProductReadModel | null
+): ProductReadModel {
+  return saved?.id === listed.id && saved.version > listed.version
+    ? saved
+    : listed;
 }
 
 /**
@@ -184,17 +189,25 @@ function isRetryShown(
   return loadError !== null || (!dialogShown && linkRetry !== undefined);
 }
 
-/** The variants typed and kept for a product, if they are of the product the dialog shows. */
-interface KeptVariants {
-  draft: VariantConfigurationDraft;
-  productId: string;
-}
-
-function keptVariantsOf(
+/** The configuration typed and kept for a product, if it is of the product the dialog shows. */
+function keptConfigurationOf(
   kept: KeptVariants | null,
   productId: string | null
 ): VariantConfigurationDraft | null {
-  return kept !== null && kept.productId === productId ? kept.draft : null;
+  return kept !== null && kept.productId === productId
+    ? kept.configuration
+    : null;
+}
+
+const NO_KEPT_FIELDS: KeptFields = {};
+
+/** What the page keeps counts too: the sections only report it after the variants are read. */
+function keepsDialogOpen(
+  unsent: readonly UnsentTab[],
+  kept: KeptVariants | null,
+  productId: string
+): boolean {
+  return unsent.length > 0 || kept?.productId === productId;
 }
 
 /**
@@ -227,7 +240,7 @@ function leftListMessage(
   const shown = last?.id === productId ? last : null;
   return leftListNotice(
     shown?.name ?? null,
-    (shown !== null && isDraftChanged(draft, shown.draft)) ||
+    (shown !== null && isProductDraftChanged(draft, shown.draft)) ||
       variantsDraft?.productId === productId ||
       unsentInTabs
   );
@@ -262,10 +275,10 @@ function holdsUnsentProductWork({
       ? lastShown
       : null;
   const initial = dialogProduct
-    ? draftOf(dialogProduct)
+    ? productDraftOf(dialogProduct)
     : (left?.draft ?? emptyDraft);
   return (
-    isDraftChanged(draft, initial) ||
+    isProductDraftChanged(draft, initial) ||
     isKeptFor(variantsDraft, products) ||
     (left !== null && variantsDraft?.productId === left.id)
   );
@@ -309,7 +322,7 @@ function useLeftListNotice({
   }, [dialogShown, unsentTabsRef]);
   if (dialogShown && dialogProduct) {
     lastShownRef.current = {
-      draft: draftOf(dialogProduct),
+      draft: productDraftOf(dialogProduct),
       id: dialogProduct.id,
       name: dialogProduct.name,
     };
@@ -486,11 +499,11 @@ export function ProductsPage() {
   const unsentTabsRef = useRef<UnsentTab[]>([]);
   // the product of the open dialog as the list showed it last: what is said once the product is gone
   const lastShownRef = useRef<LastShown | null>(null);
-  // the version a save that kept the dialog open answered with, until the list read again brings it
-  const savedVersionRef = useRef<{ id: string; version: number } | null>(null);
+  // the product a save that kept the dialog open answered with, until the list read again brings it
+  const savedProductRef = useRef<ProductReadModel | null>(null);
   const [draft, setDraft] = useState<ProductDraft>(returned.draft);
-  // the configuration of the variants typed in the dialog and not saved, kept like the data by Esc, × and the step back
-  // (the dialog's popup leaves the page when it closes, and the form with it); "Cancelar" and its save drop it
+  // what was typed in the variants and not saved (configuration, SKU, price), kept like the data by Esc, × and the step
+  // back (the dialog's popup leaves the page when it closes, and the fields with it); "Cancelar" and its save drop it
   const [variantsDraft, setVariantsDraft] = useState<KeptVariants | null>(
     returned.variantsDraft
   );
@@ -628,7 +641,11 @@ export function ProductsPage() {
       const key = product?.id ?? "new";
       if (keptRef.current !== key) {
         newProductNames.current = null;
-        setDraft(product ? draftOf(product) : emptyDraft);
+        setDraft(
+          product
+            ? productDraftOf(newestOf(product, savedProductRef.current))
+            : emptyDraft
+        );
       }
       // the variants typed for this product come back; those of another are dropped, as its data
       setVariantsDraft((current) =>
@@ -692,10 +709,8 @@ export function ProductsPage() {
           const result = await orpcClient.product.update({
             categoryId: draft.categoryId || null,
             description: draft.description.trim() || null,
-            expectedVersion: versionToSend(
-              editingProduct,
-              savedVersionRef.current
-            ),
+            expectedVersion: newestOf(editingProduct, savedProductRef.current)
+              .version,
             id: editingProduct.id,
             name: draft.name,
             organizationId,
@@ -703,13 +718,10 @@ export function ProductsPage() {
           await keepLocalRow(workspace, result.product);
           const unsent = unsentTabsRef.current;
           setNotice(editNotice(result.product, result.changed, unsent));
-          if (unsent.length > 0) {
+          if (keepsDialogOpen(unsent, variantsDraft, editingProduct.id)) {
             // the variants or the images typed in another tab are not sent by this button: the dialog stays
-            savedVersionRef.current = {
-              id: result.product.id,
-              version: result.product.version,
-            };
-            setDraft(draftOf(result.product));
+            savedProductRef.current = result.product;
+            setDraft(productDraftOf(result.product));
             refresh();
             return;
           }
@@ -857,9 +869,11 @@ export function ProductsPage() {
    */
   const handleDismissDialog = useCallback(() => {
     const product = products.find((item) => item.id === dialogProductId);
-    const changed = isDraftChanged(
+    const changed = isProductDraftChanged(
       draft,
-      product ? draftOf(product) : emptyDraft
+      product
+        ? productDraftOf(newestOf(product, savedProductRef.current))
+        : emptyDraft
     );
     keptRef.current = changed ? (dialogProductId ?? "new") : null;
     keptListRef.current =
@@ -896,14 +910,36 @@ export function ProductsPage() {
 
   const handleVariantsDraftChange = useCallback(
     (productId: string, next: VariantConfigurationDraft | null) => {
-      setVariantsDraft((current) => {
-        if (next !== null) {
-          return { draft: next, productId };
-        }
-        return current?.productId === productId ? null : current;
-      });
+      setVariantsDraft((current) =>
+        keptWithConfiguration(current, productId, next)
+      );
     },
     []
+  );
+
+  const keepFields = useCallback<FieldKeeper["keep"]>(
+    (productId, name, drafts) => {
+      setVariantsDraft((current) =>
+        keptWithFields(current, productId, name, drafts)
+      );
+    },
+    []
+  );
+  const forgetField = useCallback<FieldKeeper["forget"]>(
+    (productId, name, variantId, sent) => {
+      setVariantsDraft((current) =>
+        keptWithoutField(current, productId, name, variantId, sent)
+      );
+    },
+    []
+  );
+  const keptFields =
+    variantsDraft !== null && variantsDraft.productId === dialogProductId
+      ? variantsDraft.fields
+      : NO_KEPT_FIELDS;
+  const fieldKeeper = useMemo<FieldKeeper>(
+    () => ({ fields: keptFields, forget: forgetField, keep: keepFields }),
+    [keptFields, forgetField, keepFields]
   );
 
   const handleVariantsUpdated = useCallback(
@@ -990,8 +1026,12 @@ export function ProductsPage() {
     }
   }, [handleProductAction, undoProduct]);
 
-  const dialogProduct =
-    products.find((product) => product.id === dialogProductId) ?? null;
+  const listedProduct = products.find(
+    (product) => product.id === dialogProductId
+  );
+  const dialogProduct = listedProduct
+    ? newestOf(listedProduct, savedProductRef.current)
+    : null;
   const dialogStockHref = productStockHref(dialogProduct, organization.role);
   const dialogShown =
     dialogOpen && (dialogProductId === null || dialogProduct !== null);
@@ -1140,37 +1180,42 @@ export function ProductsPage() {
             {/* the dialog of a product that exists opens once the product is in the list (an address can name it first);
             "Conhecer o Pro" inside it closes it as Esc does, keeping the draft */}
             <LimitLeaveScope value={handleDismissDialog}>
-              <ProductDialog
-                categories={categories}
-                categoryRefusal={categoryRefusal}
-                draft={draft}
-                error={dialogShown ? feedbackError.message : null}
-                errorExtra={<LimitHelp help={shownLimitHelp} />}
-                feedbackRef={feedbackRef}
-                finalFocus={finalFocus}
-                focusPrice={focusPrice}
-                focusVariantId={focusVariantId}
-                isOffline={isOffline}
-                isPending={
-                  pendingAction === "create" || pendingAction === "update"
-                }
-                notice={dialogShown ? notice : null}
-                onCancel={handleCancelDialog}
-                onChange={handleDraftChange}
-                onClosed={handleDialogClosed}
-                onDismiss={handleDismissDialog}
-                onProductUpdated={handleVariantsUpdated}
-                onSubmit={handleSubmit}
-                onTabChange={setDialogTab}
-                onUnsentTabsChange={handleUnsentTabs}
-                onVariantsDraftChange={handleVariantsDraftChange}
-                open={dialogShown}
-                organizationId={organizationId}
-                product={dialogProduct}
-                stockHref={dialogStockHref}
-                tab={dialogTab}
-                variantsDraft={keptVariantsOf(variantsDraft, dialogProductId)}
-              />
+              <KeptFieldsScope value={fieldKeeper}>
+                <ProductDialog
+                  categories={categories}
+                  categoryRefusal={categoryRefusal}
+                  draft={draft}
+                  error={dialogShown ? feedbackError.message : null}
+                  errorExtra={<LimitHelp help={shownLimitHelp} />}
+                  feedbackRef={feedbackRef}
+                  finalFocus={finalFocus}
+                  focusPrice={focusPrice}
+                  focusVariantId={focusVariantId}
+                  isOffline={isOffline}
+                  isPending={
+                    pendingAction === "create" || pendingAction === "update"
+                  }
+                  notice={dialogShown ? notice : null}
+                  onCancel={handleCancelDialog}
+                  onChange={handleDraftChange}
+                  onClosed={handleDialogClosed}
+                  onDismiss={handleDismissDialog}
+                  onProductUpdated={handleVariantsUpdated}
+                  onSubmit={handleSubmit}
+                  onTabChange={setDialogTab}
+                  onUnsentTabsChange={handleUnsentTabs}
+                  onVariantsDraftChange={handleVariantsDraftChange}
+                  open={dialogShown}
+                  organizationId={organizationId}
+                  product={dialogProduct}
+                  stockHref={dialogStockHref}
+                  tab={dialogTab}
+                  variantsDraft={keptConfigurationOf(
+                    variantsDraft,
+                    dialogProductId
+                  )}
+                />
+              </KeptFieldsScope>
             </LimitLeaveScope>
 
             <ProductDeleteDialog

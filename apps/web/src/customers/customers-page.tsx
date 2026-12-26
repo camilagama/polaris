@@ -664,6 +664,11 @@ export function CustomersPage() {
           setJustCreated(!editingCustomer);
           if (editingCustomer) {
             rereadVersionOfRef.current = null;
+          } else {
+            // judged on what was sent, not on the list, which may not have been read again yet
+            setQuery((current) =>
+              filterCustomers([draft], current).length > 0 ? current : ""
+            );
           }
           setFormOpen(false);
           await refreshList();

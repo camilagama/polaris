@@ -249,7 +249,7 @@ function PasswordSection({
  * `/entrar` (ADR 0100), v5.2: outside the app shell, with no organization; "Continuar com o Google" first, the
  * only ink button of the first state, and under "ou" the e-mail that opens the password. It only talks to the
  * auth server: the Google start, and a session lookup that sends someone who is already in (or just back from
- * Google) to `voltar`. Nothing is written to the browser: no token, no code, no e-mail.
+ * Google) to `voltar`. No token or code is written to the browser; the e-mail only on "Esqueci a senha", for the tab.
  */
 function SignInScreen({ onUnverified }: { onUnverified: Unverified }) {
   // read once: `voltar`, `motivo` and `erro` are the only things the address carries
