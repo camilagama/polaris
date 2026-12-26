@@ -150,7 +150,6 @@ function undoIsStale(cause: unknown): boolean {
   return code === "CONFLICT" || code === "NOT_FOUND";
 }
 
-/** What Esc or "Fechar" left typed in a form, and whether its save may already have reached the server. */
 interface KeptDraft {
   draft: ProfileDraft;
   maybeSaved: boolean;
@@ -174,11 +173,7 @@ function undoNoticeProps(
   };
 }
 
-/**
- * The new profile and the edit have a slot each, so neither replaces the other (state, not refs: the connection strip
- * and the build swap are told again when a draft is kept or taken back). Taking a draft empties its slot; "Cancelar"
- * and a save only ever meet the open form, so they touch no slot.
- */
+/** State, not refs: the connection strip and the build swap are told again when a draft is kept or taken back. */
 function useKeptDrafts() {
   const [keptNew, setKeptNew] = useState<KeptDraft | null>(null);
   const [keptEdit, setKeptEdit] = useState<KeptEdit | null>(null);
@@ -245,7 +240,6 @@ export function PaymentProfilesPage() {
   // a create the connection cut may have been saved: the draft stays, and before it is sent again the list is checked
   const [maybeSaved, setMaybeSaved] = useState(false);
   const [duplicateAsk, setDuplicateAsk] = useState(false);
-  // what Esc or "Fechar" left typed
   const { hasKeptDraft, keep, takeEdit, takeNew } = useKeptDrafts();
   // the form is a dialog: it opens for a new profile or for an edit, and the draft is only cleared once it has closed
   const [formOpen, setFormOpen] = useState(false);
@@ -427,7 +421,6 @@ export function PaymentProfilesPage() {
     focusLater(() => document.getElementById("payment-add-rule")?.focus());
   }, []);
 
-  /** The form of a new profile (`profile` null) or of an edit, with what was kept of it, doubt included. */
   const openForm = useCallback(
     (profile: PaymentProfileReadModel | null, kept: KeptDraft | null) => {
       setEditing(profile);
@@ -471,7 +464,7 @@ export function PaymentProfilesPage() {
     setFieldErrors({});
     setError(null);
   }, [draft, draftTyped, editing, keep, maybeSaved]);
-  /** The form is empty again only once it has finished closing: what was kept is in its slot. */
+  /** Emptying the form here loses nothing: what was kept is in its slot. */
   const handleFormClosed = useCallback(() => {
     setEditing(null);
     setDraft(blankDraft());
