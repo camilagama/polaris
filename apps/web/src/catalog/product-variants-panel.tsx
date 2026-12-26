@@ -323,10 +323,10 @@ export function ProductVariantsPanel({
       );
       field?.focus();
       if (focusPrice) {
-        // the button that saves the price comes into view too: a title of two lines leaves it under the footer
-        field
-          ?.closest("form")
-          ?.querySelector('button[type="submit"]')
+        // the button that saves the price, the last of its form, comes into view too: a title of two lines leaves it
+        // under the footer
+        [...(field?.closest("form")?.querySelectorAll("button") ?? [])]
+          .at(-1)
           ?.scrollIntoView({ block: "nearest" });
       }
     });
