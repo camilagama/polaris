@@ -129,7 +129,7 @@ describe("preço de tabela: campos recusados antes de enviar", () => {
     await waitFor(() => expect(document.activeElement).toBe(field(2)));
   });
 
-  it("o erro sai no envio seguinte quando outra leitura já trouxe um preço válido ao campo", async () => {
+  it("o envio não deixa o erro ao lado de um preço válido que outra leitura trouxe", async () => {
     const { rerender } = render(section(configurationOf(1, [null, null])));
     type(1, "abc");
     save();

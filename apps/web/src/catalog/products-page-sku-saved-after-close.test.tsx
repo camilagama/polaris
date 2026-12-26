@@ -93,7 +93,15 @@ describe("SKU salvo com o produto já fechado", { timeout: 30_000 }, () => {
     setVariantSku.mockReturnValue(
       new Promise((resolve) => {
         answerSave = () =>
-          resolve({ changed: true, configuration, product: jacket });
+          resolve({
+            changed: true,
+            configuration: {
+              ...configuration,
+              productVersion: 2,
+              variants: [{ ...configuration.variants[0], sku: "JQ-1" }],
+            },
+            product: { ...jacket, version: 2 },
+          });
       })
     );
     render(
