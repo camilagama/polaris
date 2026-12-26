@@ -13,6 +13,7 @@ import {
 /** The store's day of the period field; the device's clock is set months later, so a date taken from it shows. */
 const STORE_DAY = "2026-03-10";
 const DEVICE_NOW = new Date(2026, 9, 24, 12);
+/** The first load of the real calendar module (date-fns, react-day-picker) is slow on a small machine. */
 const SLOW_IMPORT = 10_000;
 // the first editor of a period in the file waits for that load too
 vi.setConfig({ testTimeout: 20_000 });
@@ -241,6 +242,7 @@ describe("o Aplicar do período no celular", () => {
   it("não aparece enquanto nada foi mexido", async () => {
     mount([PERIOD]);
     await press(button(PERIOD_PILL));
+    await month();
     expect(named("Cancelar")).toBeDefined();
     expect(named("Aplicar")).toBeUndefined();
   });

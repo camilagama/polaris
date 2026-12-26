@@ -132,6 +132,9 @@ describe("o painel do período", () => {
     );
     await month("2026-03-02");
     expect(off("2026-03-20")).toBeNull();
+    expect(
+      document.querySelectorAll('button[data-day][aria-disabled="true"]')
+    ).toHaveLength(0);
   });
 
   it("sem atalho marcado pela tela, nenhum fica marcado, mesmo que o período seja o de um deles", () => {
@@ -168,6 +171,8 @@ describe("o painel do período", () => {
       />
     );
     await month("2026-03-05");
+    expect(dayName("2026-03-05")).toContain("selecionado");
+    expect(dayName("2026-03-09")).toContain("selecionado");
     const clear = button("Limpar");
     act(() => clear.focus());
     touch(clear);
@@ -187,8 +192,10 @@ describe("o painel do período", () => {
     expect(button("Limpar").classList.contains("invisible")).toBe(true);
     touch(day("2026-03-05"));
     expect(button("Limpar").classList.contains("invisible")).toBe(false);
+    expect(dayName("2026-03-05")).toContain("selecionado");
     touch(button("Limpar"));
     expect(statusSentence()).toBe("");
+    expect(dayName("2026-03-05")).not.toContain("selecionado");
   });
 
   it("sem conexão, o atalho desligado não entrega nada e o ligado entrega", () => {
@@ -289,6 +296,7 @@ describe("o seletor de período", () => {
     await month("2026-03-05");
     touch(day("2026-03-05"));
     expect(statusSentence()).toBe("Início 05/03. Escolha o último dia.");
+    expect(dayName("2026-03-05")).toContain("selecionado");
     const leaving = popup() as HTMLElement;
     // o navegador mantém o popover na tela até a animação de saída acabar; o happy-dom não anima
     Object.defineProperty(leaving, "getAnimations", {
