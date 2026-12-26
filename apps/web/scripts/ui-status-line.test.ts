@@ -25,7 +25,7 @@ const PARAGRAPH = /<p(?=[\s>/])/g;
 const STATUS_ROLE =
   /\brole\s*=\s*(?:"status"|'status'|\{\s*["'`]status["'`]\s*\})/;
 const MUTED_TOKENS =
-  "(?:text-pretty )?text-muted-foreground|text-muted-foreground text-pretty";
+  "(?:(?:text-pretty )?text-muted-foreground|text-muted-foreground text-pretty)(?: \\[overflow-wrap:anywhere\\])?";
 const MUTED_CLASS = new RegExp(
   `\\bclassName\\s*=\\s*(?:"(?:${MUTED_TOKENS})"|'(?:${MUTED_TOKENS})'|\\{\\s*["'\`](?:${MUTED_TOKENS})["'\`]\\s*\\})`
 );
@@ -61,7 +61,7 @@ function tagEnd(text: string, from: number): number {
   return -1;
 }
 
-/** The lines of the `<p>` that has `role="status"` and exactly the class `text-muted-foreground` (with or without the `text-pretty` the piece writes, in either order), whatever else (an `id`) it carries. */
+/** The lines of the `<p>` that has `role="status"` and exactly the class `text-muted-foreground` (with or without the `text-pretty` the piece writes, in either order, and the `[overflow-wrap:anywhere]` it writes last), whatever else (an `id`) it carries. */
 export function handwrittenStatusLines(source: string): number[] {
   const text = blankComments(source);
   const lines: number[] = [];
@@ -178,6 +178,14 @@ describe("controle plantado do parágrafo à mão", () => {
     expect(
       handwrittenStatusLines(
         `<p className="text-muted-foreground text-pretty" role="status">a</p>`
+      )
+    ).toEqual([1]);
+  });
+
+  it("reprova a cópia da peça com a quebra de palavra longa no fim", () => {
+    expect(
+      handwrittenStatusLines(
+        `<p className="text-pretty text-muted-foreground [overflow-wrap:anywhere]" role="status">a</p>`
       )
     ).toEqual([1]);
   });
