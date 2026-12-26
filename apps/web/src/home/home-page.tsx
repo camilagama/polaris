@@ -480,7 +480,7 @@ function readBlocks(
     todayShown = true,
     todaySales,
   }: {
-    /** The store's day now, given over a copy of the device: its own day may be of a month already over. */
+    /** The store's day now (`serverNow`), given over a copy of the device: the copy's own day may be of a month already over. */
     copyDay?: string;
     todayShown?: boolean;
     todaySales?: TodaySales;

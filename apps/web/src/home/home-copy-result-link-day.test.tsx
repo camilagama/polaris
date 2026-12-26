@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-/** A month behind the store's: the address never takes its day from the device's clock. */
+/** A month behind `serverNow`: an address taken from `Date` or from the copy's day would show it. */
 const DEVICE_NOW = new Date("2026-11-15T15:00:00.000Z");
 
 const store = vi.hoisted(() => ({ now: 0, online: true, state: {} }));
