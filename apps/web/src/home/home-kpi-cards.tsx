@@ -22,6 +22,7 @@ import {
   isIncompleteEstimate,
 } from "../dashboard/dashboard-model";
 import type { MissingDays } from "../dashboard/missing-input";
+import { resultAddress } from "../dashboard/result-period";
 import { resultKpis, untilText } from "../dashboard/result-kpis";
 import { type SalesCoverFocus, useSalesCover } from "../dashboard/sales-cover";
 import type {
@@ -290,6 +291,8 @@ interface MonthModel {
   /** The result has days with no cost informed: the month of today says it by its quality line, a period by its days. */
   partialDays: boolean;
   quality: StoredPeriodSummary["quality"];
+  /** Taken from the figures on screen, never from a selection still being read. */
+  resultHref: string;
   until: (read: KpiReading, index: number | null) => string;
 }
 
@@ -311,6 +314,7 @@ function monthModel(figures: HomeFigures): MonthModel {
     of: `em ${name}`,
     partialDays: false,
     quality,
+    resultHref: resultAddress(figures.month.period, figures.today),
     until: (read) => `Até ${read.date.replace("1 a ", "")}`,
   };
 }
@@ -340,6 +344,7 @@ function periodModel(source: PeriodSource): MonthModel {
     of: kpis.month ? `em ${kpis.month}` : "do período",
     partialDays: kpis.result.kind === "incomplete",
     quality,
+    resultHref: resultAddress(summary.period, today),
     until: (_read, index) =>
       untilText(
         kpis.days[
@@ -456,7 +461,7 @@ function MonthTiles({
         title={
           <a
             className="focus-ring touch:flex touch:min-h-11 touch:items-center rounded-sm after:absolute after:inset-0 after:rounded-xl hover:underline hover:decoration-input hover:underline-offset-4 touch:focus-visible:-outline-offset-3"
-            href="/dashboard"
+            href={model.resultHref}
           >
             {ESTIMATED_RESULT_LABEL}
           </a>

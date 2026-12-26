@@ -18,7 +18,7 @@ import {
   NO_SALES_IN_PERIOD,
 } from "../dashboard/dashboard-model";
 import { usePlotHeight } from "../dashboard/plot-height";
-import { addressWithPeriod, presetOfPeriod } from "../dashboard/result-period";
+import { resultAddress } from "../dashboard/result-period";
 import {
   bestRowText,
   chartMoneyFormats,
@@ -256,17 +256,11 @@ export function ChartBlock({
 }) {
   const grouped = summary.granularity === "month";
   const title = grouped ? "Vendas por mês" : "Vendas por dia";
-  const preset = presetOfPeriod(summary.period, today);
   return (
     <HomeBlock
       footer={{
         capability: "report:read",
-        href: addressWithPeriod(
-          "/dashboard",
-          preset === "custom"
-            ? { custom: summary.period, preset }
-            : { custom: null, preset }
-        ),
+        href: resultAddress(summary.period, today),
         label: "Ver o resultado",
       }}
       help={{ about: title, text: chartHelp(grouped) }}
