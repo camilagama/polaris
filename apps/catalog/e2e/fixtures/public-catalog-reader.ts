@@ -84,6 +84,20 @@ const PAGINADA: PublicCatalogProfile = {
   whatsapp: "5511000000000",
 };
 
+/** Descriptions typed in several lines, with a blank one: the store and its only product. */
+export const STORE_DESCRIPTION_LINES =
+  "Medidas: P, M e G\nCores: preto e branco\n\nEntrega só no centro.";
+export const PRODUCT_DESCRIPTION_LINES =
+  "Tecido: algodão\nTamanhos: P a GG\n\nLavar do avesso.";
+
+const LINHAS: PublicCatalogProfile = {
+  description: STORE_DESCRIPTION_LINES,
+  instagram: "polaris_teste_linhas",
+  name: "Loja Linhas",
+  slug: "linhas",
+  whatsapp: "5511000000000",
+};
+
 /** A store whose read always fails: the visitor sees "Catálogo indisponível". */
 const QUEBRADA_SLUG = "quebrada";
 
@@ -101,6 +115,8 @@ export const PRODUCT_WITHOUT_PHOTO = id(3);
 
 /** The only product of the small store: a single variant with no label and a price. */
 export const PRODUCT_WITHOUT_VARIATION = id(5);
+/** The only product of the store whose descriptions have several lines. */
+export const PRODUCT_WITH_LINES = id(6);
 /** The cursor between the two pages of the paginated store. */
 export const SECOND_PAGE_CURSOR = id(900);
 
@@ -154,6 +170,14 @@ const POUCO_PRODUCT: PublicCatalogProduct = {
   variants: [{ id: id(209), label: null, price: "49.90" }],
 };
 
+const LINHAS_PRODUCT: PublicCatalogProduct = {
+  description: PRODUCT_DESCRIPTION_LINES,
+  id: PRODUCT_WITH_LINES,
+  media: [],
+  name: "Camiseta de linhas",
+  variants: [{ id: id(210), label: null, price: "49.90" }],
+};
+
 /** The names of the grid beyond the three above, so the page has the weight of a real store. */
 const EXTRA = [
   ["Cinto de couro", "79.90"],
@@ -194,6 +218,7 @@ const STORES: Record<
   string,
   { products: PublicCatalogPage["products"]; profile: PublicCatalogProfile }
 > = {
+  linhas: { products: [summaryOf(LINHAS_PRODUCT)], profile: LINHAS },
   "loja-horizonte": { products: horizonteProducts, profile: HORIZONTE },
   "nome-longo": { products: horizonteProducts, profile: NOME_LONGO },
   "nome-60": { products: horizonteProducts, profile: NOME_60 },
@@ -209,7 +234,7 @@ const reader: PublicCatalogReader = {
   product: (slug, productId) =>
     Promise.resolve(
       STORES[slug]
-        ? ([...PRODUCTS, POUCO_PRODUCT].find(
+        ? ([...PRODUCTS, POUCO_PRODUCT, LINHAS_PRODUCT].find(
             (product) => product.id === productId
           ) ?? null)
         : null

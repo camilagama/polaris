@@ -49,6 +49,7 @@ import {
   publicCatalogErrorMessage,
 } from "./public-catalog-errors";
 import {
+  countShown,
   draftFromProfile,
   hasProfileChanges,
   inBatches,
@@ -294,6 +295,8 @@ export function PublicCatalogPage() {
   const [problem, setProblem] = useState<ProfileFieldError | null>(null);
   // read again when the connection returns: the page that did not load, or what a cut command changed
   const [stale, setStale] = useState(false);
+  // the last read did not answer: what is on the screen may no longer be what the server holds
+  const [readFailed, setReadFailed] = useState(false);
   // the command still holding its text for the read: a command that began after it owns the feedback
   const lastRun = useRef(0);
   // the focus goes back once the controls are enabled again, which is a commit after the command, not a timer
@@ -346,6 +349,7 @@ export function PublicCatalogPage() {
         }
         setLoaded({ products: products.products, setup });
         setStale(false);
+        setReadFailed(false);
         if (!keepDraft) {
           setDraft(draftFromProfile(setup.profile));
           setSlugEdited(setup.profile !== null);
@@ -353,6 +357,7 @@ export function PublicCatalogPage() {
         return true;
       } catch (loadError) {
         if (isCurrent()) {
+          setReadFailed(true);
           await showLoadFailure(loadError, isCurrent, setStale, setFeedback);
         }
         return false;
@@ -509,6 +514,13 @@ export function PublicCatalogPage() {
     profile,
   });
   const changed = hasProfileChanges(draft, profile);
+  const activeProducts =
+    loaded && !(stale || readFailed)
+      ? {
+          shown: countShown(loaded.products, shown),
+          total: loaded.products.length,
+        }
+      : undefined;
 
   const handleSlugEdited = useCallback(() => setSlugEdited(true), []);
   const handleDraftChange = useCallback((next: PublicProfileDraft) => {
@@ -650,11 +662,13 @@ export function PublicCatalogPage() {
               onSubmit={saveProfile}
               pending={pending}
               problem={problem}
+              savedSlug={profile?.slug}
               slugEdited={slugEdited}
             />
           </div>
           <div className={SWITCH_CELL_CLASS}>
             <SwitchCard
+              activeProducts={activeProducts}
               canOpenSubscription={canManageBilling(
                 billingSelfService,
                 organization.role
