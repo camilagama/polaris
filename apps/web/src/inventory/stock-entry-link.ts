@@ -3,6 +3,7 @@ import { MAX_INVENTORY_QUANTITY } from "@polaris/domain/inventory/inventory";
 
 const STOCK_ENTRY_PARAM = "entrada";
 const FROM_PARAM = "de";
+const FROM_SALE = "venda";
 const QUANTITY_PARAM = "quantidade";
 const WHOLE_NUMBER = /^[1-9][0-9]{0,9}$/;
 
@@ -16,7 +17,7 @@ function isOpeningQuantity(value: number): boolean {
 export function stockEntryHref(variantId: string, missing?: number): string {
   const query = new URLSearchParams({
     [STOCK_ENTRY_PARAM]: variantId,
-    [FROM_PARAM]: "venda",
+    [FROM_PARAM]: FROM_SALE,
   });
   if (missing !== undefined && isOpeningQuantity(missing)) {
     query.set(QUANTITY_PARAM, String(missing));
@@ -33,15 +34,19 @@ function readOpeningQuantity(value: string | null): number {
   return isOpeningQuantity(quantity) ? quantity : 1;
 }
 
-export function readStockEntryRequest(
-  search: string
-): { quantity: number; variantId: string | null } | null {
+/** `fromSale` is there only when the origin is exactly the one the link of the sale writes. */
+export function readStockEntryRequest(search: string): {
+  fromSale?: true;
+  quantity: number;
+  variantId: string | null;
+} | null {
   const params = new URLSearchParams(search);
   const value = params.get(STOCK_ENTRY_PARAM);
   if (value === null) {
     return null;
   }
   return {
+    ...(params.get(FROM_PARAM) === FROM_SALE && { fromSale: true }),
     quantity: readOpeningQuantity(params.get(QUANTITY_PARAM)),
     variantId: isUuid(value) ? value : null,
   };

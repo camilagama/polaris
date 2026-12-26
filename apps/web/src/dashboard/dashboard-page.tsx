@@ -285,6 +285,8 @@ interface ContentProps {
   /** What the person asked for: the figures on screen may still be those of the period before it (AC-3). */
   period: Period;
   state: PeriodSummaryState;
+  /** The store's day by the clock, not by the figures on screen: the same that rules the month Despesas opens on. */
+  storeToday: string;
   thisYear: string;
   /** The title of the screen, for the focus an arrow of the cards leaves behind. */
   title: RefObject<HTMLHeadingElement | null>;
@@ -300,6 +302,7 @@ function Content({
   salesComparison,
   period,
   state,
+  storeToday,
   thisYear,
   title,
   timezone,
@@ -353,7 +356,11 @@ function Content({
         summary={summary}
         timezone={timezone}
       />
-      <ResultChain canCreateExpense={canCreateExpense} summary={summary} />
+      <ResultChain
+        canCreateExpense={canCreateExpense}
+        storeToday={storeToday}
+        summary={summary}
+      />
     </div>
   );
 }
@@ -613,6 +620,7 @@ export function DashboardPage() {
               onOpenSales={liveFigures ? handleOpenSales : null}
               period={period}
               state={state}
+              storeToday={clockToday}
               thisYear={today.slice(0, 4)}
               title={resultTitle}
               timezone={organization.timezone}
