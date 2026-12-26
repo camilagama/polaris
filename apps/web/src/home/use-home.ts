@@ -363,8 +363,8 @@ async function readWideCatalog(
 }
 
 /**
- * Whether the store ever sold (V, cancelled sales included) and, when it did not, what it has: a product (P, archived
- * ones included) and a variant with stock (E), taken from the wide list when it is the whole catalog. Null when the
+ * Whether the store ever sold (V, cancelled sales included) and, when it did not, what it has: an active product (P)
+ * and a variant with stock (E), taken from the wide list when it is the whole catalog. Null when the
  * store sold: then there is no checklist (AC-23), and the wide list is not waited for.
  */
 async function readChecklist(
@@ -390,7 +390,7 @@ async function readChecklist(
     await readWithRetry(
       (signal) =>
         orpcClient.inventory.listBalances(
-          { limit: 1, organizationId, productStatus: "all" },
+          { limit: 1, organizationId, productStatus: "active" },
           { signal }
         ),
       { isCurrent }
