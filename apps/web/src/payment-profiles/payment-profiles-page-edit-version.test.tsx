@@ -124,7 +124,6 @@ function write(input: Update) {
   return { changed: true, profile: saved };
 }
 
-/** Another device changes the card machine's rate. */
 function changeElsewhere(percentage: string) {
   rows = rows.map((row) =>
     row.id === MACHINE_ID
@@ -136,7 +135,6 @@ function changeElsewhere(percentage: string) {
   );
 }
 
-/** The save reaches the server and its answer is lost. */
 const savedButCut = () => (input: Update) => {
   write(input);
   return Promise.reject(new TypeError("Failed to fetch"));
@@ -199,7 +197,6 @@ async function createOther() {
   await formClosed();
 }
 
-/** The list is read again with the form open: the connection came back after a save whose answer was cut. */
 async function readAgain() {
   const reads = server.list.mock.calls.length;
   act(() => {
