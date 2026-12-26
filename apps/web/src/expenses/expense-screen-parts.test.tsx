@@ -130,7 +130,7 @@ const HEADER_TOTAL_BAR =
   /<div[^>]*aria-hidden="true"[^>]*data-list-total-skeleton=""/;
 const CENTERED_LOAD_MORE = /data-list-block-more=""><button[^>]*>Carregar mais/;
 const EMPTY_NOTICE =
-  /<p class="text-pretty text-muted-foreground" role="status">([^<]*)</;
+  /<p class="text-pretty text-muted-foreground \[overflow-wrap:anywhere\]" role="status">([^<]*)</;
 
 describe("ExpenseList", () => {
   it("says it is loading on the first read, as a status, inside the frame with its title", () => {

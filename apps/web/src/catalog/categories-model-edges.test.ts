@@ -32,7 +32,7 @@ describe("the 503 of the server when reading and when writing", () => {
     const message = categoryErrorMessage(busy);
     expect(message).not.toBe(CHANGE_FAULT_UNKNOWN);
     expect(message).toBe(
-      "O catálogo está temporariamente indisponível. Tente novamente."
+      "As categorias estão temporariamente indisponíveis. Tente novamente."
     );
   });
 
