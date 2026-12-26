@@ -77,6 +77,11 @@ describe("Despesas: a read that failed names what did not load", () => {
     ["a failure with no reason", () => new Error("boom"), CATEGORIES],
     ["no session", () => new ORPCError("UNAUTHORIZED"), CATEGORIES],
     [
+      "a 500",
+      () => new ORPCError("INTERNAL_SERVER_ERROR", { status: 500 }),
+      CATEGORIES,
+    ],
+    [
       "no legal acceptance",
       noLegalAcceptance,
       `Não foi possível carregar as categorias: ${MISSING}`,
