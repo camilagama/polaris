@@ -182,6 +182,7 @@ describe("Vender: o nome do produto na venda recuperada", () => {
     fireEvent.change(field(QUANTITY_FIELD), { target: { value: "3" } });
     fireEvent.click(screen.getByRole("radio", { name: "Pix" }));
     const typed = savedDraft().form;
+    expect(typed.payment.method).toBe("pix");
 
     await answer(entry("Camisa polo"));
 

@@ -13,6 +13,7 @@ import {
 const PRODUCT_ID = "11111111-1111-4111-8111-111111111111";
 const OTHER_PRODUCT_ID = "33333333-3333-4333-8333-333333333333";
 const VARIANT_ID = "22222222-2222-4222-8222-222222222222";
+const OTHER_VARIANT_ID = "44444444-4444-4444-8444-444444444444";
 
 function cart() {
   let form = createBlankSaleForm(() => "d1");
@@ -25,27 +26,29 @@ function cart() {
   });
 }
 
+function entry(productId: string, productName: string, variantId: string) {
+  return {
+    isDefaultVariant: true,
+    listPrice: "59.90",
+    movingAverageCost: null,
+    productId,
+    productName,
+    productStatus: "active" as const,
+    quantity: 9,
+    sku: null,
+    updatedAt: null,
+    values: [],
+    variantId,
+    version: 1,
+  };
+}
+
 function refresh(productId: string, productName: string) {
   const form = cart();
   const refreshed = refreshRestoredItems(
     form,
     [VARIANT_ID],
-    [
-      {
-        isDefaultVariant: true,
-        listPrice: "59.90",
-        movingAverageCost: null,
-        productId,
-        productName,
-        productStatus: "active",
-        quantity: 9,
-        sku: null,
-        updatedAt: null,
-        values: [],
-        variantId: VARIANT_ID,
-        version: 1,
-      },
-    ],
+    [entry(productId, productName, VARIANT_ID)],
     () => "spare",
     false
   );
@@ -68,5 +71,33 @@ describe("refreshRestoredItems: o objeto do formulário", () => {
     expect(refreshed.form).not.toBe(form);
     expect(refreshed.form.items[0]).toMatchObject({ label: name, productId });
     expect(refreshedDraftMessage(refreshed)).toBeNull();
+  });
+
+  it("num carrinho com uma linha igual e outra renomeada, as duas saem certas", () => {
+    const [first] = cart().items;
+    const form = {
+      ...cart(),
+      items: [
+        first,
+        { ...first, draftId: "d2", label: "Boné", variantId: OTHER_VARIANT_ID },
+      ],
+    } as ReturnType<typeof cart>;
+
+    const refreshed = refreshRestoredItems(
+      form,
+      [VARIANT_ID, OTHER_VARIANT_ID],
+      [
+        entry(PRODUCT_ID, "Camiseta", VARIANT_ID),
+        entry(PRODUCT_ID, "Boné aba reta", OTHER_VARIANT_ID),
+      ],
+      () => "spare",
+      false
+    );
+
+    expect(refreshed.form.items[0]).toBe(form.items[0]);
+    expect(refreshed.form.items.map((item) => item.label)).toEqual([
+      "Camiseta",
+      "Boné aba reta",
+    ]);
   });
 });
