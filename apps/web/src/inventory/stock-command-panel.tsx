@@ -258,7 +258,6 @@ interface SuccessViewProps {
   title: string;
 }
 
-/** What the panel says once the movement is sent or kept, and the way out: back to the sale when it came from one. */
 function SuccessView({
   fromSale,
   onClose,

@@ -3,16 +3,14 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { serveHealth, WORKER_MARK } from "./worker-mark";
 
-/**
- * The way from a sale short of stock to the entry and back: the link of the success keeps the document, the sale comes
- * back with what was typed and reads the new balance.
- */
+/** The link of the success must keep the document, so the sale comes back with what was typed. */
 const ORGANIZATION = {
   id: "0199c2d0-0000-7000-8000-00000000a001",
   name: "Loja do teste",
   role: "owner",
   timezone: "America/Sao_Paulo",
 };
+const NOW = new Date("2026-11-20T15:00:00.000Z");
 const variant = (suffix: string, productName: string, quantity: number) => ({
   isDefaultVariant: true,
   listPrice: null,
@@ -41,6 +39,7 @@ async function install(page: Page) {
   const shirt = variant("001", "Camiseta Azul", 1);
   const mug = variant("002", "Caneca", 10);
   const stock = [shirt, mug];
+  await page.clock.setFixedTime(NOW);
   await serveHealth(page);
   await page.route("**/api/auth/get-session", (route) =>
     route.fulfill({
@@ -83,7 +82,7 @@ async function install(page: Page) {
               variantId: shirt.variantId,
               version: shirt.version,
             },
-            movement: { createdAt: new Date().toISOString() },
+            movement: { createdAt: NOW.toISOString() },
             replayed: false,
           })
         );
