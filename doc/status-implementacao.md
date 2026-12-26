@@ -3874,3 +3874,10 @@ O comportamento está no `DESIGN.md` ("Peças de padrão"); aqui fica o estado d
 | --- | --- | --- |
 | Telas | Em revisão | Categorias e Despesas (a lista do mês, as categorias e as recorrentes) sem nada na tela leem sozinhas na volta da conexão, e a faixa diz "Ela carrega sozinha" enquanto não há lista, formulário nem rascunho; a Assinatura mostra o esqueleto nessa releitura ([DESIGN.md](../DESIGN.md), tela que só funciona com conexão). |
 | Fora | Outro item | A Assinatura com erro de leitura do servidor continua esperando "Tentar novamente". |
+
+### Preço de tabela na lista de variantes da Nova venda (corte de 25/12/2026, DM; sem migration)
+
+| Item | Estado | Detalhe |
+| --- | --- | --- |
+| Tela | Em revisão | Cada sugestão com preço cadastrado diz "Tabela R$ X" entre o saldo e o SKU, do servidor ou da cópia do aparelho, mascarado por "Esconder valores"; o custo médio segue fora da lista ([DESIGN.md](../DESIGN.md), Venda). |
+| Fora | Outro item | Preço da última venda na lista, promoção, ordenar por preço, lista do Estoque e catálogo público. |
