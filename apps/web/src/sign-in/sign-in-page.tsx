@@ -2,6 +2,7 @@ import {
   type FocusEvent,
   useCallback,
   useEffect,
+  useId,
   useRef,
   useState,
 } from "react";
@@ -122,11 +123,13 @@ function useRetryFocus({
     if (!held.current) {
       return;
     }
-    if (online && phase === "checking") {
+    // during the lookup the focus has nowhere to go yet, and during the entry the button stays where it is: whoever had it
+    // is still held, for a drop that takes the button away
+    if (online && phase !== "ready") {
       return;
     }
     held.current = false;
-    if (isEntering(phase) || !focusIsLost()) {
+    if (!focusIsLost()) {
       return;
     }
     const target = online
@@ -152,6 +155,39 @@ function useRetryFocus({
     }
   }, []);
   return { googleRef, onBlur, onFocus, retryRef, titleRef };
+}
+
+/** "Tentar novamente", with the Google off; `enteringId` is the "Entrando…" line, the reason it is off during the entry. */
+function GoogleRetryButton({
+  enteringId,
+  focus,
+  onClick,
+  phase,
+}: {
+  enteringId: string;
+  focus: ReturnType<typeof useRetryFocus>;
+  onClick: () => void;
+  phase: Phase;
+}) {
+  const entering = isEntering(phase);
+  return (
+    <Button
+      aria-describedby={entering ? enteringId : undefined}
+      // not `disabled`, which would drop the focus of whoever is on the button when the entry starts
+      aria-disabled={entering || undefined}
+      className="w-full"
+      disabled={phase === "checking"}
+      onBlur={focus.onBlur}
+      onClick={onClick}
+      onFocus={focus.onFocus}
+      ref={focus.retryRef}
+      size="lg"
+      type="button"
+      variant="outline"
+    >
+      {GOOGLE_RETRY}
+    </Button>
+  );
 }
 
 type Unverified = (unverified: {
@@ -324,12 +360,18 @@ function SignInScreen({ onUnverified }: { onUnverified: Unverified }) {
   }, [search.returnTo]);
 
   const retryFocus = useRetryFocus({ googleOff, online, phase });
+  const enteringId = useId();
+  const entering = isEntering(phase);
 
   const handleRetry = useCallback(() => {
+    // `aria-disabled` does not stop Enter or Space: a lookup now would bring the form back over the entry under way
+    if (entering) {
+      return;
+    }
     setSlowCheck(false);
     setPhase("checking");
     setLookupRound((round) => round + 1);
-  }, []);
+  }, [entering]);
 
   const alertText = google.failure
     ? failureText[google.failure]
@@ -340,8 +382,7 @@ function SignInScreen({ onUnverified }: { onUnverified: Unverified }) {
   // The button does not wait for the lookups, which only send away someone who is already in or turn it off: once
   // the check is slow it is there, active, beside "Verificando…". A quick check (the return from Google) never
   // shows it, so it does not flash before "Entrando…".
-  const showButton =
-    !isEntering(phase) && (phase === "ready" || slowCheck || googleOff);
+  const showButton = !entering && (phase === "ready" || slowCheck || googleOff);
 
   return (
     <EntryScreen
@@ -366,7 +407,9 @@ function SignInScreen({ onUnverified }: { onUnverified: Unverified }) {
 
       <ConnectionNotice online={online} reconnected={reconnected} />
 
-      {isEntering(phase) ? <EntryStatus>{SIGN_IN_ENTERING}</EntryStatus> : null}
+      {entering ? (
+        <EntryStatus id={enteringId}>{SIGN_IN_ENTERING}</EntryStatus>
+      ) : null}
       {phase === "checking" && slowCheck ? (
         <EntryStatus>{SIGN_IN_CHECKING}</EntryStatus>
       ) : null}
@@ -384,19 +427,12 @@ function SignInScreen({ onUnverified }: { onUnverified: Unverified }) {
       ) : null}
 
       {googleOff && online ? (
-        <Button
-          className="w-full"
-          disabled={phase === "checking"}
-          onBlur={retryFocus.onBlur}
+        <GoogleRetryButton
+          enteringId={enteringId}
+          focus={retryFocus}
           onClick={handleRetry}
-          onFocus={retryFocus.onFocus}
-          ref={retryFocus.retryRef}
-          size="lg"
-          type="button"
-          variant="outline"
-        >
-          {GOOGLE_RETRY}
-        </Button>
+          phase={phase}
+        />
       ) : null}
 
       <PasswordSection
