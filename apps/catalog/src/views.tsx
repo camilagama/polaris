@@ -6,6 +6,7 @@ import type {
 import {
   Link,
   rootRouteId,
+  useHydrated,
   useMatch,
   useRouterState,
 } from "@tanstack/react-router";
@@ -23,6 +24,7 @@ import {
   InstagramIcon,
   WhatsAppIcon,
 } from "./icons";
+import { parseUuid } from "./input";
 import { NewTabHint } from "./new-tab-hint";
 import { mediaPath, normalizeOrigin, productPath } from "./seo";
 
@@ -41,6 +43,29 @@ export function useFooterHref(): string | null {
       shouldThrow: false,
     }) ?? null
   );
+}
+
+declare module "@tanstack/react-router" {
+  interface HistoryState {
+    /** On the entry of a product opened from the list: the cursor of the page of the list it was on. */
+    listAfter?: string;
+  }
+}
+
+/**
+ * The page of the list the product on screen was opened from, undefined for the first one. It lives in the
+ * history entry, not in the address: the address is what gets shared, and the server answers it the same
+ * for everybody. Read only after hydration, because the server cannot see the entry and the first render
+ * has to match its page.
+ */
+export function useListCursor(): string | undefined {
+  const hydrated = useHydrated();
+  // the resolved location, because the product stays on screen while the store loads
+  const kept = useRouterState({
+    select: (state) =>
+      (state.resolvedLocation ?? state.location).state.listAfter,
+  });
+  return (hydrated ? parseUuid(kept) : null) ?? undefined;
 }
 
 /** Focusable by script only, so the visitor lands on it after a change of page (focus-title.ts). */
@@ -129,6 +154,9 @@ export function StoreView({
               <Link
                 className="card"
                 params={{ productId: product.id, slug }}
+                {...(after === undefined
+                  ? {}
+                  : { state: { listAfter: after } })}
                 to="/$slug/p/$productId"
               >
                 <span className="card-media">
@@ -327,12 +355,15 @@ function AskButton({
 }
 
 export function ProductView({
+  after,
   footerHref,
   origin,
   product,
   profile,
   slug,
 }: {
+  /** The page of the list the store button goes back to; absent, the first. */
+  after?: string;
   footerHref: string | null;
   origin: string;
   product: PublicCatalogProduct;
@@ -355,7 +386,12 @@ export function ProductView({
   return (
     <main className="page product">
       <nav className="crumbs">
-        <Link className="btn btn-sm" params={{ slug }} to="/$slug">
+        <Link
+          className="btn btn-sm"
+          params={{ slug }}
+          {...(after === undefined ? {} : { search: { after } })}
+          to="/$slug"
+        >
           <ChevronLeftIcon /> <span>{profile.name}</span>
         </Link>
       </nav>
