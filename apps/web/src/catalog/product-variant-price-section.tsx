@@ -246,7 +246,7 @@ export function ProductVariantPriceSection({
         const text = draftText(drafts, variant.id, saved);
         return text === saved
           ? []
-          : [{ id: variant.id, listPrice: listPriceFromField(text) }];
+          : [{ id: variant.id, listPrice: listPriceFromField(text), text }];
       });
       const refused = toSave.filter((row) => row.listPrice === undefined);
       if (refused.length > 0) {
@@ -276,7 +276,7 @@ export function ProductVariantPriceSection({
         (row, result) => {
           onUpdated(result.configuration, result.product);
           setDrafts((current) => withoutDraft(current, row.id));
-          forgetKept(row.id);
+          forgetKept(row.id, row.text);
         }
       );
       setIsPending(false);

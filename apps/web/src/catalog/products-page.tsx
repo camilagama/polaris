@@ -917,9 +917,9 @@ export function ProductsPage() {
     []
   );
   const forgetField = useCallback<FieldKeeper["forget"]>(
-    (productId, name, variantId) => {
+    (productId, name, variantId, sent) => {
       setVariantsDraft((current) =>
-        keptWithoutField(current, productId, name, variantId)
+        keptWithoutField(current, productId, name, variantId, sent)
       );
     },
     []

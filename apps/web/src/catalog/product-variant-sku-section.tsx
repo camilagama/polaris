@@ -199,7 +199,7 @@ export function ProductVariantSkuSection({
         (row, result) => {
           onUpdated(result.configuration, result.product);
           setDrafts((current) => withoutDraft(current, row.id));
-          forgetKept(row.id);
+          forgetKept(row.id, row.text);
         }
       );
       setIsPending(false);

@@ -73,15 +73,19 @@ export function keptWithFields(
   });
 }
 
-/** A value sent leaves what is kept, also when its answer arrives with the dialog closed. */
+/**
+ * A value sent leaves what is kept, also when its answer arrives with the dialog closed. A text typed over it while
+ * the answer was on its way stays.
+ */
 export function keptWithoutField(
   current: KeptVariants | null,
   productId: string,
   name: VariantFieldName,
-  variantId: string
+  variantId: string,
+  sent: string
 ): KeptVariants | null {
   const drafts = current?.productId === productId && current.fields[name];
-  return drafts
+  return drafts && drafts[variantId]?.text === sent
     ? keptWithFields(current, productId, name, withoutDraft(drafts, variantId))
     : current;
 }
@@ -92,7 +96,8 @@ export interface FieldKeeper {
   forget: (
     productId: string,
     name: VariantFieldName,
-    variantId: string
+    variantId: string,
+    sent: string
   ) => void;
   keep: (
     productId: string,
@@ -103,6 +108,12 @@ export interface FieldKeeper {
 
 const KeptFieldsContext = createContext<FieldKeeper | null>(null);
 export const KeptFieldsScope = KeptFieldsContext.Provider;
+
+/** Whether the product the dialog shows has a SKU or a price typed and kept. */
+export function useHasKeptFields(): boolean {
+  const keeper = useContext(KeptFieldsContext);
+  return keeper !== null && Object.keys(keeper.fields).length > 0;
+}
 
 /**
  * The drafts of a section that saves one value per variant: they start from what the page kept, and what differs from
@@ -115,7 +126,7 @@ export function useKeptFieldDrafts(
 ): [
   FieldDrafts,
   Dispatch<SetStateAction<FieldDrafts>>,
-  (variantId: string) => void,
+  (variantId: string, sent: string) => void,
 ] {
   const keeper = useContext(KeptFieldsContext);
   const [drafts, setDrafts] = useState<FieldDrafts>(
@@ -132,7 +143,8 @@ export function useKeptFieldDrafts(
   }, [keep, name, productId, unsent]);
   const forgetKept = keeper?.forget;
   const forget = useCallback(
-    (variantId: string) => forgetKept?.(productId, name, variantId),
+    (variantId: string, sent: string) =>
+      forgetKept?.(productId, name, variantId, sent),
     [forgetKept, name, productId]
   );
   return [drafts, setDrafts, forget];

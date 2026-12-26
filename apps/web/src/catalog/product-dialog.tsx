@@ -45,6 +45,7 @@ import {
   productDraftOf,
   productFormHasErrors,
 } from "./product-form";
+import { useHasKeptFields } from "./kept-variant-fields";
 import { ProductMediaPanel } from "./product-media-panel";
 import type { VariantConfigurationDraft } from "./product-variants-model";
 import { ProductVariantsPanel } from "./product-variants-panel";
@@ -210,9 +211,14 @@ function ProductTabs({
   tab,
   variantsDraft,
 }: ProductTabsProps) {
-  // a tab is drawn the first time it opens (its reads start then) and stays, hidden, so what was typed in it is kept
+  // a tab is drawn the first time it opens (its reads start then) and stays, hidden, so what was typed in it is kept.
+  // The variants are also drawn when something typed in them was kept: a save of the data must not close over it
+  const hasKeptFields = useHasKeptFields();
   const [seen, setSeen] = useState<ReadonlySet<ProductTab>>(
-    () => new Set([tab])
+    () =>
+      new Set<ProductTab>(
+        hasKeptFields || variantsDraft !== null ? [tab, "variantes"] : [tab]
+      )
   );
   useEffect(() => {
     setSeen((current) =>

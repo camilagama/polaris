@@ -35,9 +35,13 @@ describe("o que a página guarda das variantes", () => {
   });
 
   it("o valor enviado sai; o de outro produto fica", () => {
-    expect(keptWithoutField(kept, "p1", "price", "v1")).toBeNull();
-    expect(keptWithoutField(kept, "p2", "price", "v1")).toBe(kept);
-    expect(keptWithoutField(kept, "p1", "sku", "v1")).toBe(kept);
-    expect(keptWithoutField(null, "p1", "price", "v1")).toBeNull();
+    expect(keptWithoutField(kept, "p1", "price", "v1", "49,90")).toBeNull();
+    expect(keptWithoutField(kept, "p2", "price", "v1", "49,90")).toBe(kept);
+    expect(keptWithoutField(kept, "p1", "sku", "v1", "49,90")).toBe(kept);
+    expect(keptWithoutField(null, "p1", "price", "v1", "49,90")).toBeNull();
+  });
+
+  it("o texto digitado por cima enquanto a resposta vinha fica", () => {
+    expect(keptWithoutField(kept, "p1", "price", "v1", "39,90")).toBe(kept);
   });
 });

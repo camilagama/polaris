@@ -352,4 +352,28 @@ describe("rodapé do produto fora da aba Dados", { timeout: 30_000 }, () => {
     );
     scroll.mockRestore();
   });
+
+  it("salvar os Dados sem ter aberto Variantes de novo avisa do preço guardado e não fecha", async () => {
+    update.mockResolvedValue({
+      changed: true,
+      product: { ...jacket, name: "Casaco", version: 2 },
+    });
+    const user = renderPage();
+    await openTab(user, "Variantes");
+    await user.type(
+      await screen.findByRole("textbox", { name: PRICE }),
+      "49,90"
+    );
+    await closeByFooter(user);
+
+    // the row opens on "Dados"
+    await user.click(screen.getByRole("button", { name: "Editar Jaqueta" }));
+    await screen.findByRole("dialog");
+    await typeName(user, "Casaco");
+    await waitFor(() => expect(getVariants).toHaveBeenCalledTimes(2));
+    await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    expect(await screen.findByText(MISSING_TAB)).toBeTruthy();
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
 });
