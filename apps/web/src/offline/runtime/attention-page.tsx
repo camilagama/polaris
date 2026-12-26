@@ -369,7 +369,7 @@ function useRunningCommands() {
   /**
    * The end of this command leaves the focus to the card the person acted on last: that one is still under way, or
    * its own end (`pending`) is still waiting for the screen to be drawn. After "Sair e entrar de novo" it always
-   * does: the sign-out places the focus itself and never ends here.
+   * does: every command under way is older than that tap, and the sign-out never ends here.
    */
   const yieldsFocus = useCallback(
     (commandId: string, pending: string | undefined) => {

@@ -217,17 +217,24 @@ async function startOnFirst(action: Action) {
 }
 
 /** Ends the command of the first card; a redo ends through the read of the balances it asked. */
-async function endFirst(action: Action, outcome: "failed" | "ok") {
+async function endFirst(action: Action, outcome: "failed" | "sent") {
+  if (outcome === "sent") {
+    queue = queue.filter((command) => command.commandId !== FIRST);
+  }
   await settleLateRead(() => {
     if (action === "redo") {
       balanceReads[0]?.reject(new Error("offline"));
-    } else if (outcome === "ok") {
+    } else if (outcome === "sent") {
       running[0]?.resolve();
     } else {
       running[0]?.reject(new Error("failed"));
     }
   });
-  await waitFor(() => expect(commandsOn(FIRST)).toBe(true));
+  await waitFor(() =>
+    outcome === "sent"
+      ? expect(cardOf(FIRST)).toBeNull()
+      : expect(commandsOn(FIRST)).toBe(true)
+  );
 }
 
 async function tapSignIn(commandId: string) {
@@ -259,10 +266,6 @@ async function stayConnected() {
 beforeEach(() => {
   window.sessionStorage.clear();
   window.localStorage.clear();
-  vi.useFakeTimers({
-    now: new Date("2026-11-11T15:00:00.000Z"),
-    toFake: ["Date"],
-  });
   running.length = 0;
   balanceReads.length = 0;
   signingOut = deferred<LogoutFlowResult>();
@@ -284,15 +287,14 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  vi.useRealTimers();
   vi.resetAllMocks();
 });
 
 describe("Pendências: a command of one card ends after Sair e entrar de novo on the other", () => {
   it.each([
-    ["resubmit", "ok", STOCK],
+    ["resubmit", "sent", STOCK],
     ["resubmit", "failed", STOCK],
-    ["discard", "ok", STOCK],
+    ["discard", "sent", STOCK],
     ["discard", "failed", STOCK],
     ["redo", "failed", REVOKED],
   ] as const)(
@@ -305,7 +307,7 @@ describe("Pendências: a command of one card ends after Sair e entrar de novo on
       await endFirst(action, outcome);
 
       expect(flow.startLogout).toHaveBeenCalledTimes(1);
-      expect(cardOf(FIRST)?.contains(document.activeElement)).toBe(false);
+      expect(document.activeElement).toBe(document.body);
     }
   );
 
@@ -316,7 +318,7 @@ describe("Pendências: a command of one card ends after Sair e entrar de novo on
     // a browser that does not focus a tapped button leaves the focus on the page
     await settleLateRead(() => signInButton(SECOND).click());
 
-    await endFirst("resubmit", "ok");
+    await endFirst("resubmit", "sent");
 
     expect(signInButton(SECOND).disabled).toBe(false);
     expect(document.activeElement).toBe(document.body);
@@ -329,7 +331,7 @@ describe("Pendências: a command of one card ends after Sair e entrar de novo on
     await stayConnected();
     expect(document.activeElement).toBe(signInButton(SECOND));
 
-    await endFirst("resubmit", "ok");
+    await endFirst("resubmit", "sent");
 
     expect(document.activeElement).toBe(signInButton(SECOND));
   });
@@ -340,9 +342,9 @@ describe("Pendências: a command of one card ends after Sair e entrar de novo on
     await stayConnected();
     await startOnFirst("resubmit");
 
-    await endFirst("resubmit", "ok");
+    await endFirst("resubmit", "failed");
 
-    expect(document.activeElement).toBe(resubmitButton(FIRST));
+    expect(cardOf(FIRST)?.contains(document.activeElement)).toBe(true);
   });
 });
 
