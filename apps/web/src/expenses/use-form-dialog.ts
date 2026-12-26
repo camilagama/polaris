@@ -62,18 +62,23 @@ export function useFormDialog<T extends Versioned, D>({
   });
   const draftSlot = useRef<DraftSlot>("new");
   const draftKey = useRef("");
+  const [hasDraft, setHasDraft] = useState(false);
 
-  const onDraftChange = useCallback((draft: D | null) => {
-    drafts.current[draftSlot.current] = draft && {
-      draft,
-      key: draftKey.current,
-    };
+  const keep = useCallback((entry: KeptEntry<D> | null) => {
+    drafts.current[draftSlot.current] = entry;
+    setHasDraft(Object.values(drafts.current).some(Boolean));
   }, []);
+  const onDraftChange = useCallback(
+    (draft: D | null) => {
+      keep(draft && { draft, key: draftKey.current });
+    },
+    [keep]
+  );
   /** "Cancelar", a saved form: the form closes and what was typed is thrown away. */
   const close = useCallback(() => {
-    drafts.current[draftSlot.current] = null;
+    keep(null);
     setOpen(false);
-  }, []);
+  }, [keep]);
   const openForm = useCallback(
     (next: T | "new", pressed?: HTMLElement | null) => {
       onOpen();
@@ -140,6 +145,8 @@ export function useFormDialog<T extends Versioned, D>({
     editing: target === "new" ? null : target,
     finalFocus,
     formKey,
+    /** Some form of this part keeps something typed, open or closed. */
+    hasDraft,
     keptDraft,
     onDraftChange,
     open,

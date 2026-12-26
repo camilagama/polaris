@@ -21,6 +21,8 @@ export function useExpenseCategories(organizationId: string) {
     error: null,
     isLoading: true,
   });
+  /** A read of this store's categories has answered; a later one that fails leaves them on screen. */
+  const [read, setRead] = useState(false);
   const sequence = useRef(0);
   const reading = useRef<boolean>(false);
 
@@ -41,6 +43,7 @@ export function useExpenseCategories(organizationId: string) {
       );
       if (requestSequence === sequence.current) {
         reading.current = false;
+        setRead(true);
         setState({
           categories: result.categories,
           error: null,
@@ -63,6 +66,7 @@ export function useExpenseCategories(organizationId: string) {
   }, [organizationId]);
 
   useEffect(() => {
+    setRead(false);
     reload();
     return () => {
       sequence.current += 1;
@@ -95,5 +99,5 @@ export function useExpenseCategories(organizationId: string) {
     [reload]
   );
 
-  return { reload, state, upsert };
+  return { read, reload, state, upsert };
 }
