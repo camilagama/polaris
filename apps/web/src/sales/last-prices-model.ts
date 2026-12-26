@@ -2,6 +2,7 @@ import type { PreferenceStorage } from "../lib/current-organization-model";
 import { isCalendarDate } from "../lib/dates";
 import { formatCalendarDate } from "../lib/format";
 import { isRecord } from "../lib/is-record";
+import { parseMoneyText } from "./sale-form-model";
 
 /**
  * The catalog has no list price yet, so the sale form remembers, per variant,
@@ -126,6 +127,21 @@ export function priceFieldText(price: string): string {
   return `${match[1] ?? "0"},${fraction}`;
 }
 
+/**
+ * Whether two price fields hold the same money, however each is written. A text that does not read as money (empty,
+ * half typed) is only the same as that very text.
+ */
+export function samePriceText(left: string, right: string): boolean {
+  if (left === right) {
+    return true;
+  }
+  const first = parseMoneyText(left);
+  const second = parseMoneyText(right);
+  return (
+    first.kind === "ok" && second.kind === "ok" && first.value === second.value
+  );
+}
+
 export interface PriceSuggestion {
   chargedUnitPrice: string;
   listedUnitPrice: string;
@@ -193,8 +209,8 @@ export interface VariantChangePrices {
 
 /**
  * The prices of a line whose variant was swapped for another. `previous` is
- * what the app would have suggested for the old variant: a filled price that
- * differs from it was typed by the operator (the rule of `suggestionHint`).
+ * what the app would have suggested for the old variant: a filled price whose
+ * value differs from it was typed by the operator (the rule of `suggestionHint`).
  * Without typed prices both follow the new variant (last sale, else list
  * price; empty when it has neither, so the old variant's price is never
  * charged by accident). With typed prices the charged one stays, since it is
@@ -208,9 +224,13 @@ export function pricesForVariantChange(
 ): VariantChangePrices {
   const chargedFilled = hasText(item.chargedUnitPrice);
   const typed =
-    (chargedFilled && item.chargedUnitPrice !== previous?.chargedUnitPrice) ||
+    (chargedFilled &&
+      !samePriceText(
+        item.chargedUnitPrice,
+        previous?.chargedUnitPrice ?? ""
+      )) ||
     (hasText(item.listedUnitPrice) &&
-      item.listedUnitPrice !== previous?.listedUnitPrice);
+      !samePriceText(item.listedUnitPrice, previous?.listedUnitPrice ?? ""));
   if (!typed) {
     return {
       chargedUnitPrice: next?.chargedUnitPrice ?? "",
@@ -224,14 +244,15 @@ export function pricesForVariantChange(
       : (next?.chargedUnitPrice ?? ""),
     keptTyped:
       chargedFilled &&
-      (next === null || next.chargedUnitPrice !== item.chargedUnitPrice),
+      (next === null ||
+        !samePriceText(next.chargedUnitPrice, item.chargedUnitPrice)),
     listedUnitPrice: next?.listedUnitPrice ?? "",
   };
 }
 
 /**
  * The hint under the price fields while they still hold the suggested values.
- * Once either is edited the hint goes away: the operator's number rules.
+ * Once either holds another value the hint goes away: the operator's number rules.
  */
 export function suggestionHint(
   prices: RememberedPrices,
@@ -248,8 +269,8 @@ export function suggestionHint(
   if (
     suggestion === null ||
     remembered === undefined ||
-    item.listedUnitPrice !== suggestion.listedUnitPrice ||
-    item.chargedUnitPrice !== suggestion.chargedUnitPrice
+    !samePriceText(item.listedUnitPrice, suggestion.listedUnitPrice) ||
+    !samePriceText(item.chargedUnitPrice, suggestion.chargedUnitPrice)
   ) {
     return null;
   }
