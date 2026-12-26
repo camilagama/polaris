@@ -105,8 +105,12 @@ describe("Despesas: a read that failed names what did not load", () => {
       `Não foi possível carregar as despesas: ${MISSING}`,
     ],
     [
-      "a 503",
-      () => new ORPCError("SERVICE_UNAVAILABLE", { status: 503 }),
+      "a 503 with a reason",
+      () =>
+        new ORPCError("SERVICE_UNAVAILABLE", {
+          data: { reason: "server_busy" },
+          status: 503,
+        }),
       "As categorias estão temporariamente indisponíveis.",
       "As despesas estão temporariamente indisponíveis.",
     ],
