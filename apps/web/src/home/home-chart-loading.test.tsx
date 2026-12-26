@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AreaChart } from "@/ui/charts/area-chart";
 import type { StoredPeriodSummary } from "../lib/period-summary-cache";
 import { ChartBlock, ChartBlockSkeleton } from "./home-chart";
 
@@ -52,6 +53,8 @@ afterEach(() => {
 
 const SPOKEN = "Carregando o gráfico…";
 const DIGIT = /\d/;
+const money = (value: number) => `R$ ${value},00`;
+const PULSE = 'clipPath[id^="line-loading-clip"]';
 
 /** The skeleton, once the chunk opened and the drawing measured its box. */
 async function loadingDrawing(grouped = false) {
@@ -171,5 +174,70 @@ describe("o esqueleto do gráfico do Início com o gráfico já carregado", () =
     );
     const { skeleton } = await loadingDrawing();
     expect(plotBox(skeleton)?.style.height).toBe("400px");
+  });
+});
+
+describe("AreaChart sem pontos", () => {
+  it("carregando, não lê o dia que não existe nem desenha a segunda série", async () => {
+    const note = vi.fn(() => "nota");
+    const view = render(
+      <AreaChart
+        data={[]}
+        formatValue={money}
+        label="x"
+        loading
+        loadingLabel="Carregando"
+        readingNote={note}
+        secondary={{ data: [], legend: "Custos", name: "Custos" }}
+        spokenNote={note}
+      />
+    );
+    await waitFor(() =>
+      expect(view.container.querySelector(".chart-grid line")).not.toBeNull()
+    );
+    expect(note).not.toHaveBeenCalled();
+    expect(view.container.querySelector("input")).toBeNull();
+    expect(view.container.querySelector("[data-chart-reading]")).toBeNull();
+    expect(view.container.querySelector("[data-chart-empty]")).toBeNull();
+    expect(view.container.innerHTML).not.toContain("NaN");
+    // one pulsing line, the block's own: a second series with no point draws none
+    await waitFor(() =>
+      expect(view.container.querySelector(PULSE)).not.toBeNull()
+    );
+    expect(view.container.querySelectorAll(PULSE)).toHaveLength(1);
+  });
+
+  it("parado (`still`), mostra a grade e o texto sem a linha que anda, mesmo no nível cheio", async () => {
+    const view = render(
+      <AreaChart
+        data={[]}
+        formatValue={money}
+        label="x"
+        loading
+        loadingLabel="Carregando"
+        still
+      />
+    );
+    await waitFor(() =>
+      expect(view.container.querySelector(".chart-grid line")).not.toBeNull()
+    );
+    // the pulsing line comes one effect after the path it follows: with neither, there is nothing left to wait for
+    expect(
+      view.container.querySelector("path[stroke='transparent']")
+    ).toBeNull();
+    expect(view.container.querySelector(PULSE)).toBeNull();
+    expect(view.container.textContent).toContain("Carregando");
+  });
+
+  it("sem carregar, continua a caixa vazia com o chão", () => {
+    const view = render(
+      <AreaChart data={[]} formatValue={money} label="Vendas, sem dados" />
+    );
+    const floor =
+      view.container.querySelector<HTMLElement>("[data-chart-empty]");
+    expect(floor?.getAttribute("aria-label")).toBe("Vendas, sem dados");
+    expect(floor?.style.height).toBe("220px");
+    expect(view.container.querySelector("svg")).toBeNull();
+    expect(view.container.querySelector("input")).toBeNull();
   });
 });
