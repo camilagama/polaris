@@ -36,7 +36,7 @@ concurrency:
 # up to the whole minute (a public repository is not billed, ADR 0060). So the
 # browser gate and the audit run only when a change can affect them, and the
 # browser gate does not repeat on main what the pull request already proved. The
-# unit tests run in four shards beside the static checks, which costs a few
+# unit tests run in five shards beside the static checks, which costs a few
 # billed minutes and shortens the wait for the `Checks` result. Nothing is
 # relaxed: every check that ran before still runs on every pull request that can
 # change its result.
@@ -222,13 +222,13 @@ jobs:
   # does not depend on the seed). The number of shards is in the matrix, the command and the name, and the aggregate
   # passes it to the guard: scripts/ci-unit-coverage.test.mjs fails when they differ.
   unit-tests:
-    name: Unit tests (shard ${{ matrix.shard }}/4)
+    name: Unit tests (shard ${{ matrix.shard }}/5)
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -272,7 +272,7 @@ jobs:
       # The reporters vitest uses by default on GitHub Actions, plus the JSON report the aggregate reads.
       - name: Unit tests
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: bun run test --shard=${{ matrix.shard }}/4 --reporter=default --reporter=github-actions --reporter=json --outputFile.json=unit-tests-report/report.json
+        run: bun run test --shard=${{ matrix.shard }}/5 --reporter=default --reporter=github-actions --reporter=json --outputFile.json=unit-tests-report/report.json
       # Uploaded even when a test failed, so a red shard still says which files it ran.
       - if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -316,7 +316,7 @@ jobs:
           pattern: unit-tests-report-shard-*
           path: unit-tests-reports
       - name: Every listed test file ran in exactly one shard
-        run: node scripts/ci-unit-coverage.mjs --list unit-tests-list/list.json --reports unit-tests-reports --shards 4
+        run: node scripts/ci-unit-coverage.mjs --list unit-tests-list/list.json --reports unit-tests-reports --shards 5
 
   database-main:
     name: PostgreSQL 18 gates (main)
