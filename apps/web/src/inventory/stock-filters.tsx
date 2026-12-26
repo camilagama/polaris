@@ -1,6 +1,7 @@
 import { type ReactNode, useCallback, useMemo } from "react";
 import { FilterBar, type FilterField, type FilterRule } from "@/ui/filter-bar";
 import { ruleText, TOGGLE_ON } from "@/ui/filter-bar-model";
+import { focusLater } from "../lib/focus";
 import type { LowStockThreshold } from "../lib/low-stock";
 import {
   STOCK_FILTERS,
@@ -19,6 +20,8 @@ function balanceOptions(lowStockThreshold: LowStockThreshold) {
 const ALL_BALANCE_VALUES: readonly string[] = STOCK_FILTERS.filter(
   ([value]) => value !== "all"
 ).map(([value]) => value);
+
+const STOCK_FILTERS_LABEL = "Filtrar estoque";
 
 const FIELD_BALANCE = "balance";
 const FIELD_UNKNOWN_COST = "unknown-cost";
@@ -86,6 +89,19 @@ export function stockFields(
   ];
 }
 
+function focusFilterButton() {
+  document
+    .querySelector<HTMLElement>(
+      `[aria-label="${STOCK_FILTERS_LABEL}"] [data-slot="filter-add"]`
+    )
+    ?.focus();
+}
+
+/** "Filtrar" takes the focus when the control that had it left the screen with the pills ("Limpar filtros" of the empty list). */
+export function focusStockFilterAfterClear() {
+  focusLater(focusFilterButton);
+}
+
 interface StockFiltersBarProps {
   /** The list failed to load: the search and the filter wait for the retry. */
   disabled?: boolean;
@@ -128,7 +144,7 @@ export function StockFiltersBar({
       disabled={disabled}
       disabledReasonId={disabledReasonId}
       fields={fields}
-      label="Filtrar estoque"
+      label={STOCK_FILTERS_LABEL}
       leading={leading}
       onChange={handleChange}
       value={rules}

@@ -89,7 +89,7 @@ describe("what the screen says when a call fails", () => {
     );
   });
 
-  it("says a write the busy server did not confirm may have been saved, and a read keeps the old text", () => {
+  it("says a write the busy server did not confirm may have been saved, and a read says the categories are unavailable", () => {
     const busy = {
       code: "SERVICE_UNAVAILABLE",
       data: { reason: "server_busy" },
@@ -110,7 +110,7 @@ describe("what the screen says when a call fails", () => {
     );
   });
 
-  it("says a write with a 503 of another reason may have been saved too, and a read keeps the old text", () => {
+  it("says a write with a 503 of another reason may have been saved too, and a read says the categories are unavailable", () => {
     const other = {
       code: "SERVICE_UNAVAILABLE",
       data: { reason: "other" },
