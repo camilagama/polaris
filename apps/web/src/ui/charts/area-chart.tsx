@@ -130,7 +130,7 @@ export interface AreaChartProps {
   readingAtRest?: boolean;
   /** Drawn finished, with no reveal and no tween (a phone, v7 § 7); `prefers-reduced-motion` does the same. */
   still?: boolean;
-  /** The block's own loading state (`status="loading"`): a pulsing line and a shimmering grid, then the reveal. */
+  /** The block's own loading state (`status="loading"`): the grid, the label and a pulsing line (none with no point on a quiet level or `still`), then the reveal. */
   loading?: boolean;
   /** The text that shimmers in the middle of the chart while `loading` ("Carregando"). */
   loadingLabel?: string | undefined;

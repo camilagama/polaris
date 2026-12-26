@@ -38,6 +38,7 @@ afterEach(() => {
 });
 
 const money = (value: number) => `R$ ${value},00`;
+const PULSE = 'clipPath[id^="line-loading-clip"]';
 
 describe("AreaChart sem pontos", () => {
   it("carregando, não lê o dia que não existe nem desenha a segunda série", async () => {
@@ -62,6 +63,33 @@ describe("AreaChart sem pontos", () => {
     expect(view.container.querySelector("[data-chart-reading]")).toBeNull();
     expect(view.container.querySelector("[data-chart-empty]")).toBeNull();
     expect(view.container.innerHTML).not.toContain("NaN");
+    // one pulsing line, the block's own: a second series with no point draws none
+    await waitFor(() =>
+      expect(view.container.querySelector(PULSE)).not.toBeNull()
+    );
+    expect(view.container.querySelectorAll(PULSE)).toHaveLength(1);
+  });
+
+  it("parado (`still`), mostra a grade e o texto sem a linha que anda, mesmo no nível cheio", async () => {
+    const view = render(
+      <AreaChart
+        data={[]}
+        formatValue={money}
+        label="x"
+        loading
+        loadingLabel="Carregando"
+        still
+      />
+    );
+    await waitFor(() =>
+      expect(view.container.querySelector(".chart-grid line")).not.toBeNull()
+    );
+    // the pulsing line comes one effect after the path it follows: with neither, there is nothing left to wait for
+    expect(
+      view.container.querySelector("path[stroke='transparent']")
+    ).toBeNull();
+    expect(view.container.querySelector(PULSE)).toBeNull();
+    expect(view.container.textContent).toContain("Carregando");
   });
 
   it("sem carregar, continua a caixa vazia com o chão", () => {

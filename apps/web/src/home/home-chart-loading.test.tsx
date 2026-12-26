@@ -46,6 +46,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -128,6 +129,8 @@ describe("o esqueleto do gráfico do Início com o gráfico já carregado", () =
         expect(skeleton.querySelector(".chart-grid line")).not.toBeNull()
       );
       expect(skeleton.textContent).toContain("Carregando");
+      // the pulsing line comes one effect after the path it follows: the path is there with the grid, or never
+      expect(skeleton.querySelector("path[stroke='transparent']")).toBeNull();
       expect(
         skeleton.querySelector('clipPath[id^="line-loading-clip"]')
       ).toBeNull();
@@ -155,5 +158,18 @@ describe("o esqueleto do gráfico do Início com o gráfico já carregado", () =
     const ready = plotBox(view.container)?.style.height;
     expect(ready).toBeTruthy();
     expect(loading).toBe(ready);
+  });
+
+  it("num cartão esticado, o desenho enche a caixa como o do gráfico pronto", async () => {
+    const measure = HTMLElement.prototype.getBoundingClientRect;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: HTMLElement) {
+        return this.hasAttribute("data-chart-skeleton")
+          ? ({ height: 400 } as DOMRect)
+          : measure.call(this);
+      }
+    );
+    const { skeleton } = await loadingDrawing();
+    expect(plotBox(skeleton)?.style.height).toBe("400px");
   });
 });
