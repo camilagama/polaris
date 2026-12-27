@@ -1,4 +1,7 @@
-import type { InventoryBalanceReadModel } from "@polaris/contracts";
+import type {
+  InventoryBalanceEntryReadModel,
+  InventoryBalanceReadModel,
+} from "@polaris/contracts";
 import CheckIcon from "lucide-react/dist/esm/icons/check";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import {
@@ -43,6 +46,7 @@ import {
   receiveNeedsCost,
   requestDiscardStock,
   retargetStock,
+  stockCostArrived,
   reviewStock,
   STOCK_ACTION_LABELS,
   STOCK_FIELD_ORDER,
@@ -111,6 +115,8 @@ interface StockCommandPanelProps {
   requestedQuantity?: number | undefined;
   target: StockTarget;
   today: string;
+  /** The variant as the server gave it, once it answered; only a panel opened without the cost takes its cost. */
+  serverEntry?: InventoryBalanceEntryReadModel | undefined;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -226,6 +232,13 @@ function focusIsLostOrResting(...resting: Array<HTMLElement | null>): boolean {
   );
 }
 
+/** Takes the focus to the panel, unless the person is in the search or elsewhere. */
+function focusPanelFromInside(panel: HTMLElement | null): void {
+  if (focusIsLost() || panel?.contains(document.activeElement)) {
+    panel?.focus();
+  }
+}
+
 /** Why the buttons of the list are off while this panel is open: they point at it with `aria-describedby`. */
 function PanelOpenReason() {
   return (
@@ -329,6 +342,7 @@ export function StockCommandPanel({
   onReloadList,
   organizationId,
   requestedQuantity,
+  serverEntry,
   standalone = false,
   target,
   today,
@@ -336,6 +350,11 @@ export function StockCommandPanel({
   const [state, setState] = useState(() =>
     startStockCommand(action, target, today, requestedQuantity)
   );
+  // adjusted while rendering, so no frame is drawn with the server's row and the panel without its cost
+  const arrived = stockCostArrived(state, serverEntry);
+  if (arrived !== state) {
+    setState(arrived);
+  }
   useHoldSwap(isStockDraftChanged(state));
   const busy = isStockDraftChanged(state) || !canCloseStock(state);
   useEffect(() => {
@@ -626,7 +645,7 @@ export function StockCommandPanel({
   useEffect(() => {
     // The balance read after a refusal can leave nothing to act on: the field turns off, so focus moves to the panel.
     if (blocked) {
-      panelRef.current?.focus();
+      focusPanelFromInside(panelRef.current);
     }
   }, [blocked]);
 

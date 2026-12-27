@@ -208,6 +208,28 @@ describe("aviso de uma categoria de despesa renomeada", () => {
     expect(screen.queryByText(NOTHING_CHANGED)).toBeNull();
   });
 
+  it("reenvio do digitado que ficou depois de fechar por Esc: mantém a frase", async () => {
+    api.renameCategory.mockRejectedValueOnce(noAnswer());
+    const user = await renderPanel();
+    await openRename(user, "Frete");
+    await typeName(user, "Fretes");
+    await save(user);
+    await waitFor(() => expect(api.listCategories).toHaveBeenCalledTimes(2));
+    await user.keyboard("{Escape}");
+    await dialogGone();
+    api.renameCategory.mockResolvedValueOnce({
+      category: { ...rowOf("frete"), name: "Fretes", version: 4 },
+      changed: false,
+    });
+
+    await openRename(user, "Frete");
+    await save(user);
+
+    await dialogGone();
+    await screen.findByText("Categoria “Fretes” renomeada.");
+    expect(screen.queryByText(NOTHING_CHANGED)).toBeNull();
+  });
+
   it("depois de Cancelar, abrir de novo é outra edição: diz Nada mudou.", async () => {
     api.renameCategory.mockRejectedValueOnce(noAnswer());
     const user = await renderPanel();

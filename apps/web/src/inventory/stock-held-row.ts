@@ -89,6 +89,14 @@ export function heldRowRead(
   return held.entry === entry ? held : { ...held, costUnavailable, entry };
 }
 
+/** The row of the open panel as the server gave it; `undefined` while the device's copy is all there is. */
+export function heldRowFromServer(
+  held: StockHeldRow | undefined,
+  offline: boolean
+): InventoryBalanceEntryReadModel | undefined {
+  return offline || held?.costUnavailable ? undefined : held?.entry;
+}
+
 export function heldRowBalance(
   held: StockHeldRow,
   balance: InventoryBalanceReadModel,
