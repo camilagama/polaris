@@ -5,6 +5,11 @@ import { ConfirmedSalePanel } from "./sale-confirmed-panel";
 import type { ConfirmedSaleView } from "./sale-form-model";
 
 vi.mock("../lib/orpc", () => ({ orpcClient: {} }));
+// Node has a `navigator` without `onLine`, which reads as no connection
+vi.mock("../lib/browser-connection", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lib/browser-connection")>()),
+  useConnectionOnline: () => true,
+}));
 
 const MUTED_BLOCK = /<div class="[^"]*bg-muted[^"]*" data-slot="inset-block"/g;
 const BORDERED_BLOCK = /<div class="[^"]*border[^"]*" data-slot="inset-block"/;
