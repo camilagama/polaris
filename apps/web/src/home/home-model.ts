@@ -241,7 +241,7 @@ const SETTLED_SHOWN_DAYS = 7;
 
 /**
  * The goal of the card (AC-10, AC-11, § 5.3): the active one nearest to being reached (`orderGoalsByProximity`), with
- * how many others there are; with none active, the last one that settled (reached or missed, never a cancelled one) in the last `SETTLED_SHOWN_DAYS` days of the store;
+ * how many others there are; with none active, the one that ended last (reached or missed, never a cancelled one) among those settled in the last `SETTLED_SHOWN_DAYS` days of the store;
  * otherwise none ("Definir meta"). Reading the goals settles them, so the read is of every status.
  */
 export function pickGoal(
@@ -249,7 +249,7 @@ export function pickGoal(
   today: string,
   timezone: string | null
 ): GoalView {
-  const { active, settled } = groupGoals(goals);
+  const { active, settled } = groupGoals(goals, timezone);
   const [first] = orderGoalsByProximity(active);
   if (first) {
     return { goal: first, kind: "active", others: active.length - 1 };
