@@ -25,11 +25,21 @@ export function ListNoResult({ children }: { children: ReactNode }) {
   return <StatusLine>{children}</StatusLine>;
 }
 
-/** The centred, padded sentence of a search that found nothing, for a block that is not a `ListBlock`: `ListNoResult` inside the body a list notice draws. */
-export function NoResultNotice({ children }: { children: ReactNode }) {
+/**
+ * The centred, padded sentence of a search that found nothing, for what is not the empty state of a `ListBlock`:
+ * `ListNoResult` inside the body a list notice draws, with the way out of the search under it when there is one.
+ */
+export function NoResultNotice({
+  action,
+  children,
+}: {
+  action?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <ListNoticeBody>
       <ListNoResult>{children}</ListNoResult>
+      {action}
     </ListNoticeBody>
   );
 }

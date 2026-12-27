@@ -94,7 +94,7 @@ interface StockCommandPanelProps {
   organizationId: string;
   /** The panel was closed; the page restores focus to the row's button. */
   onClose: () => void;
-  /** The server answered with a newer balance for this variant. */
+  /** A newer balance for this variant: the server's, or the device's after a movement kept on it. */
   onBalance: (
     balance: InventoryBalanceReadModel,
     updatedAt: string | null
@@ -105,6 +105,8 @@ interface StockCommandPanelProps {
   onInformCost?: ((target: StockTarget) => void) | undefined;
   /** Opened above the list (the link from the sale): no row above says the variant or its balance, so the line under the title does. Inside a row the row already says both and the line is left out. */
   standalone?: boolean | undefined;
+  /** Whether the panel holds work that would be lost with it: typed, being sent or of unknown outcome. */
+  onBusyChange?: ((busy: boolean) => void) | undefined;
   /** The quantity the receive panel opens with (from the link of the sale); 1 when absent. */
   requestedQuantity?: number | undefined;
   target: StockTarget;
@@ -321,6 +323,7 @@ export function StockCommandPanel({
   fromSale = false,
   local,
   onBalance,
+  onBusyChange,
   onClose,
   onInformCost,
   onReloadList,
@@ -334,6 +337,10 @@ export function StockCommandPanel({
     startStockCommand(action, target, today, requestedQuantity)
   );
   useHoldSwap(isStockDraftChanged(state));
+  const busy = isStockDraftChanged(state) || !canCloseStock(state);
+  useEffect(() => {
+    onBusyChange?.(busy);
+  }, [busy, onBusyChange]);
   const inFlight = useRef<boolean>(false);
   const mounted = useRef<boolean>(false);
   useEffect(() => {
@@ -494,6 +501,7 @@ export function StockCommandPanel({
         }
         const queued = await queueOfflineStock({ call, stores });
         setState((current) => stockSucceeded(current, queued, true));
+        onBalance(queued.balance, null);
         local.runtime.localDataChanged();
         local.runtime.refreshCounts().catch(() => undefined);
         // sends it now when the connection came back since the render
@@ -503,7 +511,7 @@ export function StockCommandPanel({
         focusNotice();
       }
     },
-    [focusNotice, local]
+    [focusNotice, local, onBalance]
   );
 
   const afterFailure = useCallback(
