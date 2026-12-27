@@ -99,9 +99,9 @@ describe("a devolução com mais de um item", () => {
     const done = row(0, "Caneca", { available: 0, sold: 3 });
     renderPanel([done, SHIRT]);
 
-    expect(screen.getAllByRole("textbox", { name: RETURNED_FIELDS })).toHaveLength(
-      1
-    );
+    expect(
+      screen.getAllByRole("textbox", { name: RETURNED_FIELDS })
+    ).toHaveLength(1);
     type(returnedField(SHIRT), "2");
 
     expect(returnedField(SHIRT).value).toBe("2");
