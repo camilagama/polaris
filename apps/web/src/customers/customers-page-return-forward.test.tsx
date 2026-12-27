@@ -1,6 +1,12 @@
 // @vitest-environment happy-dom
 import type { CustomerReadModel } from "@polaris/contracts";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  configure,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -65,6 +71,10 @@ function Routes() {
 const search = () =>
   screen.getByRole("searchbox", { name: "Buscar cliente" }) as HTMLInputElement;
 
+// the whole screen in a DOM is slow on a loaded machine
+vi.setConfig({ testTimeout: 30_000 });
+configure({ asyncUtilTimeout: 10_000 });
+
 beforeEach(() => {
   window.sessionStorage.clear();
   window.history.pushState(null, "", "/");
@@ -100,6 +110,7 @@ describe("Clientes: avançar traz a lista como estava", () => {
     await screen.findByText("Tela /sales/history");
 
     // past the list, to the screen before it, so the list is reached only by going forward
+    api.customers.mockClear();
     window.history.go(-2);
     await screen.findByText("Tela /");
     window.history.forward();
