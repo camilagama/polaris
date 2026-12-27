@@ -67,7 +67,6 @@ function discardText(sending: number, total: number): string {
   return `${apaga} ${encerra} ${sentText(sending, total)}`;
 }
 
-/** The panel of "Sair": an `alertdialog` named by its title and described by what leaving would lose. */
 function LeavingPanel({
   children,
   description,
