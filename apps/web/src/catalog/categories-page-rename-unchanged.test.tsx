@@ -89,8 +89,11 @@ async function typeName(user: User, name: string) {
 
 const save = (user: User) => user.click(button("Salvar alterações"));
 
-async function sendWithoutAnswer(user: User) {
-  api.rename.mockRejectedValueOnce(new ORPCError("SERVICE_UNAVAILABLE"));
+async function sendWithoutAnswer(
+  user: User,
+  cause: unknown = new ORPCError("SERVICE_UNAVAILABLE")
+) {
+  api.rename.mockRejectedValueOnce(cause);
   await openRename(user);
   await typeName(user, "Blusas");
   await save(user);
@@ -150,8 +153,12 @@ describe("renomear categoria sem mudar o nome", { timeout: 30_000 }, () => {
     await user.keyboard("{Escape}");
     await closed();
 
-    await openRename(user);
-    await typeName(user, "Camisetas");
+    api.list.mockResolvedValue({ categories: [category("Regatas")] });
+    await user.click(screen.getByRole("tab", { name: "Arquivadas" }));
+    await user.click(screen.getByRole("tab", { name: "Ativas" }));
+    await openRename(user, "Regatas");
+    expect(field().value).toBe("Blusas");
+    await typeName(user, "Regatas");
     await save(user);
 
     await closed();
@@ -183,7 +190,7 @@ describe("renomear categoria sem mudar o nome", { timeout: 30_000 }, () => {
     expect(screen.queryByText(NOTHING)).toBeNull();
   });
 
-  it("tira o erro da recusa anterior quando o nome volta ao que era", async () => {
+  it("uma recusa não faz o nome antigo ser enviado", async () => {
     api.rename.mockRejectedValueOnce(
       new ORPCError("CONFLICT", {
         data: { reason: "category_name_conflict" },
@@ -209,17 +216,23 @@ describe("renomear categoria sem mudar o nome", { timeout: 30_000 }, () => {
 describe("renomear depois de um envio sem resposta", {
   timeout: 30_000,
 }, () => {
-  it("envia o nome antigo digitado de volta", async () => {
-    const user = await renderPage();
-    await sendWithoutAnswer(user);
+  it.each([
+    ["um 503", new ORPCError("SERVICE_UNAVAILABLE")],
+    ["a conexão que cai", new TypeError("Failed to fetch")],
+  ])(
+    "depois de %s, envia o nome antigo digitado de volta",
+    async (_, cause) => {
+      const user = await renderPage();
+      await sendWithoutAnswer(user, cause);
 
-    await typeName(user, "Camisetas");
-    await save(user);
+      await typeName(user, "Camisetas");
+      await save(user);
 
-    await closed();
-    expect(sentNames()).toEqual(["Blusas", "Camisetas"]);
-    expect(screen.queryByText(NOTHING)).toBeNull();
-  });
+      await closed();
+      expect(sentNames()).toEqual(["Blusas", "Camisetas"]);
+      expect(screen.queryByText(NOTHING)).toBeNull();
+    }
+  );
 
   it("envia também depois de 'Cancelar' e de abrir o diálogo de novo", async () => {
     const user = await renderPage();
@@ -248,7 +261,7 @@ describe("renomear depois de um envio sem resposta", {
     expect(sentNames()).toEqual(["Blusas", "Camisetas", "Camisetas"]);
   });
 
-  it("volta a não enviar depois que um envio teve resposta", async () => {
+  it("volta a não enviar depois que um envio deu certo", async () => {
     const user = await renderPage();
     await sendWithoutAnswer(user);
     await typeName(user, "Camisetas");

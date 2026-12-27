@@ -212,7 +212,7 @@ export function CategoriesPage() {
   const savingForm =
     pendingAction === "create" || pendingAction?.startsWith("rename:") === true;
 
-  // a rename with no answer may have been saved: until one of that category is answered, saving sends any name
+  // a rename with no answer may have been saved: until one of that category goes through, saving sends any name
   const unansweredRenames = useRef(new Set<string>());
 
   const finishSave = useCallback(
