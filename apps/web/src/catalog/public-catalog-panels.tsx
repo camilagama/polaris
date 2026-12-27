@@ -143,6 +143,8 @@ interface ProfileFormProps {
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   pending: boolean;
   problem: ProfileFieldError | null;
+  /** A read in the air may bring a new version of the profile: the form holds the old one until it lands. */
+  settling?: boolean;
   /** The address the server holds; left out before the first save. */
   savedSlug?: string | undefined;
   slugEdited: boolean;
@@ -188,24 +190,26 @@ export function ProfileForm(props: ProfileFormProps) {
     props.savedSlug !== undefined &&
     draft.slug.trim().toLowerCase() !== props.savedSlug;
 
-  // offline, nothing to save, or the plan does not allow it: the button says so by aria-disabled and the reason is read with it
+  // offline, nothing to save, or the plan does not allow it: the button says so by aria-disabled and the reason is read with it.
+  // A read without a command also uses aria-disabled: a disabled button would drop the focus it holds to the body
   let reasonId = connectionControlProps(props.online)["aria-describedby"];
   if (reasonId === undefined && props.disabled) {
     reasonId = PLAN_NOTICE_ID;
   } else if (reasonId === undefined && !props.changed) {
     reasonId = SAVE_REASON_ID;
   }
+  const off = props.pending || props.settling === true;
   const { onSubmit } = props;
   const handleSubmit = useCallback(
     (event: FormEvent<HTMLFormElement>) => {
       // Enter in a field submits even when the button is off
-      if (reasonId !== undefined) {
+      if (off || reasonId !== undefined) {
         event.preventDefault();
         return;
       }
       onSubmit(event);
     },
-    [onSubmit, reasonId]
+    [off, onSubmit, reasonId]
   );
 
   return (
@@ -284,7 +288,7 @@ export function ProfileForm(props: ProfileFormProps) {
             <div className="grid gap-2 md:flex md:items-center md:gap-3">
               <Button
                 aria-describedby={reasonId}
-                aria-disabled={reasonId !== undefined || undefined}
+                aria-disabled={off || reasonId !== undefined || undefined}
                 disabled={props.pending}
                 size="xl"
                 type="submit"
