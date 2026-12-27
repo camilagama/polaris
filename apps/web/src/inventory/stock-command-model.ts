@@ -68,6 +68,8 @@ export function isStockAction(value: string | undefined): value is StockAction {
 
 interface ActionLabels {
   confirm: string;
+  /** Gender ending of `noun`, for the participles that agree with it. */
+  ending: "a" | "o";
   noun: string;
   title: string;
   /** The short button label on a row. */
@@ -78,24 +80,28 @@ export const STOCK_ACTION_LABELS: Readonly<Record<StockAction, ActionLabels>> =
   {
     cost: {
       confirm: "Confirmar custo",
+      ending: "o",
       noun: "o custo",
       title: "Informar custo",
       trigger: "Informar custo",
     },
     count: {
       confirm: "Confirmar contagem",
+      ending: "a",
       noun: "a contagem",
       title: "Contar estoque",
       trigger: "Contar",
     },
     receive: {
       confirm: "Confirmar recebimento",
+      ending: "o",
       noun: "o recebimento",
       title: "Receber estoque",
       trigger: "Receber",
     },
     write_off: {
       confirm: "Confirmar baixa",
+      ending: "a",
       noun: "a baixa",
       title: "Baixar estoque",
       trigger: "Baixar",
@@ -1070,8 +1076,9 @@ export function mapStockError(
   error: unknown
 ): StockFailure {
   if (!isDefiniteRpcRejection(error)) {
+    const { ending, noun } = STOCK_ACTION_LABELS[action];
     return stockFailure(
-      `Não foi possível confirmar se ${STOCK_ACTION_LABELS[action].noun} foi registrad${action === "count" ? "a" : "o"}. A tentativa ficou bloqueada para edição. Use “Tentar novamente”: o mesmo pedido é reenviado e o Polaris não duplica o movimento.`,
+      `Não foi possível confirmar se ${noun} foi registrad${ending}. A tentativa ficou bloqueada para edição. Use “Tentar novamente”: o mesmo pedido é reenviado e o Polaris não duplica o movimento.`,
       { unknownOutcome: true }
     );
   }
@@ -1580,12 +1587,12 @@ function queuedStockMessage(
   before: StockTarget
 ): string {
   const balanceText = `Saldo no aparelho: ${unitsText(result.balance.quantity)}.`;
-  const { noun } = STOCK_ACTION_LABELS[action];
+  const { ending, noun } = STOCK_ACTION_LABELS[action];
   const delta =
     action === "count"
       ? ` (${signedUnits(result.balance.quantity - before.quantity)})`
       : "";
-  return `${noun.charAt(0).toUpperCase()}${noun.slice(1)} guardad${noun.startsWith("a ") ? "a" : "o"} neste aparelho${delta}. ${balanceText} Só vale quando o Polaris confirmar, assim que houver conexão (acompanhe em Pendências).`;
+  return `${noun.charAt(0).toUpperCase()}${noun.slice(1)} guardad${ending} neste aparelho${delta}. ${balanceText} Só vale quando o Polaris confirmar, assim que houver conexão (acompanhe em Pendências).`;
 }
 
 function stockSuccessMessage(
