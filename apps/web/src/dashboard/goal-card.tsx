@@ -31,6 +31,7 @@ import { periodShort } from "../home/home-model";
 import { Progress, ProgressValue } from "@/ui/progress";
 import { RowMenu } from "@/ui/row-menu";
 import { focusLater } from "../lib/focus";
+import { formatCalendarDate } from "../lib/format";
 import { LimitHelp } from "../subscription/limit-help";
 import type { LimitHelpView } from "../subscription/limit-help-model";
 import { GoalEditForm } from "./goal-form";
@@ -247,7 +248,6 @@ function SettledResult({
   goal: GoalReadModel;
   timezone: string | null;
 }) {
-  const date = goalFinalDate(goal, timezone);
   const targetText = progressTargetText(goal);
   const achieved =
     goal.achievedValue === null
@@ -288,7 +288,10 @@ function SettledResult({
         ) : (
           "Meta não atingida."
         )}{" "}
-        <span className="whitespace-nowrap">Acabou em {date}.</span>
+        {/* the period's own end, a store calendar day: `settledAt` is only when the goals were next read */}
+        <span className="whitespace-nowrap">
+          Acabou em {formatCalendarDate(goal.endsOn)}.
+        </span>
       </p>
     );
   }
@@ -296,7 +299,9 @@ function SettledResult({
     <p className={SUPPORT_CLASS}>
       Valor da meta:{" "}
       <MoneyText amountClassName="font-medium" inline text={targetText} />.{" "}
-      <span className="whitespace-nowrap">Cancelada em {date}.</span>
+      <span className="whitespace-nowrap">
+        Cancelada em {goalFinalDate(goal, timezone)}.
+      </span>
     </p>
   );
 }
