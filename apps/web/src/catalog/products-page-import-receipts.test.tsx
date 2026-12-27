@@ -174,5 +174,10 @@ describe("o endereço /products?importar=entrada", () => {
     await screen.findByRole("dialog", DIALOG);
     expect(screen.queryByText("entrada")).toBeNull();
     expect(screen.queryByText("importar=entrada")).toBeNull();
+    // the screen says "entrada" in two phrases of its own; anywhere else it is the value of the address
+    const words = (document.body.textContent ?? "")
+      .replaceAll("Dar entrada", "")
+      .replaceAll("dá entrada", "");
+    expect(words).not.toContain("entrada");
   });
 });

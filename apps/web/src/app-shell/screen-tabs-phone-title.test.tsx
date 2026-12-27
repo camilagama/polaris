@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { act, type ReactNode } from "react";
-import { createRoot } from "react-dom/client";
+import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LazyScreen } from "./lazy-screen";
 import { ScreenTabs } from "./screen-tabs";
@@ -42,6 +42,7 @@ function pending(): LazyScreen {
 }
 
 const hosts: HTMLElement[] = [];
+const roots: Root[] = [];
 
 function draw(screen: LazyScreen, showMenu = false) {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
@@ -49,6 +50,7 @@ function draw(screen: LazyScreen, showMenu = false) {
   document.body.append(host);
   hosts.push(host);
   const root = createRoot(host);
+  roots.push(root);
   act(() => {
     root.render(
       <ScreenTabs
@@ -64,6 +66,11 @@ function draw(screen: LazyScreen, showMenu = false) {
 }
 
 afterEach(() => {
+  act(() => {
+    for (const root of roots.splice(0)) {
+      root.unmount();
+    }
+  });
   for (const host of hosts.splice(0)) {
     host.remove();
   }
@@ -180,6 +187,7 @@ describe("Configurações no celular: a seta e o título da aba na mesma linha",
     document.body.append(host, slot);
     hosts.push(host, slot);
     const root = createRoot(host);
+    roots.push(root);
     act(() => {
       root.render(
         <TabTitleSlotProvider value={slot}>
