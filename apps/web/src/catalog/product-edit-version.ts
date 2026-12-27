@@ -139,7 +139,7 @@ async function readProductNow(
 }
 
 /**
- * The version "Salvar alterações" sends: the one the form opened on, until the person is told that the product changed,
+ * The version the save of the data sends: the one the form opened on, until the person is told that the product changed,
  * moved only by what this window itself wrote.
  */
 export function useEditVersion(
