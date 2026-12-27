@@ -14,6 +14,8 @@ import {
  */
 export interface LogoutFlowDependencies {
   device: LogoutDevice;
+  /** True stops the logout with the session and the device as they are, for the screen to ask first. */
+  holdBeforePurge?: (() => boolean) | undefined;
   /** Leaves the app after the session ended (back to the start). */
   leave: () => void;
   /** Ends the session on the server. */
@@ -38,6 +40,7 @@ export interface LogoutDevice {
 
 export type LogoutFlowResult =
   | { blocked: BlockedWorkspace[]; status: "blocked" }
+  | { status: "held" }
   | { status: "sign_out_failed" }
   | { status: "signed_out" };
 
@@ -94,9 +97,14 @@ async function finish(
 export async function startLogout(
   dependencies: LogoutFlowDependencies
 ): Promise<LogoutFlowResult> {
-  const outcome = await attemptLogout(dependencies.workspaces);
-  return outcome.status === "blocked"
-    ? { blocked: outcome.blocked, status: "blocked" }
+  const outcome = await attemptLogout(dependencies.workspaces, {
+    hold: dependencies.holdBeforePurge,
+  });
+  if (outcome.status === "blocked") {
+    return { blocked: outcome.blocked, status: "blocked" };
+  }
+  return outcome.status === "held"
+    ? { status: "held" }
     : await finish(dependencies);
 }
 
