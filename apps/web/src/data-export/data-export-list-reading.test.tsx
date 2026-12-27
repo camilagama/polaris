@@ -93,19 +93,21 @@ describe("Suas cópias: a failed read", () => {
 });
 
 describe("Suas cópias: the dates", () => {
-  it("are in the store's time zone, not in São Paulo's", () => {
+  it("are in the store's time zone, not in São Paulo's, also where the day differs", () => {
+    // half past midnight in São Paulo is still the day before in Manaus
+    const copy = ready("a", {
+      expiresAt: "2026-12-16T03:30:00.000Z",
+      requestedAt: "2026-12-15T03:30:00.000Z",
+    });
     render(
       <DataExportList
-        {...listProps({
-          exports: [ready("a")],
-          timeZone: "America/Manaus",
-        })}
+        {...listProps({ exports: [copy], timeZone: "America/Manaus" })}
       />
     );
-    expect(screen.getByText("Pedida em 15/12/2026, 10:00")).toBeTruthy();
+    expect(screen.getByText("Pedida em 14/12/2026, 23:30")).toBeTruthy();
     expect(
       screen.getByText(
-        "Sua cópia está pronta. Baixe até 15/12/2026,\u00a012:00.",
+        "Sua cópia está pronta. Baixe até 15/12/2026,\u00a023:30.",
         {
           normalizer: (text) => text,
         }
