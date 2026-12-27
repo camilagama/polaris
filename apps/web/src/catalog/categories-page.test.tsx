@@ -723,7 +723,7 @@ describe("a category that changed in another place", () => {
     expect(list).toHaveBeenCalledTimes(1);
   });
 
-  it("deleting a category that products still use says to unlink them and does not read the list again", async () => {
+  it("deleting a category that products still use says to change their category or keep it archived and does not read the list again", async () => {
     const user = userEvent.setup();
     remove.mockRejectedValue(refuse("CONFLICT", "category_in_use"));
     renderPage();
