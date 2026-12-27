@@ -241,6 +241,42 @@ describe("o salvar do perfil do catálogo enquanto a tela relê", () => {
     await read.release();
   });
 
+  it("salvar durante a releitura de produtos volta a esperar a releitura do salvar", async () => {
+    await openPage();
+    type("Nome público", "Loja nova");
+    const productsRead = await commandAnswered(() =>
+      fireEvent.click(button("Mostrar todos"))
+    );
+    const saveRead = holdRead();
+
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(server.setup).toHaveBeenCalledTimes(3));
+
+    expect(saveOff()).toBe(true);
+    pressEnter();
+    expect(server.saveProfile).toHaveBeenCalledTimes(1);
+    await productsRead.release();
+    await saveRead.release();
+  });
+
+  it("depois de um comando de produtos, o Tentar novamente desliga o botão", async () => {
+    await openPage();
+    type("Nome público", "Loja nova");
+    server.setup.mockRejectedValueOnce(new Error("boom"));
+    fireEvent.click(button("Mostrar todos"));
+    await screen.findByRole("button", { name: "Tentar novamente" });
+    const read = holdRead();
+
+    fireEvent.click(button("Tentar novamente"));
+    await waitFor(() => expect(server.setup).toHaveBeenCalledTimes(3));
+
+    expect(saveOff()).toBe(true);
+    pressEnter();
+    expect(server.saveProfile).not.toHaveBeenCalled();
+    await read.release();
+    await waitFor(() => expect(saveOff()).toBe(false));
+  });
+
   const cutCommands = [
     { command: "salvar o perfil", press: "Salvar alterações" },
     { command: "mostrar os produtos", press: "Mostrar todos" },
