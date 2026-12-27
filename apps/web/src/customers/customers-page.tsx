@@ -19,6 +19,7 @@ import {
   workerAnswers,
 } from "../lib/browser-connection";
 import { focusLater } from "../lib/focus";
+import { joinReread } from "../lib/join-reread";
 import { formatQuantity } from "../lib/format";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { useCurrentOrganization } from "../lib/current-organization";
@@ -46,6 +47,7 @@ import {
   draftOfCustomer,
   emptyCustomerDraft,
   isCustomerDraftChanged,
+  SAME_CUSTOMER_FIELDS,
 } from "./customer-draft";
 import { CustomerForm } from "./customer-form";
 import { CustomerList } from "./customer-list";
@@ -399,10 +401,11 @@ function CustomersScreen({
   );
   /**
    * Taken once, from the reread of the conflict: a later read of the list (another action, a sync of this device) may
-   * hold a change the person was never told about, and saving over it would erase it.
+   * hold a change the person was never told about, and saving over it would erase it. The fields nobody touched take
+   * the values read with the version, so the next save does not send an old one with it.
    */
-  const keepRereadVersion = useCallback(
-    async (id: string): Promise<void> => {
+  const takeReread = useCallback(
+    async (editing: CustomerReadModel): Promise<void> => {
       // the device's rows are read here: the screen only shows them after a later render
       const rows = workspace
         ? listLocalCustomers(
@@ -411,8 +414,20 @@ function CustomersScreen({
             status
           )
         : serverRowsRef.current;
-      const row = rows.find((candidate) => candidate.id === id);
-      rereadVersionOfRef.current = row ? { id, version: row.version } : null;
+      const row = rows.find((candidate) => candidate.id === editing.id);
+      rereadVersionOfRef.current = row
+        ? { id: row.id, version: row.version }
+        : null;
+      if (!row) {
+        return;
+      }
+      const opened = draftOfCustomer(editing);
+      const reread = draftOfCustomer(row);
+      setDraft((typed) =>
+        joinReread(SAME_CUSTOMER_FIELDS, { opened, reread, typed })
+      );
+      // the row is the new starting point; its version stays the opened one, which a change of tab goes back to
+      setEditingCustomer({ ...row, version: editing.version });
     },
     [organizationId, status, workspace]
   );
@@ -420,17 +435,17 @@ function CustomersScreen({
   const rereadAfterSaveFailure = useCallback(
     async (
       caughtError: unknown,
-      editingId: string | null
+      editing: CustomerReadModel | null
     ): Promise<boolean> => {
       let read = false;
-      if (editingId && (await rereadAfterConflict(caughtError))) {
-        await keepRereadVersion(editingId);
+      if (editing && (await rereadAfterConflict(caughtError))) {
+        await takeReread(editing);
         read = true;
       }
       rereadAfterCut(caughtError).catch(() => undefined);
       return read;
     },
-    [keepRereadVersion, rereadAfterConflict, rereadAfterCut]
+    [rereadAfterConflict, rereadAfterCut, takeReread]
   );
   useConnectionReturn(() => {
     if (staleAfterCut) {
@@ -622,7 +637,10 @@ function CustomersScreen({
         throw new Error("offline_runtime_unavailable");
       }
       await updateOfflineCustomer({
-        current: editingCustomer,
+        current: {
+          id: editingCustomer.id,
+          version: versionToSend(rereadVersionOfRef.current, editingCustomer),
+        },
         deviceId: stores.deviceId,
         input: profile,
         lease: stores.lease,
@@ -679,10 +697,7 @@ function CustomersScreen({
         onFailure: async (caughtError, failureAction) => {
           let read = false;
           if (failureAction === "save") {
-            read = await rereadAfterSaveFailure(
-              caughtError,
-              editingCustomer?.id ?? null
-            );
+            read = await rereadAfterSaveFailure(caughtError, editingCustomer);
           }
           setError(
             saveFailureText(caughtError, failureAction, !!editingCustomer, read)
