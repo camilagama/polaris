@@ -97,6 +97,13 @@ export interface HomeChecklist {
   hasStock: boolean;
 }
 
+/** `lowStock` is there only with the warning on and read (or kept from the read before). */
+export interface StockLines {
+  lowStock?: BalancesPage | null | undefined;
+  unknownCost: BalancesPage | null;
+  withoutStock: BalancesPage;
+}
+
 export interface HomeState {
   checklist: Block<HomeChecklist | null>;
   /** The server refused this person the figures or the goals: the copy of the store is gone and never stands in. */
@@ -107,12 +114,8 @@ export interface HomeState {
   rhythm: Block<DailySeries>;
   /** The server refused the session or waits for the legal acceptance: the shell says so, the blocks say nothing. */
   sessionRefused: boolean;
-  /** S, C and Baixo together: the lines of the stock in "Precisa de ação"; `lowStock` is there only with the warning on and read. */
-  stock: Block<{
-    lowStock?: BalancesPage | null | undefined;
-    unknownCost: BalancesPage | null;
-    withoutStock: BalancesPage;
-  }>;
+  /** S, C and Baixo together: the lines of the stock in "Precisa de ação". */
+  stock: Block<StockLines>;
   /** The blocks still showing what was read before because "Atualizar" could not read them again. */
   unrefreshed: readonly BlockKey[];
 }
@@ -449,17 +452,20 @@ async function readChecklist(
 /** One try: a line that comes after the others is not worth the ~6 s of the retries. */
 const NO_RETRY = () => false;
 
+/** The line of "Baixo" as read (null: there is none to show), or why it could not be read. */
+type LowStockRead = { page: BalancesPage | null } | { error: unknown };
+
 /**
  * Baixo: the store's limit of the stock warning is asked once the wide list answered, so the opening never has more
- * reads in flight than it had (off or unread: no line, and no list is read); with the limit the count is taken from
- * the whole catalog when the wide list is that, or from the filtered list the Estoque shows. Only a refusal of the
- * session leaves here: any other failure is a line that does not appear, never a made-up number.
+ * reads in flight than it had (off or unread: no list is read); with the limit the count is taken from the whole
+ * catalog when the wide list is that, or from the filtered list the Estoque shows. Only a refusal of the session is
+ * thrown; a refused permission means there is no line, and any other failure is said apart, never a made-up number.
  */
 async function readLowStock(
   organizationId: string,
   isCurrent: IsCurrent,
   catalog: Promise<WideCatalog>
-): Promise<BalancesPage | null> {
+): Promise<LowStockRead> {
   try {
     const wide = await catalog;
     const { lowStockThreshold } = await readWithRetry(
@@ -467,10 +473,10 @@ async function readLowStock(
       { isCurrent, mayRetry: NO_RETRY }
     );
     if (lowStockThreshold === null) {
-      return null;
+      return { page: null };
     }
     if (wide !== null) {
-      return lowStockPage(wide, lowStockThreshold);
+      return { page: lowStockPage(wide, lowStockThreshold) };
     }
     const list = await readWithRetry(
       (signal) =>
@@ -485,18 +491,32 @@ async function readLowStock(
         ),
       { isCurrent, mayRetry: NO_RETRY }
     );
-    return { count: list.entries.length, more: list.nextCursor !== null };
+    return {
+      page: { count: list.entries.length, more: list.nextCursor !== null },
+    };
   } catch (error) {
     if (refusesSession(error)) {
       throw error;
     }
-    return null;
+    return refusesCopy(error) ? { page: null } : { error };
   }
 }
 
 /** The key exists only with a line to show: a store with the warning off reads exactly what it read before. */
 function lowStockPart(page: BalancesPage | null): { lowStock?: BalancesPage } {
   return page === null ? {} : { lowStock: page };
+}
+
+/** The stock as read; `unread` is there when the line of "Baixo", and only it, could not be read. */
+interface StockRead {
+  data: StockLines;
+  unread: { error: unknown } | null;
+}
+
+function stockRead(data: StockLines, low: LowStockRead): StockRead {
+  return "error" in low
+    ? { data, unread: low }
+    : { data: { ...data, ...lowStockPart(low.page) }, unread: null };
 }
 
 /**
@@ -508,20 +528,13 @@ async function readStock(
   isCurrent: IsCurrent,
   catalog: Promise<WideCatalog>,
   withUnknownCost: Promise<boolean>
-): Promise<{
-  lowStock?: BalancesPage;
-  unknownCost: BalancesPage | null;
-  withoutStock: BalancesPage;
-}> {
+): Promise<StockRead> {
   const lowStock = readLowStock(organizationId, isCurrent, catalog);
   // awaited below: a failure of S or C meanwhile is not an unhandled rejection
   lowStock.catch(() => undefined);
   const wide = await catalog;
   if (wide !== null) {
-    return {
-      ...stockOf(wide, await withUnknownCost),
-      ...lowStockPart(await lowStock),
-    };
+    return stockRead(stockOf(wide, await withUnknownCost), await lowStock);
   }
   const page = (list: { entries: unknown[]; nextCursor: string | null }) => ({
     count: list.entries.length,
@@ -556,11 +569,11 @@ async function readStock(
         { isCurrent }
       )
     : null;
-  return {
-    ...lowStockPart(await lowStock),
+  const data = {
     unknownCost: unknownCost && page(unknownCost),
     withoutStock: page(await withoutStock),
   };
+  return stockRead(data, await lowStock);
 }
 
 export function useHome(
@@ -576,13 +589,18 @@ export function useHome(
   // the tickets of the last "Atualizar": a newer read of a block makes the answer of that tap stale
   const tapped = useRef({ goals: 0, numbers: 0 });
   const lastReadAt = useRef(0);
+  // the line of "Baixo" the last read of the stock put on the screen, kept when only its read fails
+  const shownLowStock = useRef<BalancesPage | null>(null);
   // the server's clock minus the device's, from the last answer: the turn of the day follows the server
   const skew = useRef(0);
   const [midnightAt, setMidnightAt] = useState(0);
   // once the server refused the figures or the goals here, nothing of this page keeps a copy again
   const copyRefused = useRef(false);
 
-  /** Sets a block, if the answer is of the newest read; a refusal of the session goes to the shell instead. */
+  /**
+   * Sets a block, if the answer is of the newest read; a refusal of the session goes to the shell instead. With `keep`,
+   * a block already read stays: an error marks it as not updated, a `block` (nothing could be said) leaves it as it is.
+   */
   const settle = useCallback(
     <K extends BlockKey>(
       ticket: number,
@@ -612,15 +630,18 @@ export function useHome(
       const block = "block" in outcome ? outcome.block : failed(outcome.error);
       const asked = ticket === tapped.current[group];
       // a refresh that fails leaves the figures read before on the screen: they are still the last confirmed ones
-      setState((now) =>
-        "error" in outcome && keep && now[key].status === "ready"
+      setState((now) => {
+        if (!(keep && now[key].status === "ready")) {
+          return {
+            ...now,
+            [key]: block,
+            unrefreshed: withoutBlock(now.unrefreshed, key),
+          };
+        }
+        return "error" in outcome
           ? afterKeptFailure(now, key, outcome.error, asked)
-          : {
-              ...now,
-              [key]: block,
-              unrefreshed: withoutBlock(now.unrefreshed, key),
-            }
-      );
+          : now;
+      });
     },
     [organizationId]
   );
@@ -714,14 +735,21 @@ export function useHome(
     async (
       ticket: number,
       figures: HomeFigures | null,
-      catalog: Promise<WideCatalog> | null
+      catalog: Promise<WideCatalog> | null,
+      keep: boolean
     ) => {
       const current = () => ticket === sequence.current.numbers;
       const unasked = figures === null || !reads.sales;
       if (unasked || !noSaleCounted(figures.month, figures.before)) {
         // the figures counted a sale: the foot of the menu drops its steps too
         tellFirstSteps(organizationId, null, !unasked && current());
-        settle(ticket, "checklist", { block: { data: null, status: "ready" } });
+        // figures that could not be read do not say the store sold: a refresh leaves the steps on the screen
+        settle(
+          ticket,
+          "checklist",
+          { block: { data: null, status: "ready" } },
+          keep && figures === null
+        );
         return;
       }
       try {
@@ -730,13 +758,15 @@ export function useHome(
         tellFirstSteps(organizationId, data, current());
         settle(ticket, "checklist", { block: { data, status: "ready" } });
       } catch (error) {
-        // not knowing whether the store sold, the figures stand with their empty states
+        // not knowing whether the store sold: a refresh leaves the steps on the screen; with none read before, the
+        // figures stand with their empty states
         settle(
           ticket,
           "checklist",
           refusesSession(error)
             ? { error }
-            : { block: { data: null, status: "ready" } }
+            : { block: { data: null, status: "ready" } },
+          keep
         );
       }
     },
@@ -782,6 +812,34 @@ export function useHome(
     [organizationId, reads.goals, reads.report, settle, timezone]
   );
 
+  /** The stock that answered: when only the read of "Baixo" failed, the line on the screen stays. */
+  const settleStock = useCallback(
+    async (ticket: number, { data, unread }: StockRead) => {
+      const line = unread && shownLowStock.current;
+      if (!line) {
+        if (ticket === sequence.current.numbers) {
+          shownLowStock.current = data.lowStock ?? null;
+        }
+        settle(ticket, "stock", { block: { data, status: "ready" } });
+        return;
+      }
+      // not updated only when the person asked; without a connection the page's own notices speak
+      const asked =
+        ticket === tapped.current.numbers &&
+        !(await noConnection(unread.error));
+      if (ticket === sequence.current.numbers) {
+        const stock: HomeState["stock"] = {
+          data: { ...data, lowStock: line },
+          status: "ready",
+        };
+        setState((now) =>
+          afterKeptFailure({ ...now, stock }, "stock", unread.error, asked)
+        );
+      }
+    },
+    [settle]
+  );
+
   const loadStock = useCallback(
     async (
       ticket: number,
@@ -794,7 +852,7 @@ export function useHome(
         return;
       }
       try {
-        const data = await readStock(
+        const answer = await readStock(
           organizationId,
           () => ticket === sequence.current.numbers,
           catalog,
@@ -804,17 +862,21 @@ export function useHome(
               (read?.month.quality.itemLinesWithUnknownCost ?? 0) > 0
           )
         );
-        settle(ticket, "stock", { block: { data, status: "ready" } });
+        await settleStock(ticket, answer);
       } catch (error) {
         if (
           ticket === sequence.current.numbers &&
           !(await noConnection(error))
         ) {
+          if (!keep) {
+            // the block in error takes the line with it
+            shownLowStock.current = null;
+          }
           settle(ticket, "stock", { error }, keep);
         }
       }
     },
-    [organizationId, reads.unknownCost, settle]
+    [organizationId, reads.unknownCost, settle, settleStock]
   );
 
   // the figures of the last read: "Tentar novamente" of the map reads the series of their today again
@@ -894,7 +956,7 @@ export function useHome(
     ) => {
       const figures = loadFigures(ticket, keep, force);
       const checklist = figures.then((read) =>
-        loadChecklist(ticket, read, catalog)
+        loadChecklist(ticket, read, catalog, keep)
       );
       const rhythm = figures.then((read) => loadRhythm(ticket, read, keep));
       return { checklist, figures, rhythm };
@@ -943,6 +1005,10 @@ export function useHome(
    */
   const loadAll = useCallback(
     (keep: boolean, force = false) => {
+      // an opening (of this store or another) has no line from before to keep
+      if (!keep) {
+        shownLowStock.current = null;
+      }
       // no read without a connection: the copy is on the screen, and the return of the connection reads
       if (!browserConnection.isOnline()) {
         return null;
