@@ -1,8 +1,13 @@
-import type { InventoryBalanceReadModel } from "@polaris/contracts";
+import type {
+  InventoryBalanceEntryReadModel,
+  InventoryBalanceReadModel,
+} from "@polaris/contracts";
 import PackageIcon from "lucide-react/dist/esm/icons/package";
 import {
+  type Dispatch,
   type MouseEvent,
   type ReactNode,
+  type SetStateAction,
   useCallback,
   useEffect,
   useMemo,
@@ -20,7 +25,7 @@ import { MoneyText } from "@/ui/hidden-values";
 import { LabeledValue } from "@/ui/labeled-value";
 import { LinkButton } from "@/ui/link-button";
 import { ListBlock } from "@/ui/list-block";
-import { ListNoResult } from "@/ui/list-notice";
+import { ListNoResult, NoResultNotice } from "@/ui/list-notice";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { RefreshButton } from "@/ui/refresh-button";
 import { ResultAlert } from "@/ui/result-notice";
@@ -51,11 +56,25 @@ import { isPlainClick } from "../lib/plain-click";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { useLoadMoreFocus } from "../lib/use-load-more-focus";
 import { useStoreToday } from "../lib/use-store-today";
-import { useLocalWorkspace } from "../offline/runtime/use-local-workspace";
+import {
+  type LocalWorkspace,
+  useLocalWorkspace,
+} from "../offline/runtime/use-local-workspace";
 import { receiptImportAction } from "./receipt-import-link";
 import { StockActionStrip } from "./stock-action-strip";
 import { isStockAction, type StockAction } from "./stock-command-model";
 import { StockCommandPanel } from "./stock-command-panel";
+import {
+  heldRowBalance,
+  heldRowBusy,
+  heldRowGone,
+  heldRowRead,
+  heldRowSuperseded,
+  keepsHeldRow,
+  type StockHeldRow,
+  stockHeldRow,
+  useReadKeptEntry,
+} from "./stock-held-row";
 import {
   focusStockFilterAfterClear,
   StockFiltersBar,
@@ -68,12 +87,14 @@ import {
   type StockAttentionLink,
   type StockFilters,
   type StockMoreView,
+  type StockListState,
   type StockListView,
   type StockRow,
   stockCountText,
   stockCoverIds,
   stockListView,
   stockMoreView,
+  stockRows,
   STOCK_NO_VARIANTS_SUPPORT,
   STOCK_NO_VARIANTS_TITLE,
 } from "./stock-list-model";
@@ -98,24 +119,54 @@ interface OpenCommand {
   quantity?: number;
   /** The balance as the row showed it when the panel opened. */
   target: StockTarget;
+  /** The row the panel opened in; absent on the standalone panel. */
+  held?: StockHeldRow;
+}
+
+function withHeldRow(
+  open: OpenCommand | null,
+  change: (held: StockHeldRow) => StockHeldRow
+): OpenCommand | null {
+  if (open?.held === undefined) {
+    return open;
+  }
+  const held = change(open.held);
+  return held === open.held ? open : { ...open, held };
 }
 
 /**
- * The buttons are only off while the panel that says why is on the page: a panel opened on a row the list no longer
- * has (a search or a refresh took it out) is not drawn, and must not leave the other rows off with no way to close it.
+ * The open row when the list does not have it and the panel cannot leave the page. A panel with nothing to lose is not
+ * drawn there, and must not leave the other rows off with no way to close it.
  */
-function isPanelMounted(
+function keptRow(
   open: OpenCommand | null,
-  rows: readonly StockRow[] | null
+  view: StockListView,
+  asked: StockFilters,
+  read: StockFilters | null
 ) {
-  if (open === null) {
-    return false;
+  const held = open?.held;
+  if (held === undefined) {
+    return { gone: false, kept: null };
   }
+  const listed =
+    view.kind === "ready" &&
+    view.rows.some((row) => row.id === held.entry.variantId);
+  const kept = !listed && keepsHeldRow(held, asked, read) ? held : null;
+  const gone =
+    (!listed && kept === null) || heldRowSuperseded(held, asked, read);
+  return { gone, kept };
+}
+
+/** Whether a search or a filter leaves variants out: without one, a row the list lacks is on a later page or gone. */
+function narrowed(read: StockFilters | null): boolean {
   return (
-    open.standalone ||
-    (rows?.some((row) => row.id === open.target.variantId) ?? false)
+    read !== null &&
+    (read.query.trim() !== "" || read.stock !== "all" || read.unknownCost)
   );
 }
+
+const KEPT_ROW_TEXT =
+  "Fora da busca ou do filtro de agora. Continua aqui porque há um lançamento sem terminar.";
 
 function EntryNotFoundNotice({ unavailable }: { unavailable: boolean }) {
   return (
@@ -144,6 +195,9 @@ function OfflineStockNotice() {
 interface StockItemProps {
   canOpenProduct: boolean;
   children: ReactNode;
+  /** The list no longer brings this row: it is here for the open panel. */
+  kept: boolean;
+  keptNote: boolean;
   onOpen: (event: MouseEvent<HTMLButtonElement>) => void;
   otherPanelOpen: boolean;
   panelOpen: boolean;
@@ -153,6 +207,8 @@ interface StockItemProps {
 function StockItem({
   canOpenProduct,
   children,
+  kept,
+  keptNote,
   onOpen,
   otherPanelOpen,
   panelOpen,
@@ -164,8 +220,12 @@ function StockItem({
     <ListBlock.Row
       className="@container grid items-stretch gap-3"
       data-open={panelOpen ? "" : undefined}
+      data-stock-kept={kept ? "" : undefined}
       data-stock-row={row.id}
     >
+      {keptNote ? (
+        <p className={cn(SUPPORT_CLASS, "text-pretty")}>{KEPT_ROW_TEXT}</p>
+      ) : null}
       {/* each row is its own grid: the actions column has the width of the widest group ("Dar entrada", "Informar custo", "Baixar": 18.4 rem), not the width of its own buttons, so Saldo and Custo médio start at the same x in every row; a row narrower than 48 rem (the side menu open on a tablet) stacks as on a phone, because the three columns would crush the name */}
       <div className="grid gap-2 md:@3xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1.5fr)_18.5rem] md:@3xl:items-center md:@3xl:gap-6">
         <div className={thumbs ? "flex min-w-0 items-center gap-3" : "min-w-0"}>
@@ -309,6 +369,30 @@ function StockSearchBar({
   );
 }
 
+/** What the list would say without the kept row, after it: the rest of a read in progress or with no result. */
+function restOfKeptList(view: StockListView, onClearFilters: () => void) {
+  if (view.kind === "loading") {
+    return (
+      <ListBlock.Row className="block">
+        <p className="sr-only" role="status">
+          Carregando…
+        </p>
+        <RowSkeleton mark="none" />
+      </ListBlock.Row>
+    );
+  }
+  if (view.kind !== "empty" || view.showCatalogLink) {
+    return null;
+  }
+  return (
+    <ListBlock.Row className="block py-6">
+      <NoResultNotice action={clearFiltersAction(view, onClearFilters)}>
+        {view.message}
+      </NoResultNotice>
+    </ListBlock.Row>
+  );
+}
+
 /** "Carregar mais" goes in the frame, before the total; a page with no frame (nothing listed yet) keeps it below. */
 function loadMoreSlots(visible: boolean, framed: boolean, button: ReactNode) {
   if (!visible) {
@@ -324,6 +408,18 @@ const LIST_TITLE = "Saldos em estoque";
 /** The first control of a row in DOM order: the link to the product, else the first command. */
 const STOCK_ROW_CONTROL = "a[href], button:not(:disabled)";
 
+/** The way out of the filters under the sentence of a search or filter with no result. */
+function clearFiltersAction(
+  view: Extract<StockListView, { kind: "empty" }>,
+  onClearFilters: () => void
+) {
+  return view.clearFilters ? (
+    <Button onClick={onClearFilters} type="button" variant="outline">
+      Limpar filtros
+    </Button>
+  ) : null;
+}
+
 /** The sentence of a search or filter with no result, in the panel of the frame, with the way out of the filters; nothing for the other states. */
 function frameNotice(view: StockListView, onClearFilters: () => void) {
   if (view.kind !== "empty") {
@@ -332,11 +428,7 @@ function frameNotice(view: StockListView, onClearFilters: () => void) {
   return (
     <>
       <ListNoResult>{view.message}</ListNoResult>
-      {view.clearFilters ? (
-        <Button onClick={onClearFilters} type="button" variant="outline">
-          Limpar filtros
-        </Button>
-      ) : null}
+      {clearFiltersAction(view, onClearFilters)}
     </>
   );
 }
@@ -347,6 +439,119 @@ function hasFocusableControl(
   fullScreenError: boolean
 ): boolean {
   return more.visible || more.refreshFailed || fullScreenError;
+}
+
+interface KeptStockRowInput {
+  /** The search and filters as the inputs show them; the list may still be read for others. */
+  filters: StockFilters;
+  local: LocalWorkspace | null;
+  lowStockThreshold: LowStockThreshold;
+  offline: boolean;
+  open: OpenCommand | null;
+  organizationId: string;
+  setOpen: Dispatch<SetStateAction<OpenCommand | null>>;
+  state: StockListState;
+  view: StockListView;
+}
+
+/**
+ * The rows of the screen: the ones the list has and, above them, the one kept for the open panel. It is the same
+ * element by key in both places, so the panel is not mounted again and keeps what it holds.
+ */
+function useKeptStockRow({
+  filters,
+  local,
+  lowStockThreshold,
+  offline,
+  open,
+  organizationId,
+  setOpen,
+  state,
+  view,
+}: KeptStockRowInput) {
+  const filtersRef = useRef(filters);
+  filtersRef.current = filters;
+  const offlineRef = useRef(offline);
+  offlineRef.current = offline;
+  const openEntry = state.entries.find(
+    (entry) => entry.variantId === open?.held?.entry.variantId
+  );
+  useEffect(() => {
+    if (openEntry) {
+      setOpen((current) =>
+        withHeldRow(current, (held) =>
+          held.entry.variantId === openEntry.variantId
+            ? heldRowRead(held, openEntry, offlineRef.current)
+            : held
+        )
+      );
+    }
+  }, [openEntry, setOpen]);
+  const handleBusyChange = useCallback(
+    (busy: boolean) => {
+      const asked = filtersRef.current;
+      setOpen((current) =>
+        withHeldRow(current, (held) => heldRowBusy(held, busy, asked))
+      );
+    },
+    [setOpen]
+  );
+  const { gone, kept } = keptRow(open, view, filters, state.readFilters);
+  useEffect(() => {
+    if (gone) {
+      setOpen((current) => withHeldRow(current, heldRowGone));
+    }
+  }, [gone, setOpen]);
+  const handleKeptRead = useCallback(
+    (entry: InventoryBalanceEntryReadModel, costUnavailable: boolean) =>
+      setOpen((current) =>
+        withHeldRow(current, (held) =>
+          held.entry.variantId === entry.variantId
+            ? // the read of one variant carries no cover: the one the row had stays
+              heldRowRead(held, { ...held.entry, ...entry }, costUnavailable)
+            : held
+        )
+      ),
+    [setOpen]
+  );
+  useReadKeptEntry({
+    entries: state.entries,
+    local,
+    onRead: handleKeptRead,
+    organizationId,
+    status: state.status,
+    variantId: kept?.entry.variantId ?? null,
+  });
+  const listedRows = view.kind === "ready" ? view.rows : [];
+  const shownRows =
+    kept === null
+      ? listedRows
+      : [
+          ...stockRows(
+            [kept.entry],
+            offline || kept.costUnavailable,
+            lowStockThreshold
+          ),
+          ...listedRows,
+        ];
+  // said only of a list that was read: while it loads or after it failed nothing is known about the search
+  const keptNoteShown =
+    kept?.busy === true &&
+    narrowed(state.readFilters) &&
+    (view.kind === "ready" || view.kind === "empty");
+  return {
+    framedState: kept === null ? framedListState(view) : "rows",
+    handleBusyChange,
+    kept,
+    keptNoteShown,
+    noVariantsAtAll:
+      kept === null && view.kind === "empty" && view.showCatalogLink,
+    panelMounted:
+      open !== null &&
+      (open.standalone ||
+        shownRows.some((row) => row.id === open.target.variantId)),
+    shownRows,
+  };
 }
 
 /**
@@ -397,9 +602,13 @@ export function InventoryPage() {
     attentionVersion,
     lowStockThreshold
   );
+  const [open, setOpen] = useState<OpenCommand | null>(null);
   const applyBalance = useCallback(
     (balance: InventoryBalanceReadModel, updatedAt: string | null) => {
       applyListBalance(balance, updatedAt);
+      setOpen((current) =>
+        withHeldRow(current, (held) => heldRowBalance(held, balance, updatedAt))
+      );
       setAttentionVersion((version) => version + 1);
     },
     [applyListBalance]
@@ -409,7 +618,6 @@ export function InventoryPage() {
     setAttentionVersion((version) => version + 1);
     return read;
   }, [reloadList]);
-  const [open, setOpen] = useState<OpenCommand | null>(null);
   // read in the first render: the hook below takes the parameters out of the address right after it
   const [entryFromSale] = useState(
     () => readStockEntryRequest(window.location.search)?.fromSale === true
@@ -432,6 +640,25 @@ export function InventoryPage() {
   }, [entryFromSale, entryLink]);
   const today = useStoreToday(organization.timezone);
   const view = stockListView(state, filters, offline, lowStockThreshold);
+  const {
+    framedState,
+    handleBusyChange,
+    kept,
+    keptNoteShown,
+    noVariantsAtAll,
+    panelMounted,
+    shownRows,
+  } = useKeptStockRow({
+    filters,
+    local: offlineWorkspace,
+    lowStockThreshold,
+    offline,
+    open,
+    organizationId,
+    setOpen,
+    state,
+    view,
+  });
   const more = stockMoreView(state, listKey);
   const listFailed = view.kind === "error";
   const focus = useFocusTitleWhenGone<HTMLHeadingElement>(
@@ -454,7 +681,6 @@ export function InventoryPage() {
       focus.title
     ),
   };
-  const noVariantsAtAll = view.kind === "empty" && view.showCatalogLink;
   // clearing the filters of a store with no active variant takes "Filtrar" away with the whole bar
   const clearFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
     !noVariantsAtAll,
@@ -466,7 +692,8 @@ export function InventoryPage() {
     loading: more.busy,
     pageFocus: focus,
     rowCount: view.kind === "ready" ? view.rows.length : 0,
-    rowSelector: "[data-stock-row]",
+    // the kept row is above the others and is not one of the pages read
+    rowSelector: "[data-stock-row]:not([data-stock-kept])",
   });
   const handleLoadMore = useCallback(() => {
     if (!more.busy) {
@@ -506,6 +733,7 @@ export function InventoryPage() {
       }
       setOpen({
         action: stockAction,
+        held: stockHeldRow(entry, offline),
         standalone: false,
         target: stockTarget(entry, { costUnavailable: offline }),
       });
@@ -553,7 +781,6 @@ export function InventoryPage() {
     [lowStockThreshold, setFilters]
   );
 
-  const framedState = framedListState(view);
   const loadMoreButton = (
     <Button
       aria-disabled={more.busy || undefined}
@@ -571,11 +798,6 @@ export function InventoryPage() {
     framedState !== null,
     loadMoreButton
   );
-  const panelMounted = isPanelMounted(
-    open,
-    view.kind === "ready" ? view.rows : null
-  );
-
   return (
     <div className="grid gap-4" ref={moreFocus.root}>
       <header className="grid gap-1">
@@ -685,41 +907,42 @@ export function InventoryPage() {
           state={framedState}
           title={LIST_TITLE}
         >
-          {view.kind === "ready"
-            ? view.rows.map((row) => (
-                <StockItem
-                  canOpenProduct={canOpenProduct}
-                  key={row.id}
-                  onOpen={handleOpen}
-                  otherPanelOpen={
-                    panelMounted &&
-                    open !== null &&
-                    (open.standalone || open.target.variantId !== row.id)
-                  }
-                  panelOpen={
-                    open?.standalone === false &&
-                    open.target.variantId === row.id
-                  }
-                  row={row}
-                >
-                  {open?.standalone === false &&
-                  open.target.variantId === row.id ? (
-                    <StockCommandPanel
-                      action={open.action}
-                      key={`${open.target.variantId}-${open.action}`}
-                      local={offlineWorkspace ?? undefined}
-                      onBalance={applyBalance}
-                      onClose={handleClose}
-                      onInformCost={handleInformCost}
-                      onReloadList={reload}
-                      organizationId={organizationId}
-                      target={open.target}
-                      today={today}
-                    />
-                  ) : null}
-                </StockItem>
-              ))
-            : null}
+          {shownRows.map((row) => (
+            <StockItem
+              canOpenProduct={canOpenProduct}
+              kept={row.id === kept?.entry.variantId}
+              keptNote={keptNoteShown && row.id === kept?.entry.variantId}
+              key={row.id}
+              onOpen={handleOpen}
+              otherPanelOpen={
+                panelMounted &&
+                open !== null &&
+                (open.standalone || open.target.variantId !== row.id)
+              }
+              panelOpen={
+                open?.standalone === false && open.target.variantId === row.id
+              }
+              row={row}
+            >
+              {open?.standalone === false &&
+              open.target.variantId === row.id ? (
+                <StockCommandPanel
+                  action={open.action}
+                  key={`${open.target.variantId}-${open.action}`}
+                  local={offlineWorkspace ?? undefined}
+                  onBalance={applyBalance}
+                  onBusyChange={handleBusyChange}
+                  onClose={handleClose}
+                  onInformCost={handleInformCost}
+                  onReloadList={reload}
+                  organizationId={organizationId}
+                  target={open.target}
+                  today={today}
+                />
+              ) : null}
+            </StockItem>
+          ))}
+          {kept === null ? null : restOfKeptList(view, handleClearFilters)}
           {moreSlots.inFrame}
         </ListBlock>
       )}

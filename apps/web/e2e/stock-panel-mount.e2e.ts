@@ -4,9 +4,9 @@ import { expect, test } from "@playwright/test";
 import { serveLabWorker, WORKER_MARK } from "./worker-mark";
 
 /**
- * A panel opened on a row that a search takes out of the list is not drawn, so it must not leave the buttons of the
- * rows still on screen off: they would read a reason that is nowhere on the page. When the search is cleared the row
- * and its panel come back, and the other rows go back off.
+ * A panel with nothing typed leaves with its row when a search takes it out of the list, so it must not leave the
+ * buttons of the rows still on screen off: they would read a reason that is nowhere on the page. When the search is
+ * cleared the row and its panel come back, and the other rows go back off. A panel with something typed stays.
  */
 const PANEL_OPEN_REASON = "Feche o painel aberto para usar os botões.";
 const NOW = new Date("2026-10-14T12:00:00-03:00");
@@ -85,6 +85,8 @@ async function openStockLab(page: Page) {
 }
 
 const REASON_ID = "stock-panel-open-reason";
+const KEPT_NOTE =
+  "Fora da busca ou do filtro de agora. Continua aqui porque há um lançamento sem terminar.";
 
 const shirtButtons = (page: Page) =>
   [RECEIVE_SHIRT, WRITE_OFF_SHIRT, INFORM_SHIRT].map((name) =>
@@ -148,6 +150,43 @@ test("a 360 px o painel de estoque aberto não tem legenda repetida e a página 
 
   const legend = page.locator("form fieldset > legend");
   await expect(legend).toHaveCount(0);
+  const overflow = await page.evaluate(
+    () =>
+      document.documentElement.scrollWidth -
+      document.documentElement.clientWidth
+  );
+  expect(overflow).toBeLessThan(1);
+});
+
+test("a 360 px a linha mantida fora da busca diz por quê sem empurrar os botões para fora", async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    testInfo.project.name !== "chromium-desktop",
+    "a largura é a do teste"
+  );
+  await page.setViewportSize({ height: 740, width: 360 });
+  await openStockLab(page);
+  await page.getByRole("button", { name: RECEIVE_JEANS }).click();
+  await page.getByLabel("Quantidade recebida").fill("8");
+
+  await page
+    .getByRole("searchbox", { name: "Buscar no estoque" })
+    .fill("camiseta");
+  await expect(page.getByText(KEPT_NOTE)).toBeVisible();
+  await expect(page.getByLabel("Quantidade recebida")).toHaveValue("8");
+  await expectShirtButtonsOff(page, true);
+
+  const buttons = page.locator("[data-stock-kept] button:visible");
+  await expect(buttons.first()).toBeVisible();
+  const outside = await buttons.evaluateAll(
+    (found) =>
+      found.filter((button) => {
+        const box = button.getBoundingClientRect();
+        return box.left < 0 || box.right > document.documentElement.clientWidth;
+      }).length
+  );
+  expect(outside).toBe(0);
   const overflow = await page.evaluate(
     () =>
       document.documentElement.scrollWidth -

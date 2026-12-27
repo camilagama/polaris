@@ -1,16 +1,9 @@
 import type { InventoryBalanceEntryReadModel } from "@polaris/contracts";
 import { useEffect, useRef, useState } from "react";
 import { replaceAddress } from "../app-shell/address";
-import { orpcClient } from "../lib/orpc";
-import { readWithRetry } from "../lib/read-with-retry";
-import {
-  filterLocalStockEntries,
-  localStockEntries,
-  readLocalCatalog,
-} from "../offline/local-stock-entries";
 import type { LocalWorkspace } from "../offline/runtime/use-local-workspace";
 import { readStockEntryRequest, withoutStockEntry } from "./stock-entry-link";
-import { stockEntryRequest } from "./stock-list-model";
+import { readStockEntry } from "./stock-held-row";
 
 export type StockEntryLookup =
   | { status: "none" }
@@ -84,23 +77,13 @@ export function useStockEntryLink(
       settled.current = true;
       setLookup(entry ? { entry, quantity, status: "found" } : MISSING);
     };
-    const read =
-      localWriter && localOutbox
-        ? readLocalCatalog(localWriter, localOutbox).then(
-            (rows) =>
-              filterLocalStockEntries(localStockEntries(rows), {
-                productStatus: "all",
-                variantIds: [variantId],
-              }).entries[0]
-          )
-        : readWithRetry(
-            (signal) =>
-              orpcClient.inventory.listBalances(
-                stockEntryRequest(organizationId, variantId),
-                { signal }
-              ),
-            { isCurrent: () => current }
-          ).then((page) => page.entries[0]);
+    const read = readStockEntry({
+      isCurrent: () => current,
+      organizationId,
+      outbox: localOutbox,
+      variantId,
+      writer: localWriter,
+    });
     read.then((entry) => finish(entry)).catch(() => finish(undefined, true));
     return () => {
       current = false;
