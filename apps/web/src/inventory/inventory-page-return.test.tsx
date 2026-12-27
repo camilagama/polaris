@@ -199,6 +199,28 @@ describe("Estoque: voltar traz a lista como estava", () => {
     await waitFor(() => expect(window.scrollY).toBe(SCROLLED));
   });
 
+  it.each(["Com saldo", "Sem saldo"])(
+    'o saldo escolhido no menu, "%s", volta',
+    async (choice) => {
+      await open();
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: "Filtrar" }));
+      await user.click(await screen.findByRole("menuitem", { name: "Saldo" }));
+      await user.click(await screen.findByText(choice));
+      await waitFor(() => expect(pill("Saldo")).not.toBeNull());
+      const chosen = lastRequest().stock;
+      expect(chosen).not.toBe("all");
+      await leaveByTheProduct();
+      api.balances.mockClear();
+
+      await stepBack();
+
+      await rowsOnScreen();
+      expect(pill("Saldo")).not.toBeNull();
+      expect(lastRequest()).toMatchObject({ stock: chosen });
+    }
+  );
+
   it("o que a pessoa escolheu vence o do link: busca, saldo e arquivados", async () => {
     await open("/inventory?filtro=sem-saldo&busca=caneca&arquivados=1");
     await removePill("Saldo");
@@ -348,6 +370,7 @@ describe("Estoque: voltar traz a lista como estava", () => {
     await typeSearch(SEARCH);
     click(await rowsOnScreen());
 
+    expect(JSON.stringify({ ...window.sessionStorage })).toContain(SEARCH);
     expect(window.location.href).not.toContain(SEARCH);
     expect(JSON.stringify(window.history.state)).not.toContain(SEARCH);
   });

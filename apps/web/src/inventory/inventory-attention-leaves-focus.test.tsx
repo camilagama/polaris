@@ -111,7 +111,7 @@ function focusing(element: HTMLElement) {
 }
 
 beforeEach(() => {
-  // the strip links filter in place only from the address of the list
+  // the click on a link of the list writes in the entry of the history: each test starts on its own
   window.history.replaceState(null, "", "/inventory");
   stock.online = true;
   stock.setFilters.mockReset();
