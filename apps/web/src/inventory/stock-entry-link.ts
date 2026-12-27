@@ -1,6 +1,7 @@
 import { isUuid } from "@polaris/domain/ids/uuid";
 import { MAX_INVENTORY_QUANTITY } from "@polaris/domain/inventory/inventory";
 
+export const STOCK_HREF = "/inventory";
 const STOCK_ENTRY_PARAM = "entrada";
 const FROM_PARAM = "de";
 const FROM_SALE = "venda";
@@ -22,7 +23,13 @@ export function stockEntryHref(variantId: string, missing?: number): string {
   if (missing !== undefined && isOpeningQuantity(missing)) {
     query.set(QUANTITY_PARAM, String(missing));
   }
-  return `/inventory?${query.toString()}`;
+  return `${STOCK_HREF}?${query.toString()}`;
+}
+
+/** The entry asked for away from a sale: no quantity to fill and no way back to Vender. */
+export function variantEntryHref(variantId: string): string {
+  const query = new URLSearchParams({ [STOCK_ENTRY_PARAM]: variantId });
+  return `${STOCK_HREF}?${query.toString()}`;
 }
 
 /** A quantity that is absent, zero, negative, decimal, text or above the limit opens as 1, never as an error. */

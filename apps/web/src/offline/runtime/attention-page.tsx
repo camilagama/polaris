@@ -1,4 +1,5 @@
 import type { InventoryBalanceEntryReadModel } from "@polaris/contracts";
+import { hasCapabilityForRole } from "@polaris/domain/authorization/capabilities";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { navigateInApp } from "../../app-shell/address";
@@ -360,6 +361,7 @@ function useCardProducts(
     organizationId: string;
     saleLines: ReadonlyMap<string, readonly CardLine[]>;
     stockProducts: ReadonlyMap<string, string>;
+    variantNames: ReadonlyMap<string, string>;
   } | null>(null);
   useEffect(() => {
     const context = runtime?.context();
@@ -385,6 +387,7 @@ function useCardProducts(
             organizationId,
             saleLines: saleLineTexts(items, names),
             stockProducts: stockProductTexts(items, names),
+            variantNames: names,
           });
         }
       })
@@ -469,6 +472,10 @@ export function AttentionPage() {
   const subscriptionAvailable = canManageBilling(
     billingSelfService,
     organization.role
+  );
+  const canAdjustStock = hasCapabilityForRole(
+    organization.role,
+    "inventory:adjust"
   );
   const [redoProblems, setRedoProblems] = useState<readonly RedoProblem[]>([]);
   const [errors, setErrors] = useState<readonly AttentionError[]>([]);
@@ -713,6 +720,7 @@ export function AttentionPage() {
   return (
     <AttentionPanel
       busyCommandIds={busy}
+      canAdjustStock={canAdjustStock}
       error={errors}
       notices={notices}
       onDiscard={handleDiscard}
@@ -726,6 +734,7 @@ export function AttentionPage() {
       signingOut={logout.busy}
       stockProducts={products?.stockProducts}
       summary={summary}
+      variantNames={products?.variantNames}
     />
   );
 }
