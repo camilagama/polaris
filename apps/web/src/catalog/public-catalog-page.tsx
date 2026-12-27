@@ -49,8 +49,11 @@ import {
   publicCatalogErrorMessage,
 } from "./public-catalog-errors";
 import {
+  blankProfileDraft,
   countShown,
   draftFromProfile,
+  formFromProfile,
+  formOverReread,
   hasProfileChanges,
   inBatches,
   type PublicProfileDraft,
@@ -285,10 +288,11 @@ export function PublicCatalogPage() {
   const { billingSelfService, organization, organizationId } =
     useCurrentOrganization();
   const [loaded, setLoaded] = useState<LoadedState | null>(null);
-  const [draft, setDraft] = useState<PublicProfileDraft>(() =>
-    draftFromProfile(null)
+  const [{ draft, slugEdited }, setForm] = useState(() =>
+    formFromProfile(null)
   );
-  const [slugEdited, setSlugEdited] = useState(false);
+  // what the form was typed over: a field equal to it was not touched
+  const openedDraft = useRef(blankProfileDraft);
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -347,13 +351,17 @@ export function PublicCatalogPage() {
         if (!isCurrent()) {
           return false;
         }
+        // the version and the fields change together: a new version never goes out with an old value nobody typed
+        const opened = openedDraft.current;
+        openedDraft.current = draftFromProfile(setup.profile);
         setLoaded({ products: products.products, setup });
+        setForm((form) =>
+          keepDraft
+            ? formOverReread(form, opened, setup.profile)
+            : formFromProfile(setup.profile)
+        );
         setStale(false);
         setReadFailed(false);
-        if (!keepDraft) {
-          setDraft(draftFromProfile(setup.profile));
-          setSlugEdited(setup.profile !== null);
-        }
         return true;
       } catch (loadError) {
         if (isCurrent()) {
@@ -522,9 +530,12 @@ export function PublicCatalogPage() {
         }
       : undefined;
 
-  const handleSlugEdited = useCallback(() => setSlugEdited(true), []);
+  const handleSlugEdited = useCallback(
+    () => setForm((form) => ({ ...form, slugEdited: true })),
+    []
+  );
   const handleDraftChange = useCallback((next: PublicProfileDraft) => {
-    setDraft(next);
+    setForm((form) => ({ ...form, draft: next }));
     setProblem(null);
     // what was said about the last save is old news once a field changes (U-56)
     setFeedback((current) => (current?.where === "profile" ? null : current));
@@ -547,11 +558,14 @@ export function PublicCatalogPage() {
       }
       run(
         "profile",
-        () =>
-          orpcClient.publicCatalog.saveProfile({
+        async () => {
+          await orpcClient.publicCatalog.saveProfile({
             organizationId,
             ...profileRequest(draft, profile?.version),
-          }),
+          });
+          // saved: if the read below fails, a later one does not take these values for typed ones
+          openedDraft.current = draft;
+        },
         "Perfil salvo.",
         false
       ).catch(() => undefined);
@@ -602,8 +616,8 @@ export function PublicCatalogPage() {
 
   const handleRetry = useCallback(() => {
     setFeedback(null);
-    load(false).catch(() => undefined);
-  }, [load]);
+    load(hasLoaded).catch(() => undefined);
+  }, [hasLoaded, load]);
 
   return (
     <div className="grid gap-4">
