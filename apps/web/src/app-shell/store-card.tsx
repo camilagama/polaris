@@ -22,7 +22,6 @@ import {
 import { NewTabHint } from "@/ui/new-tab-hint";
 import type { CurrentOrganization } from "../lib/current-organization";
 import type { Logout } from "../offline/runtime/logout-control";
-import { useOfflineRuntime } from "../offline/runtime/runtime-context";
 import { PRIVACY_LINK, TERMS_LINK } from "../sign-in/sign-in-texts";
 import { useHasAccountScreen } from "../settings/settings-tabs";
 import {
@@ -34,7 +33,7 @@ import {
 import { storeInitials } from "./store-initials";
 
 /**
- * The name of the button: what the menu holds (without "Sair", which is there only with the runtime), then the store,
+ * The name of the button: what the menu holds (without "Sair", an action on the account), then the store,
  * whose name is the visible label of the button from 760 px (WCAG 2.5.3: what is read on it is in its name).
  */
 const STORE_MENU_LABEL = "Loja, conta e ajuda";
@@ -86,7 +85,6 @@ export function StoreMenu({
   /** The button, so the shell gives the focus back to it when the answer of "Sair" goes away. */
   trigger: RefObject<HTMLButtonElement | null>;
 }) {
-  const runtime = useOfflineRuntime();
   const [theme, choose] = useTheme();
   const identityId = useId();
   const chooseTheme = useCallback(
@@ -195,16 +193,12 @@ export function StoreMenu({
         </DropdownMenuLinkItem>
         <LegalItem href={LEGAL_PATHS.terms} label={TERMS_LINK} />
         <LegalItem href={LEGAL_PATHS.privacy} label={PRIVACY_LINK} />
-        {runtime ? (
-          <>
-            {/* last and apart from the rest, so it is not chosen by mistake */}
-            <DropdownMenuSeparator className="my-1.5" />
-            <DropdownMenuItem disabled={logout.busy} onClick={logout.start}>
-              <LogOutIcon aria-hidden="true" />
-              Sair
-            </DropdownMenuItem>
-          </>
-        ) : null}
+        {/* last and apart from the rest, so it is not chosen by mistake */}
+        <DropdownMenuSeparator className="my-1.5" />
+        <DropdownMenuItem disabled={logout.busy} onClick={logout.start}>
+          <LogOutIcon aria-hidden="true" />
+          Sair
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

@@ -45,6 +45,7 @@ import {
   limitHelpFor,
   planRoom,
 } from "../subscription/limit-help-model";
+import { useSendOwnWrite } from "./product-edit-version";
 import { ProductTextAreaField } from "./product-fields";
 import {
   type AddCombinationBlocker,
@@ -516,6 +517,7 @@ export function ProductVariantConfigurationForm({
   >([]);
   // the plan's limit refused the save (L1 of the corte 1.6): the way to the Pro goes with the text, which takes the focus
   const limitHelp = useLimitHelp();
+  const sendOwnWrite = useSendOwnWrite();
   const saveErrorRef = useRef<HTMLDivElement>(null);
   const focusSaveError = useLimitFocus(saveErrorRef);
   // a save swaps this form for the saved variants, so the warning is read once; the list behind the dialog reads its own
@@ -726,16 +728,21 @@ export function ProductVariantConfigurationForm({
       setIsPending(true);
       setSaveError(null);
       try {
-        const result = await orpcClient.product.configureVariants({
-          expectedVersion: configuration.productVersion,
-          id: product.id,
-          options: optionNames.map((name) => ({
-            name,
-            values: optionValues[name],
-          })),
-          organizationId,
-          variants: variants.map((variant) => ({ values: variant.values })),
-        });
+        const result = await sendOwnWrite(
+          product.id,
+          configuration.productVersion,
+          () =>
+            orpcClient.product.configureVariants({
+              expectedVersion: configuration.productVersion,
+              id: product.id,
+              options: optionNames.map((name) => ({
+                name,
+                values: optionValues[name],
+              })),
+              organizationId,
+              variants: variants.map((variant) => ({ values: variant.values })),
+            })
+        );
         // saved: nothing typed is left to keep
         onDraftChange(product.id, null);
         onConfigured(result.configuration, result.product);
@@ -769,6 +776,7 @@ export function ProductVariantConfigurationForm({
       optionValues,
       organizationId,
       product.id,
+      sendOwnWrite,
       validation.canSubmit,
       validation.invalidOptions,
       variants,
@@ -785,13 +793,18 @@ export function ProductVariantConfigurationForm({
     setClearError(null);
     setClearedNotice(null);
     try {
-      const result = await orpcClient.product.setVariantSku({
-        expectedVersion: configuration.productVersion,
-        organizationId,
-        productId: product.id,
-        sku: "",
-        variantId: defaultVariant.id,
-      });
+      const result = await sendOwnWrite(
+        product.id,
+        configuration.productVersion,
+        () =>
+          orpcClient.product.setVariantSku({
+            expectedVersion: configuration.productVersion,
+            organizationId,
+            productId: product.id,
+            sku: "",
+            variantId: defaultVariant.id,
+          })
+      );
       onSkuCleared(result.configuration, result.product);
       if (clearedSku) {
         setClearedNotice(clearedDefaultSkuNotice(clearedSku));
@@ -820,6 +833,7 @@ export function ProductVariantConfigurationForm({
     onSkuCleared,
     organizationId,
     product.id,
+    sendOwnWrite,
   ]);
 
   return (

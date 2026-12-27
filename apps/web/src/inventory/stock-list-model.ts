@@ -95,6 +95,38 @@ export function readStockLinkSearch(
   };
 }
 
+/** The filters besides the search, as `lib/list-return.ts` keeps them for the step back to the list. */
+export function stockReturnFilter({
+  includeArchived,
+  stock,
+  unknownCost,
+}: StockFilters): string {
+  return new URLSearchParams({
+    archived: String(includeArchived),
+    stock,
+    unknownCost: String(unknownCost),
+  }).toString();
+}
+
+/** Every filter the person had, so none of the ones a link brought shows through. */
+export function readStockReturn({
+  filter,
+  query,
+}: {
+  filter: string;
+  query: string;
+}): StockFilters {
+  const kept = new URLSearchParams(filter);
+  return {
+    includeArchived: kept.get("archived") === "true",
+    query,
+    stock:
+      STOCK_FILTERS.find(([value]) => value === kept.get("stock"))?.[0] ??
+      "all",
+    unknownCost: kept.get("unknownCost") === "true",
+  };
+}
+
 type ListBalancesInput = Parameters<
   PolarisRpcClient["inventory"]["listBalances"]
 >[0];

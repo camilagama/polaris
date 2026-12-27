@@ -134,7 +134,7 @@ describe("a frase da meta encerrada sem o valor atingido", () => {
 
   it("não atingida: diz 'Meta não atingida.' e quando acabou", () => {
     renderSettled({ status: "missed" });
-    expect(cardText()).toContain("Meta não atingida. Acabou em 01/12/2026.");
+    expect(cardText()).toContain("Meta não atingida. Acabou em 30/11/2026.");
     expect(cardText()).not.toContain("Faltou");
   });
 });

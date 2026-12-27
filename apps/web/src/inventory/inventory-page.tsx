@@ -34,6 +34,7 @@ import { RowSkeleton } from "@/ui/skeleton";
 import { TextLink } from "@/ui/text-link";
 import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 import { OfflineNotice } from "../app-shell/offline-notice";
+import { PageLoading } from "../app-shell/page-loading";
 import { ScreenTitle, TitleLine } from "../app-shell/screen-title";
 import {
   ProductThumbnail,
@@ -45,6 +46,8 @@ import {
 } from "../catalog/products-link-model";
 import { REGISTRY_LIST_WIDTH } from "../catalog/screen-parts";
 import { useCurrentOrganization } from "../lib/current-organization";
+import { useListReturn, useScrollBackOnce } from "../lib/list-return";
+import type { ListOpening } from "../lib/list-return-storage";
 import type { LowStockThreshold } from "../lib/low-stock";
 import { focusLater } from "../lib/focus";
 import {
@@ -84,6 +87,7 @@ import {
   framedListState,
   readStockLinkFilters,
   readStockLinkSearch,
+  readStockReturn,
   type StockAttentionLink,
   type StockFilters,
   type StockMoreView,
@@ -94,6 +98,7 @@ import {
   stockCoverIds,
   stockListView,
   stockMoreView,
+  stockReturnFilter,
   stockRows,
   STOCK_NO_VARIANTS_SUPPORT,
   STOCK_NO_VARIANTS_TITLE,
@@ -554,11 +559,82 @@ function useKeptStockRow({
   };
 }
 
+const PERSON_ACTS = ["keydown", "pointerdown", "touchstart", "wheel"] as const;
+
+/** Whether the person has scrolled, touched or typed since the screen opened. */
+function useActedRef() {
+  const acted = useRef(false);
+  useEffect(() => {
+    const act = () => {
+      acted.current = true;
+    };
+    for (const type of PERSON_ACTS) {
+      window.addEventListener(type, act, { capture: true, passive: true });
+    }
+    return () => {
+      for (const type of PERSON_ACTS) {
+        window.removeEventListener(type, act, { capture: true });
+      }
+    };
+  }, []);
+  return acted;
+}
+
+/** Keeps the choice when a link leaves the list (they are the only ways out of it) and puts the position back. */
+function useStockReturn({
+  filters,
+  opening,
+  ready,
+  rememberOnLink,
+  stripInPlace,
+}: {
+  filters: StockFilters;
+  opening: ListOpening | null;
+  /** The list was read. An empty answer counts: the position must not be applied later, over another search. */
+  ready: boolean;
+  rememberOnLink: ReturnType<typeof useListReturn>["rememberOnLink"];
+  /** The strip is above the list: scrolled before it arrives, the browser moves the position by its height. */
+  stripInPlace: boolean;
+}) {
+  // while the strip is awaited the person may already be elsewhere in the list: the old position would pull them away
+  const acted = useActedRef();
+  useScrollBackOnce(
+    ready && stripInPlace && !acted.current,
+    opening?.scrollY ?? 0
+  );
+  return useCallback(
+    (event: MouseEvent<HTMLDivElement>) =>
+      rememberOnLink(event, {
+        filter: stockReturnFilter(filters),
+        query: filters.query,
+      }),
+    [filters, rememberOnLink]
+  );
+}
+
 /**
  * Current balance of every variant, with the three stock commands: receive,
  * count and write off. Balances change only through those commands.
  */
 export function InventoryPage() {
+  const { organizationId } = useCurrentOrganization();
+  const { opening, rememberOnLink } = useListReturn(
+    "inventory",
+    organizationId
+  );
+  // only a step back to a list that was left waits, for the server to say who is signed in
+  if (opening === undefined) {
+    return <PageLoading />;
+  }
+  return <InventoryScreen opening={opening} rememberOnLink={rememberOnLink} />;
+}
+
+type InventoryScreenProps = Pick<
+  ReturnType<typeof useListReturn>,
+  "rememberOnLink"
+> & { opening: ListOpening | null };
+
+function InventoryScreen({ opening, rememberOnLink }: InventoryScreenProps) {
   const { organization, organizationId } = useCurrentOrganization();
   const workspace = useLocalWorkspace(organizationId);
   // Stock is read from the server whenever it is reachable; only without a
@@ -574,6 +650,10 @@ export function InventoryPage() {
     ...readStockLinkFilters(window.location.search, lowStockThreshold),
     ...readStockLinkSearch(window.location.search),
   }));
+  // what was left in this entry of the history wins over the link that first opened it
+  const [openingFilters] = useState(() =>
+    opening === null ? linkFilters : readStockReturn(opening)
+  );
   const canOpenProduct = stockProductLinks(organization.role).toProduct;
   const {
     applyBalance: applyListBalance,
@@ -586,12 +666,12 @@ export function InventoryPage() {
   } = useStockList(
     organizationId,
     offlineWorkspace,
-    linkFilters,
+    openingFilters,
     offline ? lowStockThreshold : null
   );
   useLowFilterFollowsLimit({
     filters,
-    openedLow: linkFilters.stock === "low",
+    openedLow: opening !== null || linkFilters.stock === "low",
     setFilters,
     threshold,
   });
@@ -762,6 +842,13 @@ export function InventoryPage() {
   const handleReload = useCallback(() => {
     reload().catch(() => undefined);
   }, [reload]);
+  const handleLeaveByLink = useStockReturn({
+    filters,
+    opening,
+    ready: state.status === "ready",
+    rememberOnLink,
+    stripInPlace: offline || attention.answered === true,
+  });
   const handleAttentionLink = useCallback(
     (event: MouseEvent<HTMLAnchorElement>, link: StockAttentionLink) => {
       if (!isPlainClick(event)) {
@@ -799,7 +886,11 @@ export function InventoryPage() {
     loadMoreButton
   );
   return (
-    <div className="grid gap-4" ref={moreFocus.root}>
+    <div
+      className="grid gap-4"
+      onClickCapture={handleLeaveByLink}
+      ref={moreFocus.root}
+    >
       <header className="grid gap-1">
         <TitleLine
           action={receiptImportAction(
