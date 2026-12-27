@@ -52,6 +52,7 @@ import { legalAcceptancePath } from "../lib/legal-acceptance";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
 import { signInPath } from "../lib/sign-in-path";
+import { OFFLINE_RUNTIME_ENABLED } from "../offline/runtime/enabled";
 import { LogoutControl } from "../offline/runtime/logout-control";
 import { IdleRuntimeProvider } from "../offline/runtime/runtime-provider";
 import { ClosedQueueSection } from "./closed-queue-section";
@@ -901,6 +902,7 @@ export function ClosedStorePage() {
                 {NEW_STORE_LINK}
               </LinkButton>
               <LogoutControl
+                endsWithoutRuntime={!OFFLINE_RUNTIME_ENABLED}
                 reason="saiu"
                 returnTo={`${window.location.pathname}${window.location.search}`}
                 variant="ghost"

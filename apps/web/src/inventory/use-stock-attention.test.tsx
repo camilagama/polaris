@@ -88,6 +88,22 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("useStockAttention", () => {
+  it("says it answered only once the counts came or the read failed", async () => {
+    const { rerender, result } = renderHook(
+      ({ version }) => useStockAttention(ORGANIZATION_ID, true, version),
+      { initialProps: { version: 0 } }
+    );
+    expect(result.current.answered).toBeUndefined();
+    settle(0, 0, 0);
+    await waitFor(() => expect(result.current.answered).toBe(true));
+    expect(result.current.links).toEqual([]);
+
+    rerender({ version: 1 });
+    reads["without-stock"][1]?.reject(new Error("fora do ar"));
+    await waitFor(() => expect(result.current.unavailable).toBe(true));
+    expect(result.current.answered).toBe(true);
+  });
+
   it("builds the links from the counts of both reads", async () => {
     const { result } = renderHook(() =>
       useStockAttention(ORGANIZATION_ID, true, 0)

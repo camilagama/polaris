@@ -15,10 +15,12 @@ import {
   useConnectionOnline,
 } from "../lib/browser-connection";
 import { orpcClient } from "../lib/orpc";
+import { useEditVersion } from "../lib/use-edit-version";
 import {
   type CategoryDraft,
   ExpenseCategoryForm,
 } from "./expense-category-form";
+import { isWriteInDoubt } from "./expense-errors";
 import { ListNote } from "./expense-fields";
 import { type ExpenseGroupKey, groupCategories } from "./expense-model";
 import { focusNoticeIfFocusLost } from "./notice-focus";
@@ -118,14 +120,51 @@ const LOADING_TITLE = "Categorias de despesa";
 /** The first section of an account with the factory categories (Comercial: Marketing, Comissões, Entrega, Embalagem): the rows the skeleton reserves, since the sections below only grow downwards. */
 const FIRST_SECTION_ROWS = 4;
 
+/** What a rename writes of a category. */
+function categoryContent(category: ExpenseCategoryReadModel): string {
+  return category.name;
+}
+
+/** Gives the rows as the next commit has them: what a read that has just ended brought only gets here on a later render. */
+function useRowsAfterCommit(rows: ExpenseCategoryReadModel[]) {
+  const [waiting, setWaiting] = useState<
+    ((committed: ExpenseCategoryReadModel[]) => void)[]
+  >([]);
+  useEffect(() => {
+    for (const resolve of waiting) {
+      resolve(rows);
+    }
+  }, [rows, waiting]);
+  return useCallback(
+    () =>
+      new Promise<ExpenseCategoryReadModel[]>((resolve) => {
+        setWaiting((current) => [...current, resolve]);
+      }),
+    []
+  );
+}
+
 function useCategoryCommands({
   onReadAfterChange,
   onReload,
   onUpsert,
   organizationId,
-}: Omit<ExpenseCategoriesPanelProps, "state">) {
+  state,
+}: ExpenseCategoriesPanelProps) {
   const { busy, clearFeedback, feedback, rereadConfirmer, run } =
     useCommandRunner();
+  const { followOwnChange, keepUnconfirmed, start, takeReread, versionToSend } =
+    useEditVersion(categoryContent);
+  const rowsAfterCommit = useRowsAfterCommit(state.categories);
+  // a refused rename whose reread lands after the form opened anew says nothing to that form
+  const openings = useRef(0);
+  const startEdit = useCallback(
+    (category: ExpenseCategoryReadModel) => {
+      openings.current += 1;
+      start(category);
+    },
+    [start]
+  );
 
   const readAfterDoubt = useCallback(
     (change: CategoryChange) => async () => {
@@ -139,9 +178,10 @@ function useCategoryCommands({
   );
 
   const settle = useCallback(
-    async (outcome: CommandOutcome) => {
+    async (outcome: CommandOutcome, onReread?: () => Promise<void>) => {
       const confirmReread = rereadConfirmer();
       if (outcome === "conflict" && (await onReload())) {
+        await onReread?.();
         confirmReread();
       }
       return outcome;
@@ -172,26 +212,57 @@ function useCategoryCommands({
   );
 
   const rename = useCallback(
-    async (category: ExpenseCategoryReadModel, name: string) =>
-      settle(
+    async (category: ExpenseCategoryReadModel, name: string) => {
+      const opening = openings.current;
+      const readRows = async () => {
+        await onReload();
+        return await rowsAfterCommit();
+      };
+      return settle(
         await run(
           `rename:${category.id}`,
           "category-rename",
           async () => {
-            const result = await orpcClient.expense.renameCategory({
-              expectedVersion: category.version,
-              id: category.id,
-              name,
-              organizationId,
-            });
-            onUpsert(result.category, "update");
-            return `Categoria “${result.category.name}” renomeada.`;
+            const expectedVersion = await versionToSend(category, readRows);
+            try {
+              const result = await orpcClient.expense.renameCategory({
+                expectedVersion,
+                id: category.id,
+                name,
+                organizationId,
+              });
+              onUpsert(result.category, "update");
+              return `Categoria “${result.category.name}” renomeada.`;
+            } catch (error) {
+              if (isWriteInDoubt(error, "category-rename")) {
+                keepUnconfirmed(category, name.trim());
+              }
+              throw error;
+            }
           },
           undefined,
           readAfterDoubt("update")
-        )
-      ),
-    [onUpsert, organizationId, readAfterDoubt, run, settle]
+        ),
+        async () => {
+          const rows = await rowsAfterCommit();
+          if (opening === openings.current) {
+            takeReread(category, rows);
+          }
+        }
+      );
+    },
+    [
+      keepUnconfirmed,
+      onReload,
+      onUpsert,
+      organizationId,
+      readAfterDoubt,
+      rowsAfterCommit,
+      run,
+      settle,
+      takeReread,
+      versionToSend,
+    ]
   );
 
   const toggle = useCallback(
@@ -210,6 +281,7 @@ function useCategoryCommands({
             const result = archiving
               ? await orpcClient.expense.archiveCategory(input)
               : await orpcClient.expense.restoreCategory(input);
+            followOwnChange(result.category);
             onUpsert(result.category, "update");
             return `Categoria “${result.category.name}” ${archiving ? "arquivada" : "restaurada"}.`;
           },
@@ -218,10 +290,18 @@ function useCategoryCommands({
         )
       );
     },
-    [onUpsert, organizationId, readAfterDoubt, run, settle]
+    [followOwnChange, onUpsert, organizationId, readAfterDoubt, run, settle]
   );
 
-  return { busy, clearFeedback, create, feedback, rename, toggle };
+  return {
+    busy,
+    clearFeedback,
+    create,
+    feedback,
+    rename,
+    startEdit,
+    toggle,
+  };
 }
 
 /** The Categorias part of the Despesas tab: the categories of the organization, by group. */
@@ -234,24 +314,35 @@ export function ExpenseCategoriesPanel({
   state,
 }: ExpenseCategoriesPanelProps) {
   const [view, setView] = useState<CategoryView>("active");
-  const { busy, clearFeedback, create, feedback, rename, toggle } =
+  const { busy, clearFeedback, create, feedback, rename, startEdit, toggle } =
     useCategoryCommands({
       onReadAfterChange,
       onReload,
       onUpsert,
       organizationId,
+      state,
     });
   const form = useFormDialog<ExpenseCategoryReadModel, CategoryDraft>({
     busy: busy !== null,
     onOpen: clearFeedback,
     originOf: categoryFormOrigin,
   });
-  const { close: closeForm, editing, openForm } = form;
+  const { close: closeForm, editing, keepsEdit, openForm } = form;
   const typingHeld = form.open || form.hasDraft;
   useEffect(() => {
     onTypingHeld?.(typingHeld);
   }, [onTypingHeld, typingHeld]);
   const handleNew = useCallback(() => openForm("new"), [openForm]);
+  // what was typed and kept still goes with the version of the opening it was typed on
+  const handleRename = useCallback(
+    (category: ExpenseCategoryReadModel) => {
+      if (!keepsEdit(category.id)) {
+        startEdit(category);
+      }
+      openForm(category);
+    },
+    [keepsEdit, openForm, startEdit]
+  );
   const noticeRef = useRef<HTMLDivElement>(null);
   const handleToggle = useCallback(
     async (category: ExpenseCategoryReadModel) => {
@@ -264,26 +355,21 @@ export function ExpenseCategoriesPanel({
     [toggle]
   );
   // a name already used comes back as a conflict, as a version changed elsewhere: the list is read again and the
-  // form stays open with what was typed and the message inside, as the row's own form did; renaming again goes with
-  // the version just read
+  // form stays open with what was typed and the message inside; only then does renaming again go with the version read
   const handleSave = useCallback(
     async (draft: CategoryDraft) => {
-      const current =
-        editing &&
-        (state.categories.find((category) => category.id === editing.id) ??
-          editing);
-      const outcome = current
-        ? await rename(current, draft.name)
+      const outcome = editing
+        ? await rename(editing, draft.name)
         : await create(draft.group, draft.name);
       if (outcome === "ok") {
         // a new category is born active: seen from "Arquivadas", it would not be on the list
-        if (!current) {
+        if (!editing) {
           setView("active");
         }
         closeForm();
       }
     },
-    [closeForm, create, editing, rename, state.categories]
+    [closeForm, create, editing, rename]
   );
   const sections = useMemo(
     () =>
@@ -362,7 +448,7 @@ export function ExpenseCategoriesPanel({
                 busyKey={busy}
                 category={category}
                 key={category.id}
-                onRename={openForm}
+                onRename={handleRename}
                 onToggle={handleToggle}
               />
             ))}

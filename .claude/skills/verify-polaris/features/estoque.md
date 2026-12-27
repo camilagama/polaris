@@ -26,6 +26,8 @@ O Estoque (`/inventory`) mostra o saldo e o custo médio de cada variante e é o
 - Pelo nome do produto na linha de [Produtos](produtos.md) e, de lá, "Ver estoque" no rodapé do diálogo, de volta ao Estoque com a busca pelo nome.
 - Pelo link "Dar entrada no estoque" de Vender: no item com saldo 0 ou com o pedido acima do saldo, ou na recusa da venda por falta de estoque ([Vender](vender.md)). A volta é por "Voltar para a venda" no sucesso do painel, ou por "Vender" no menu: a venda em andamento continua lá.
 
+- Pelo "voltar" ou "avançar" do navegador, depois de sair por um link da própria tela (o nome do produto, Pendências, "Voltar para a venda"): busca, filtros e posição voltam como a pessoa deixou, mesmo que o endereço tenha `?filtro=` ou `?busca=`; pelo menu ou recarregando, abre como sempre.
+
 ## Driving it with verify.sh (Playwright)
 
 Preconditions:

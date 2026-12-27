@@ -1052,7 +1052,18 @@ describe("mapStockError", () => {
       mapStockError("count", { code: "INTERNAL_SERVER_ERROR" }).message
     ).toContain("a contagem foi registrada");
     expect(mapStockError("write_off", { code: "TIMEOUT" }).message).toContain(
-      "a baixa foi registrado"
+      "a baixa foi registrada"
+    );
+  });
+
+  it.each<[StockAction, string]>([
+    ["cost", "o custo foi registrado"],
+    ["receive", "o recebimento foi registrado"],
+    ["count", "a contagem foi registrada"],
+    ["write_off", "a baixa foi registrada"],
+  ])("agrees the unknown outcome of %s with its noun", (action, clause) => {
+    expect(mapStockError(action, new TypeError("x")).message).toBe(
+      `Não foi possível confirmar se ${clause}. A tentativa ficou bloqueada para edição. Use “Tentar novamente”: o mesmo pedido é reenviado e o Polaris não duplica o movimento.`
     );
   });
 });

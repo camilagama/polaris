@@ -68,8 +68,9 @@ function dependenciesFor(
 
 interface LogoutOptions {
   /**
-   * Without the offline runtime the control hides (there is no work of the device to protect). A screen that
-   * must always offer a way out (the first access) sets this: the session then just ends.
+   * Without the runtime the session just ends. A screen passes it only where nothing of the device can be lost:
+   * in a build without offline use (`!OFFLINE_RUNTIME_ENABLED`), and in the first access, which has no store yet.
+   * Never as an answer to a queue that could not be read.
    */
   endsWithoutRuntime?: boolean | undefined;
 }
@@ -200,6 +201,7 @@ export function LogoutNotices({
 }
 
 interface LogoutControlProps {
+  endsWithoutRuntime?: boolean | undefined;
   /** Why the person is signing out, when the next stop is the sign-in screen (AC-43). */
   reason?: SignInReason | undefined;
   /** Where to come back to after signing in again. Not valid, or no reason: "Sair" goes to the start. */
@@ -210,30 +212,40 @@ interface LogoutControlProps {
 
 /** "Sair" as a button with its notices under it, with a logout of its own: the acceptance and the closed store. */
 export function LogoutControl({
+  endsWithoutRuntime = false,
   reason,
   returnTo,
   variant = "outline",
 }: LogoutControlProps = {}) {
   const logout = useLogout(
-    reason ? logoutDestination({ reason, returnTo }) : "/"
+    reason ? logoutDestination({ reason, returnTo }) : "/",
+    { endsWithoutRuntime }
   );
-  return <LogoutButton logout={logout} variant={variant} />;
+  return (
+    <LogoutButton
+      endsWithoutRuntime={endsWithoutRuntime}
+      logout={logout}
+      variant={variant}
+    />
+  );
 }
 
 /**
- * "Sair" (ADR 0039) protects the queue, then ends the session. The button only exists while the offline runtime is on,
- * because that is when a device holds work no one else has; the first access offers its own (`endsWithoutRuntime`).
+ * "Sair" (ADR 0039) protects the queue, then ends the session. Without the runtime the button exists only where the
+ * screen says the session just ends (`endsWithoutRuntime`).
  */
 function LogoutButton({
+  endsWithoutRuntime,
   logout: plain,
   variant,
 }: {
+  endsWithoutRuntime: boolean;
   logout: Logout;
   variant: "ghost" | "outline";
 }) {
   const runtime = useOfflineRuntime();
   const { logout, signOutRef } = useKeepFocusOnSignOut(plain);
-  if (!runtime) {
+  if (!(runtime || endsWithoutRuntime)) {
     return null;
   }
   return (
@@ -257,8 +269,8 @@ function LogoutButton({
 /**
  * Whose account this is and the way out of it, as a line of text: "Entrou como … Não é você? Sair." The first
  * access and the acceptance, which stand outside the shell, have it instead of a button the width of the card
- * next to the main action. "Sair" and the notices are the protected logout; the line is out of the page with the
- * offline runtime off, unless the screen must always offer the way out (`endsWithoutRuntime`).
+ * next to the main action. "Sair" and the notices are the protected logout; without the runtime the line is out of
+ * the page, unless the screen says the session just ends (`endsWithoutRuntime`).
  */
 export function SignedInAs({
   endsWithoutRuntime = false,

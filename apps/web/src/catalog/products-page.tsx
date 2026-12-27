@@ -51,6 +51,13 @@ import {
   type ProductTab,
   type UnsentTab,
 } from "./product-dialog";
+import {
+  type EditBase,
+  editBaseOf,
+  type OwnWrite,
+  OwnWriteScope,
+  useEditVersion,
+} from "./product-edit-version";
 import type { ProductImportDialogProps } from "./product-import/product-import-dialog";
 import type { ImportMode } from "./stock-receipt-import/receipt-import-model";
 import {
@@ -301,6 +308,8 @@ interface KeptNew {
 
 /** What was left typed in the data of a product that exists: one slot, apart from the new product's. */
 interface KeptEdit {
+  /** What the draft was typed over: it comes back with it. */
+  base: EditBase | null;
   /** `null` for a product that left the list with its data untouched: the slot only answers for its variants. */
   draft: ProductDraft | null;
   productId: string;
@@ -462,6 +471,8 @@ interface ProductsReturn {
   /** Comes back with the drafts, so a change of tab after "voltar" drops the same ones as before it. */
   keptList: KeptList | null;
   keptNew: KeptNew | null;
+  /** What this window wrote, for the drafts that come back. */
+  ownWrites: readonly OwnWrite[];
   variantsDraft: KeptVariants | null;
 }
 
@@ -490,12 +501,13 @@ const NOTHING_KEPT: ProductsReturn = {
   keptEdit: null,
   keptList: null,
   keptNew: null,
+  ownWrites: [],
   variantsDraft: null,
 };
 
 /** What the page keeps when it leaves the tree: only drafts kept by Esc, or variants typed. */
 function toKeep(state: ProductsReturn): ProductsReturn | null {
-  const { keptList: _list, ...drafts } = state;
+  const { keptList: _list, ownWrites: _writes, ...drafts } = state;
   return Object.values(drafts).every((kept) => kept === null) ? null : state;
 }
 
@@ -669,8 +681,16 @@ function ProductsScreen({
   const unsentTabsRef = useRef<UnsentTab[]>([]);
   // the product of the open dialog as the list showed it last: what is said once the product is gone
   const lastShownRef = useRef<LastShown | null>(null);
-  // the product a save that kept the dialog open answered with, until the list read again brings it
+  // the product a save of the data answered with, until the list read again brings it
   const savedProductRef = useRef<ProductReadModel | null>(null);
+  const {
+    baseRef: editBaseRef,
+    baseToSend,
+    isTypedOver,
+    learnFromFailure,
+    sendOwnWrite,
+    writesRef: ownWritesRef,
+  } = useEditVersion({ organizationId, status, workspace }, returned.ownWrites);
   // the form of the dialog: what is kept of it lives in the slots
   const [draft, setDraft] = useState<ProductDraft>(emptyDraft);
   // what a new product's form opened with (empty, or the searched name): only what differs from it was typed
@@ -818,10 +838,11 @@ function ProductsScreen({
       fromSearch?: ProductDraft
     ) => {
       if (product) {
-        const kept = keptEdit?.productId === product.id ? keptEdit.draft : null;
-        setDraft(
-          kept ?? productDraftOf(newestOf(product, savedProductRef.current))
-        );
+        const newest = newestOf(product, savedProductRef.current);
+        const kept = keptEdit?.productId === product.id ? keptEdit : null;
+        editBaseRef.current =
+          (kept?.draft ? kept.base : null) ?? editBaseOf(newest);
+        setDraft(kept?.draft ?? productDraftOf(newest));
         // one slot for edits: what another product's held goes, its variants too
         setKeptEdit(null);
         setVariantsDraft((current) =>
@@ -857,7 +878,7 @@ function ProductsScreen({
       clearMessages();
       setDialogOpen(true);
     },
-    [clearMessages, keptEdit, keptNew]
+    [clearMessages, editBaseRef, keptEdit, keptNew]
   );
 
   const handleDraftChange = useCallback(
@@ -894,23 +915,27 @@ function ProductsScreen({
       setError(null);
       setNotice(null);
       setUndoProduct(null);
+      let sent: EditBase | null = null;
       try {
         if (editingProduct) {
+          sent = await baseToSend(
+            newestOf(editingProduct, savedProductRef.current)
+          );
           const result = await orpcClient.product.update({
             categoryId: draft.categoryId || null,
             description: draft.description.trim() || null,
-            expectedVersion: newestOf(editingProduct, savedProductRef.current)
-              .version,
+            expectedVersion: sent.version,
             id: editingProduct.id,
             name: draft.name,
             organizationId,
           });
+          editBaseRef.current = editBaseOf(result.product);
+          savedProductRef.current = result.product;
           await keepLocalRow(workspace, result.product);
           const unsent = unsentTabsRef.current;
           setNotice(editNotice(result.product, result.changed, unsent));
           if (keepsDialogOpen(unsent, variantsDraft, editingProduct.id)) {
             // the variants or the images typed in another tab are not sent by this button: the dialog stays
-            savedProductRef.current = result.product;
             setDraft(productDraftOf(result.product));
             refresh();
             return;
@@ -943,6 +968,7 @@ function ProductsScreen({
           // the first try was saved with other data: the next one is a new product, not a retry
           newProductNames.current = null;
         }
+        await learnFromFailure(cause, sent, draft);
         setError(productErrorMessage(cause, action));
         showLimitHelpOn(cause, action);
         categoryRefused = isCategoryRefusal(cause, action);
@@ -953,8 +979,11 @@ function ProductsScreen({
       }
     },
     [
+      baseToSend,
       dialogProductId,
       draft,
+      editBaseRef,
+      learnFromFailure,
       variantsDraft,
       showLimitHelpOn,
       focusAfterSave,
@@ -1079,15 +1108,28 @@ function ProductsScreen({
     if (dialogProductId !== null) {
       const listed = products.find((item) => item.id === dialogProductId);
       const saved = listed && newestOf(listed, savedProductRef.current);
-      if (isEditUnsent(draft, saved, null)) {
-        setKeptEdit({ draft, productId: dialogProductId });
+      // untouched since it opened is not typed, even if the product changed elsewhere meanwhile
+      if (isEditUnsent(draft, saved, null) && isTypedOver(draft)) {
+        setKeptEdit({
+          base: editBaseRef.current,
+          draft,
+          productId: dialogProductId,
+        });
       }
       keptListRef.current = { productId: dialogProductId, status };
     }
     setDialogOpen(false);
     setError(null);
     setNotice(null);
-  }, [dialogProductId, draft, keepTypedNew, products, status]);
+  }, [
+    dialogProductId,
+    draft,
+    editBaseRef,
+    isTypedOver,
+    keepTypedNew,
+    products,
+    status,
+  ]);
 
   /** The form is empty again only once the dialog has finished closing: what was kept is in its slot. */
   const handleDialogClosed = useCallback(() => {
@@ -1173,11 +1215,13 @@ function ProductsScreen({
         setUndoProduct(null);
       }
       try {
-        const result = await orpcClient.product[action]({
-          expectedVersion: product.version,
-          id: product.id,
-          organizationId,
-        });
+        const result = await sendOwnWrite(product.id, product.version, () =>
+          orpcClient.product[action]({
+            expectedVersion: product.version,
+            id: product.id,
+            organizationId,
+          })
+        );
         await keepLocalRow(workspace, result.product);
         const actionLabel = action === "archive" ? "arquivado" : "restaurado";
         setNotice(
@@ -1211,7 +1255,7 @@ function ProductsScreen({
         focusFeedback();
       }
     },
-    [focusFeedback, organizationId, refresh, workspace]
+    [focusFeedback, organizationId, refresh, sendOwnWrite, workspace]
   );
 
   const handleArchiveProduct = useCallback(
@@ -1248,14 +1292,18 @@ function ProductsScreen({
     (productId: string, left: ProductDraft, message: string) => {
       // untouched data is not kept: back on the list, the product opens as the list has it then
       const typed = isEditUnsent(left, undefined, lastShownRef.current);
-      setKeptEdit({ draft: typed ? left : null, productId });
+      setKeptEdit({
+        base: editBaseRef.current,
+        draft: typed ? left : null,
+        productId,
+      });
       setDialogOpen(false);
       setError(null);
       setUndoProduct(null);
       setNotice(message);
       focusFeedback();
     },
-    [focusFeedback]
+    [editBaseRef, focusFeedback]
   );
   useLeftListNotice({
     dialogOpen,
@@ -1288,6 +1336,7 @@ function ProductsScreen({
     keptEdit,
     keptList: keptListRef.current,
     keptNew,
+    ownWrites: ownWritesRef.current,
     variantsDraft,
   });
   useEffect(
@@ -1411,38 +1460,40 @@ function ProductsScreen({
               "Conhecer o Pro" inside it closes it as Esc does, keeping the draft */}
               <LimitLeaveScope value={handleDismissDialog}>
                 <KeptFieldsScope value={fieldKeeper}>
-                  <ProductDialog
-                    categories={categories}
-                    categoryRefusal={categoryRefusal}
-                    draft={draft}
-                    error={dialogShown ? feedbackError.message : null}
-                    errorExtra={<LimitHelp help={shownLimitHelp} />}
-                    feedbackRef={feedbackRef}
-                    finalFocus={finalFocus}
-                    focusPrice={focusPrice}
-                    focusVariantId={focusVariantId}
-                    isOffline={isOffline}
-                    isPending={isSaving}
-                    notice={dialogShown ? notice : null}
-                    onCancel={handleCancelDialog}
-                    onChange={handleDraftChange}
-                    onClosed={onDialogClosed}
-                    onDismiss={handleDismissDialog}
-                    onProductUpdated={handleVariantsUpdated}
-                    onSubmit={handleSubmit}
-                    onTabChange={setDialogTab}
-                    onUnsentTabsChange={handleUnsentTabs}
-                    onVariantsDraftChange={handleVariantsDraftChange}
-                    open={dialogShown}
-                    organizationId={organizationId}
-                    product={dialogProduct}
-                    stockHref={dialogStockHref}
-                    tab={dialogTab}
-                    variantsDraft={keptConfigurationOf(
-                      variantsDraft,
-                      dialogProductId
-                    )}
-                  />
+                  <OwnWriteScope value={sendOwnWrite}>
+                    <ProductDialog
+                      categories={categories}
+                      categoryRefusal={categoryRefusal}
+                      draft={draft}
+                      error={dialogShown ? feedbackError.message : null}
+                      errorExtra={<LimitHelp help={shownLimitHelp} />}
+                      feedbackRef={feedbackRef}
+                      finalFocus={finalFocus}
+                      focusPrice={focusPrice}
+                      focusVariantId={focusVariantId}
+                      isOffline={isOffline}
+                      isPending={isSaving}
+                      notice={dialogShown ? notice : null}
+                      onCancel={handleCancelDialog}
+                      onChange={handleDraftChange}
+                      onClosed={onDialogClosed}
+                      onDismiss={handleDismissDialog}
+                      onProductUpdated={handleVariantsUpdated}
+                      onSubmit={handleSubmit}
+                      onTabChange={setDialogTab}
+                      onUnsentTabsChange={handleUnsentTabs}
+                      onVariantsDraftChange={handleVariantsDraftChange}
+                      open={dialogShown}
+                      organizationId={organizationId}
+                      product={dialogProduct}
+                      stockHref={dialogStockHref}
+                      tab={dialogTab}
+                      variantsDraft={keptConfigurationOf(
+                        variantsDraft,
+                        dialogProductId
+                      )}
+                    />
+                  </OwnWriteScope>
                 </KeptFieldsScope>
               </LimitLeaveScope>
 
