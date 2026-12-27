@@ -49,7 +49,7 @@ const { PaymentProfilesPage } = await import("./payment-profiles-page");
 const AT = "2026-10-30T12:00:00.000Z";
 const NO_FEE = { fixedAmount: null, mode: "none", percentage: null } as const;
 const CHANGED_TEXT =
-  "Esta forma de receber foi alterada em outro lugar. A lista foi atualizada.";
+  "Esta forma de receber foi alterada em outro lugar. O que você digitou foi mantido; confira e salve de novo.";
 const NAME_FIELD = "Nome da forma de receber";
 const PERCENTAGE_FIELD = "Porcentagem sobre a venda";
 const SAVE = { name: "Salvar alterações" };
@@ -239,7 +239,7 @@ describe("Formas de receber: a versão que a edição salva", {
     expect(sentVersions()).toEqual([1, 1]);
     expect(await screen.findByText(CHANGED_TEXT)).toBeTruthy();
     expect(field(NAME_FIELD).value).toBe("Maquininha da loja");
-    expect(field(PERCENTAGE_FIELD).value).toBe("3");
+    expect(field(PERCENTAGE_FIELD).value).toBe("4");
     expect(rows[0]?.rules[0]?.processingFee.percentage).toBe("4.000000");
   });
 
