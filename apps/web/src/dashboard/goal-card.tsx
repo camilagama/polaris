@@ -27,9 +27,15 @@ import {
   DialogTitle,
 } from "@/ui/dialog";
 import { DropdownMenuItem } from "@/ui/dropdown-menu";
+import {
+  ConnectionRequiredDialogNotice,
+  connectionControlProps,
+  connectionDialogReasonId,
+} from "../app-shell/connection-required-notice";
 import { periodShort } from "../home/home-model";
 import { Progress, ProgressValue } from "@/ui/progress";
 import { RowMenu } from "@/ui/row-menu";
+import { useConnectionOnline } from "../lib/browser-connection";
 import { focusLater } from "../lib/focus";
 import { formatCalendarDate } from "../lib/format";
 import { LimitHelp } from "../subscription/limit-help";
@@ -357,6 +363,7 @@ function CancelDialog({
   onOpenChange,
   open,
 }: CancelDialogProps) {
+  const online = useConnectionOnline();
   const busy = busyKey !== null;
   const thisBusy = busyKey === `cancel:${goal.id}`;
   const handleOpenChange = useCallback(
@@ -399,6 +406,14 @@ function CancelDialog({
             para desfazer.
           </DialogDescription>
         </DialogHeader>
+        {online ? null : (
+          // the notice brings the padding of a form dialog, and this small one already pads and spaces its content
+          <div className="-mx-4 -mb-3">
+            <ConnectionRequiredDialogNotice online={online}>
+              Cancelar a meta precisa de conexão.
+            </ConnectionRequiredDialogNotice>
+          </div>
+        )}
         <DialogFooter>
           <Button
             aria-disabled={busy || undefined}
@@ -410,7 +425,8 @@ function CancelDialog({
           </Button>
           <Button
             aria-disabled={busy || undefined}
-            onClick={busy ? undefined : handleConfirm}
+            {...connectionControlProps(online, connectionDialogReasonId)}
+            onClick={busy || !online ? undefined : handleConfirm}
             type="button"
             variant="destructive"
           >

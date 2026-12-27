@@ -14,7 +14,7 @@ import { serveHome } from "./ui-home-states";
 import { resultAnswers } from "./ui-result-states";
 import { addSheet, rulesOutsideTailwindLayers } from "./ui-shell-isolation";
 import { serveStockRows } from "./ui-stock-states";
-import { WORKER_MARK } from "./worker-mark";
+import { serveHealth, WORKER_MARK } from "./worker-mark";
 import { chooseProfileAction } from "../e2e/payment-profile-actions";
 import { chooseImageAction } from "../e2e/image-actions";
 
@@ -814,13 +814,16 @@ const RESULT_SCREENS = [
   {
     // the form of a new goal with its error: select, date fields and the amount with its "R$"
     name: "Resultado e Metas no shell: nova meta com erro",
-    open: (page: Page) =>
-      openResult(page, async () => {
+    open: async (page: Page) => {
+      // "Criar meta" is off without a connection, and this shell has no server: the health check answers
+      await serveHealth(page);
+      await openResult(page, async () => {
         await page.getByRole("tab", { name: GOALS_TAB }).click();
         await page.getByRole("button", { name: "Nova meta" }).click();
         await page.getByRole("button", { name: "Criar meta" }).click();
         await expect(page.locator("#goal-create-target-error")).toBeVisible();
-      }),
+      });
+    },
   },
 ];
 
