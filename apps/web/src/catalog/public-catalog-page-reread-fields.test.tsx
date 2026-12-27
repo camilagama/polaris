@@ -370,6 +370,30 @@ describe("o perfil do catálogo depois de uma releitura", () => {
     expect(field("WhatsApp").value).toBe(OLD_NUMBER);
   });
 
+  // the switch is off while something is typed, so a field is only typed once the command is on its way
+  it("interruptor recusado: o digitado durante o envio fica e o resto mostra o servidor", async () => {
+    let refuse: (error: unknown) => void = () => undefined;
+    server.setPublished.mockReturnValueOnce(
+      new Promise((_resolve, reject) => {
+        refuse = reject;
+      })
+    );
+    await openPage();
+    fireEvent.click(screen.getByRole("button", { name: "Ligar catálogo" }));
+    await waitFor(() => expect(server.setPublished).toHaveBeenCalledTimes(1));
+    type("Descrição", "Canecas do mundo todo");
+    otherDeviceSaves({ whatsapp: "21998765432" });
+
+    await act(async () => {
+      refuse(Object.assign(new Error("recusado"), { code: "CONFLICT" }));
+      await Promise.resolve();
+    });
+    await readLanded(2);
+
+    expect(field("Descrição").value).toBe("Canecas do mundo todo");
+    expect(field("WhatsApp").value).toBe(NEW_NUMBER);
+  });
+
   describe("o perfil que apareceu em outro aparelho", () => {
     beforeEach(() => {
       saved = null;
