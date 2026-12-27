@@ -319,7 +319,10 @@ describe("o custo da linha mantida depois de voltar a conexão", () => {
     expect(costOf("Camiseta")).toBe("Só com conexão");
     reconnect(view);
     await waitFor(() => expect(costOf("Camiseta")).toContain("10,00"));
+    world.entries = [stockEntry(SHIRT, "Camiseta", { quantity: 9 })];
     await searchAway();
+    // the new balance shows that the read of the kept row has arrived
+    await waitFor(() => expect(balanceOf("Camiseta")).toBe("9"));
     expect(costOf("Camiseta")).toContain("10,00");
   });
 });
