@@ -85,15 +85,14 @@ describe("as regras da senha enquanto a pessoa digita", () => {
     }
   });
 
-  it("depois do envio só a que falta fica vermelha, e a atendida não", () => {
-    renderField("abc", true);
+  it("depois do envio só a regra que falta fica vermelha", () => {
+    renderField("abcdefg1", true);
 
-    expect(rule(PASSWORD_REQUIREMENT_TEXTS.uppercase).classList).toContain(
-      "text-destructive"
-    );
-    expect(rule(PASSWORD_REQUIREMENT_TEXTS.lowercase).classList).not.toContain(
-      "text-destructive"
-    );
+    const list = screen.getByRole("list", {
+      name: PASSWORD_REQUIREMENTS_LABEL,
+    });
+    const red = [...list.querySelectorAll("li.text-destructive")];
+    expect(red).toEqual([rule(PASSWORD_REQUIREMENT_TEXTS.uppercase)]);
   });
 
   it("antes de qualquer envio o campo não é anunciado como inválido", () => {

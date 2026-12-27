@@ -19,6 +19,7 @@ import {
   failureText,
   NEW_PASSWORD_LABEL,
   newPasswordText,
+  PASSWORD_REQUIREMENTS_LABEL,
   RESET_BUTTON,
   RESET_DONE,
   TOO_MANY_TRIES,
@@ -148,10 +149,12 @@ describe("a regra que falta na senha nova", () => {
     type("Segredosegredo");
 
     expect(button().getAttribute("aria-disabled")).toBe("true");
-    expect(described(button()).map((node) => node?.tagName)).toEqual(["UL"]);
+    expect(described(button())).toEqual([
+      screen.getByRole("list", { name: PASSWORD_REQUIREMENTS_LABEL }),
+    ]);
   });
 
-  it("aparece só na lista, sem repetir numa linha de erro", async () => {
+  it("marca o campo sem repetir a regra numa linha de erro", async () => {
     renderForm();
     type("abc");
     await submit();

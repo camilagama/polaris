@@ -128,6 +128,7 @@ describe("o pedido recusado em Esqueci a senha", () => {
     render(<ForgotPasswordPage />);
     await send();
 
+    expect(screen.getByText(TOO_MANY_EMAILS)).toBeTruthy();
     expect(button().disabled).toBe(false);
     expect(button().getAttribute("aria-busy")).toBeNull();
   });
