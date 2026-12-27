@@ -322,7 +322,13 @@ export function ExpensesPage() {
     onOpen: handleFormOpen,
     originOf: formOrigin,
   });
-  const { close: closeForm, editing, openCopy, openForm } = form;
+  const {
+    close: closeForm,
+    editing,
+    followOwnChange,
+    openCopy,
+    openForm,
+  } = form;
   useEffect(() => {
     const origin = returnAfterRead.current;
     if (!origin || state.isLoading) {
@@ -465,6 +471,7 @@ export function ExpensesPage() {
       );
       const confirmReread = rereadConfirmer();
       if (outcome === "ok") {
+        followOwnChange(expense);
         markPeriodSummaryStale();
         dropPreviousWindow(organizationId, [expense.competenceOn]);
       }
@@ -485,6 +492,7 @@ export function ExpensesPage() {
       closeForm,
       editing?.id,
       filters.month,
+      followOwnChange,
       organizationId,
       readAfterDoubt,
       refresh,
