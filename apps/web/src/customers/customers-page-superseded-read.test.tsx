@@ -65,7 +65,7 @@ const anaNewer: CustomerReadModel = { ...ana, version: 5 };
 
 const EDIT_ROW = /Editar Ana Lima/;
 const SAVE = "Salvar alterações";
-const UPDATED_LIST = "A lista foi atualizada.";
+const KEPT_TYPED = "O que você digitou foi mantido; confira e salve de novo.";
 const UNREAD_TEXT =
   "Os dados do cliente mudaram em outro lugar. Atualize a lista e tente novamente.";
 const CUT_TEXT = /não sabemos se/i;
@@ -167,7 +167,7 @@ describe("a releitura do CONFLICT ultrapassada pela volta da conexão", () => {
     await waitFor(() =>
       expect(document.body.textContent).toContain(UNREAD_TEXT)
     );
-    expect(document.body.textContent).not.toContain(UPDATED_LIST);
+    expect(document.body.textContent).not.toContain(KEPT_TYPED);
   });
 
   it("depois dela, salvar de novo envia a versão com que o formulário abriu", async () => {
@@ -245,7 +245,7 @@ describe("a releitura do CONFLICT ultrapassada pela volta da conexão", () => {
     await settleLateRead(() => first.reject(new Error("leitura falhou")));
 
     await waitFor(() =>
-      expect(document.body.textContent).toContain(UPDATED_LIST)
+      expect(document.body.textContent).toContain(KEPT_TYPED)
     );
     expect(document.body.textContent).not.toContain(UNREAD_TEXT);
 
