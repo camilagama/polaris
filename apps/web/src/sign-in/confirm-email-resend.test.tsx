@@ -70,20 +70,25 @@ function installTurnstile() {
   };
 }
 
-/** Holds the challenge script instead of loading it, so the test says when it arrives or fails. */
+const heldScripts: HTMLScriptElement[] = [];
+
+/** Holds the challenge script instead of loading it, so the test says when it fails. */
 function holdScript() {
-  const scripts: HTMLScriptElement[] = [];
   vi.spyOn(document.head, "append").mockImplementation((...nodes) => {
     for (const node of nodes) {
-      scripts.push(node as HTMLScriptElement);
+      heldScripts.push(node as HTMLScriptElement);
     }
   });
-  return async (event: "error" | "load") => {
-    await act(async () => {
-      scripts[0]?.dispatchEvent(new Event(event));
-      await Promise.resolve();
-    });
-  };
+}
+
+/** A failed load leaves nothing cached in the challenge module; a pending one would reach the next case. */
+async function failHeldScripts() {
+  await act(async () => {
+    for (const script of heldScripts.splice(0)) {
+      script.dispatchEvent(new Event("error"));
+    }
+    await Promise.resolve();
+  });
 }
 
 function answer(status: number, code: string | null = null): AuthAnswer {
@@ -114,7 +119,8 @@ beforeEach(() => {
   installTurnstile();
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await failHeldScripts();
   cleanup();
   vi.restoreAllMocks();
   Reflect.deleteProperty(window, "turnstile");
@@ -165,21 +171,20 @@ describe("o reenvio leva a prova do desafio deste site", () => {
 describe("o botão de reenviar", () => {
   it("fica desligado enquanto o desafio carrega", async () => {
     Reflect.deleteProperty(window, "turnstile");
-    const script = holdScript();
+    holdScript();
     renderPanel();
 
     expect(resendButton().disabled).toBe(true);
 
-    // a load that succeeds would stay cached in the module for the next case; a failure does not
-    await script("error");
+    await failHeldScripts();
     await waitFor(() => expect(resendButton().disabled).toBe(false));
   });
 
   it("com o desafio bloqueado, diz o motivo a quem chega nele pelo leitor de tela", async () => {
     Reflect.deleteProperty(window, "turnstile");
-    const script = holdScript();
+    holdScript();
     renderPanel();
-    await script("error");
+    await failHeldScripts();
     await screen.findByText(CHALLENGE_BLOCKED);
 
     const button = resendButton();
