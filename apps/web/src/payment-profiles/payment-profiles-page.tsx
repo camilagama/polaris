@@ -359,7 +359,7 @@ export function PaymentProfilesPage() {
     (edited: PaymentProfileReadModel) => {
       const row = serverRowsRef.current.find((item) => item.id === edited.id);
       if (!row) {
-        return;
+        return false;
       }
       const opened = profileDraft(edited);
       const reread = profileDraft(row);
@@ -368,6 +368,7 @@ export function PaymentProfilesPage() {
       setDraft((typed) =>
         joinReread(SAME_DRAFT_FIELDS, { opened, reread, typed })
       );
+      return row.status === "active";
     },
     [editVersion.takeReread]
   );
@@ -384,8 +385,8 @@ export function PaymentProfilesPage() {
         if (!(await loadProfiles())) {
           return CONFLICT_NOT_READ_TEXT;
         }
-        if (edited) {
-          takeRereadProfile(edited);
+        // an archived profile refuses every save, so it is not told to save again
+        if (edited && takeRereadProfile(edited)) {
           return EDIT_CONFLICT_TEXT;
         }
       }

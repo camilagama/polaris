@@ -352,6 +352,20 @@ describe("Formas de receber: depois do aviso, o campo não mexido mostra o valor
     expect(sent(1).expectedVersion).toBe(1);
   });
 
+  it("forma arquivada em outro aparelho não manda salvar de novo, que o servidor sempre recusa", async () => {
+    render(<PaymentProfilesPage />);
+    await openEdit();
+    type(NAME_FIELD, "Maquininha da loja");
+    row = { ...row, archivedAt: AT, status: "archived", version: 2 };
+    server.update.mockRejectedValueOnce({ code: "CONFLICT" });
+
+    await save(1);
+
+    expect(await screen.findByText(LIST_CONFLICT_TEXT)).toBeTruthy();
+    expect(screen.queryByText(EDIT_CONFLICT_TEXT)).toBeNull();
+    expect(field(NAME_FIELD).value).toBe("Maquininha da loja");
+  });
+
   it("arquivar recusado por conflito mostra a frase da lista", async () => {
     server.archive.mockRejectedValueOnce({ code: "CONFLICT" });
     render(<PaymentProfilesPage />);
