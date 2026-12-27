@@ -182,6 +182,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // before the unmount: only a mounted page hears the change
+  hideValues(false);
   cleanup();
   vi.useRealTimers();
   rowsAsked.mockReset();
@@ -282,15 +284,42 @@ describe("Pendências: o produto do movimento de estoque recusado", () => {
     expect(productLines()).toEqual([]);
   });
 
-  it("não desenha a linha para um registro sem variante legível", async () => {
-    queue = [refused(1, "stock.write_off", { quantity: 3 })];
+  it("desenha a linha só no cartão de estoque que diz a variante", async () => {
+    queue = [
+      refused(1, "stock.write_off", { quantity: 3, variantId: MUG }),
+      refused(2, "stock.write_off", { quantity: 3 }),
+      refused(3, "sale.confirm", {
+        items: [{ quantity: 1, variantId: SHIRT }],
+        occurredAt: "2026-11-10T20:00:00.000Z",
+      }),
+      refused(4, "product.create", { name: "Caneca" }, "sku_conflict"),
+    ];
     renderPage();
 
-    await waitFor(() => expect(cards()).toHaveLength(1));
-    await settle();
-
-    expect(productLines()).toEqual([]);
+    await waitFor(() => expect(productLines()).toEqual(["Produto: Caneca"]));
+    expect(cards()).toHaveLength(4);
   });
+
+  it.each(["stock.write_off", "stock.receive", "stock.count"])(
+    "não diz que o produto foi excluído num %s de variante que o Polaris não achou",
+    async (type) => {
+      queue = [
+        refused(
+          1,
+          type,
+          { quantity: 3, variantId: SHIRT },
+          "variant_not_found"
+        ),
+      ];
+      renderPage();
+
+      await waitFor(() => expect(cards()).toHaveLength(1));
+      expect(screen.queryByText(DELETED_DETAIL)).toBeNull();
+      expect(
+        screen.getByText("Restaure-o, refaça o registro", { exact: false })
+      ).not.toBeNull();
+    }
+  );
 
   it("não mostra custo nem valor do nome com os valores escondidos", async () => {
     rows = (collection) =>
@@ -308,6 +337,5 @@ describe("Pendências: o produto do movimento de estoque recusado", () => {
 
     expect(document.body.innerHTML).not.toMatch(MONEY);
     expect(document.body.textContent).toContain("Produto: Vale R$ ••••");
-    hideValues(false);
   });
 });
