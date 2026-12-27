@@ -579,16 +579,36 @@ export function buildAttention(
   };
 }
 
+/** Causes whose card asks to discard and to register again: the warning cannot demand that no sale happened. */
+const REGISTER_AGAIN_CAUSES: ReadonlySet<AttentionCause> = new Set([
+  "id_conflict",
+  "other",
+  "profile_changed",
+  "profile_unavailable",
+  "sale_too_old",
+]);
+
+function saleDiscardWarning({ actions, cause, redone }: AttentionItem): string {
+  if (redone) {
+    return "Esta venda recusada será apagada deste aparelho. A venda refeita já está registrada ou guardada e não muda.";
+  }
+  if (actions.includes("redo_sale")) {
+    return "A venda será apagada deste aparelho e não será registrada. Se ela aconteceu, use Refazer esta venda antes: depois do descarte os itens não ficam guardados. Confirme só se ela não aconteceu.";
+  }
+  // too old to resend, the server cannot tell whether it already got in
+  if (cause === "command_too_old") {
+    return "A venda será apagada deste aparelho e os itens não ficam guardados. Confirme só se ela já está no Histórico, se você já a registrou de novo ou se ela não aconteceu.";
+  }
+  return REGISTER_AGAIN_CAUSES.has(cause)
+    ? "A venda será apagada deste aparelho e os itens não ficam guardados. Se ela aconteceu, registre a venda de novo antes de descartar."
+    : "A venda será apagada deste aparelho e não será registrada. Confirme só se ela não aconteceu.";
+}
+
 /** What discarding an item removes, said before the person confirms. */
 export function discardWarning(item: AttentionItem): string {
   switch (item.kind) {
     case "sale":
-      if (item.redone) {
-        return "Esta venda recusada será apagada deste aparelho. A venda refeita já está registrada ou guardada e não muda.";
-      }
-      return item.actions.includes("redo_sale")
-        ? "A venda será apagada deste aparelho e não será registrada. Se ela aconteceu, use Refazer esta venda antes: depois do descarte os itens não ficam guardados. Confirme só se ela não aconteceu."
-        : "A venda será apagada deste aparelho e não será registrada. Confirme só se ela não aconteceu.";
+      return saleDiscardWarning(item);
     case "product":
       return "O produto e o estoque de abertura digitados serão apagados deste aparelho.";
     case "customer":
