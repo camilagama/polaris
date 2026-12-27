@@ -98,7 +98,7 @@ export interface CountRequest extends StockRequestBase {
   valuationUnitCost?: string | null;
 }
 
-function stockVariantOf(command: OutboxCommand): string | null {
+export function stockVariantOf(command: OutboxCommand): string | null {
   if (!STOCK_TYPES.includes(command.type)) {
     return null;
   }

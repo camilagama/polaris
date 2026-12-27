@@ -25,6 +25,7 @@ import {
   discardAttentionItem,
   resubmitAttentionItem,
   saleLineTexts,
+  stockProductTexts,
 } from "../attention";
 import {
   type AttentionError,
@@ -344,19 +345,21 @@ function useSummaryRead(
 }
 
 /**
- * What each refused sale had, named by the catalog on this device, read only while there is one. The cards never wait
- * for it: until it answers, and when it fails, they are drawn without the list. A copy that is not complete yet
- * (`bootstrapped` false) is not read: it would call every product gone.
+ * What each refused sale had and which product each refused stock movement is about, named by the catalog on this
+ * device, read only while there is one of them. The cards never wait for it: until it answers, and when it fails, they
+ * are drawn without those names. A copy that is not complete yet (`bootstrapped` false) is not read: it would call
+ * every product gone.
  */
-function useSaleLines(
+function useCardProducts(
   runtime: OfflineRuntime | null,
   organizationId: string,
   summary: AttentionSummary | null,
   { bootstrapped, dataVersion }: { bootstrapped: boolean; dataVersion: number }
 ) {
   const [read, setRead] = useState<{
-    lines: ReadonlyMap<string, readonly CardLine[]>;
     organizationId: string;
+    saleLines: ReadonlyMap<string, readonly CardLine[]>;
+    stockProducts: ReadonlyMap<string, string>;
   } | null>(null);
   useEffect(() => {
     const context = runtime?.context();
@@ -364,7 +367,7 @@ function useSaleLines(
     if (
       !bootstrapped ||
       context?.organizationId !== organizationId ||
-      !items.some((item) => item.saleLines)
+      !items.some((item) => item.saleLines || item.stockVariantId)
     ) {
       return;
     }
@@ -378,7 +381,11 @@ function useSaleLines(
               variantFullLabel(entry),
             ])
           );
-          setRead({ lines: saleLineTexts(items, names), organizationId });
+          setRead({
+            organizationId,
+            saleLines: saleLineTexts(items, names),
+            stockProducts: stockProductTexts(items, names),
+          });
         }
       })
       .catch(() => undefined);
@@ -387,7 +394,7 @@ function useSaleLines(
     };
     // the catalog on the device changes with each sync and each write of a screen
   }, [runtime, organizationId, summary, bootstrapped, dataVersion]);
-  return read?.organizationId === organizationId ? read.lines : undefined;
+  return read?.organizationId === organizationId ? read : undefined;
 }
 
 const NONE_RUNNING: ReadonlySet<string> = new Set();
@@ -517,7 +524,7 @@ export function AttentionPage() {
     retrying,
     summary,
   } = useSummaryRead(readSummary, organizationId, counts, snapshot?.phase);
-  const saleLines = useSaleLines(runtime, organizationId, summary, {
+  const products = useCardProducts(runtime, organizationId, summary, {
     bootstrapped: snapshot?.bootstrapped ?? false,
     dataVersion: snapshot?.dataVersion ?? 0,
   });
@@ -713,10 +720,11 @@ export function AttentionPage() {
       onResubmit={handleResubmit}
       onSignInAgain={handleSignInAgain}
       redoProblem={redoProblems}
-      saleLines={saleLines}
+      saleLines={products?.saleLines}
       onSettledHandled={clearSettled}
       settled={settled}
       signingOut={logout.busy}
+      stockProducts={products?.stockProducts}
       summary={summary}
     />
   );

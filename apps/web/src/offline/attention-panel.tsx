@@ -86,6 +86,8 @@ export interface AttentionPanelProps {
   onSettledHandled?: () => void;
   /** A sign-out is under way: "Sair e entrar de novo" is off in every card. */
   signingOut?: boolean;
+  /** The product of each refused stock movement, by command; a card without an entry is drawn without it. */
+  stockProducts?: ReadonlyMap<string, string> | undefined;
   summary: AttentionSummary;
 }
 
@@ -330,6 +332,7 @@ interface ItemCardProps {
   onRedo: (item: AttentionItem) => void;
   onResubmit: (item: AttentionItem) => void;
   onSignInAgain: (item: AttentionItem) => void;
+  product: string | undefined;
   redoProblem: RedoProblem | null;
   registerNotice: (commandId: string, node: HTMLElement | null) => void;
   signingOut: boolean;
@@ -344,6 +347,7 @@ function ItemCard({
   onRedo,
   onResubmit,
   onSignInAgain,
+  product,
   redoProblem,
   registerNotice,
   signingOut,
@@ -401,6 +405,11 @@ function ItemCard({
           </p>
         ) : null}
         <p className="text-pretty [overflow-wrap:anywhere]">{item.detail}</p>
+        {product ? (
+          <p className="[overflow-wrap:anywhere]">
+            <MoneyText inline text={product} />
+          </p>
+        ) : null}
         {lines ? (
           <ul
             aria-label="Itens desta venda"
@@ -542,6 +551,7 @@ export function AttentionPanel({
   saleLines,
   settled = null,
   signingOut = false,
+  stockProducts,
   summary,
 }: AttentionPanelProps) {
   const title = useRef<HTMLHeadingElement>(null);
@@ -608,6 +618,7 @@ export function AttentionPanel({
             onRedo={onRedo}
             onResubmit={onResubmit}
             onSignInAgain={onSignInAgain}
+            product={stockProducts?.get(item.commandId)}
             redoProblem={noticeFor(redoProblem, item.commandId)}
             registerNotice={registerNotice}
             signingOut={signingOut}
