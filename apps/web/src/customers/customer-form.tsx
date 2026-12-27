@@ -50,7 +50,11 @@ import {
 import { focusLater } from "../lib/focus";
 import { formatInstantDay, formatQuantity } from "../lib/format";
 import type { CustomerDraft } from "./customer-draft";
-import { type ContactError, NAME_REQUIRED_TEXT } from "./customers-model";
+import {
+  type ContactError,
+  formatCustomerPhone,
+  NAME_REQUIRED_TEXT,
+} from "./customers-model";
 import { ResultNotice } from "@/ui/result-notice";
 import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 import { useGuardedDialog } from "@/ui/use-guarded-dialog";
@@ -178,7 +182,10 @@ function DuplicateCandidate({
   );
   const archived = customer.status === "archived";
   const contacts = [
-    { key: "phone", content: customer.phone },
+    {
+      key: "phone",
+      content: customer.phone ? formatCustomerPhone(customer.phone) : null,
+    },
     { key: "email", content: customer.email },
   ].filter((contact) => Boolean(contact.content));
   return (
