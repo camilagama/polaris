@@ -110,6 +110,7 @@ import {
   endSplit,
   evaluateSaleForm,
   formForOfflineSale,
+  formWithDroppedDate,
   type ItemDraft,
   idleSubmission,
   isFormLocked,
@@ -469,13 +470,22 @@ export function SalePage() {
   const refreshRef = useRef(catalog.refresh);
   refreshRef.current = catalog.refresh;
   const modeApplied = useRef<boolean>(false);
+  // held by this screen only, never in the draft: what is kept without a connection is dated now
+  const droppedDate = useRef("");
+  const replaceCart = useCallback((next: SaleFormState) => {
+    droppedDate.current = "";
+    setForm(next);
+  }, []);
   useEffect(() => {
-    // Going offline fills in what the offline sale uses (no profile, dated now);
-    // coming back online undoes the "no profile" choice made for the person.
+    // Without a connection the sale is dated now; the date it had goes back with the connection.
     // The mode never changes while a sale is in flight or locked (see above).
     if (offline) {
       const outcomeUnknown = attemptOutcomeUnknown();
+      droppedDate.current = formRef.current.occurredAtLocal;
       setForm((current) => formForOfflineSale(current, outcomeUnknown));
+    } else {
+      const dropped = droppedDate.current;
+      setForm((current) => formWithDroppedDate(current, dropped));
     }
     if (modeApplied.current) {
       // the lines on the sale keep the balances of the OTHER source otherwise
@@ -518,12 +528,12 @@ export function SalePage() {
         // this screen gave back, from the tab, a cart that another Vender of the page has just recorded
         attemptRef.current = null;
         const blank = blankForm();
-        setForm(modeRef.current ? formForOfflineSale(blank) : blank);
+        replaceCart(modeRef.current ? formForOfflineSale(blank) : blank);
         setShowRequired(false);
         setDraftNotice(DRAFT_RECORDED_MESSAGE);
         resetStock();
       }),
-    [organizationId, resetStock]
+    [organizationId, replaceCart, resetStock]
   );
 
   useEffect(() => {
@@ -929,7 +939,7 @@ export function SalePage() {
       }
       const blank = blankForm(rememberSentPayment());
       // by the mode the screen is in now
-      setForm(offline ? formForOfflineSale(blank) : blank);
+      replaceCart(offline ? formForOfflineSale(blank) : blank);
       setShowRequired(false);
       resetStock();
       if (device) {
@@ -947,6 +957,7 @@ export function SalePage() {
       offline,
       organizationId,
       rememberAttempt,
+      replaceCart,
       resetStock,
     ]
   );
@@ -1139,7 +1150,7 @@ export function SalePage() {
     }
     rememberAttempt(discarded.attempt);
     const blank = applySalePreset(discarded.form, presetRef.current);
-    setForm(blank);
+    replaceCart(blank);
     setSubmission(discarded.submission);
     setShowRequired(false);
     resetStock();
@@ -1148,7 +1159,7 @@ export function SalePage() {
         .getElementById(saleItemSearchId(blank.items[0]?.draftId ?? ""))
         ?.focus()
     );
-  }, [rememberAttempt, resetStock, submission]);
+  }, [rememberAttempt, replaceCart, resetStock, submission]);
   const handleClearSale = useCallback(() => {
     if (isFormLocked(submission)) {
       return;
@@ -1157,7 +1168,7 @@ export function SalePage() {
     const next = offline ? formForOfflineSale(blank) : blank;
     // the attempt stays: after a lost answer the same cart typed again must reach the sale the server may have
     forgetDraft();
-    setForm(next);
+    replaceCart(next);
     setSubmission((current) =>
       current.phase === "failed" ? idleSubmission : current
     );
@@ -1169,7 +1180,7 @@ export function SalePage() {
         .getElementById(saleItemSearchId(next.items[0]?.draftId ?? ""))
         ?.focus()
     );
-  }, [forgetDraft, offline, resetStock, submission]);
+  }, [forgetDraft, offline, replaceCart, resetStock, submission]);
   const handleSubmitEvent = useCallback(
     (event: FormEvent<HTMLFormElement>) => {
       handleSubmit(event).catch(() => undefined);

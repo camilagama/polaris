@@ -329,18 +329,23 @@ const NO_VARIANTS_READ = {
   variants: null,
 } satisfies Omit<VariantsRead, "key">;
 
-function useProductVariants(organizationId: string, productId: string) {
+/** Read at the first drawing, at each new version of the product (its variants may be others) and at a retry. */
+function useProductVariants(
+  organizationId: string,
+  productId: string,
+  productVersion: number
+) {
   const key = `${organizationId}:${productId}`;
   const [state, setState] = useState<VariantsRead>({
     ...NO_VARIANTS_READ,
     key,
   });
-  const [version, setVersion] = useState(0);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let current = true;
-    // a retry keeps its own state; any other start is a new product (or the same one again) and begins clean
+    // another read of the same product keeps what is on screen until its answer; another product begins clean
     setState((prev) =>
-      prev.key === key && prev.retrying ? prev : { ...NO_VARIANTS_READ, key }
+      prev.key === key ? prev : { ...NO_VARIANTS_READ, key }
     );
     readWithRetry(
       (signal) =>
@@ -355,27 +360,34 @@ function useProductVariants(organizationId: string, productId: string) {
           setState((prev) => ({
             ...NO_VARIANTS_READ,
             key,
-            recovered: prev.key === key && (prev.recovered || prev.retrying),
+            recovered:
+              prev.key === key &&
+              (prev.recovered || prev.retrying || prev.message !== null),
             variants,
           }));
         }
       })
       .catch((cause: unknown) => {
         if (current) {
-          setState({
+          setState((prev) => ({
             ...NO_VARIANTS_READ,
             key,
             message: loadErrorMessage(cause, "as variantes"),
-          });
+            // the options already read stay, with their marks; "not configured" may be what this read came to replace
+            variants:
+              prev.key === key && prev.variants?.configured
+                ? prev.variants
+                : null,
+          }));
         }
       });
     return () => {
       current = false;
     };
-  }, [key, organizationId, productId, version]);
+  }, [attempt, key, organizationId, productId, productVersion]);
   const retry = useCallback(() => {
     setState((prev) => ({ ...prev, message: null, retrying: true }));
-    setVersion((value) => value + 1);
+    setAttempt((value) => value + 1);
   }, []);
   // a read that belongs to the product shown before has nothing to say about this one
   const read = state.key === key ? state : { ...NO_VARIANTS_READ, key };
@@ -438,15 +450,14 @@ function VariantsArea({
       </p>
     );
   }
-  if (read.message === null && !read.retrying && !read.recovered) {
-    return options;
-  }
+  const boxed = read.message !== null || read.retrying || read.recovered;
+  // the same element with or without the box: another one would draw the options again and drop their focus
   return (
     <section
-      aria-label="Variantes do produto"
-      className="focus-ring grid gap-4"
+      aria-label={boxed ? "Variantes do produto" : undefined}
+      className={boxed ? "focus-ring grid gap-4" : "contents"}
       ref={retryFocus.title}
-      tabIndex={-1}
+      tabIndex={boxed ? -1 : undefined}
     >
       {read.message === null ? null : (
         <ReadErrorNotice
@@ -525,7 +536,8 @@ export function ProductMediaPanel({
 
   const { read: variantsRead, retry: retryVariants } = useProductVariants(
     organizationId,
-    product.id
+    product.id,
+    product.version
   );
   const variantsFocus = useFocusTitleWhenGone<HTMLElement>(
     variantsRead.message !== null
@@ -837,7 +849,8 @@ export function ProductMediaPanel({
     []
   );
 
-  const handleVariantToggle = useCallback((variantId: string) => {
+  // another set of marked variants is another command
+  const changeVariants = useCallback((change: (ids: string[]) => string[]) => {
     const commandId = crypto.randomUUID();
     setUploadCommandId(commandId);
     // the finger is still drawing: a cancel puts the crop back, never the command id of the other variants
@@ -848,13 +861,30 @@ export function ProductMediaPanel({
           before: { ...drag.before, uploadCommandId: commandId },
         }
     );
-    setSelectedVariantIds((current) => {
-      const next = current.includes(variantId)
-        ? current.filter((value) => value !== variantId)
-        : [...current, variantId];
-      return next;
-    });
+    setSelectedVariantIds(change);
   }, []);
+
+  const handleVariantToggle = useCallback(
+    (variantId: string) =>
+      changeVariants((current) =>
+        current.includes(variantId)
+          ? current.filter((value) => value !== variantId)
+          : [...current, variantId]
+      ),
+    [changeVariants]
+  );
+
+  // a marked variant that the newest read no longer brings leaves the marks, so it is not sent
+  const readVariantList = variantsRead.variants?.variants;
+  useEffect(() => {
+    if (!readVariantList) {
+      return;
+    }
+    const existing = new Set(readVariantList.map((variant) => variant.id));
+    if (selectedVariantIds.some((id) => !existing.has(id))) {
+      changeVariants((current) => current.filter((id) => existing.has(id)));
+    }
+  }, [changeVariants, readVariantList, selectedVariantIds]);
 
   const handleReload = useCallback(
     () => setReloadVersion((version) => version + 1),

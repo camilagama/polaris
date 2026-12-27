@@ -1354,7 +1354,7 @@ export const SALE_DATE_HINT = `Vazio é agora. Aceita até ${OWNER_MAX_RETROACTI
 
 /** Said where the date would be, without a connection: the device records the sale at the moment it is kept. */
 export const OFFLINE_SALE_DATE_NOTE =
-  "Sem conexão. A venda fica com a data e a hora de agora; uma data digitada não fica guardada.";
+  "Sem conexão. A venda fica com a data e a hora de agora; a data digitada volta se a conexão voltar com esta tela aberta.";
 
 /**
  * The date of the sale is typed in two fields (the day on the DatePicker, the time as text) and kept in the form as
@@ -3466,6 +3466,16 @@ export function formForOfflineSale(
   outcomeUnknown = false
 ): SaleFormState {
   return outcomeUnknown ? form : { ...form, occurredAtLocal: "" };
+}
+
+/** Gives the cart back the date that was dropped from it without a connection, unless it holds one by now. */
+export function formWithDroppedDate(
+  form: SaleFormState,
+  droppedDate: string
+): SaleFormState {
+  return droppedDate === "" || form.occurredAtLocal !== ""
+    ? form
+    : { ...form, occurredAtLocal: droppedDate };
 }
 
 export const idleSubmission: SubmissionState = { phase: "idle" };

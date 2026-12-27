@@ -45,8 +45,12 @@ import {
   limitHelpFor,
   planRoom,
 } from "../subscription/limit-help-model";
+import { samePriceText } from "../sales/last-prices-model";
+import { useKeptFields } from "./kept-variant-fields";
 import { useSendOwnWrite } from "./product-edit-version";
 import { ProductTextAreaField } from "./product-fields";
+import { draftText } from "./product-variant-drafts";
+import { listPriceFieldText } from "./product-variant-price-model";
 import {
   type AddCombinationBlocker,
   ALL_COMBINATIONS_PRESENT,
@@ -70,6 +74,7 @@ import {
   SAVE_NEEDS_VALUES,
   type SaveBlocker,
   selectedOptionNames,
+  typedDefaultReason,
   VARIANT_LIMIT_REACHED,
   type VariantConfigurationDraft,
   type VariantDraft,
@@ -427,6 +432,55 @@ function saveDescribedBy(
   return sentences[blocker];
 }
 
+function useTypedDefaultReason(
+  variant: ProductVariantConfigurationReadModel["variants"][number] | undefined
+): string | null {
+  const kept = useKeptFields();
+  if (variant === undefined) {
+    return null;
+  }
+  const price = listPriceFieldText(variant.listPrice);
+  const sku = variant.sku ?? "";
+  return typedDefaultReason({
+    price: !samePriceText(
+      draftText(kept.price ?? {}, variant.id, price).trim(),
+      price
+    ),
+    sku: draftText(kept.sku ?? {}, variant.id, sku) !== sku,
+  });
+}
+
+/**
+ * What "Salvar variantes" points to while it is off, one sentence at a time: no option checked and the saved SKU come
+ * before what was typed, which comes before what the combinations miss. `sentence` is the one written under the buttons.
+ */
+function saveOffView({
+  blocker,
+  invalidOptions,
+  productId,
+  typedReason,
+}: {
+  blocker: SaveBlocker | null;
+  invalidOptions: ProductVariantOptionName[];
+  productId: string;
+  typedReason: string | null;
+}): { describedBy: string | undefined; sentence: string } {
+  if (
+    typedReason !== null &&
+    blocker !== "no_options" &&
+    blocker !== "default_sku"
+  ) {
+    return { describedBy: saveReasonId(productId), sentence: typedReason };
+  }
+  return {
+    describedBy:
+      blocker === null
+        ? undefined
+        : saveDescribedBy(blocker, productId, invalidOptions),
+    sentence: SAVE_NEEDS_VALUES,
+  };
+}
+
 /** Off for a reason (aria-disabled, so it stays reachable and reads why); nothing at all when it can go through. */
 function offReason(describedBy: string | undefined) {
   return describedBy === undefined
@@ -559,6 +613,7 @@ export function ProductVariantConfigurationForm({
   const defaultVariantHasSku =
     defaultVariant !== undefined && defaultVariant.sku !== null;
   const defaultSku = defaultVariant?.sku ?? null;
+  const typedReason = useTypedDefaultReason(defaultVariant);
   const validation = validateVariantDrafts(
     optionNames,
     optionValues,
@@ -586,20 +641,19 @@ export function ProductVariantConfigurationForm({
     validation.canGenerate || isPending,
     product.id
   );
-  const saveReason =
-    validation.saveBlocker === null || busy
-      ? undefined
-      : saveDescribedBy(
-          validation.saveBlocker,
-          product.id,
-          validation.invalidOptions.filter(
-            (name) =>
-              visibleOptionValuesError(
-                valueLines[name],
-                revealedOptions.includes(name)
-              ) !== null
-          )
-        );
+  const saveOff = saveOffView({
+    blocker: validation.saveBlocker,
+    invalidOptions: validation.invalidOptions.filter(
+      (name) =>
+        visibleOptionValuesError(
+          valueLines[name],
+          revealedOptions.includes(name)
+        ) !== null
+    ),
+    productId: product.id,
+    typedReason,
+  });
+  const saveReason = busy ? undefined : saveOff.describedBy;
 
   const handleOptionValuesBlur = useCallback(
     (name: ProductVariantOptionName) =>
@@ -711,11 +765,13 @@ export function ProductVariantConfigurationForm({
   const handleSubmit = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
-      if (!validation.canSubmit || defaultVariantHasSku) {
+      // the default variant leaves with the save, and what was typed in it would leave too
+      const defaultBlocks = defaultVariantHasSku || typedReason !== null;
+      if (!validation.canSubmit || defaultBlocks) {
         // a tried save says what is missing, at the fields, and takes the focus to the first of them
         setRevealedOptions(optionNames);
         const [firstInvalid] = validation.invalidOptions;
-        if (!defaultVariantHasSku && firstInvalid !== undefined) {
+        if (!defaultBlocks && firstInvalid !== undefined) {
           focusLater(() =>
             document
               .getElementById(`product-variant-values-${firstInvalid}`)
@@ -777,6 +833,7 @@ export function ProductVariantConfigurationForm({
       organizationId,
       product.id,
       sendOwnWrite,
+      typedReason,
       validation.canSubmit,
       validation.invalidOptions,
       variants,
@@ -1028,7 +1085,7 @@ export function ProductVariantConfigurationForm({
           className={cn(SUPPORT_CLASS, "min-[30rem]:text-end")}
           id={saveReasonId(product.id)}
         >
-          {SAVE_NEEDS_VALUES}
+          {saveOff.sentence}
         </p>
       ) : null}
       <NearLimitNotice
