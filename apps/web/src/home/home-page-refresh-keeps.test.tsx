@@ -434,6 +434,20 @@ describe("Início: a linha de saldo baixo na releitura que falha", () => {
     expect(notices()).toHaveLength(0);
   });
 
+  it("nada baixo na abertura: a falha do limite no Atualizar não cria aviso", async () => {
+    calls.stockSettings.mockResolvedValue({ lowStockThreshold: 0 });
+    render(<HomePage />);
+    await waitFor(() => expect(screen.getByText("Cartões")).toBeTruthy());
+    await settled();
+    calls.stockSettings.mockImplementation(down);
+
+    await tapRefresh();
+
+    expect(calls.stockSettings).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(/com saldo baixo/)).toBeNull();
+    expect(notices()).toHaveLength(0);
+  });
+
   it("releitura automática que falha: a linha fica, sem aviso", async () => {
     await openedWithLine();
     calls.stockSettings.mockImplementation(down);

@@ -98,7 +98,7 @@ export interface HomeChecklist {
 }
 
 /** `lowStock` is there only with the warning on and read (or kept from the read before). */
-export interface StockLines {
+interface StockLines {
   lowStock?: BalancesPage | null | undefined;
   unknownCost: BalancesPage | null;
   withoutStock: BalancesPage;
@@ -818,7 +818,8 @@ export function useHome(
       const line = unread && shownLowStock.current;
       if (!line) {
         if (ticket === sequence.current.numbers) {
-          shownLowStock.current = data.lowStock ?? null;
+          // a count of zero draws no line: there would be nothing to keep
+          shownLowStock.current = data.lowStock?.count ? data.lowStock : null;
         }
         settle(ticket, "stock", { block: { data, status: "ready" } });
         return;
