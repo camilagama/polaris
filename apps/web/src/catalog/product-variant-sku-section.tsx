@@ -3,6 +3,7 @@ import type {
   ProductVariantConfigurationReadModel,
 } from "@polaris/contracts";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { useConnectionOnline } from "../lib/browser-connection";
 import { focusLater } from "../lib/focus";
 import { orpcClient } from "../lib/orpc";
 import { rpcErrorCode } from "../lib/rpc-error";
@@ -124,6 +125,7 @@ export function ProductVariantSkuSection({
   productId,
 }: SkuSectionProps) {
   const sendOwnWrite = useSendOwnWrite();
+  const online = useConnectionOnline();
   const [isPending, setIsPending] = useState(false);
   const [outcome, setOutcome] = useState<VariantSaveOutcome | null>(null);
   const sectionReload = useSectionReload(onReload, outcome, setOutcome);
@@ -258,6 +260,7 @@ export function ProductVariantSkuSection({
         }
         buttonLabel={saveLabel}
         disabled={isPending}
+        online={online}
         onSubmit={handleSubmit}
       >
         <ul aria-label={SKU_SECTION_TITLE} className="grid gap-3">
