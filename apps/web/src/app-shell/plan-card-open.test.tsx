@@ -126,8 +126,12 @@ describe("o caminho do cartão do plano até a Assinatura", () => {
     draw();
     fireEvent.click(screen.getByRole("button", { name: "Mais" }));
     expect(panel().open).toBe(true);
+    const openWhenTheAddressChanged: boolean[] = [];
+    const record = () => openWhenTheAddressChanged.push(panel().open);
+    window.addEventListener("polaris:address", record);
     follow(PRO);
-    expect(panel().open).toBe(false);
+    window.removeEventListener("polaris:address", record);
+    expect(openWhenTheAddressChanged).toEqual([false]);
     expect(address()).toBe("/configuracoes?aba=assinatura");
   });
 

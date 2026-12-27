@@ -27,10 +27,10 @@ vi.mock("../lib/sign-out", () => ({
 
 const plan = (state: "active" | "grace") => ({
   accessEndsAt: state === "grace" ? "2026-06-14T15:00:00.000Z" : null,
-  limits: { variants: 50 },
+  limits: { goals: 1, images: 50, variants: 50 },
   nextCharge: null,
   state,
-  usage: { variants: 10 },
+  usage: { goals: 0, images: 0, variants: 10 },
 });
 
 function Shell({ enabled = true }: { enabled?: boolean }): ReactElement {
@@ -113,6 +113,7 @@ describe("o aviso de carência não mostra nem grava o que não deve", () => {
     );
     render(<Shell />);
     await pass(0);
+    expect(readPlan).toHaveBeenCalledTimes(1);
     leaving.signingOut = true;
     answer(plan("grace"));
     await pass(0);
@@ -133,6 +134,6 @@ describe("o pé do menu não volta a esperar por uma loja já lida", () => {
     await pass(0);
     readPlan.mockImplementation(() => new Promise(() => undefined));
     view.rerender({ store: "org-a" });
-    expect(view.result.current.pending).toBe(false);
+    expect(view.result.current).toEqual({ facts: null, pending: false });
   });
 });

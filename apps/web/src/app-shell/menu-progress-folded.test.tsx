@@ -46,7 +46,11 @@ afterEach(() => {
 
 describe("o pé do menu com a barra lateral dobrada", () => {
   it.each([1, 2])("o anel enche %i de 3", (done) => {
-    render(<MenuProgress chargeDay={null} firstSteps={done} />);
+    render(
+      <SidebarProvider>
+        <MenuProgress chargeDay={null} firstSteps={done} />
+      </SidebarProvider>
+    );
     expect(filled()).toBeCloseTo(done / 3);
   });
 
