@@ -50,7 +50,7 @@ function goal(overrides: Partial<GoalReadModel>): GoalReadModel {
 afterEach(cleanup);
 
 describe("o painel ordena as encerradas no fuso da loja", () => {
-  it("a cancelada à 0h de 01/11 da loja fica acima da que acabou em 31/10", () => {
+  it("a cancelada em 01/11 no dia da loja fica acima da que acabou em 31/10", () => {
     // um fuso que não é o do aparelho: 23h UTC do último dia de outubro já é novembro lá
     render(
       <GoalsPanel

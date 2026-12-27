@@ -241,7 +241,7 @@ const SETTLED_SHOWN_DAYS = 7;
 
 /**
  * The goal of the card (AC-10, AC-11, § 5.3): the active one nearest to being reached (`orderGoalsByProximity`), with
- * how many others there are; with none active, the one that ended last (reached or missed, never a cancelled one) among those settled in the last `SETTLED_SHOWN_DAYS` days of the store;
+ * how many others there are; with none active, the one whose period ends last (reached or missed, never a cancelled one) among those settled in the last `SETTLED_SHOWN_DAYS` days of the store;
  * otherwise none ("Definir meta"). Reading the goals settles them, so the read is of every status.
  */
 export function pickGoal(
