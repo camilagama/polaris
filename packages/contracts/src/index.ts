@@ -1868,8 +1868,9 @@ const emailPreference = z.object({
  * write. A command (a sale, a stock movement, a send of the queue, a lease, a billing step) is always a
  * write, and so is `device.check`: it promotes the session's link to the device (ADR 0048), and once per
  * page load fits the write bucket. `read` = no effect asked for by the user; it may do idempotent, bounded
- * maintenance, proven by a gate (today only `goal.list`, which settles the goals whose period ended;
- * `verify-home-writes-gate`). `bulk` = the import of a spreadsheet, one row per call (today only `product.importBatch`): it
+ * maintenance, proven by a gate (today `goal.list` settles the goals whose period ended, and it and
+ * `report.periodSummary` generate the recurring expenses that fell due; `verify-home-writes-gate`,
+ * `verify-expense-recurrence-gate`). `bulk` = the import of a spreadsheet, one row per call (today only `product.importBatch`): it
  * counts in a bucket of its own, so a long import neither spends the write quota the sales share nor is held to it;
  * the rows per minute are the bucket's calls times the cap of rows per call.
  */

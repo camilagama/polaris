@@ -29,6 +29,7 @@ import {
   type SQL,
   sql,
 } from "drizzle-orm";
+import { hasDueExpenses } from "./expense-repository";
 import { readProductCovers } from "./product-cover";
 import {
   discountShareCents,
@@ -337,6 +338,29 @@ export function periodSalesSelect(
       )
     )
     .orderBy(asc(sales.occurredOn), asc(sales.id));
+}
+
+/** A recurring expense fell due and has no row yet: a sum read now would leave it out. */
+export class ExpensesDueError extends Error {
+  constructor() {
+    super("expenses_due");
+    this.name = "ExpensesDueError";
+  }
+}
+
+/**
+ * `readPeriodSummary`, refused with `ExpensesDueError` while a recurring expense
+ * is due: the caller generates it in another transaction and reads again in a
+ * new snapshot (a REPEATABLE READ transaction cannot lock a rule that another
+ * reader has just advanced).
+ */
+export async function readUpToDatePeriodSummary(
+  ...read: Parameters<typeof readPeriodSummary>
+): Promise<PeriodSummaryRead> {
+  if (await hasDueExpenses(read[0], read[1])) {
+    throw new ExpensesDueError();
+  }
+  return await readPeriodSummary(...read);
 }
 
 /**

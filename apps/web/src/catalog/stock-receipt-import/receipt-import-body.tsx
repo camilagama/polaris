@@ -29,6 +29,7 @@ import { StatusLine } from "@/ui/status-line";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { useLeavingClick } from "@/ui/use-leaving-click";
 import { navigateInApp } from "../../app-shell/address";
+import { useListLeave } from "../../lib/list-return-leave";
 import { useCurrentOrganization } from "../../lib/current-organization";
 import type { ImportFileCopy } from "../product-import/import-file-step";
 import {
@@ -478,7 +479,11 @@ const STOCK_HREF = "/inventory";
  * window keeps the browser's own way and the dialog stays on the result.
  */
 function SeeStockButton({ onLeave }: { onLeave: () => void }) {
-  const handleClick = useLeavingClick(onLeave, () => navigateInApp(STOCK_HREF));
+  const keepList = useListLeave();
+  const handleClick = useLeavingClick(onLeave, () => {
+    keepList();
+    navigateInApp(STOCK_HREF);
+  });
   return (
     <LinkButton
       href={STOCK_HREF}

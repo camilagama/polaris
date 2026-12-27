@@ -16,9 +16,10 @@ import { type Period, storeToday } from "./home-model";
  *
  * The copy lives in the page's memory (the runtime off, as in production today) and, with the runtime on, on the
  * device in the Início's own copy (`home-copy.ts`). A return or a cancellation made on this device of a sale from
- * before the open month, or an expense written, edited, voided or restored on this device with a competence from before
- * it, takes it back at once (`invalidatePreviousWindow`); one made on another device, or in another tab, shows only the
- * next day, or on "Atualizar".
+ * before the open month, an expense written, edited, voided or restored on this device with a competence from before
+ * it, or a recurring expense changed on this device (whatever it launched), takes it back at once
+ * (`invalidatePreviousWindow`); one made on another device, or in another tab, shows only the next day, or on
+ * "Atualizar".
  */
 
 /** Keeps B as the server just returned it, in the page's memory. The caller asks the guard (no refusal, no sign-out). */
@@ -70,8 +71,9 @@ export function reusablePreviousWindow(
 
 /**
  * A return or a cancellation of a sale, or an expense, was made on this device on `day` (the store's
- * date of the sale, or the competence of the expense; null when it is not known): when that day is before the open
- * month, B no longer says what the server does, so the copy is taken back, in memory and on the device (it still shows
+ * date of the sale, or the competence of the expense; null when it is not known), or a recurring expense was changed
+ * (always null: the page does not know which dates it launched): when that day is unknown or before the open month, B
+ * may no longer say what the server does, so the copy is taken back, in memory and on the device (it still shows
  * without a connection, but is not reused). A day of the open month is in A, which is always read.
  */
 export function invalidatePreviousWindow(
