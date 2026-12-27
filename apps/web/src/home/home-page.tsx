@@ -1371,8 +1371,8 @@ function useAttentionFocus({
 }
 
 /**
- * "Atualizar" left old data on the screen. One notice about a failed read at a time: it stays out while the session,
- * the connection, the copy or the period chosen is already saying its own.
+ * "Atualizar" left old data on the screen. It stays out while the session, the connection, the copy or the period
+ * chosen is already saying its own.
  */
 function useRefreshNotice({
   busy,

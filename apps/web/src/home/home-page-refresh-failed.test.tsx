@@ -31,6 +31,8 @@ const period = vi.hoisted(() => ({
   error: null as string | null,
   isLoading: false,
   refreshes: 0,
+  /** The figures of the period already read, which stay on the screen when reading them again fails. */
+  source: null as unknown,
 }));
 
 const calls = {
@@ -76,7 +78,7 @@ vi.mock("./use-home-period", () => ({
     refresh: () => {
       period.refreshes += 1;
     },
-    source: null,
+    source: period.source,
     state: { error: period.error, isLoading: period.isLoading },
     today: "2026-10-23",
   }),
@@ -110,7 +112,7 @@ vi.mock("./home-goal", () => ({
 }));
 vi.mock("./home-rhythm", () => ({ RhythmBlock: () => null }));
 vi.mock("./home-period-row", () => ({
-  HomePeriodNotes: () => null,
+  HomePeriodNotes: ({ note }: { note: React.ReactNode }) => note,
   HomePeriodPicker: () => null,
 }));
 
@@ -258,6 +260,7 @@ beforeEach(() => {
     error: null,
     isLoading: false,
     refreshes: 0,
+    source: null,
   });
   sales.current = "10.00";
   shop.id = ORG;
@@ -454,6 +457,20 @@ describe("Início: Atualizar que falha avisa", () => {
 });
 
 describe("Início: o que continua como era, sem aviso novo", () => {
+  it("a recusa que chega depois tira o aviso do bloco que já estava marcado", async () => {
+    await opened();
+    calls.goals.mockImplementation(() => Promise.reject(serverDown()));
+    await tapRefresh();
+    expect(notices()).toHaveLength(1);
+
+    calls.goals.mockImplementation(() =>
+      Promise.reject(answered("FORBIDDEN", 403))
+    );
+    await tapRefresh();
+
+    expect(notices()).toHaveLength(0);
+  });
+
   it.each([
     ["sessão recusada", () => answered("UNAUTHORIZED", 401)],
     ["cópia recusada", () => answered("FORBIDDEN", 403)],
@@ -519,6 +536,28 @@ describe("Início: com um período escolhido", () => {
     period.isLoading = false;
     view.rerender(<HomePage />);
     expect(notices()).toHaveLength(1);
+  });
+
+  it("o período lido antes falha de novo com os números dele na tela: só a linha dele fala", async () => {
+    const view = await openedWithPeriod();
+    const month = summary({ from: "2026-09-01", to: "2026-09-30" }, "7.00");
+    period.source = {
+      comparison: null,
+      kind: "period",
+      salesComparison: null,
+      summary: month,
+      today: "2026-10-23",
+    };
+    period.error = "Não foi possível carregar o resultado.";
+    view.rerender(<HomePage />);
+    fail();
+    await tapRefresh();
+
+    expect(screen.getByText(period.error)).toBeTruthy();
+    expect(notices()).toHaveLength(0);
+    expect(
+      screen.getAllByRole("button", { name: "Tentar novamente" })
+    ).toHaveLength(1);
   });
 
   it("o período foi lido e a página não: avisa, e Tentar novamente lê os dois", async () => {
