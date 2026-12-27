@@ -108,12 +108,15 @@ export function connectionControlProps(
 export const connectionDialogReasonId = CONNECTION_DIALOG_TEXT_ID;
 
 /**
- * The reason a button of a form dialog is off while there is no connection, with the sentence of the strip of the
- * shell (which the dialog covers): over the footer, always in view, nothing drawn while there is a connection.
+ * The reason a button of a dialog is off while there is no connection: over the footer, always in view, nothing drawn
+ * while there is a connection. The default sentence is the one of the strip of the shell (which the dialog covers); a
+ * dialog of a screen that works without a connection passes its own, as "Esta tela" would be false there.
  */
 export function ConnectionRequiredDialogNotice({
+  children = CONNECTION_NOTICE_WITH_FORM,
   online,
 }: {
+  children?: string;
   online: boolean;
 }) {
   if (online) {
@@ -127,7 +130,7 @@ export function ConnectionRequiredDialogNotice({
         title={CONNECTION_NOTICE_TITLE}
         tone="offline"
       >
-        {CONNECTION_NOTICE_WITH_FORM}
+        {children}
       </ResultAlert>
     </div>
   );

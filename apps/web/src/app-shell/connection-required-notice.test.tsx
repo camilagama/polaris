@@ -219,6 +219,18 @@ describe("ConnectionRequiredDialogNotice", () => {
     );
   });
 
+  it("com um corpo próprio diz só ele, sob o mesmo título e o mesmo id", () => {
+    render(
+      <ConnectionRequiredDialogNotice online={false}>
+        Salvar a meta precisa de conexão.
+      </ConnectionRequiredDialogNotice>
+    );
+    expect(screen.getByRole("status").textContent).toContain(TITLE);
+    expect(descriptionOf(DIALOG_ID)?.textContent).toBe(
+      "Salvar a meta precisa de conexão."
+    );
+  });
+
   it("com o aviso da casca na página, cada frase tem o seu id e só um elemento o leva", () => {
     render(
       <>

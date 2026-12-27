@@ -59,6 +59,7 @@ import {
   type PublicProfileDraft,
   profileDraftProblem,
   profileRequest,
+  type TypedOver,
   visibilityOf,
 } from "./public-catalog-model";
 import {
@@ -291,8 +292,10 @@ export function PublicCatalogPage() {
   const [{ draft, slugEdited }, setForm] = useState(() =>
     formFromProfile(null)
   );
-  // what the form was typed over: a field equal to it was not touched
-  const openedDraft = useRef(blankProfileDraft);
+  const typedOver = useRef<TypedOver>({
+    atTap: false,
+    draft: blankProfileDraft,
+  });
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -352,12 +355,15 @@ export function PublicCatalogPage() {
           return false;
         }
         // the version and the fields change together: a new version never goes out with an old value nobody typed
-        const opened = openedDraft.current;
-        openedDraft.current = draftFromProfile(setup.profile);
+        const over = typedOver.current;
+        typedOver.current = {
+          atTap: false,
+          draft: draftFromProfile(setup.profile),
+        };
         setLoaded({ products: products.products, setup });
         setForm((form) =>
           keepDraft
-            ? formOverReread(form, opened, setup.profile)
+            ? formOverReread(form, over, setup.profile)
             : formFromProfile(setup.profile)
         );
         setStale(false);
@@ -414,19 +420,16 @@ export function PublicCatalogPage() {
       action: Action,
       command: () => Promise<unknown>,
       success: string,
-      keepDraft: boolean,
       thisRun: number
     ) => {
       setPending(true);
       setFeedback(null);
       setProblem(null);
-      let failed = false;
       let unavailable: unknown = null;
       try {
         await command();
         setFeedback({ error: null, notice: success, where: action });
       } catch (commandError) {
-        failed = true;
         if (isConnectionFailure(commandError)) {
           setFeedback({
             error: CHANGE_OUTCOME_UNKNOWN,
@@ -450,8 +453,8 @@ export function PublicCatalogPage() {
       } finally {
         setPending(false);
       }
-      // a refused command never takes a typed field back to what the server holds (U-48); the others follow the server
-      const read = await load(keepDraft || failed).catch(() => false);
+      // no command takes a typed field back to what the server holds: only the untouched ones follow it
+      const read = await load(true).catch(() => false);
       if (unavailable) {
         showUnavailable(
           setFeedback,
@@ -469,8 +472,7 @@ export function PublicCatalogPage() {
     async (
       action: Action,
       command: () => Promise<unknown>,
-      success: string,
-      keepDraft: boolean
+      success: string
     ) => {
       if (!online) {
         return; // nothing leaves offline; the button says why
@@ -478,7 +480,7 @@ export function PublicCatalogPage() {
       lastRun.current += 1;
       const thisRun = lastRun.current;
       const pressed = controlPressed();
-      await execute(action, command, success, keepDraft, thisRun);
+      await execute(action, command, success, thisRun);
       if (lastRun.current === thisRun) {
         // a command that began meanwhile asks for its own restore
         restoreRequest.current = { pressed };
@@ -563,11 +565,10 @@ export function PublicCatalogPage() {
             organizationId,
             ...profileRequest(draft, profile?.version),
           });
-          // saved: if the read below fails, a later one does not take these values for typed ones
-          openedDraft.current = draft;
+          // kept until a read lands, so a later one holds the same rule if the read below fails
+          typedOver.current = { atTap: true, draft };
         },
-        "Perfil salvo.",
-        false
+        "Perfil salvo."
       ).catch(() => undefined);
     },
     [draft, organizationId, profile?.version, run]
@@ -580,16 +581,17 @@ export function PublicCatalogPage() {
     const publish = !profile.published;
     run(
       "switch",
-      () =>
-        orpcClient.publicCatalog.setPublished({
+      async () => {
+        await orpcClient.publicCatalog.setPublished({
           expectedVersion: profile.version,
           organizationId,
           published: publish,
-        }),
-      publish ? "Catálogo ligado." : "Catálogo desligado.",
-      false
+        });
+        typedOver.current = { atTap: true, draft };
+      },
+      publish ? "Catálogo ligado." : "Catálogo desligado."
     ).catch(() => undefined);
-  }, [organizationId, profile, run]);
+  }, [draft, organizationId, profile, run]);
 
   const changeProducts = useCallback(
     (ids: string[], show: boolean) => {
@@ -607,8 +609,7 @@ export function PublicCatalogPage() {
             await apply({ organizationId, productIds: batch });
           }
         },
-        show ? "Produtos no catálogo." : "Produtos fora do catálogo.",
-        true
+        show ? "Produtos no catálogo." : "Produtos fora do catálogo."
       ).catch(() => undefined);
     },
     [organizationId, run]

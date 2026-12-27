@@ -56,6 +56,8 @@ const CONFLICT = { code: "CONFLICT" };
 const FORBIDDEN = { code: "FORBIDDEN" };
 const CHANGED_TEXT =
   "Esta forma de receber foi alterada em outro lugar. A lista foi atualizada.";
+const EDIT_CHANGED_TEXT =
+  "Esta forma de receber foi alterada em outro lugar. O que você digitou foi mantido; confira e salve de novo.";
 const NAME_FIELD = "Nome da forma de receber";
 const SAVE = { name: "Salvar alterações" };
 const CREATE = { name: "Criar forma de receber" };
@@ -124,7 +126,7 @@ describe("Formas de receber diz o conflito de versão e relê a lista", () => {
     fireEvent.click(screen.getByRole("button", SAVE));
 
     await waitFor(() => expect(server.list).toHaveBeenCalledTimes(2));
-    expect(await screen.findByText(CHANGED_TEXT)).toBeTruthy();
+    expect(await screen.findByText(EDIT_CHANGED_TEXT)).toBeTruthy();
     expect((screen.getByLabelText(NAME_FIELD) as HTMLInputElement).value).toBe(
       "Maquininha da loja"
     );
@@ -144,7 +146,7 @@ describe("Formas de receber diz o conflito de versão e relê a lista", () => {
     const field = await openEdit(user);
     fireEvent.change(field, { target: { value: "Maquininha da loja" } });
     fireEvent.click(screen.getByRole("button", SAVE));
-    await screen.findByText(CHANGED_TEXT);
+    await screen.findByText(EDIT_CHANGED_TEXT);
     await waitFor(() =>
       expect(
         (screen.getByRole("button", SAVE) as HTMLButtonElement).disabled

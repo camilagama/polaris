@@ -33,9 +33,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/ui/select";
+import {
+  ConnectionRequiredDialogNotice,
+  connectionControlProps,
+  connectionDialogReasonId,
+} from "../app-shell/connection-required-notice";
 import { ExpenseTextField } from "../expenses/expense-fields";
 import { formatMonthLabel, monthOfDay } from "../expenses/expense-model";
 import type { Feedback } from "../expenses/use-command-runner";
+import { useConnectionOnline } from "../lib/browser-connection";
 import { focusLater } from "../lib/focus";
 import { isOneOf } from "../lib/is-one-of";
 import { SAVE_CHANGES_TEXT, SAVING_TEXT } from "../lib/save-text";
@@ -65,6 +71,7 @@ import { ResultAlert } from "@/ui/result-notice";
 
 const PERIOD_HELP = `O período pode ter no máximo ${MAX_GOAL_PERIOD_DAYS} dias.`;
 const LAST_GOAL_HELP = "Igual à sua última meta. Mude se quiser.";
+const SAVE_NEEDS_CONNECTION = "Salvar a meta precisa de conexão.";
 
 /** The amount of a money goal carries its "R$"; a count says what it counts in the label. */
 function targetLabel(kind: GoalKind): string {
@@ -260,6 +267,7 @@ function GoalCreateContent({
     onDraftChange,
   });
   const [errors, setErrors] = useState<GoalDraftErrors>({});
+  const online = useConnectionOnline();
   // until the person touches the form, it follows the last goal, which may be read after the dialog opened (`?meta=nova`)
   const [touched, setTouched] = useState(keptDraft !== undefined);
   const shown = touched ? draft : { ...draft, ...lastGoal };
@@ -322,9 +330,11 @@ function GoalCreateContent({
         }
         return;
       }
-      await onSave(result.input);
+      if (online) {
+        await onSave(result.input);
+      }
     },
-    [change, onSave, shown, today]
+    [change, onSave, online, shown, today]
   );
 
   return (
@@ -392,6 +402,9 @@ function GoalCreateContent({
           value={shown.target}
         />
       </DialogBody>
+      <ConnectionRequiredDialogNotice online={online}>
+        {SAVE_NEEDS_CONNECTION}
+      </ConnectionRequiredDialogNotice>
       <DialogFooter>
         <Button
           disabled={disabled}
@@ -402,7 +415,12 @@ function GoalCreateContent({
         >
           Cancelar
         </Button>
-        <Button disabled={disabled} size="xl" type="submit">
+        <Button
+          {...connectionControlProps(online, connectionDialogReasonId)}
+          disabled={disabled}
+          size="xl"
+          type="submit"
+        >
           {saving ? SAVING_TEXT : "Criar meta"}
         </Button>
       </DialogFooter>
@@ -443,6 +461,7 @@ export function GoalEditForm({
   const [target, setTarget] = useState(goalTargetInputText(goal));
   const [errors, setErrors] = useState<GoalEditErrors>({});
   const feedbackRef = useRef<HTMLDivElement>(null);
+  const online = useConnectionOnline();
   // the save that failed leaves the fields as typed: the focus goes to what it said, since the button that sent it was off
   useEffect(() => {
     if (feedback) {
@@ -472,9 +491,11 @@ export function GoalEditForm({
         focusLater(() => document.getElementById(editId(goal, first))?.focus());
         return;
       }
-      await onSave(result.input);
+      if (online) {
+        await onSave(result.input);
+      }
     },
-    [goal, name, onSave, target]
+    [goal, name, onSave, online, target]
   );
 
   return (
@@ -514,6 +535,9 @@ export function GoalEditForm({
           value={target}
         />
       </DialogBody>
+      <ConnectionRequiredDialogNotice online={online}>
+        {SAVE_NEEDS_CONNECTION}
+      </ConnectionRequiredDialogNotice>
       <DialogFooter>
         <Button
           disabled={disabled}
@@ -524,7 +548,12 @@ export function GoalEditForm({
         >
           Cancelar edição
         </Button>
-        <Button disabled={disabled} size="xl" type="submit">
+        <Button
+          {...connectionControlProps(online, connectionDialogReasonId)}
+          disabled={disabled}
+          size="xl"
+          type="submit"
+        >
           {saving ? SAVING_TEXT : SAVE_CHANGES_TEXT}
         </Button>
       </DialogFooter>
