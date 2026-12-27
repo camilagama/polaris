@@ -4,13 +4,19 @@ import type {
   PublicCatalogProfile,
 } from "@polaris/db/public-catalog-reader";
 import {
+  createLink,
   Link,
   rootRouteId,
   useHydrated,
   useMatch,
   useRouterState,
 } from "@tanstack/react-router";
-import { type ReactNode, type UIEvent, useState } from "react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  type UIEvent,
+  useState,
+} from "react";
 import {
   instagramLink,
   noPriceLabel,
@@ -67,6 +73,19 @@ export function useListCursor(): string | undefined {
   });
   return (hydrated ? parseUuid(kept) : null) ?? undefined;
 }
+
+/**
+ * For a link that never leads to the page on screen, although the router may take it as active and announce it
+ * as "current page": the address of the store is the start of the product's and of its later pages', and while
+ * a page of the list loads the address is already the new one. `activeOptions` does not cover that load and
+ * `activeProps` cannot remove aria-current, so the anchor drops it.
+ */
+const OtherPageLink = createLink(function OtherPageAnchor({
+  "aria-current": _current,
+  ...props
+}: ComponentProps<"a">) {
+  return <a {...props} />;
+});
 
 /** Focusable by script only, so the visitor lands on it after a change of page (focus-title.ts). */
 function PageTitle({ children }: { children: string }) {
@@ -198,19 +217,19 @@ export function StoreView({
       {page.next || after ? (
         <nav className="more">
           {after ? (
-            <Link className="btn" params={{ slug }} to="/$slug">
+            <OtherPageLink className="btn" params={{ slug }} to="/$slug">
               Voltar ao início
-            </Link>
+            </OtherPageLink>
           ) : null}
           {page.next ? (
-            <Link
+            <OtherPageLink
               className="btn"
               params={{ slug }}
               search={{ after: page.next }}
               to="/$slug"
             >
               Próxima página
-            </Link>
+            </OtherPageLink>
           ) : null}
         </nav>
       ) : null}
@@ -386,14 +405,14 @@ export function ProductView({
   return (
     <main className="page product">
       <nav className="crumbs">
-        <Link
+        <OtherPageLink
           className="btn btn-sm"
           params={{ slug }}
           {...(after === undefined ? {} : { search: { after } })}
           to="/$slug"
         >
           <ChevronLeftIcon /> <span>{profile.name}</span>
-        </Link>
+        </OtherPageLink>
       </nav>
       {product.media.length > 0 ? (
         <Gallery
