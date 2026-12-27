@@ -271,19 +271,23 @@ describe("Imagens do produto: a releitura das variantes quando a versão muda", 
     expect(screen.getByText("foto.webp")).toBeTruthy();
   });
 
-  it("a releitura que falha não tira as variantes que já estavam marcadas", async () => {
+  it("a releitura que falha não tira as variantes marcadas nem o foco de quem está nelas", async () => {
     const user = userEvent.setup();
     getVariants
       .mockResolvedValueOnce(configured(blue))
       .mockRejectedValueOnce(new Error("falha"));
     const { rerender } = render(panel(1));
     await user.click(await screen.findByRole("checkbox", BLUE));
+    const option = screen.getByRole("checkbox", BLUE);
+    act(() => option.focus());
 
     rerender(panel(2));
 
     await screen.findByText(VARIANTS_ERROR);
     expect(screen.getByRole("button", RETRY)).toBeTruthy();
-    expect(isChecked(screen.getByRole("checkbox", BLUE))).toBe(true);
+    expect(screen.getByRole("checkbox", BLUE)).toBe(option);
+    expect(isChecked(option)).toBe(true);
+    expect(document.activeElement).toBe(option);
   });
 
   it("uma releitura que dá certo tira o aviso da anterior e não perde a caixa do foco", async () => {

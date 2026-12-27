@@ -450,15 +450,14 @@ function VariantsArea({
       </p>
     );
   }
-  if (read.message === null && !read.retrying && !read.recovered) {
-    return options;
-  }
+  const boxed = read.message !== null || read.retrying || read.recovered;
+  // the same element with or without the box: another one would draw the options again and drop their focus
   return (
     <section
-      aria-label="Variantes do produto"
-      className="focus-ring grid gap-4"
+      aria-label={boxed ? "Variantes do produto" : undefined}
+      className={boxed ? "focus-ring grid gap-4" : "contents"}
       ref={retryFocus.title}
-      tabIndex={-1}
+      tabIndex={boxed ? -1 : undefined}
     >
       {read.message === null ? null : (
         <ReadErrorNotice
