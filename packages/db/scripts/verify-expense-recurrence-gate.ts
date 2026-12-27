@@ -27,6 +27,7 @@ import {
 } from "../src/expense-repository";
 import { evaluateActiveGoals } from "../src/goal-repository";
 import { withAuthorizedTenantTransaction } from "../src/tenant-transaction";
+import { storeNoon } from "./gate-clock";
 import {
   confirmPlainSale,
   createSellableProduct,
@@ -831,12 +832,16 @@ async function run() {
       cost: "10.00",
       quantity: 5,
     });
-    await confirmPlainSale(goalRuntime, goalStore, [
-      { chargedUnitPrice: "50.00", quantity: 1, variantId: sold.variantId },
-    ]);
+    // yesterday noon: an instant hours back changes store day with the time the gate runs
+    await confirmPlainSale(
+      goalRuntime,
+      goalStore,
+      [{ chargedUnitPrice: "50.00", quantity: 1, variantId: sold.variantId }],
+      { occurredAt: storeNoon(dateFrom(today, -1)) }
+    );
     await admin.pool.query(
       "INSERT INTO public.goals (organization_id, kind, target, starts_on, ends_on) VALUES ($1, 'operating_result', 20, $2, $3)",
-      [goalStore.organizationId, today, dateFrom(today, 10)]
+      [goalStore.organizationId, dateFrom(today, -1), dateFrom(today, 10)]
     );
     const goalRule = await dueRule(goalStore, "30.00");
     const evaluate = () =>
