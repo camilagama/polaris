@@ -158,7 +158,7 @@ function summary(input: { from: string; to: string }, netSales: string) {
       netSales: "0.00",
       salesCount: 0,
     })),
-    generatedAt: new Date().toISOString(),
+    generatedAt: NOW.toISOString(),
     period: { from: input.from, to: input.to },
     quality: {
       anticipationFeesUnknown: 0,

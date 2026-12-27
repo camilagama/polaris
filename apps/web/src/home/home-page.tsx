@@ -454,7 +454,6 @@ function useChosenPeriod({
             />
           ),
         };
-  /** The period chosen is already saying that its own read failed. */
   const saysFailed = picked.chosen && periodFailed.current;
   return { chosen, period, reloadAll, saysFailed, titleRef };
 }
@@ -1373,8 +1372,7 @@ function useAttentionFocus({
 
 /**
  * "Atualizar" left old data on the screen. One notice about a failed read at a time: it stays out while the session,
- * the connection, the copy or the period chosen is already saying its own. Leaving with the focus on its button, it
- * sends the focus to the title.
+ * the connection, the copy or the period chosen is already saying its own.
  */
 function useRefreshNotice({
   busy,
@@ -1384,7 +1382,6 @@ function useRefreshNotice({
   title,
 }: {
   busy: boolean;
-  /** What is already saying why the screen is not up to date: any of them that is set keeps the notice out. */
   elsewhere: readonly unknown[];
   failed: boolean | undefined;
   onRetry: () => void;
