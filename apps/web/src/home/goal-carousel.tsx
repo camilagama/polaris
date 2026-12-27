@@ -99,7 +99,7 @@ export function GoalSlides({
   position: GoalPosition;
   slides: readonly { id: string; node: React.ReactNode }[];
 }) {
-  const start = useRef<{ x: number; y: number } | null>(null);
+  const start = useRef<{ id: number; x: number; y: number } | null>(null);
   const { announcement, index, step } = position;
   const onPointerDown = useCallback((event: React.PointerEvent) => {
     if (!event.isPrimary) {
@@ -107,19 +107,22 @@ export function GoalSlides({
     }
     start.current =
       event.pointerType === "touch"
-        ? { x: event.clientX, y: event.clientY }
+        ? { id: event.pointerId, x: event.clientX, y: event.clientY }
         : null;
   }, []);
-  const onPointerCancel = useCallback(() => {
-    start.current = null;
+  // only the finger that began the gesture ends it: another one lifting or being cancelled says nothing about it
+  const onPointerCancel = useCallback((event: React.PointerEvent) => {
+    if (event.pointerId === start.current?.id) {
+      start.current = null;
+    }
   }, []);
   const onPointerUp = useCallback(
     (event: React.PointerEvent) => {
       const from = start.current;
-      start.current = null;
-      if (!from) {
+      if (!from || event.pointerId !== from.id) {
         return;
       }
+      start.current = null;
       const dx = event.clientX - from.x;
       const dy = event.clientY - from.y;
       if (

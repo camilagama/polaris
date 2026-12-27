@@ -128,6 +128,7 @@ describe("Meta em carrossel: quem troca a meta", () => {
     pointer("pointerdown", { primary: false, x: 200 });
     pointer("pointerup", { x: 0 });
     pointer("pointerup", { primary: false, x: 0 });
+    pointer("pointerup", { x: 0 });
 
     expect(open()).toBe("Beta");
   });
