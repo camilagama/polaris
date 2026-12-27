@@ -19,6 +19,7 @@ const device = vi.hoisted(() => {
   const state = {
     online: true,
     rows: [] as unknown[],
+    rowsFail: false,
     version: null as number | null,
   };
   return {
@@ -47,7 +48,10 @@ vi.mock("../offline/runtime/use-local-workspace", async () => {
       snapshot: () => Promise.resolve({ commands: [] }),
     },
     writer: {
-      rows: () => Promise.resolve(device.state.rows),
+      rows: () =>
+        device.state.rowsFail
+          ? Promise.reject(new Error("leitura da cópia falhou"))
+          : Promise.resolve(device.state.rows),
       upsert: () => Promise.resolve(),
     },
   };
@@ -221,6 +225,7 @@ beforeEach(() => {
   device.listeners.clear();
   device.state.online = true;
   device.state.rows = [];
+  device.state.rowsFail = false;
   device.state.version = null;
   device.syncNow.mockReset();
   device.syncNow.mockResolvedValue(undefined);
@@ -418,6 +423,22 @@ describe("o campo não mexido depois de reler o cliente", () => {
     expect(sent(1)).toMatchObject({ expectedVersion: 3, phone: ana.phone });
   });
 
+  it("o cliente arquivado em outro aparelho não vem na releitura: nada muda e a tela não manda salvar de novo", async () => {
+    const user = renderPage();
+    await openEdit(user);
+    await type(user, "name", TYPED.name);
+    changedElsewhere({
+      archivedAt: "2026-10-15T12:00:00.000Z",
+      phone: ELSEWHERE.phone,
+      status: "archived",
+    });
+
+    await saveAndSeeRefusal(user, UNREAD_TEXT);
+
+    expect(input("phone").value).toBe(ana.phone);
+    expect(input("name").value).toBe(TYPED.name);
+  });
+
   it("arquivar recusado por conflito continua dizendo que a lista foi atualizada", async () => {
     const user = renderPage();
     await user.click(
@@ -455,6 +476,29 @@ describe("o campo não mexido, com a lista lida do aparelho", () => {
       name: TYPED.name,
       phone: ELSEWHERE.phone,
     });
+  });
+
+  it.each([
+    ["a cópia não recebeu a mudança", () => Promise.resolve()],
+    [
+      "a leitura da cópia falha",
+      () => {
+        device.state.rowsFail = true;
+        return Promise.resolve();
+      },
+    ],
+  ])("quando %s, nada muda e a tela não diz que releu", async (_, sync) => {
+    device.syncNow.mockImplementation(sync);
+    const user = renderPage();
+    await openEdit(user);
+    await type(user, "name", TYPED.name);
+    changedElsewhere({ phone: ELSEWHERE.phone });
+
+    await saveAndSeeRefusal(user, UNREAD_TEXT);
+
+    expect(input("phone").value).toBe(ana.phone);
+    await saveAndSeeRefusal(user, UNREAD_TEXT);
+    expect(sent(1)).toMatchObject({ expectedVersion: 3, phone: ana.phone });
   });
 
   it("sem conexão depois do conflito, a edição guardada leva a versão relida", async () => {

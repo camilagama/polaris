@@ -402,10 +402,11 @@ function CustomersScreen({
   /**
    * Taken once, from the reread of the conflict: a later read of the list (another action, a sync of this device) may
    * hold a change the person was never told about, and saving over it would erase it. The fields nobody touched take
-   * the values read with the version, so the next save does not send an old one with it.
+   * the values read with the version, so the next save does not send an old one with it. False when the reread has
+   * nothing newer than what was refused (the customer left the list, or this device's copy did not catch up).
    */
   const takeReread = useCallback(
-    async (editing: CustomerReadModel): Promise<void> => {
+    async (editing: CustomerReadModel): Promise<boolean> => {
       // the device's rows are read here: the screen only shows them after a later render
       const rows = workspace
         ? listLocalCustomers(
@@ -415,12 +416,11 @@ function CustomersScreen({
           )
         : serverRowsRef.current;
       const row = rows.find((candidate) => candidate.id === editing.id);
-      rereadVersionOfRef.current = row
-        ? { id: row.id, version: row.version }
-        : null;
-      if (!row) {
-        return;
+      const refused = versionToSend(rereadVersionOfRef.current, editing);
+      if (!row || row.version <= refused) {
+        return false;
       }
+      rereadVersionOfRef.current = { id: row.id, version: row.version };
       const opened = draftOfCustomer(editing);
       const reread = draftOfCustomer(row);
       setDraft((typed) =>
@@ -428,6 +428,7 @@ function CustomersScreen({
       );
       // the row is the new starting point; its version stays the opened one, which a change of tab goes back to
       setEditingCustomer({ ...row, version: editing.version });
+      return true;
     },
     [organizationId, status, workspace]
   );
@@ -439,8 +440,7 @@ function CustomersScreen({
     ): Promise<boolean> => {
       let read = false;
       if (editing && (await rereadAfterConflict(caughtError))) {
-        await takeReread(editing);
-        read = true;
+        read = await takeReread(editing);
       }
       rereadAfterCut(caughtError).catch(() => undefined);
       return read;
