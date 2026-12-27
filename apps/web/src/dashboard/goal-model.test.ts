@@ -169,11 +169,13 @@ describe("groupGoals", () => {
     const late = goal({ endsOn: "2026-12-31", id: "a" });
     const soon = goal({ endsOn: "2026-10-31", id: "b" });
     const old = goal({
+      endsOn: "2026-09-30",
       id: "c",
       settledAt: "2026-09-30T12:00:00.000Z",
       status: "missed",
     });
     const recent = goal({
+      endsOn: "2026-10-10",
       id: "d",
       settledAt: "2026-10-10T12:00:00.000Z",
       status: "completed",
