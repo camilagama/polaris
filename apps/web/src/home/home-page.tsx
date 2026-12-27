@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { BlockSkeleton } from "@/ui/block-skeleton";
 import { Button } from "@/ui/button";
 import { LinkButton } from "@/ui/link-button";
+import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { RefreshButton } from "@/ui/refresh-button";
 import { SlowReadNote } from "@/ui/slow-read-note";
 import { StatusLine } from "@/ui/status-line";
@@ -114,6 +115,8 @@ import { useHomePeriod } from "./use-home-period";
  */
 
 const REFRESHING_TEXT = "Atualizando…";
+const REFRESH_FAILED_TEXT =
+  "Não foi possível atualizar. O que está na tela pode estar desatualizado.";
 
 /**
  * "Atualizar" of the Início: reads every block again, past the copy of the day. While it reads, and without a
@@ -415,6 +418,11 @@ function useChosenPeriod({
     },
     [blockTitle, noteTitle]
   );
+  // while the period is read again its last answer stands, so the page's notice does not come and go with each try
+  const periodFailed = useRef(false);
+  if (!picked.state.isLoading) {
+    periodFailed.current = note !== null || Boolean(picked.state.error);
+  }
   const { chosen: reading, refresh } = picked;
   // "Atualizar" reads the period chosen again too, when there is one
   const reloadAll = useCallback(() => {
@@ -446,7 +454,9 @@ function useChosenPeriod({
             />
           ),
         };
-  return { chosen, period, reloadAll, titleRef };
+  /** The period chosen is already saying that its own read failed. */
+  const saysFailed = picked.chosen && periodFailed.current;
+  return { chosen, period, reloadAll, saysFailed, titleRef };
 }
 
 /** Mais vendidos of the period shown: a skeleton while the period is read, and the same box with a sentence when no product is left (none sold, or all returned). */
@@ -1362,6 +1372,39 @@ function useAttentionFocus({
 }
 
 /**
+ * "Atualizar" left old data on the screen. One notice about a failed read at a time: it stays out while the session,
+ * the connection, the copy or the period chosen is already saying its own. Leaving with the focus on its button, it
+ * sends the focus to the title.
+ */
+function useRefreshNotice({
+  busy,
+  elsewhere,
+  failed,
+  onRetry,
+  title,
+}: {
+  busy: boolean;
+  /** What is already saying why the screen is not up to date: any of them that is set keeps the notice out. */
+  elsewhere: readonly unknown[];
+  failed: boolean | undefined;
+  onRetry: () => void;
+  title: RefObject<HTMLHeadingElement | null>;
+}): React.ReactNode {
+  const shown = Boolean(failed) && !elsewhere.some(Boolean);
+  const focus = useFocusTitleWhenGone<HTMLHeadingElement>(shown, title);
+  return shown ? (
+    <ReadErrorNotice
+      busy={busy}
+      message={REFRESH_FAILED_TEXT}
+      onBlur={focus.onBlur}
+      onFocus={focus.onFocus}
+      onRetry={onRetry}
+      tone="warning"
+    />
+  ) : null;
+}
+
+/**
  * The Início. With a connection, the reads of `useHome`; without one, the matrix of § 7.4: the device's copy (only
  * with the runtime on, for a role that reads the results, with the user's lease in force and no refusal of the
  * session), or "sem números" without it; the goal by the rule of § 7.3; the device's own line in "Precisa de
@@ -1379,6 +1422,7 @@ export function HomePage() {
   const {
     online,
     reads,
+    refreshFailed,
     reload,
     reloading,
     retryFigures,
@@ -1429,7 +1473,7 @@ export function HomePage() {
     [goals, today, timezone]
   );
   const firstSteps = useFirstStepsMemory(organizationId);
-  const { chosen, period, reloadAll, titleRef } = useChosenPeriod({
+  const { chosen, period, reloadAll, saysFailed, titleRef } = useChosenPeriod({
     applies: periodApplies({
       failed,
       readsReport: reads.report,
@@ -1442,6 +1486,13 @@ export function HomePage() {
     reload,
     timezone,
     today,
+  });
+  const refreshNotice = useRefreshNotice({
+    busy: reloading,
+    elsewhere: [state.sessionRefused, view, failed, saysFailed],
+    failed: refreshFailed,
+    onRetry: reloadAll,
+    title: retryFocus.title,
   });
   const retryTitleRef = retryFocus.titleRef;
   const homeTitleRef = useCallback(
@@ -1531,6 +1582,7 @@ export function HomePage() {
         />
         <ReopenedNotice />
         <ClosedStoreLine activeIds={activeIds} />
+        {refreshNotice}
         <div
           aria-busy={
             refreshing || (view === null && state.figures.status === "loading")
