@@ -298,6 +298,8 @@ export function PublicCatalogPage() {
   });
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState(false);
+  // showing or hiding a product does not move the version of the profile
+  const [onlyProducts, setOnlyProducts] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [problem, setProblem] = useState<ProfileFieldError | null>(null);
   // read again when the connection returns: the page that did not load, or what a cut command changed
@@ -423,6 +425,7 @@ export function PublicCatalogPage() {
       thisRun: number
     ) => {
       setPending(true);
+      setOnlyProducts(action === "products");
       setFeedback(null);
       setProblem(null);
       let unavailable: unknown = null;
@@ -438,6 +441,7 @@ export function PublicCatalogPage() {
           });
           if (!(await workerAnswers())) {
             setStale(true);
+            setOnlyProducts(false);
             return;
           }
           // an isolated cut (the Worker still answers): the page is read again below, the change never sent again
@@ -455,6 +459,7 @@ export function PublicCatalogPage() {
       }
       // no command takes a typed field back to what the server holds: only the untouched ones follow it
       const read = await load(true).catch(() => false);
+      setOnlyProducts(false);
       if (unavailable) {
         showUnavailable(
           setFeedback,
@@ -678,7 +683,7 @@ export function PublicCatalogPage() {
               pending={pending}
               problem={problem}
               savedSlug={profile?.slug}
-              settling={settling}
+              settling={settling && !onlyProducts}
               slugEdited={slugEdited}
             />
           </div>

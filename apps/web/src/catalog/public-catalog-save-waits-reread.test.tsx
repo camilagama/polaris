@@ -11,14 +11,24 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const server = vi.hoisted(() => ({
   list: vi.fn(),
+  publishProducts: vi.fn(),
   saveProfile: vi.fn(),
   setPublished: vi.fn(),
   setup: vi.fn(),
 }));
 
+const connection = vi.hoisted(() => ({
+  onReturn: (() => undefined) as () => void,
+  workerAnswers: true,
+}));
+
 vi.mock("../lib/browser-connection", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../lib/browser-connection")>()),
-  useConnectionReturn: () => true,
+  useConnectionReturn: (onReturn: () => void) => {
+    connection.onReturn = onReturn;
+    return true;
+  },
+  workerAnswers: () => Promise.resolve(connection.workerAnswers),
 }));
 vi.mock("../lib/current-organization", () => ({
   useCurrentOrganization: () => ({
@@ -30,6 +40,7 @@ vi.mock("../lib/orpc", () => ({
   orpcClient: {
     product: { list: server.list },
     publicCatalog: {
+      publishProducts: server.publishProducts,
       saveProfile: server.saveProfile,
       setPublished: server.setPublished,
       setup: server.setup,
@@ -61,6 +72,8 @@ const SETUP = {
   publishedProductIds: [],
 };
 
+const MUG = "7f3a9c1e-2b4d-4e6f-8a1b-3c5d7e9f0a12";
+
 // the label of an optional field also holds its "Opcional" mark
 const field = (name: string) =>
   screen.getByLabelText((text) => text.startsWith(name)) as HTMLInputElement;
@@ -69,6 +82,10 @@ const type = (name: string, value: string) =>
 const button = (name: string) =>
   screen.getByRole("button", { name }) as HTMLButtonElement;
 const saveButton = () => button("Salvar alterações");
+/** Off either way: really disabled, or `aria-disabled` and still able to hold the focus. */
+const saveOff = () =>
+  saveButton().disabled ||
+  saveButton().getAttribute("aria-disabled") === "true";
 /** Enter in a field submits the form even with the button off. */
 const pressEnter = () =>
   fireEvent.submit(field("Nome público").closest("form") as HTMLFormElement);
@@ -107,12 +124,15 @@ async function commandAnswered(press: () => void) {
   return read;
 }
 
-describe("o salvar do perfil do catálogo depois de um comando", () => {
+describe("o salvar do perfil do catálogo enquanto a tela relê", () => {
   beforeEach(() => {
     for (const mock of Object.values(server)) {
       mock.mockReset();
     }
-    server.list.mockResolvedValue({ products: [] });
+    connection.onReturn = () => undefined;
+    connection.workerAnswers = true;
+    server.list.mockResolvedValue({ products: [{ id: MUG, name: "Caneca" }] });
+    server.publishProducts.mockResolvedValue({ published: 1 });
     server.setup.mockResolvedValue(SETUP);
     server.saveProfile.mockResolvedValue({});
     server.setPublished.mockResolvedValue({});
@@ -124,16 +144,16 @@ describe("o salvar do perfil do catálogo depois de um comando", () => {
     type("Nome público", "Loja nova");
     const read = await commandAnswered(() => fireEvent.click(saveButton()));
 
-    expect(saveButton().disabled).toBe(true);
+    expect(saveOff()).toBe(true);
     pressEnter();
     fireEvent.click(saveButton());
     expect(server.saveProfile).toHaveBeenCalledTimes(1);
     expect(field("Nome público").disabled).toBe(false);
 
     await read.release();
-    await waitFor(() => expect(saveButton().disabled).toBe(false));
     // the server of this test keeps the old profile: there is something to save only after typing again
     type("Nome público", "Loja outra");
+    await waitFor(() => expect(saveOff()).toBe(false));
     pressEnter();
     await waitFor(() => expect(server.saveProfile).toHaveBeenCalledTimes(2));
   });
@@ -151,7 +171,7 @@ describe("o salvar do perfil do catálogo depois de um comando", () => {
     await waitFor(() => expect(server.setup).toHaveBeenCalledTimes(2));
 
     expect(screen.queryByRole("button", { name: "Salvando…" })).toBeNull();
-    expect(saveButton().disabled).toBe(true);
+    expect(saveOff()).toBe(true);
     await read.release();
   });
 
@@ -162,22 +182,22 @@ describe("o salvar do perfil do catálogo depois de um comando", () => {
     );
     type("Nome público", "Loja nova");
 
-    expect(saveButton().disabled).toBe(true);
+    expect(saveOff()).toBe(true);
     pressEnter();
     expect(server.saveProfile).not.toHaveBeenCalled();
     await read.release();
-    await waitFor(() => expect(saveButton().disabled).toBe(false));
+    await waitFor(() => expect(saveOff()).toBe(false));
   });
 
   it("releitura que falha solta o botão", async () => {
     await openPage();
     type("Nome público", "Loja nova");
     const read = await commandAnswered(() => fireEvent.click(saveButton()));
-    expect(saveButton().disabled).toBe(true);
+    expect(saveOff()).toBe(true);
 
     await read.fail();
 
-    await waitFor(() => expect(saveButton().disabled).toBe(false));
+    await waitFor(() => expect(saveOff()).toBe(false));
     pressEnter();
     await waitFor(() => expect(server.saveProfile).toHaveBeenCalledTimes(2));
   });
@@ -194,10 +214,73 @@ describe("o salvar do perfil do catálogo depois de um comando", () => {
     await waitFor(() => expect(server.setup).toHaveBeenCalledTimes(3));
 
     expect(screen.queryByRole("button", { name: "Salvando…" })).toBeNull();
-    expect(saveButton().disabled).toBe(true);
+    expect(saveOff()).toBe(true);
     pressEnter();
     expect(server.saveProfile).toHaveBeenCalledTimes(1);
     await read.release();
-    await waitFor(() => expect(saveButton().disabled).toBe(false));
+    type("Nome público", "Loja outra");
+    await waitFor(() => expect(saveOff()).toBe(false));
   });
+
+  it("depois de um comando de produtos segue ligado, e o salvar chega ao servidor", async () => {
+    await openPage();
+    type("Nome público", "Loja nova");
+    const read = await commandAnswered(() =>
+      fireEvent.click(button("Mostrar todos"))
+    );
+
+    // the switches still wait for the read; the profile does not, its version did not move
+    expect(button("Mostrar todos").disabled).toBe(true);
+    expect(saveOff()).toBe(false);
+    fireEvent.click(saveButton());
+
+    await waitFor(() => expect(server.saveProfile).toHaveBeenCalledTimes(1));
+    expect(server.saveProfile).toHaveBeenCalledWith(
+      expect.objectContaining({ expectedVersion: 2, publicName: "Loja nova" })
+    );
+    await read.release();
+  });
+
+  const cutCommands = [
+    { command: "salvar o perfil", press: "Salvar alterações" },
+    { command: "mostrar os produtos", press: "Mostrar todos" },
+  ];
+  it.each(cutCommands)(
+    "na volta da conexão, depois de $command cortado, o botão com o foco o mantém e não envia",
+    async ({ press }) => {
+      await openPage();
+      type("Nome público", "Loja nova");
+      connection.workerAnswers = false;
+      server.saveProfile.mockRejectedValueOnce(
+        new TypeError("Failed to fetch")
+      );
+      server.publishProducts.mockRejectedValueOnce(
+        new TypeError("Failed to fetch")
+      );
+      fireEvent.click(button(press));
+      await waitFor(() => expect(saveOff()).toBe(false));
+      const sent = server.saveProfile.mock.calls.length;
+      saveButton().focus();
+      const read = holdRead();
+
+      act(() => connection.onReturn());
+      await waitFor(() => expect(server.setup).toHaveBeenCalledTimes(2));
+
+      // a browser drops the focus of a disabled button to the body (happy-dom does not), so it must not be one
+      expect(saveButton().disabled).toBe(false);
+      expect(saveButton().getAttribute("aria-disabled")).toBe("true");
+      expect(document.activeElement).toBe(saveButton());
+      fireEvent.click(saveButton());
+      pressEnter();
+      expect(server.saveProfile).toHaveBeenCalledTimes(sent);
+
+      await read.release();
+      await waitFor(() => expect(saveOff()).toBe(false));
+      expect(document.activeElement).toBe(saveButton());
+      pressEnter();
+      await waitFor(() =>
+        expect(server.saveProfile).toHaveBeenCalledTimes(sent + 1)
+      );
+    }
+  );
 });

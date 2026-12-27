@@ -190,7 +190,8 @@ export function ProfileForm(props: ProfileFormProps) {
     props.savedSlug !== undefined &&
     draft.slug.trim().toLowerCase() !== props.savedSlug;
 
-  // offline, nothing to save, or the plan does not allow it: the button says so by aria-disabled and the reason is read with it
+  // offline, nothing to save, or the plan does not allow it: the button says so by aria-disabled and the reason is read with it.
+  // A read without a command also uses aria-disabled: a disabled button would drop the focus it holds to the body
   let reasonId = connectionControlProps(props.online)["aria-describedby"];
   if (reasonId === undefined && props.disabled) {
     reasonId = PLAN_NOTICE_ID;
@@ -287,8 +288,8 @@ export function ProfileForm(props: ProfileFormProps) {
             <div className="grid gap-2 md:flex md:items-center md:gap-3">
               <Button
                 aria-describedby={reasonId}
-                aria-disabled={reasonId !== undefined || undefined}
-                disabled={off}
+                aria-disabled={off || reasonId !== undefined || undefined}
+                disabled={props.pending}
                 size="xl"
                 type="submit"
               >
