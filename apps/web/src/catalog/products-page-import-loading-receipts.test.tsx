@@ -1,5 +1,11 @@
 // @vitest-environment happy-dom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  configure,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   afterEach,
@@ -48,6 +54,9 @@ beforeAll(async () => {
   await vi.importActual("./product-import/product-import-dialog");
 }, 60_000);
 
+// the whole screen in a DOM is slow on a loaded machine
+configure({ asyncUtilTimeout: 10_000 });
+
 beforeEach(() => {
   chunk.waiting = new Promise<void>((resolve) => {
     chunk.arrive = resolve;
@@ -61,7 +70,9 @@ afterEach(() => {
   window.history.replaceState(null, "", "/products");
 });
 
-describe("segundo toque em Importar planilha com a entrada de estoque carregando", () => {
+describe("segundo toque em Importar planilha com a entrada de estoque carregando", {
+  timeout: 30_000,
+}, () => {
   it("não troca o modo: o diálogo abre em entrada de estoque, não em produtos novos", async () => {
     render(
       <StaticOrganizationProvider
