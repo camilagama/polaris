@@ -166,8 +166,8 @@ export function formFromProfile(
 }
 
 /**
- * What the form was typed over: a field still equal to it gives way to what is read. After an accepted command it is
- * what the fields held at the tap: the server rewrites what it keeps, so only the very same letters give way.
+ * What the form was typed over: a field still equal to it gives way to what is read. After an accepted save or switch it
+ * is what the fields held at the tap: the server rewrites what it keeps, so only the very same letters give way.
  */
 export interface TypedOver {
   atTap: boolean;

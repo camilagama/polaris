@@ -227,19 +227,39 @@ describe("o que se digita enquanto o catálogo salva", () => {
     );
   });
 
-  it("o mesmo número escrito de outro jeito depois do toque é digitação e fica", async () => {
+  it("o mesmo valor escrito de outro jeito depois do toque é digitação e fica", async () => {
     await openPage();
+    type("Descrição", TYPED);
     type("WhatsApp", "21 99876 5432");
-    const answer = holdCommand(server.saveProfile);
-
+    const read = holdRead();
     press("Salvar alterações");
-    type("WhatsApp", "21998765432");
-    type("Instagram", "@Loja");
-    await answer.release();
+    await waitFor(() => expect(server.setup).toHaveBeenCalledTimes(2));
+    // for the server each of these is the value that was at the tap
+    const retyped = [
+      ["Nome público", "Loja do Zé "],
+      ["Endereço", "Loja"],
+      ["Descrição", `${TYPED} `],
+      ["WhatsApp", "21998765432"],
+      ["Instagram", "@Loja"],
+    ] as const;
+    for (const [name, value] of retyped) {
+      type(name, value);
+    }
+    // another device moves every field before the read lands
+    write({
+      description: "Outra",
+      instagram: "outra",
+      publicName: "Zé Presentes",
+      slug: "ze-presentes",
+      whatsapp: "31987654321",
+    });
+
+    await read.release();
     await settled(2);
 
-    expect(field("WhatsApp").value).toBe("21998765432");
-    expect(field("Instagram").value).toBe("@Loja");
+    for (const [name, value] of retyped) {
+      expect(field(name).value).toBe(value);
+    }
   });
 
   it("releitura perdida: a que vem depois também guarda o digitado, letra por letra", async () => {
