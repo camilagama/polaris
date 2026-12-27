@@ -23,6 +23,7 @@ const DAY = 86_400_000;
 const NOTICE =
   "Não foi possível atualizar. O que está na tela pode estar desatualizado.";
 const LOW = "2 variantes com saldo baixo";
+const ANY_LOW = /com saldo baixo/;
 
 const shop = vi.hoisted(() => ({ id: "" }));
 const net = vi.hoisted(() => ({ workerAnswers: true }));
@@ -444,7 +445,7 @@ describe("Início: a linha de saldo baixo na releitura que falha", () => {
     await tapRefresh();
 
     expect(calls.stockSettings).toHaveBeenCalledTimes(2);
-    expect(screen.queryByText(/com saldo baixo/)).toBeNull();
+    expect(screen.queryByText(ANY_LOW)).toBeNull();
     expect(notices()).toHaveLength(0);
   });
 
