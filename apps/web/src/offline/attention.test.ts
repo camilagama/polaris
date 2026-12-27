@@ -626,7 +626,7 @@ describe("a sale refused for its payment profile", () => {
   );
 
   it.each(["payment_profile_changed", "payment_profile_unavailable"])(
-    "%s on a sale of one payment keeps the generic discard warning, without the redo",
+    "%s on a sale of one payment asks to register it again before discarding, without the redo",
     async (code) => {
       const { outbox, refuse, sale } = await setup();
       const refused = await sale();
@@ -635,7 +635,9 @@ describe("a sale refused for its payment profile", () => {
 
       expect(item.actions).toEqual(["resubmit_without_profile", "discard"]);
       const warning = discardWarning(item);
-      expect(warning).toContain("Confirme só se ela não aconteceu.");
+      expect(warning).toBe(
+        "A venda será apagada deste aparelho e os itens não ficam guardados. Se ela aconteceu, registre a venda de novo antes de descartar."
+      );
       expect(warning).not.toContain("Refazer");
     }
   );
