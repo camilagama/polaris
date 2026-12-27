@@ -75,9 +75,11 @@ export function ShellHeader({
  * it goes away without leaving. Its effects run after the ones of the notices (it is their parent), so they win.
  */
 export function ShellLogoutNotices({
+  endsWithoutRuntime = false,
   logout,
   trigger,
 }: {
+  endsWithoutRuntime?: boolean;
   logout: Logout;
   trigger: RefObject<HTMLButtonElement | null>;
 }) {
@@ -97,7 +99,7 @@ export function ShellLogoutNotices({
       trigger.current?.focus();
     }
   }, [blocked, trigger]);
-  if (!runtime) {
+  if (!(runtime || endsWithoutRuntime)) {
     return null;
   }
   const shown = busy || message !== null || blocked !== null;

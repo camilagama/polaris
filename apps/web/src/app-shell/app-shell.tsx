@@ -64,6 +64,7 @@ import {
 } from "../lib/session-ended-text";
 import { currentReturnPath } from "../lib/sign-in-path";
 import { useNow } from "../lib/use-now";
+import { OFFLINE_RUNTIME_ENABLED } from "../offline/runtime/enabled";
 import { useLogout } from "../offline/runtime/logout-control";
 import {
   OfflineAccessGate,
@@ -700,7 +701,9 @@ export function AppShell({
   );
   const closedNotice = useClosedNotice(load);
   // "Sair" lives in the header for every width: its state is here, above the header and the notices it draws
-  const logout = useLogout("/");
+  const logout = useLogout("/", {
+    endsWithoutRuntime: !OFFLINE_RUNTIME_ENABLED,
+  });
   const email = useSignedInEmail();
   const storeMenu = useRef<HTMLButtonElement>(null);
   // the list of stores did not open: the page says so, and the chip ("Preparando") or a marked destination would say the opposite
@@ -763,7 +766,11 @@ export function AppShell({
               // the target of "Ir para o conteúdo" and of a screen opened with no load ("Conhecer o Pro"): focusable by script
               tabIndex={-1}
             >
-              <ShellLogoutNotices logout={logout} trigger={storeMenu} />
+              <ShellLogoutNotices
+                endsWithoutRuntime={!OFFLINE_RUNTIME_ENABLED}
+                logout={logout}
+                trigger={storeMenu}
+              />
               <ShellNotices
                 acceptance={showAcceptanceNotice}
                 connection={

@@ -3895,3 +3895,10 @@ O comportamento está no `DESIGN.md` ("Peças de padrão"); aqui fica o estado d
 | --- | --- | --- |
 | Catálogo público | Em revisão | O botão com o nome da loja, no produto, volta à página da lista de onde o visitante saiu; por link direto, em aba nova e sem JavaScript vai à primeira. O endereço do produto não muda. |
 | Fora | Outro item | Busca ou filtro no catálogo e rolagem até o cartão. |
+
+### "Sair" também sem uso offline (corte de 26/12/2026, EM; sem migration)
+
+| Item | Estado | Detalhe |
+| --- | --- | --- |
+| Telas | Em revisão | Na versão sem uso offline, "Sair" está no menu da loja, no rodapé da loja encerrada e no aceite, e "Entrar de novo" de Trocar senha sai e leva à entrada; a saída só encerra a sessão ([DESIGN.md](../DESIGN.md), menu da loja e da conta). Com uso offline a conferência da fila continua. |
+| Fora | Outro item | Ligar o uso offline em produção, o prazo de 15 minutos e encerrar outras sessões. |
