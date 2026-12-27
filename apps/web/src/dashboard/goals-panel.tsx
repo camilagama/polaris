@@ -98,7 +98,7 @@ function GoalList({
   timezone,
   today,
 }: GoalListProps) {
-  const groups = useMemo(() => groupGoals(goals), [goals]);
+  const groups = useMemo(() => groupGoals(goals, timezone), [goals, timezone]);
   return (
     <div aria-busy={state.isLoading} className="grid gap-3">
       {state.error ? (
