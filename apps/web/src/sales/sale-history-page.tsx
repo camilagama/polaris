@@ -33,6 +33,7 @@ import {
   LIST_REFRESH_FAILED_TEXT,
   LIST_REFRESHING_TEXT,
 } from "../lib/list-refresh-text";
+import { useScrollBackOnce } from "../lib/list-return";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { useLoadMoreFocus } from "../lib/use-load-more-focus";
 import { useStoreToday } from "../lib/use-store-today";
@@ -273,16 +274,6 @@ function useRememberHistoryOnOpen(
       }),
     [organizationId]
   );
-}
-
-function useScrollBackOnce(listReady: boolean, scrollY: number): void {
-  const pending = useRef(scrollY);
-  useEffect(() => {
-    if (listReady && pending.current > 0) {
-      window.scrollTo({ top: pending.current });
-      pending.current = 0;
-    }
-  }, [listReady]);
 }
 
 /** "Carregar mais" keeps the focus while it reads and hands it to the first sale of the new page; the second tap is ignored. */
