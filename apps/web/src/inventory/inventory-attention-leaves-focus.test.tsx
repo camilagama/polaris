@@ -111,6 +111,8 @@ function focusing(element: HTMLElement) {
 }
 
 beforeEach(() => {
+  // the strip links filter in place only from the address of the list
+  window.history.replaceState(null, "", "/inventory");
   stock.online = true;
   stock.setFilters.mockReset();
   stock.state = ready();

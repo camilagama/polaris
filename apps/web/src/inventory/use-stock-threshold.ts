@@ -69,7 +69,7 @@ export function useStockThreshold(
 
 interface LowFilterFollowsLimit {
   filters: Pick<StockFilters, "stock" | "unknownCost">;
-  /** The list opened already in Baixo (the limit was on the device); otherwise an address that asked for it waits for the server. */
+  /** The list opened already in Baixo (the limit was on the device) or as the person left it; otherwise an address that asked for Baixo waits for the server. */
   openedLow: boolean;
   setFilters: (changes: Partial<StockFilters>) => void;
   threshold: StockThresholdView;

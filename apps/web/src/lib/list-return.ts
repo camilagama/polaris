@@ -135,6 +135,17 @@ export function useListReturn(list: string, organizationId: string) {
     };
   }, []);
 
+  // a page the browser kept whole comes back as it was, with no new mount: what was kept for this entry is spent
+  useEffect(() => {
+    const spend = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        forgetMarked();
+      }
+    };
+    window.addEventListener("pageshow", spend);
+    return () => window.removeEventListener("pageshow", spend);
+  }, []);
+
   const remember = useCallback(
     ({ filter, query }: ListChoice) => {
       const userId = browserSessionLookup.lastUserId() ?? null;
@@ -167,6 +178,7 @@ export function useListReturn(list: string, organizationId: string) {
         isPlainClick(event) &&
         !link.target &&
         !link.hasAttribute("download") &&
+        link.getAttribute("aria-disabled") !== "true" &&
         link.origin === window.location.origin &&
         link.pathname !== window.location.pathname
       ) {
