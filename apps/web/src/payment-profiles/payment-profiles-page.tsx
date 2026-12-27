@@ -17,6 +17,7 @@ import { useConnectionReturn, workerAnswers } from "../lib/browser-connection";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { focusLater } from "../lib/focus";
 import { isRecord } from "../lib/is-record";
+import { joinReread, type SameFields, sameTrimmed } from "../lib/join-reread";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
 import {
@@ -100,6 +101,8 @@ const GENERIC_ERROR_TEXT =
   "Não foi possível concluir. Revise os dados e tente novamente.";
 const CONFLICT_NOT_READ_TEXT =
   "Esta forma de receber foi alterada em outro lugar. Atualize a lista e tente novamente.";
+const EDIT_CONFLICT_TEXT =
+  "Esta forma de receber foi alterada em outro lugar. O que você digitou foi mantido; confira e salve de novo.";
 const LOAD_ERROR_TEXT =
   "Não foi possível carregar as formas de receber. Tente novamente.";
 
@@ -145,6 +148,14 @@ function undoIsStale(cause: unknown): boolean {
   const code = rpcErrorCode(cause);
   return code === "CONFLICT" || code === "NOT_FOUND";
 }
+
+/** The rules are one field: any row touched keeps the whole block of fees and terms as typed. */
+const SAME_DRAFT_FIELDS: SameFields<ProfileDraft> = {
+  name: sameTrimmed,
+  rules: (one, other) =>
+    profileDraftKey({ name: "", rules: one }) ===
+    profileDraftKey({ name: "", rules: other }),
+};
 
 interface KeptDraft {
   draft: ProfileDraft;
@@ -343,9 +354,26 @@ export function PaymentProfilesPage() {
     await loadProfiles();
     return serverRowsRef.current;
   }, [loadProfiles]);
+  // the fields and the version change in the same step: a new version never goes out with an old value nobody typed
+  const takeRereadProfile = useCallback(
+    (edited: PaymentProfileReadModel) => {
+      const row = serverRowsRef.current.find((item) => item.id === edited.id);
+      if (!row) {
+        return;
+      }
+      const opened = profileDraft(edited);
+      const reread = profileDraft(row);
+      editVersion.takeReread(edited, [row]);
+      setEditing(row);
+      setDraft((typed) =>
+        joinReread(SAME_DRAFT_FIELDS, { opened, reread, typed })
+      );
+    },
+    [editVersion.takeReread]
+  );
   // a version conflict means the list on screen is old: it is read now, the server has just answered; a create has no
-  // version to be old. "The list was updated" is said only after a read that came back; without it the person is told to
-  // update the list
+  // version to be old. What depends on the new list is said only after a read that came back; without it the person is
+  // told to update the list
   const failureTextAfterRead = useCallback(
     async (
       cause: unknown,
@@ -357,12 +385,13 @@ export function PaymentProfilesPage() {
           return CONFLICT_NOT_READ_TEXT;
         }
         if (edited) {
-          editVersion.takeReread(edited, serverRowsRef.current);
+          takeRereadProfile(edited);
+          return EDIT_CONFLICT_TEXT;
         }
       }
       return errorText(cause);
     },
-    [editVersion.takeReread, loadProfiles]
+    [loadProfiles, takeRereadProfile]
   );
   // an isolated cut (the Worker still answers): the list is read now, never the change sent again
   const readAgainIfAnswers = useCallback(() => {
