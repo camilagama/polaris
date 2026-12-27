@@ -10,6 +10,7 @@ import {
 import type { BillingEmailLink } from "../../billing/emails/content";
 import { subjectStore } from "../../billing/emails/format";
 import { emailColors } from "../../email-colors.generated";
+import { withoutBidiControls } from "../../email-store-name";
 import type { UnsubscribeHeaders } from "../../privacy/closure-notice-email";
 import { unsubscribeLink } from "../../tips-stop/unsubscribe-token";
 
@@ -70,15 +71,12 @@ export interface ActivationNoticeContent {
 
 export const ACTIVATION_SUBJECT_MAX = 40;
 
-// the bidirectional controls would let a name turn the text around it; nothing a store's name needs
-const BIDI_CONTROLS = /[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
-
 // what reads as nothing: a name of only these would leave a blank where the store goes
 const INVISIBLE = /[\p{Cf}\p{Z}\u3164\u115f\u1160\u2800]/gu;
 
 /** The store's name as the body reads it: one line, no bidirectional control, at most 24 graphemes and "…". */
 export function activationStoreName(name: string): string {
-  const cut = subjectStore(name.replaceAll(BIDI_CONTROLS, ""));
+  const cut = subjectStore(withoutBidiControls(name));
   if (cut.replaceAll(INVISIBLE, "").length === 0) {
     throw new RangeError("activation_notice_store_missing");
   }
