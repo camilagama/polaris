@@ -1,4 +1,5 @@
 import type { CustomerReadModel } from "@polaris/contracts";
+import { type SameFields, sameTrimmed } from "../lib/join-reread";
 import { isDraftChanged } from "../lib/unsent-work";
 
 export interface CustomerDraft {
@@ -13,6 +14,14 @@ export const emptyCustomerDraft: CustomerDraft = {
   name: "",
   notes: "",
   phone: "",
+};
+
+/** The save trims every field, so spaces at the ends are not a change. */
+export const SAME_CUSTOMER_FIELDS: SameFields<CustomerDraft> = {
+  email: sameTrimmed,
+  name: sameTrimmed,
+  notes: sameTrimmed,
+  phone: sameTrimmed,
 };
 
 export function draftOfCustomer(customer: CustomerReadModel): CustomerDraft {

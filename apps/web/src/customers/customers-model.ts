@@ -254,7 +254,10 @@ export function customerErrorMessage(
     return "Confira o nome e informe ao menos um telefone ou um e-mail completo.";
   }
   if (code === "CONFLICT") {
-    return "Os dados do cliente mudaram em outro lugar. A lista foi atualizada.";
+    // only an edit's save can be refused by a version, and its reread lands in the form, not only in the list
+    return action === "save"
+      ? "Os dados do cliente mudaram em outro lugar. O que você digitou foi mantido; confira e salve de novo."
+      : "Os dados do cliente mudaram em outro lugar. A lista foi atualizada.";
   }
   if (code === "NOT_FOUND") {
     return "O cliente não existe mais nesta loja.";

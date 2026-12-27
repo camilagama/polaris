@@ -25,7 +25,7 @@ const CUSTOMER_UPDATE_COMMAND = "customer.update";
 type CustomerUpdatePayload = CustomerPayload;
 
 export interface UpdateOfflineCustomerRequest {
-  /** What the customer looked like when the person started editing. */
+  /** The customer and the version the typed values are based on: the edit is applied only over that one. */
   current: Pick<LocalCustomerReadModel, "id" | "version">;
   deviceId: string;
   input: {
