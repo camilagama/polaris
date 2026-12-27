@@ -183,7 +183,7 @@ export function formatGoalDate(
   return formatCalendarDate(calendarDayInTimezone(date, timezone));
 }
 
-/** The date a goal turned final: when it settled, or, for a cancelled one, when it was cancelled. */
+/** The instant a goal turned final, as a day: when it settled, or was cancelled. Only a cancelled goal shows it: a missed one shows the end of its period. */
 export function goalFinalDate(
   goal: Pick<GoalReadModel, "settledAt" | "updatedAt">,
   timezone: string | null
