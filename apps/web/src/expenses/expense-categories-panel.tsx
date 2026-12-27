@@ -15,6 +15,7 @@ import {
   useConnectionOnline,
 } from "../lib/browser-connection";
 import { orpcClient } from "../lib/orpc";
+import { NOTHING_CHANGED_TEXT } from "../lib/nothing-changed-text";
 import { useEditVersion } from "../lib/use-edit-version";
 import {
   type CategoryDraft,
@@ -28,6 +29,7 @@ import { type CommandOutcome, useCommandRunner } from "./use-command-runner";
 import type { ExpenseCategoriesState } from "./use-expense-categories";
 import { FormDialogFrame } from "./form-dialog-frame";
 import { categoryFormOrigin, useFormDialog } from "./use-form-dialog";
+import { useUnansweredEdits } from "./use-unanswered-edits";
 import { ResultAlert } from "@/ui/result-notice";
 
 type CategoryView = "active" | "archived";
@@ -156,14 +158,16 @@ function useCategoryCommands({
   const { followOwnChange, keepUnconfirmed, start, takeReread, versionToSend } =
     useEditVersion(categoryContent);
   const rowsAfterCommit = useRowsAfterCommit(state.categories);
+  const { forget: forgetUnanswered, send: sendEdit } = useUnansweredEdits();
   // a refused rename whose reread lands after the form opened anew says nothing to that form
   const openings = useRef(0);
   const startEdit = useCallback(
     (category: ExpenseCategoryReadModel) => {
       openings.current += 1;
       start(category);
+      forgetUnanswered(category.id);
     },
-    [start]
+    [forgetUnanswered, start]
   );
 
   const readAfterDoubt = useCallback(
@@ -225,14 +229,21 @@ function useCategoryCommands({
           async () => {
             const expectedVersion = await versionToSend(category, readRows);
             try {
-              const result = await orpcClient.expense.renameCategory({
-                expectedVersion,
-                id: category.id,
-                name,
-                organizationId,
-              });
-              onUpsert(result.category, "update");
-              return `Categoria “${result.category.name}” renomeada.`;
+              const { answer, nothingChanged } = await sendEdit(
+                category.id,
+                "category-rename",
+                () =>
+                  orpcClient.expense.renameCategory({
+                    expectedVersion,
+                    id: category.id,
+                    name,
+                    organizationId,
+                  })
+              );
+              onUpsert(answer.category, "update");
+              return nothingChanged
+                ? NOTHING_CHANGED_TEXT
+                : `Categoria “${answer.category.name}” renomeada.`;
             } catch (error) {
               if (isWriteInDoubt(error, "category-rename")) {
                 keepUnconfirmed(category, name.trim());
@@ -259,6 +270,7 @@ function useCategoryCommands({
       readAfterDoubt,
       rowsAfterCommit,
       run,
+      sendEdit,
       settle,
       takeReread,
       versionToSend,

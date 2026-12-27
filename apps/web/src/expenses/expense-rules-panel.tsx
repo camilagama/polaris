@@ -35,6 +35,7 @@ import { quantityText } from "../lib/count-text";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { formatBrlAmount, formatCalendarDate } from "../lib/format";
 import { orpcClient } from "../lib/orpc";
+import { NOTHING_CHANGED_TEXT } from "../lib/nothing-changed-text";
 import { ListNote, LoadError } from "./expense-fields";
 import { focusNoticeIfFocusLost } from "./notice-focus";
 import { ExpenseRuleForm } from "./expense-rule-form";
@@ -47,6 +48,7 @@ import { type CommandOutcome, useCommandRunner } from "./use-command-runner";
 import { type ExpenseRulesState, useExpenseRules } from "./use-expense-rules";
 import { FormDialogFrame } from "./form-dialog-frame";
 import { useFormDialog } from "./use-form-dialog";
+import { useUnansweredEdits } from "./use-unanswered-edits";
 import { ResultAlert } from "@/ui/result-notice";
 
 interface ExpenseRulesPanelProps {
@@ -265,6 +267,7 @@ function useRuleCommands({
 }: RuleCommandsInput) {
   const { busy, clearFeedback, feedback, rereadConfirmer, run } =
     useCommandRunner();
+  const { forget: forgetUnanswered, send: sendEdit } = useUnansweredEdits();
 
   /** The notice of a write that may have been saved comes after this read, with the busy key still on. */
   const readAfterDoubt = useCallback(async () => {
@@ -296,18 +299,25 @@ function useRuleCommands({
           "rule-save",
           async () => {
             if (target) {
-              const result = await orpcClient.expense.updateRule({
-                amount: input.amount,
-                categoryId: input.categoryId,
-                description: input.description,
-                endsOn: input.endsOn,
-                expectedVersion: target.version,
-                id: target.id,
-                organizationId,
-                payee: input.payee,
-              });
-              upsert(result.rule);
-              return "Recorrente atualizada.";
+              const { answer, nothingChanged } = await sendEdit(
+                target.id,
+                "rule-save",
+                () =>
+                  orpcClient.expense.updateRule({
+                    amount: input.amount,
+                    categoryId: input.categoryId,
+                    description: input.description,
+                    endsOn: input.endsOn,
+                    expectedVersion: target.version,
+                    id: target.id,
+                    organizationId,
+                    payee: input.payee,
+                  })
+              );
+              upsert(answer.rule);
+              return nothingChanged
+                ? NOTHING_CHANGED_TEXT
+                : "Recorrente atualizada.";
             }
             upsert(
               await orpcClient.expense.createRule({ ...input, organizationId })
@@ -318,7 +328,7 @@ function useRuleCommands({
           readAfterDoubt
         )
       ),
-    [organizationId, readAfterDoubt, run, settle, upsert]
+    [organizationId, readAfterDoubt, run, sendEdit, settle, upsert]
   );
 
   /** `onAccepted` runs with the answer, before the reads that follow it: the new row can be opened during them. */
@@ -355,7 +365,14 @@ function useRuleCommands({
     [organizationId, readAfterDoubt, run, settle, upsert]
   );
 
-  return { busy, clearFeedback, feedback, save, toggle };
+  return {
+    busy,
+    clearFeedback,
+    feedback,
+    forgetUnanswered,
+    save,
+    toggle,
+  };
 }
 
 function RulesIntro() {
@@ -393,12 +410,13 @@ export function ExpenseRulesPanel({
   useLayoutEffect(() => {
     retryTitle.current = titleRef?.current ?? null;
   });
-  const { busy, clearFeedback, feedback, save, toggle } = useRuleCommands({
-    onChanged,
-    organizationId,
-    reload,
-    upsert,
-  });
+  const { busy, clearFeedback, feedback, forgetUnanswered, save, toggle } =
+    useRuleCommands({
+      onChanged,
+      organizationId,
+      reload,
+      upsert,
+    });
   // only the rules that are not on screen; a part never opened has asked for none
   useConnectionReturn(() => {
     if (state.error !== null && state.rules.length === 0) {
@@ -411,7 +429,22 @@ export function ExpenseRulesPanel({
     onOpen: clearFeedback,
     originOf: ruleFormOrigin,
   });
-  const { close: closeForm, editing, followOwnChange, openForm } = form;
+  const {
+    close: closeForm,
+    editing,
+    followOwnChange,
+    keepsEdit,
+    openForm,
+  } = form;
+  const handleEdit = useCallback(
+    (rule: ExpenseRuleReadModel) => {
+      if (!keepsEdit(rule.id)) {
+        forgetUnanswered(rule.id);
+      }
+      openForm(rule);
+    },
+    [forgetUnanswered, keepsEdit, openForm]
+  );
   const typingHeld = form.open || form.hasDraft;
   useEffect(() => {
     onTypingHeld?.(typingHeld);
@@ -498,7 +531,7 @@ export function ExpenseRulesPanel({
       </FormDialogFrame>
       <RuleList
         busyKey={busy}
-        onEdit={openForm}
+        onEdit={handleEdit}
         onRetry={handleRetry}
         onToggle={handleToggle}
         retryFocus={retryFocus}
