@@ -303,6 +303,8 @@ const EMAILS = [
   "mariafernanda.albuquerque.de.souza.cavalcanti@exemplo.com.br",
 ];
 const PHONES = ["1133334444", "11912345678"];
+/** The same two phones as the notice writes them, in the same order. */
+const SHOWN_PHONES = ["(11) 3333-4444", "(11) 91234-5678"];
 
 const candidates = EMAILS.flatMap((email, index) =>
   PHONES.map((phone, order) => ({
@@ -353,7 +355,9 @@ for (const width of WIDTHS) {
       readings.map((reading) => reading.text),
       "o texto lido traz os pontos entre os fatos, como o leitor de tela o recebe"
     ).toEqual(
-      candidates.map(({ customer }) => `${customer.phone} · ${customer.email}`)
+      EMAILS.flatMap((email) =>
+        SHOWN_PHONES.map((phone) => `${phone} · ${email}`)
+      )
     );
     report("possíveis repetidos", width, readings);
     expectNoDotAtTheEdge("possíveis repetidos", width, readings);

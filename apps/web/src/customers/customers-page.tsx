@@ -850,6 +850,8 @@ function CustomersScreen({
     (entered: number) => {
       setError(null);
       setNotice(importedNotice(entered));
+      // the search typed before the import would hide what entered
+      setQuery("");
       closeImport();
     },
     [closeImport]

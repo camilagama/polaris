@@ -102,20 +102,42 @@ async function releaseAll(workspaces: readonly LogoutWorkspace[]) {
   await Promise.all(workspaces.map((workspace) => workspace.release?.()));
 }
 
+export interface LogoutHold {
+  /**
+   * Asked once nothing is left to send and before anything is purged, the last moment the person can still stay
+   * with the device as it was.
+   */
+  hold?: (() => boolean) | undefined;
+}
+
+/** Nothing is left to send and nothing was purged: the caller asked to stop there. */
+export interface HeldLogout {
+  status: "held";
+}
+
 /** Tries to log out without losing anything: sends first, purges only what is empty. */
-export async function attemptLogout(
+export function attemptLogout(
   workspaces: readonly LogoutWorkspace[]
-): Promise<LogoutOutcome> {
+): Promise<LogoutOutcome>;
+export function attemptLogout(
+  workspaces: readonly LogoutWorkspace[],
+  options: LogoutHold
+): Promise<HeldLogout | LogoutOutcome>;
+export async function attemptLogout(
+  workspaces: readonly LogoutWorkspace[],
+  options: LogoutHold = {}
+): Promise<HeldLogout | LogoutOutcome> {
   try {
-    return await attemptLogoutUnreleased(workspaces);
+    return await attemptLogoutUnreleased(workspaces, options);
   } finally {
     await releaseAll(workspaces);
   }
 }
 
 async function attemptLogoutUnreleased(
-  workspaces: readonly LogoutWorkspace[]
-): Promise<LogoutOutcome> {
+  workspaces: readonly LogoutWorkspace[],
+  { hold }: LogoutHold
+): Promise<HeldLogout | LogoutOutcome> {
   const blocked: BlockedWorkspace[] = [];
   const clear: LogoutWorkspace[] = [];
   for (const workspace of workspaces) {
@@ -135,6 +157,9 @@ async function attemptLogoutUnreleased(
       workspaces.map((workspace) => workspace.scrub?.())
     );
     return { blocked, status: "blocked" };
+  }
+  if (hold?.()) {
+    return { status: "held" };
   }
   for (const workspace of clear) {
     // biome-ignore lint/performance/noAwaitInLoops: purged one by one so a failure names where it stopped
