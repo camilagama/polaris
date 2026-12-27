@@ -80,6 +80,8 @@ beforeEach(() => {
   mocks.offlineBuild = false;
   window.sessionStorage.clear();
   window.localStorage.clear();
+  // the shell's own reads stay on their way instead of reaching for a server
+  vi.stubGlobal("fetch", () => new Promise(() => undefined));
   assign = vi
     .spyOn(window.location, "assign")
     .mockImplementation(() => undefined);
@@ -87,6 +89,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
