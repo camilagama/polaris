@@ -319,9 +319,6 @@ function GoalCreateContent({
   const handleSubmit = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
-      if (!online) {
-        return;
-      }
       // what was sent stays on the form, even if the read after a refusal no longer offers it
       change({});
       const result = validateGoalDraft(shown, today);
@@ -333,7 +330,9 @@ function GoalCreateContent({
         }
         return;
       }
-      await onSave(result.input);
+      if (online) {
+        await onSave(result.input);
+      }
     },
     [change, onSave, online, shown, today]
   );
@@ -485,9 +484,6 @@ export function GoalEditForm({
   const handleSubmit = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
-      if (!online) {
-        return;
-      }
       const result = validateGoalEdit(goal.kind, { name, target });
       if (result.input === null) {
         setErrors(result.errors);
@@ -495,7 +491,9 @@ export function GoalEditForm({
         focusLater(() => document.getElementById(editId(goal, first))?.focus());
         return;
       }
-      await onSave(result.input);
+      if (online) {
+        await onSave(result.input);
+      }
     },
     [goal, name, onSave, online, target]
   );

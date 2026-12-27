@@ -201,6 +201,21 @@ describe("Nova meta sem conexão", () => {
     expectReleased(screen.getByRole("button", { name: "Criar meta" }));
   });
 
+  it("sem conexão o Enter ainda aponta o campo que falta, e não envia", async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn(() => Promise.resolve(true));
+    renderCreate(onSave);
+    goOffline();
+    const target = screen.getByRole("textbox", TARGET_FIELD);
+
+    await user.type(target, "{Enter}");
+
+    await waitFor(() =>
+      expect(target.getAttribute("aria-invalid")).toBe("true")
+    );
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
   it("Cancelar continua valendo sem conexão", async () => {
     const user = userEvent.setup();
     const onCancel = vi.fn();
