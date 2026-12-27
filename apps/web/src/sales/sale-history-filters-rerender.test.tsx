@@ -9,6 +9,12 @@ import {
   historyListRequest,
 } from "./sale-history-model";
 
+// the pill that leaves is taken out at once, with no exit animation left running between cases
+vi.mock("../lib/motion-level", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lib/motion-level")>()),
+  useMotionLevel: () => "none",
+}));
+
 const TODAY = "2026-11-20";
 const PERIOD_BUTTON = /^Período/;
 const PERIOD_TO_14 = /^Período: .*14\/10.*, editar$/;
@@ -43,12 +49,12 @@ describe("a conexão muda com o Histórico aberto", () => {
     expect(
       screen.queryByRole("button", { name: QUERY_PILL_EDITABLE })
     ).toBeNull();
-    expect(
-      screen
-        .getByRole("button", { name: QUERY_PILL })
-        .getAttribute("aria-disabled")
-    ).toBe("true");
-    expect(screen.getByText("Precisa de conexão")).toBeTruthy();
+    const pill = screen.getByRole("button", { name: QUERY_PILL });
+    expect(pill.getAttribute("aria-disabled")).toBe("true");
+    const reason = pill.getAttribute("aria-describedby") ?? "";
+    expect(document.getElementById(reason)?.textContent).toBe(
+      "Precisa de conexão"
+    );
   });
 
   it("volta: a pílula volta a ser editável", () => {

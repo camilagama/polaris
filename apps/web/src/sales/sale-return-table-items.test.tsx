@@ -1,11 +1,5 @@
 // @vitest-environment happy-dom
-import {
-  cleanup,
-  configure,
-  fireEvent,
-  render,
-  screen,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReturnTableRow } from "./sale-return-model";
 
@@ -13,8 +7,7 @@ vi.mock("../lib/orpc", () => ({ orpcClient: { sale: { return: vi.fn() } } }));
 
 const { SaleReturnPanel } = await import("./sale-return-panel");
 
-// the whole dialog mounts here: on a busy machine it takes more than the default second
-configure({ asyncUtilTimeout: 5000 });
+// the whole dialog mounts here: on a busy machine a case takes more than the default
 vi.setConfig({ testTimeout: 30_000 });
 
 const RETURNED_FIELDS = /^Devolver agora/;
@@ -107,7 +100,7 @@ describe("a devolução com mais de um item", () => {
     expect(returnedField(SHIRT).value).toBe("2");
   });
 
-  it("o erro da quantidade sai no item errado, não no primeiro", () => {
+  it("o erro sai no item com a quantidade errada, não no primeiro", () => {
     renderPanel([MUG, SHIRT]);
     type(returnedField(SHIRT), "9");
 

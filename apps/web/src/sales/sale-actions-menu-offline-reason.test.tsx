@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SaleActionsMenu } from "./sale-actions-menu";
 
-const BLOCKED = "Esta venda já tem devoluções.";
+const BLOCKED = "A venda já tem devoluções";
 
 afterEach(cleanup);
 
