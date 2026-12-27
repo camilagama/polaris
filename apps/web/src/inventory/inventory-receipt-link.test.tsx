@@ -104,6 +104,8 @@ function renderPage(
 }
 
 beforeEach(() => {
+  // the click on a link of the list writes in the entry of the history: each test starts on its own
+  window.history.replaceState(null, "", "/inventory");
   mocks.navigate.mockReset();
   mocks.online = true;
   mocks.workspaceOnline = true;

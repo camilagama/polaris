@@ -74,6 +74,11 @@ export function useFormDialog<T extends Versioned, D>({
     },
     [keep]
   );
+  /** True while what is kept for an edit is what was typed on this item. */
+  const keepsEdit = useCallback(
+    (id: string) => drafts.current.edit?.key === id,
+    []
+  );
   /** "Cancelar", a saved form: the form closes and what was typed is thrown away. */
   const close = useCallback(() => {
     keep(null);
@@ -147,6 +152,7 @@ export function useFormDialog<T extends Versioned, D>({
     formKey,
     /** Some form of this part keeps something typed, open or closed. */
     hasDraft,
+    keepsEdit,
     keptDraft,
     onDraftChange,
     open,

@@ -25,6 +25,7 @@ import { SessionEndedNotice } from "../app-shell/session-ended-notice";
 import { focusIsLost } from "../lib/focus";
 import { signInPath } from "../lib/sign-in-path";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
+import { OFFLINE_RUNTIME_ENABLED } from "../offline/runtime/enabled";
 import { useLogout } from "../offline/runtime/logout-control";
 import {
   BlockedPanel,
@@ -71,7 +72,7 @@ import {
 } from "./password-texts";
 
 const ACCOUNT_SECURITY_PATH = tabHref("account", "senha");
-/** A live but old login: "Sair" (the queue protected first), then back here, as the Aparelhos tab does. */
+/** A live but old login: "Sair" (a queue of this device protected first), then back here, as the Aparelhos tab does. */
 const SIGN_IN_AGAIN = signInPath({
   reason: "recente",
   returnTo: ACCOUNT_SECURITY_PATH,
@@ -116,7 +117,7 @@ export function CancelLink() {
 
 function RecentLoginRequired() {
   const { logout, signOutRef } = useKeepFocusOnSignOut(
-    useLogout(SIGN_IN_AGAIN)
+    useLogout(SIGN_IN_AGAIN, { endsWithoutRuntime: !OFFLINE_RUNTIME_ENABLED })
   );
   return (
     <>

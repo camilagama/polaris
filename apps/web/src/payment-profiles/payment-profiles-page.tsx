@@ -2,7 +2,6 @@ import type { PaymentProfileReadModel } from "@polaris/contracts";
 import PlusIcon from "lucide-react/dist/esm/icons/plus";
 import {
   type FormEvent,
-  type RefObject,
   useCallback,
   useEffect,
   useRef,
@@ -32,6 +31,7 @@ import {
   rpcErrorCode,
 } from "../lib/rpc-error";
 import { useHoldSwap } from "../lib/unsent-work";
+import { useEditVersion } from "../lib/use-edit-version";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { useIsMobile } from "../lib/use-mobile";
 import {
@@ -135,103 +135,9 @@ export function errorText(
   return fallback;
 }
 
-/** A save with no certain answer: what it sent, on which version. */
-interface UnconfirmedSave {
-  content: string;
-  version: number;
-}
-
-/** What an edit learned since its form opened: the version the next save sends, and its saves with no certain answer. */
-interface EditTrail {
-  id: string;
-  unconfirmed: UnconfirmedSave[];
-  version: number;
-}
-
-function trailOf(
-  trail: EditTrail | null,
-  editing: PaymentProfileReadModel
-): EditTrail {
-  return trail?.id === editing.id
-    ? trail
-    : { id: editing.id, unconfirmed: [], version: editing.version };
-}
-
-/**
- * A row one version past a save and holding what it sent is that save: its version is the one to send. Further ahead,
- * someone else wrote in between, even if the content went back to what was sent.
- */
-function followOwnSave(
-  trail: EditTrail,
-  rows: PaymentProfileReadModel[]
-): EditTrail {
-  const row = rows.find((profile) => profile.id === trail.id);
-  if (!row) {
-    return trail;
-  }
-  const content = savedContentKey(profileDraft(row));
-  const own = trail.unconfirmed.some(
-    (save) => save.version + 1 === row.version && save.content === content
-  );
-  return own ? { ...trail, version: row.version } : trail;
-}
-
-/**
- * The version an edit sends: the one of the row its form opened on, until the person is told that it changed, or their
- * own save with no certain answer is found on the row.
- */
-function useEditVersion(
-  loadProfiles: () => Promise<boolean>,
-  rowsRef: RefObject<PaymentProfileReadModel[]>
-) {
-  const trailRef = useRef<EditTrail | null>(null);
-  const forget = useCallback(() => {
-    trailRef.current = null;
-  }, []);
-  const versionToSend = useCallback(
-    async (editing: PaymentProfileReadModel) => {
-      let trail = trailOf(trailRef.current, editing);
-      // that save may be on the row already: the list is read before the change is sent again; if this read fails, the
-      // last one that came back still says it, and the server refuses a version that moved since
-      if (trail.unconfirmed.length > 0) {
-        await loadProfiles();
-        trail = followOwnSave(trail, rowsRef.current);
-        trailRef.current = trail;
-      }
-      return trail.version;
-    },
-    [loadProfiles, rowsRef]
-  );
-  /** Taken once, from the reread the person is told about: a later change is warned about again. */
-  const takeReread = useCallback(
-    (editing: PaymentProfileReadModel) => {
-      const row = rowsRef.current.find((profile) => profile.id === editing.id);
-      if (row) {
-        trailRef.current = {
-          id: row.id,
-          unconfirmed: [],
-          version: row.version,
-        };
-      }
-    },
-    [rowsRef]
-  );
-  const keepUnconfirmed = useCallback(
-    (editing: PaymentProfileReadModel | null, sent: string) => {
-      if (editing) {
-        const trail = trailOf(trailRef.current, editing);
-        trailRef.current = {
-          ...trail,
-          unconfirmed: [
-            ...trail.unconfirmed,
-            { content: sent, version: trail.version },
-          ],
-        };
-      }
-    },
-    []
-  );
-  return { forget, keepUnconfirmed, takeReread, versionToSend };
+/** What a save writes of a profile, to tell the row an unconfirmed save left from one written by someone else. */
+function profileContent(profile: PaymentProfileReadModel): string {
+  return savedContentKey(profileDraft(profile));
 }
 
 /** A restore refused for a version that moved or a profile that is gone cannot be sent again: the same "Desfazer" would fail the same way. */
@@ -432,7 +338,11 @@ export function PaymentProfilesPage() {
   useEffect(() => {
     loadProfiles().catch(() => undefined);
   }, [loadProfiles]);
-  const editVersion = useEditVersion(loadProfiles, serverRowsRef);
+  const editVersion = useEditVersion(profileContent);
+  const readServerRows = useCallback(async () => {
+    await loadProfiles();
+    return serverRowsRef.current;
+  }, [loadProfiles]);
   // a version conflict means the list on screen is old: it is read now, the server has just answered; a create has no
   // version to be old. "The list was updated" is said only after a read that came back; without it the person is told to
   // update the list
@@ -447,7 +357,7 @@ export function PaymentProfilesPage() {
           return CONFLICT_NOT_READ_TEXT;
         }
         if (edited) {
-          editVersion.takeReread(edited);
+          editVersion.takeReread(edited, serverRowsRef.current);
         }
       }
       return errorText(cause);
@@ -626,7 +536,10 @@ export function PaymentProfilesPage() {
         const name = draft.name.trim();
         if (editing) {
           await orpcClient.paymentProfile.update({
-            expectedVersion: await editVersion.versionToSend(editing),
+            expectedVersion: await editVersion.versionToSend(
+              editing,
+              readServerRows
+            ),
             id: editing.id,
             name,
             organizationId,
@@ -683,6 +596,7 @@ export function PaymentProfilesPage() {
       profiles,
       failureTextAfterRead,
       readAgainIfAnswers,
+      readServerRows,
     ]
   );
   const editProfile = useCallback(

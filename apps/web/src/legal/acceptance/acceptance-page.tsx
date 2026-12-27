@@ -25,6 +25,7 @@ import { orpcClient } from "../../lib/orpc";
 import { readWithRetry } from "../../lib/read-with-retry";
 import { signInPath } from "../../lib/sign-in-path";
 import { useFocusTitleWhenGone } from "../../lib/use-focus-title-when-gone";
+import { OFFLINE_RUNTIME_ENABLED } from "../../offline/runtime/enabled";
 import { SignedInAs } from "../../offline/runtime/logout-control";
 import { IdleRuntimeProvider } from "../../offline/runtime/runtime-provider";
 import {
@@ -446,7 +447,7 @@ export function AcceptancePage() {
       {/* after the read: under a body whose height is not known yet, the line would be pushed down when it comes */}
       {load.status === "loading" ? null : (
         <IdleRuntimeProvider>
-          <SignedInAs />
+          <SignedInAs endsWithoutRuntime={!OFFLINE_RUNTIME_ENABLED} />
         </IdleRuntimeProvider>
       )}
     </EntryScreen>

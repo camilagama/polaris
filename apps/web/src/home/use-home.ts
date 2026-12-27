@@ -89,6 +89,8 @@ export interface HomeFigures {
   today: string;
 }
 
+type BlockKey = "checklist" | "figures" | "goals" | "rhythm" | "stock";
+
 /** The checklist of a store that never sold, or null when the store sold (or it is not known). */
 export interface HomeChecklist {
   firstProductId: string | null;
@@ -111,6 +113,8 @@ export interface HomeState {
     unknownCost: BalancesPage | null;
     withoutStock: BalancesPage;
   }>;
+  /** The blocks still showing what was read before because "Atualizar" could not read them again. */
+  unrefreshed: readonly BlockKey[];
 }
 
 const LOADING: HomeState = {
@@ -121,6 +125,7 @@ const LOADING: HomeState = {
   rhythm: { status: "loading" },
   sessionRefused: false,
   stock: { status: "loading" },
+  unrefreshed: [],
 };
 
 const PAGE = 100;
@@ -142,6 +147,34 @@ function refusesCopy(error: unknown): boolean {
   return (
     rpcErrorCode(error) === "FORBIDDEN" && !isLegalAcceptanceRefusal(error)
   );
+}
+
+function withoutBlock(
+  blocks: readonly BlockKey[],
+  key: BlockKey
+): readonly BlockKey[] {
+  return blocks.includes(key)
+    ? blocks.filter((block) => block !== key)
+    : blocks;
+}
+
+/**
+ * The state after a read that failed and left the block's old data on the screen. Only the person's own "Atualizar"
+ * marks it as not updated (a read nobody asked for stays silent), and a refusal is not a failure to update.
+ */
+function afterKeptFailure(
+  now: HomeState,
+  key: BlockKey,
+  error: unknown,
+  asked: boolean
+): HomeState {
+  let { unrefreshed } = now;
+  if (refusesCopy(error)) {
+    unrefreshed = withoutBlock(unrefreshed, key);
+  } else if (asked && !unrefreshed.includes(key)) {
+    unrefreshed = [...unrefreshed, key];
+  }
+  return unrefreshed === now.unrefreshed ? now : { ...now, unrefreshed };
 }
 
 /** Keeps the copy only with the runtime on, for a role that reads the results, and never while the session ends. */
@@ -540,6 +573,8 @@ export function useHome(
   // one ticket for the figures and what hangs on them (checklist, stock), one for the goals: a retry of one block
   // makes the answers of that block still on the way stale, never the other's
   const sequence = useRef({ goals: 0, numbers: 0 });
+  // the tickets of the last "Atualizar": a newer read of a block makes the answer of that tap stale
+  const tapped = useRef({ goals: 0, numbers: 0 });
   const lastReadAt = useRef(0);
   // the server's clock minus the device's, from the last answer: the turn of the day follows the server
   const skew = useRef(0);
@@ -549,13 +584,14 @@ export function useHome(
 
   /** Sets a block, if the answer is of the newest read; a refusal of the session goes to the shell instead. */
   const settle = useCallback(
-    <K extends "checklist" | "figures" | "goals" | "rhythm" | "stock">(
+    <K extends BlockKey>(
       ticket: number,
       key: K,
       outcome: { block: HomeState[K] } | { error: unknown },
       keep = false
     ) => {
-      if (ticket !== sequence.current[key === "goals" ? "goals" : "numbers"]) {
+      const group = key === "goals" ? "goals" : "numbers";
+      if (ticket !== sequence.current[group]) {
         return;
       }
       // the copies go with the 401 in `orpc.ts` (`endSessionHere`); the missing acceptance keeps them
@@ -574,11 +610,16 @@ export function useHome(
         setState((now) => ({ ...now, copyRefused: true }));
       }
       const block = "block" in outcome ? outcome.block : failed(outcome.error);
+      const asked = ticket === tapped.current[group];
       // a refresh that fails leaves the figures read before on the screen: they are still the last confirmed ones
       setState((now) =>
         "error" in outcome && keep && now[key].status === "ready"
-          ? now
-          : { ...now, [key]: block }
+          ? afterKeptFailure(now, key, outcome.error, asked)
+          : {
+              ...now,
+              [key]: block,
+              unrefreshed: withoutBlock(now.unrefreshed, key),
+            }
       );
     },
     [organizationId]
@@ -907,7 +948,12 @@ export function useHome(
         return null;
       }
       lastReadAt.current = Date.now();
-      setState((now) => ({ ...now, sessionRefused: false }));
+      // an opening (of this store or another) has nothing from before that could be out of date
+      setState((now) => ({
+        ...now,
+        sessionRefused: false,
+        unrefreshed: keep ? now.unrefreshed : [],
+      }));
       const figures = loadNumbersAndStock(keep, force);
       loadGoalsAgain(keep);
       return figures;
@@ -933,6 +979,7 @@ export function useHome(
     }
     const read = loadAll(true, true);
     if (read) {
+      tapped.current = { ...sequence.current };
       setReloading(true);
       read.finally(() => setReloading(false)).catch(() => undefined);
     }
@@ -1007,6 +1054,8 @@ export function useHome(
   return {
     online,
     reads,
+    /** "Atualizar" left some block with what was read before; the next read of it that works clears this. */
+    refreshFailed: state.unrefreshed.length > 0,
     reload,
     reloading,
     retryFigures,

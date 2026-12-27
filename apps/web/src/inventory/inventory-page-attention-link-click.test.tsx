@@ -85,6 +85,7 @@ const WITHOUT_STOCK_LINK = {
 const UNKNOWN_COST_LINK = { name: attentionLinkName("2 sem custo") };
 
 beforeEach(() => {
+  window.history.replaceState(null, "", "/inventory");
   stock.setFilters.mockReset();
   stock.links = stockAttentionLinks({
     unknownCost: { count: 2, more: false },
