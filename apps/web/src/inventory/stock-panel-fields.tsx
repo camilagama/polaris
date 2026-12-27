@@ -337,7 +337,7 @@ export function LockedNotice({
             <p>
               <strong>Este movimento pode já ter sido registrado.</strong> Se
               você descartar e refizer, ele pode ficar duplicado. Descarte só
-              depois de conferir o saldo e o histórico.
+              depois de conferir o saldo e o último movimento.
             </p>
             <div className="flex flex-wrap gap-3">
               <Button onClick={onDiscardCancel} type="button" variant="outline">
