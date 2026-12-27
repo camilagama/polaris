@@ -268,7 +268,7 @@ describe("o catálogo público: interruptor, produtos e plano", () => {
     expect(save.hasAttribute("disabled")).toBe(false);
   });
 
-  it("a falha do interruptor aparece só no bloco do catálogo, a página é lida de novo e o formulário não volta ao do servidor", async () => {
+  it("a falha do interruptor aparece só no bloco do catálogo, a página é lida de novo e o campo não mexido mostra o do servidor", async () => {
     const refusal = Object.assign(new Error("recusado"), { code: "CONFLICT" });
     const message = publicCatalogErrorMessage(refusal, "switch");
     expect(message).not.toBe("");
@@ -303,7 +303,7 @@ describe("o catálogo público: interruptor, produtos e plano", () => {
     expect(screen.queryByText("Catálogo ligado.")).toBeNull();
     expect(
       (screen.getByLabelText("Nome público") as HTMLInputElement).value
-    ).toBe("Loja");
+    ).toBe("Loja no servidor");
   });
 
   it("no plano sem catálogo a página avisa, o salvar do perfil lê o aviso e não chama o servidor, e o produto já escolhido ainda sai", async () => {

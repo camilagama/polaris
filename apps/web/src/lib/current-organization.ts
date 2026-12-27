@@ -27,6 +27,7 @@ import {
   selectOrganization,
   writePreferredOrganizationId,
 } from "./current-organization-model";
+import { CurrentStoreContext } from "./current-store-context";
 import { orpcClient } from "./orpc";
 import { clearPaymentProfileCaches } from "./payment-profile-cache";
 import { clearStockSettingsCaches } from "./stock-settings-cache";
@@ -193,7 +194,16 @@ export function OrganizationProvider({ children }: OrganizationProviderProps) {
     () => ({ billingSelfService, load, mediaThumbs, reload, select }),
     [billingSelfService, load, mediaThumbs, reload, select]
   );
-  return createElement(OrganizationContext.Provider, { value }, children);
+  const shown = load.status === "ready" ? load.current : null;
+  const store = useMemo(
+    () => shown && { organizationId: shown.id, timezone: shown.timezone },
+    [shown]
+  );
+  return createElement(
+    OrganizationContext.Provider,
+    { value },
+    createElement(CurrentStoreContext.Provider, { value: store }, children)
+  );
 }
 
 /** The load state of the organization, for the shell that gates the pages. */
