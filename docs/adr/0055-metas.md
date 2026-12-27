@@ -25,7 +25,7 @@ O plano (PR70) pede o agregado de meta, com os tipos vendas líquidas, resultado
 ## Consequências
 
 - Uma meta concluída é um fato: mostra o valor com que foi concluída, não o que o período fechou depois. O painel dos números continua mostrando a verdade corrente do período.
-- Ler as metas escreve (como a semeadura das categorias e a geração das recorrências): a leitura exige a capability e custa uma transação a mais quando há metas ativas.
+- Ler as metas escreve (como a semeadura das categorias e a geração das recorrências): a leitura exige a capability e custa uma transação a mais quando há metas ativas. Antes de encerrar uma meta de resultado operacional, a recorrente vencida é gerada ([ADR 0052](0052-despesas-recorrentes.md)).
 - Uma meta de resultado operacional pode ser concluída por um mês com poucas despesas lançadas; o aviso de qualidade do painel continua valendo e a meta herda a incerteza do resultado.
 - Metas por mês sem sobreposição não são impostas: duas metas do mesmo tipo e período são permitidas (por exemplo, uma ambiciosa e uma mínima).
 

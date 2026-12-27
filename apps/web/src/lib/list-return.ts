@@ -90,7 +90,8 @@ function isForThisPerson(
  * the step back to an entry that was left, while the server says who is signed in); otherwise what was left there.
  * `remember` keeps the choice right before the list is left; `rememberOnLink` does it for a plain click on a link of the
  * list. Both write in the current entry of the history, so they need it to be the list's: a dialog on the phone has an
- * entry of its own, and a way out of a dialog calls `remember` after that entry is gone.
+ * entry of its own, so `rememberOnLink` leaves the links of a dialog alone, and a way out of a dialog calls `remember`
+ * after that entry is gone (`list-return-leave.ts`).
  */
 export function useListReturn(list: string, organizationId: string) {
   const isMine = useCallback(
@@ -153,7 +154,7 @@ export function useListReturn(list: string, organizationId: string) {
       if (wasErased() && userId === null) {
         return;
       }
-      const id = uuidv7();
+      const id = markedId() ?? uuidv7();
       const stored: StoredReturn = {
         filter,
         list,
@@ -175,6 +176,8 @@ export function useListReturn(list: string, organizationId: string) {
         event.target instanceof Element ? event.target.closest("a") : null;
       if (
         link &&
+        // a dialog is drawn outside the list's element, though its clicks come up through it
+        event.currentTarget.contains(link) &&
         isPlainClick(event) &&
         !link.target &&
         !link.hasAttribute("download") &&
