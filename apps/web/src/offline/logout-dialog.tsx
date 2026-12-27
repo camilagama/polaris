@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { countText, pluralWord } from "@/lib/count-text";
 import { escapeKeeps } from "@/lib/escape-keeps";
 import { Block } from "@/ui/block";
@@ -60,6 +67,32 @@ function discardText(sending: number, total: number): string {
   return `${apaga} ${encerra} ${sentText(sending, total)}`;
 }
 
+function LeavingPanel({
+  children,
+  description,
+  title,
+}: {
+  children: ReactNode;
+  description: ReactNode;
+  title: string;
+}) {
+  const descriptionId = useId();
+  return (
+    <Block
+      aria-describedby={descriptionId}
+      className="font-sans"
+      role="alertdialog"
+      title={title}
+      variant="plain"
+    >
+      <p className="text-muted-foreground" id={descriptionId}>
+        {description}
+      </p>
+      {children}
+    </Block>
+  );
+}
+
 export function LogoutDialog({
   blocked,
   busy = false,
@@ -105,18 +138,16 @@ export function LogoutDialog({
   );
 
   return (
-    <Block
-      aria-describedby="logout-description"
-      className="font-sans"
-      role="alertdialog"
+    <LeavingPanel
+      description={
+        <>
+          Este aparelho guarda {countText(total, "alteração", "alterações")} que
+          o Polaris ainda não recebeu. Se você sair agora sem enviar,{" "}
+          {pluralWord(total, "ela se perde", "elas se perdem")}.
+        </>
+      }
       title="Trabalho não enviado"
-      variant="plain"
     >
-      <p className="text-muted-foreground" id="logout-description">
-        Este aparelho guarda {countText(total, "alteração", "alterações")} que o
-        Polaris ainda não recebeu. Se você sair agora sem enviar,{" "}
-        {pluralWord(total, "ela se perde", "elas se perdem")}.
-      </p>
       <ul className="m-0 grid list-none gap-1.5 p-0 text-support">
         {blocked.map((item) => (
           <li key={item.label}>
@@ -190,6 +221,46 @@ export function LogoutDialog({
           </Button>
         </div>
       )}
-    </Block>
+    </LeavingPanel>
+  );
+}
+
+/**
+ * Asked before "Sair" drops the mark of a sale sent with no answer, which is what keeps the same cart typed again
+ * from being recorded twice.
+ */
+export function UnansweredSaleDialog({
+  busy = false,
+  onCancel,
+  onLeave,
+}: {
+  busy?: boolean;
+  onCancel: () => void;
+  onLeave: () => void;
+}) {
+  return (
+    <LeavingPanel
+      description="A última venda não teve resposta e pode já ter sido registrada. Se sair, confira o Histórico antes de registrar de novo."
+      title="Sair com uma venda sem confirmação?"
+    >
+      <div className="grid gap-3">
+        <Button
+          disabled={busy}
+          onClick={onCancel}
+          type="button"
+          variant="outline"
+        >
+          Ficar conectado
+        </Button>
+        <Button
+          disabled={busy}
+          onClick={onLeave}
+          type="button"
+          variant="destructive"
+        >
+          Sair mesmo assim
+        </Button>
+      </div>
+    </LeavingPanel>
   );
 }

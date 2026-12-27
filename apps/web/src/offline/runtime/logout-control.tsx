@@ -1,13 +1,22 @@
 import LogOutIcon from "lucide-react/dist/esm/icons/log-out";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
 import { ResultAlert } from "@/ui/result-notice";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { useSignedInEmail } from "../../app-shell/signed-in-email";
 import { browserConnection } from "../../lib/browser-connection";
+import {
+  type CurrentStore,
+  CurrentStoreContext,
+} from "../../lib/current-store-context";
 import { orpcClient } from "../../lib/orpc";
 import { logoutDestination, type SignInReason } from "../../lib/sign-in-path";
+import {
+  readSaleAttemptState,
+  sessionStorageOrNull,
+} from "../../sales/sale-attempt-storage";
+import { peekSaleDraft } from "../../sales/sale-draft-storage";
 import { INLINE_LINK } from "../../sign-in/entry-ui";
 import type { BlockedWorkspace } from "../logout-guard";
 import { type LeavePath, leaveAfterSignOut } from "./leave-browser";
@@ -66,6 +75,40 @@ function dependenciesFor(
     : logoutDependencies(runtime, effects);
 }
 
+/**
+ * Whether this store has a sale sent with no answer, alive as Vender would read it: its cart in the draft keeps it
+ * past the age limit. A read that fails never keeps the person from leaving.
+ */
+function hasUnansweredSale(store: CurrentStore | null): boolean {
+  if (!store) {
+    return false;
+  }
+  try {
+    const storage = sessionStorageOrNull();
+    const now = new Date();
+    const draft = peekSaleDraft(
+      storage,
+      store.organizationId,
+      now,
+      store.timezone
+    );
+    const attempt = readSaleAttemptState(
+      storage,
+      store.organizationId,
+      now,
+      draft.kind === "restored" ? draft.draft.startedAt : null
+    );
+    return attempt?.unsettled === true;
+  } catch {
+    return false;
+  }
+}
+
+/** "Sair" stopped to ask about a sale with no answer: this is the person's yes. */
+export interface UnansweredSale {
+  leaveAnyway: () => void;
+}
+
 interface LogoutOptions {
   /**
    * Without the runtime the session just ends. A screen passes it only where nothing of the device can be lost:
@@ -78,14 +121,18 @@ interface LogoutOptions {
 /**
  * The protected logout as a hook: "Sair" uses it to go home, the devices screen
  * to go to the sign-in screen (its "Entrar de novo" while the session is still
- * alive). Same guard, same dialog, only the destination changes.
+ * alive). Same guard, same dialogs, only the destination changes.
  */
 export function useLogout(
   destination: LeavePath,
   { endsWithoutRuntime = false }: LogoutOptions = {}
 ) {
   const runtime = useOfflineRuntime();
-  const [blocked, setBlocked] = useState<BlockedWorkspace[] | null>(null);
+  const store = useContext(CurrentStoreContext);
+  // what stands between "Sair" and the end of the session: work to send, or a sale the person has to hear about
+  const [blocked, setBlocked] = useState<
+    BlockedWorkspace[] | UnansweredSale | null
+  >(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -110,6 +157,7 @@ export function useLogout(
         setMessage(
           "Não foi possível verificar o trabalho guardado neste aparelho agora. Tente novamente com conexão, depois que o app terminar de abrir."
         );
+        setBusy(false);
         return;
       }
       setBusy(true);
@@ -118,6 +166,15 @@ export function useLogout(
         const result = await action(deps);
         if (result.status === "blocked") {
           setBlocked(result.blocked);
+        } else if (result.status === "held") {
+          setBlocked({
+            // the queue is checked again, the sale is not asked about again
+            leaveAnyway: () => {
+              // at once: "Ficar conectado" must not answer while the device is read again
+              setBusy(true);
+              run(startLogout).catch(() => undefined);
+            },
+          });
         } else if (result.status === "sign_out_failed") {
           setBlocked(null);
           setMessage(
@@ -134,8 +191,13 @@ export function useLogout(
   );
 
   const handleLogout = useCallback(() => {
-    run(startLogout).catch(() => undefined);
-  }, [run]);
+    run((deps) =>
+      startLogout({
+        ...deps,
+        holdBeforePurge: () => hasUnansweredSale(store),
+      })
+    ).catch(() => undefined);
+  }, [run, store]);
   const handleDiscard = useCallback(() => {
     run(discardAndLeave).catch(() => undefined);
   }, [run]);
@@ -166,7 +228,7 @@ interface LogoutNoticesProps {
 }
 
 /**
- * What a logout has to say after "Sair": the message of a failure and the dialog of the work this device would lose.
+ * What a logout has to say after "Sair": the message of a failure and the dialog of what leaving would lose.
  * It lives with the hook, never inside a menu that closes on the click: the answer
  * may come after the menu has closed, and a logout that failed must never be silent.
  */

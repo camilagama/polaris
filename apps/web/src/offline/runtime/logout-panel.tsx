@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from "react";
 import { focusIsLost } from "../../lib/focus";
-import { LogoutDialog } from "../logout-dialog";
+import { LogoutDialog, UnansweredSaleDialog } from "../logout-dialog";
 import type { Logout } from "./logout-control";
 
 interface BlockedPanelProps {
@@ -10,9 +10,9 @@ interface BlockedPanelProps {
 }
 
 /**
- * The dialog of the work this device would lose, in a box that takes the focus when it opens. The button that was
- * pressed goes disabled while the sign-out runs, so the focus waits on the box; the page that draws it with its own
- * message uses this directly.
+ * The dialog of what leaving would lose (work not sent, or a sale with no answer), one at a time, in a box that
+ * takes the focus when it opens. The button that was pressed goes disabled while the sign-out runs, so the focus waits
+ * on the box; the page that draws it with its own message uses this directly.
  */
 export function BlockedPanel({
   logout,
@@ -35,20 +35,34 @@ export function BlockedPanel({
     boxRef.current?.focus();
     discard();
   }, [discard]);
+  const leaveFromPanel = useCallback(() => {
+    if (blocked && !Array.isArray(blocked)) {
+      boxRef.current?.focus();
+      blocked.leaveAnyway();
+    }
+  }, [blocked]);
   if (!blocked) {
     return null;
   }
   return (
     <div className="focus-ring" ref={boxRef} tabIndex={-1}>
-      <LogoutDialog
-        blocked={blocked}
-        busy={busy}
-        errorMessage={null}
-        onCancel={cancel}
-        onDiscard={discardFromPanel}
-        onRetry={retryFromPanel}
-        onShowAttention={inAttentionPage ? undefined : showAttention}
-      />
+      {Array.isArray(blocked) ? (
+        <LogoutDialog
+          blocked={blocked}
+          busy={busy}
+          errorMessage={null}
+          onCancel={cancel}
+          onDiscard={discardFromPanel}
+          onRetry={retryFromPanel}
+          onShowAttention={inAttentionPage ? undefined : showAttention}
+        />
+      ) : (
+        <UnansweredSaleDialog
+          busy={busy}
+          onCancel={cancel}
+          onLeave={leaveFromPanel}
+        />
+      )}
     </div>
   );
 }
