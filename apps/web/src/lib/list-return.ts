@@ -143,7 +143,6 @@ export function useListReturn(list: string, organizationId: string) {
       if (wasErased() && userId === null) {
         return;
       }
-      // kept twice on the way out of the same entry, it stays one
       const id = markedId() ?? uuidv7();
       const stored: StoredReturn = {
         filter,

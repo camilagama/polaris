@@ -501,7 +501,6 @@ function toKeep(state: ProductsReturn): ProductsReturn | null {
 
 const keepChoice = () => undefined;
 
-/** What `?arquivados=1` does: back on an entry that was left, what was chosen there wins over the address. */
 function archivedOfAddress(restored: boolean, show: () => void): () => void {
   return restored ? keepChoice : show;
 }
@@ -592,7 +591,6 @@ const FREEABLE_LINE: Record<
   archived: "plain",
 };
 
-/** What the list starts with: what was left in it, or the list as the menu opens it. */
 function listStartOf(asLeft: ListOpening | null) {
   return {
     query: asLeft?.query ?? "",
@@ -602,13 +600,26 @@ function listStartOf(asLeft: ListOpening | null) {
   } as const;
 }
 
+/**
+ * The product the address names, on an entry that was left with the other list chosen: opening it would take the choice
+ * away.
+ */
+function isOfTheListLeftBehind(
+  start: ReturnType<typeof listStartOf>,
+  product: ProductReadModel
+): boolean {
+  return (
+    start.restored &&
+    (product.status === "archived") !== (start.status === "archived")
+  );
+}
+
 export function ProductsPage() {
   const { organizationId } = useCurrentOrganization();
   const { opening, remember, rememberOnLink } = useListReturn(
     "products",
     organizationId
   );
-  // only a step back to a list that was left waits, for the server to say who is signed in
   if (opening === undefined) {
     return <PageLoading />;
   }
@@ -1006,7 +1017,7 @@ function ProductsScreen({
     },
     onProduct: (product, variantId) => {
       // nothing takes a form away while its send is on the way: what it answers belongs to that form
-      if (isSaving) {
+      if (isSaving || isOfTheListLeftBehind(listStart, product)) {
         return;
       }
       // the address can answer over a new product's form already filled
@@ -1292,7 +1303,6 @@ function ProductsScreen({
     () => remember({ filter: status, query }),
     [query, remember, status]
   );
-  // "Resolver em Pendências" of a row loads the page: the choice is kept as it is clicked
   const handleLeaveByLink = useCallback(
     (event: MouseEvent<HTMLDivElement>) =>
       rememberOnLink(event, { filter: status, query }),

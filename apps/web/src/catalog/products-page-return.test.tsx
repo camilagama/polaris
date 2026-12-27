@@ -366,4 +366,38 @@ describe("Produtos: voltar traz a lista como estava", () => {
 
     await expectRestored("Ativos");
   });
+
+  it("na entrada aberta por ?produto=, o link de um produto da outra lista não troca o segmentado escolhido", async () => {
+    window.history.replaceState(null, "", `/products?produto=${jacket.id}`);
+    const user = app();
+    await screen.findByRole("dialog");
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await chooseAndScroll(user, "Arquivados");
+    await seeStockFromRefusal(user);
+    const reads = api.products.mock.calls.length;
+
+    await goBack();
+    // the list and the product of the address are both read again
+    await waitFor(() =>
+      expect(api.products.mock.calls.length).toBeGreaterThan(reads + 1)
+    );
+    await screen.findByRole("button", { name: ROW_MENU });
+
+    expect(search().value).toBe(SEARCH);
+    expect(pressed("Arquivados")).toBe("true");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("na entrada aberta por ?produto=, sair pelo diálogo e voltar reabre o produto como hoje", async () => {
+    window.history.replaceState(null, "", `/products?produto=${jacket.id}`);
+    const user = app();
+    await screen.findByRole("dialog");
+    await seeStock(user);
+
+    window.history.back();
+
+    await screen.findByRole("dialog");
+    expect(screen.getByRole("tab", { name: "Variantes" })).toBeDefined();
+  });
 });
