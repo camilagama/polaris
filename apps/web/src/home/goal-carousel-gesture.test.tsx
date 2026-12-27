@@ -54,7 +54,7 @@ function open(): string {
 
 function pointer(
   type: "pointerdown" | "pointerup",
-  { x, y = 100, primary = true, pointerType = "touch", id }: Pointer
+  { x, y = 100, primary = true, pointerType = "touch", id = 0 }: Pointer
 ) {
   const area = document.querySelector("[data-goal-slides]");
   if (!area) {
