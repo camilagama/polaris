@@ -345,7 +345,7 @@ function StockShortcut({
   const name = variantId ? variantNames?.get(variantId) : undefined;
   return (
     <LinkButton
-      className={cn(WRAPPING_LINK_CLASS, "min-h-ctl-md", ACTION_WIDTH)}
+      className={cn(WRAPPING_LINK_CLASS, "min-h-ctl-md py-1", ACTION_WIDTH)}
       href={variantId ? variantEntryHref(variantId) : STOCK_HREF}
       size="sm"
       variant="outline"
