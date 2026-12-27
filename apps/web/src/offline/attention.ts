@@ -579,7 +579,7 @@ export function buildAttention(
   };
 }
 
-/** Causes whose card asks to register again and then discard: the warning cannot demand that no sale happened. */
+/** Causes whose card asks to discard and to register again: the warning cannot demand that no sale happened. */
 const REGISTER_AGAIN_CAUSES: ReadonlySet<AttentionCause> = new Set([
   "id_conflict",
   "other",
