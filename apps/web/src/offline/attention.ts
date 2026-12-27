@@ -19,7 +19,7 @@ import {
   refusedSaleFacts,
   resubmitRejectedSale,
 } from "./sale-confirm";
-import { discardPendingStock } from "./stock-commands";
+import { discardPendingStock, stockVariantOf } from "./stock-commands";
 
 /**
  * The operations that need a person (plan PR58): everything the server refused
@@ -80,6 +80,8 @@ export interface AttentionItem {
   redone: boolean;
   /** What the refused sale had, in the order of the sale; absent for the rest and when the payload does not say. */
   saleLines?: readonly SaleLine[];
+  /** The variant a refused stock movement acts on; absent for the rest and when the payload does not say. */
+  stockVariantId?: string;
   title: string;
 }
 
@@ -295,6 +297,25 @@ export function saleLineTexts(
   );
 }
 
+/** "Produto: Camiseta · Azul / M", per refused stock movement (by command), named as the lines of a sale are. */
+export function stockProductTexts(
+  items: readonly AttentionItem[],
+  names: ReadonlyMap<string, string>
+): ReadonlyMap<string, string> {
+  return new Map(
+    items.flatMap(({ commandId, stockVariantId }) => {
+      if (!stockVariantId) {
+        return [];
+      }
+      const name = names.get(stockVariantId);
+      const text = name
+        ? `Produto: ${name}`
+        : "Produto que não está mais neste aparelho.";
+      return [[commandId, text] as const];
+    })
+  );
+}
+
 const REVOKED_CODE = "authorization_revoked";
 const INVALID_PAYLOAD_CODE = "invalid_payload";
 
@@ -353,6 +374,19 @@ function splitDetailOf(
     : null;
 }
 
+function unavailableDetail(kind: AttentionItem["kind"], code: string): string {
+  if (kind === "customer_update") {
+    return "Este cliente não existe mais nesta loja, então a alteração não vale. Descarte-a.";
+  }
+  // a deleted product cannot be restored, so there is nothing to redo
+  if (kind === "stock" && code === "product_deleted") {
+    return "Este produto foi excluído, então nada foi registrado. Descarte este registro.";
+  }
+  return kind === "sale"
+    ? "Um produto desta venda não está mais disponível (arquivado ou removido). Restaure-o e toque em Reenviar venda, ou descarte a venda."
+    : "O produto ou a categoria deste registro não está mais disponível. Restaure-o, refaça o registro e descarte este.";
+}
+
 export function detailOf(
   cause: AttentionCause,
   kind: AttentionItem["kind"],
@@ -385,12 +419,7 @@ export function detailOf(
     case "id_conflict":
       return "Este registro colidiu com outro que já existe. Cadastre de novo e descarte este.";
     case "unavailable":
-      if (kind === "customer_update") {
-        return "Este cliente não existe mais nesta loja, então a alteração não vale. Descarte-a.";
-      }
-      return kind === "sale"
-        ? "Um produto desta venda não está mais disponível (arquivado ou removido). Restaure-o e toque em Reenviar venda, ou descarte a venda."
-        : "O produto ou a categoria deste registro não está mais disponível. Restaure-o, refaça o registro e descarte este.";
+      return unavailableDetail(kind, code);
     case "profile_changed":
       return "A forma de receber desta venda mudou (taxas ou prazo) depois que este aparelho a viu. Toque em Reenviar sem forma de receber (taxas e prazo ficam desconhecidos) ou descarte e refaça a venda com a forma de receber atual.";
     case "profile_unavailable":
@@ -510,6 +539,7 @@ export function buildAttention(
     const isRedone = kind === "sale" && redone.has(command.commandId);
     const split = kind === "sale" ? splitSaleFacts(command) : null;
     const saleLines = kind === "sale" ? saleLinesOf(command) : null;
+    const stockVariantId = stockVariantOf(command);
     return [
       {
         actions: actionsFor(cause, kind, {
@@ -530,6 +560,7 @@ export function buildAttention(
         kind,
         redone: isRedone,
         ...(saleLines ? { saleLines } : {}),
+        ...(stockVariantId ? { stockVariantId } : {}),
         title: titleOf(command, kind),
       },
     ];
