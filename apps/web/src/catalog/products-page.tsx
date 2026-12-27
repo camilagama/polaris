@@ -681,7 +681,7 @@ function ProductsScreen({
   const unsentTabsRef = useRef<UnsentTab[]>([]);
   // the product of the open dialog as the list showed it last: what is said once the product is gone
   const lastShownRef = useRef<LastShown | null>(null);
-  // the product a save of the data answered with, until the list read again brings it
+  // the newest product the save of the data brought (its answer, or the read after a conflict), until the list has it
   const savedProductRef = useRef<ProductReadModel | null>(null);
   const {
     baseRef: editBaseRef,
@@ -890,6 +890,18 @@ function ProductsScreen({
     []
   );
 
+  /** What a failed save of the data teaches; after a conflict the form goes over the product read again. */
+  const learnAndReread = useCallback(
+    async (...failure: Parameters<typeof learnFromFailure>) => {
+      const reread = await learnFromFailure(...failure);
+      if (reread) {
+        savedProductRef.current = reread.product;
+        setDraft(reread.draftOver);
+      }
+    },
+    [learnFromFailure]
+  );
+
   const handleSubmit = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
@@ -970,7 +982,7 @@ function ProductsScreen({
           // the first try was saved with other data: the next one is a new product, not a retry
           newProductNames.current = null;
         }
-        await learnFromFailure(cause, sent, draft);
+        await learnAndReread(cause, sent, draft);
         setError(productErrorMessage(cause, action));
         showLimitHelpOn(cause, action);
         categoryRefused = isCategoryRefusal(cause, action);
@@ -985,7 +997,7 @@ function ProductsScreen({
       dialogProductId,
       draft,
       editBaseRef,
-      learnFromFailure,
+      learnAndReread,
       variantsDraft,
       showLimitHelpOn,
       focusAfterSave,

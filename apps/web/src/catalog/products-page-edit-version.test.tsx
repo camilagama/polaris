@@ -279,13 +279,14 @@ describe("a troca feita em outro aparelho", { timeout: 30_000 }, () => {
     expect(server.name).toBe("Casaco");
     expect(
       screen.getByRole<HTMLInputElement>("textbox", { name: NAME_FIELD }).value
-    ).toBe("Jaqueta");
+    ).toBe("Casaco");
 
     await save(user);
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(sent(1).expectedVersion).toBe(3);
     expect(server.description).toBe("De lã");
+    expect(server.name).toBe("Casaco");
   });
 
   it("com o rascunho guardado por Esc e reaberto, salvar leva a versão da abertura e o seguinte a relida", async () => {

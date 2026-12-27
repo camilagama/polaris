@@ -1,5 +1,6 @@
 import type { ProductReadModel } from "@polaris/contracts";
 import { createContext, useCallback, useContext, useRef } from "react";
+import { joinReread, type SameFields, sameTrimmed } from "../lib/join-reread";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
 import { isDirectWriteInDoubt, rpcErrorCode } from "../lib/rpc-error";
@@ -25,6 +26,21 @@ export function editBaseOf(product: ProductReadModel): EditBase {
     id: product.id,
     version: product.version,
   };
+}
+
+/** The fields the save of an existing product sends. */
+type ProductData = Pick<ProductDraft, "categoryId" | "description" | "name">;
+
+const SAME_PRODUCT_DATA: SameFields<ProductData> = {
+  categoryId: (one, other) => one === other,
+  description: sameTrimmed,
+  name: sameTrimmed,
+};
+
+/** The product read after a conflict, and the form over it. */
+export interface ProductReread {
+  draftOver: (typed: ProductDraft) => ProductDraft;
+  product: ProductReadModel;
 }
 
 /** A write of this window, by the version it was made on: each one moves the version by one. */
@@ -195,13 +211,18 @@ export function useEditVersion(
 
   /**
    * After a save of the data that failed. A conflict takes the version read now, once: the person is about to be told,
-   * and a later change is warned about again. A read that fails leaves the old one, which conflicts again.
+   * and a later change is warned about again. The answer puts the form over that product, so the new version never goes
+   * out with an old value nobody typed. A read that fails leaves the old one, which conflicts again.
    */
   const learnFromFailure = useCallback(
-    async (cause: unknown, sent: EditBase | null, typed: ProductDraft) => {
+    async (
+      cause: unknown,
+      sent: EditBase | null,
+      typed: ProductDraft
+    ): Promise<ProductReread | null> => {
       // a new product has no version to learn about
       if (sent === null) {
-        return;
+        return null;
       }
       if (isDirectWriteInDoubt(cause)) {
         writesRef.current.push({
@@ -209,17 +230,31 @@ export function useEditVersion(
           productId: sent.id,
           unanswered: { data: dataKey(typed) },
         });
-        return;
+        return null;
       }
-      if (rpcErrorCode(cause) === "CONFLICT") {
-        const row = await readProductNow(
-          { organizationId, status, workspace },
-          sent.id
-        );
-        if (row) {
-          baseRef.current = editBaseOf(row);
-        }
+      if (rpcErrorCode(cause) !== "CONFLICT") {
+        return null;
       }
+      const row = await readProductNow(
+        { organizationId, status, workspace },
+        sent.id
+      );
+      if (!row) {
+        return null;
+      }
+      const base = editBaseOf(row);
+      baseRef.current = base;
+      return {
+        draftOver: (current) => ({
+          ...current,
+          ...joinReread(SAME_PRODUCT_DATA, {
+            opened: sent.data,
+            reread: base.data,
+            typed: current,
+          }),
+        }),
+        product: row,
+      };
     },
     [organizationId, status, workspace]
   );
