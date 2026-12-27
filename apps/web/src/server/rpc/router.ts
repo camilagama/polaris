@@ -51,6 +51,7 @@ import {
   revokeOwnDevice,
   touchDevice,
 } from "@polaris/db/device-repository";
+import { generateDueExpenses } from "@polaris/db/expense-repository";
 import {
   getInventoryBalance,
   InvalidInventoryBalanceCursorError,
@@ -334,6 +335,7 @@ import {
 import { createExpenseRpcHandlers } from "./expense-handlers";
 import { createDataExportRpcHandlers } from "./data-export-handlers";
 import { createEmailPreferenceRpcHandlers } from "./email-preference-handlers";
+import { createReadAfterDueExpenses } from "./due-expenses";
 import { createGoalRpcHandlers } from "./goal-handlers";
 import { createPlanRpcHandlers } from "./plan-handlers";
 import { createPublicCatalogRpcHandlers } from "./public-catalog-handlers";
@@ -404,6 +406,7 @@ interface RpcRouterDependencies {
   createSaleReturn: typeof createSaleReturn;
   setActivationTips: typeof setActivationTips;
   expenseRepository: Partial<ExpenseRepository>;
+  generateDueExpenses: typeof generateDueExpenses;
   dataExportRepository: Partial<DataExportRepository>;
   goalRepository: Partial<GoalRepository>;
   stockSettingsRepository: Partial<StockSettingsRepository>;
@@ -1573,8 +1576,14 @@ export function createRpcRouter(
     withAuthenticatedRequestContext: authenticatedRequest,
     withTenantRequestContext: tenantRequest,
   });
+  const readAfterDueExpenses = createReadAfterDueExpenses({
+    generateDueExpenses: overrides.generateDueExpenses ?? generateDueExpenses,
+    toRpcError,
+    withTenantRequestContext: tenantRequest,
+  });
   const goalHandlers = createGoalRpcHandlers({
     goalRepository: overrides.goalRepository,
+    readAfterDueExpenses,
     requestAuditId,
     toRpcError,
     withTenantRequestContext: tenantRequest,
@@ -1609,6 +1618,7 @@ export function createRpcRouter(
     withTenantRequestContext: tenantRequest,
   });
   const reportHandlers = createReportRpcHandlers({
+    readAfterDueExpenses,
     readDailySales: overrides.readDailySales,
     readPeriodSummary: overrides.readPeriodSummary,
     toRpcError,

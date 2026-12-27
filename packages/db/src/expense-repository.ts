@@ -1,3 +1,4 @@
+import { hasCapabilityForRole } from "@polaris/domain/authorization/capabilities";
 import {
   assertExpenseCompetenceInRange,
   DEFAULT_EXPENSE_CATEGORIES,
@@ -33,6 +34,7 @@ import {
   occurrenceDate,
   occurrencesThrough,
 } from "@polaris/domain/expenses/recurrence";
+import { calendarDateInTimeZone } from "@polaris/domain/sales/confirm-sale";
 import { and, asc, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import {
   expenseCategories,
@@ -41,6 +43,7 @@ import {
 } from "./schema/expense";
 import { violated } from "./database-refusal";
 import { organizationToday } from "./organization-today";
+import { organizations } from "./schema/organization";
 import { sales } from "./schema/sale";
 import { recordTenantAuditEvent } from "./tenant-audit";
 import {
@@ -876,6 +879,71 @@ async function readRule(
 const MAX_GENERATION_PASSES = 10;
 
 /**
+ * The active rules with an occurrence that fell due and has no row yet, in ID
+ * order, and the store's today: one statement, no lock.
+ */
+async function findDueRules(
+  transaction: TenantRequestTransaction,
+  identity: TenantRequestIdentity
+) {
+  const rules = await transaction
+    .select({
+      endsOn: expenseRecurringRules.endsOn,
+      frequency: expenseRecurringRules.frequency,
+      generatedCount: expenseRecurringRules.generatedCount,
+      id: expenseRecurringRules.id,
+      startsOn: expenseRecurringRules.startsOn,
+      timezone: organizations.timezone,
+    })
+    .from(expenseRecurringRules)
+    .innerJoin(
+      organizations,
+      eq(organizations.id, expenseRecurringRules.organizationId)
+    )
+    .where(
+      and(
+        eq(expenseRecurringRules.organizationId, identity.organizationId),
+        isNull(expenseRecurringRules.archivedAt)
+      )
+    )
+    .orderBy(asc(expenseRecurringRules.id));
+  const [first] = rules;
+  if (!first) {
+    return { due: [], today: "" };
+  }
+  const today = calendarDateInTimeZone(new Date(), first.timezone);
+  const due = rules.filter(
+    (rule) =>
+      isRecurrenceFrequency(rule.frequency) &&
+      dueOccurrences({
+        endsOn: rule.endsOn,
+        frequency: rule.frequency,
+        generatedCount: rule.generatedCount,
+        limit: 1,
+        startsOn: rule.startsOn,
+        today,
+      }).length > 0
+  );
+  return { due, today };
+}
+
+/**
+ * Whether `generateDueExpenses` would write something now, for a read that sums
+ * expenses and may not write in its own transaction. False for a role that
+ * cannot generate, which reads what is there.
+ */
+export async function hasDueExpenses(
+  transaction: TenantRequestTransaction,
+  identity: TenantRequestIdentity
+): Promise<boolean> {
+  if (!hasCapabilityForRole(identity.role, EXPENSE_CAPABILITY)) {
+    return false;
+  }
+  const { due } = await findDueRules(transaction, identity);
+  return due.length > 0;
+}
+
+/**
  * Produces the occurrences that fell due since the last time (today or earlier,
  * in the organization's calendar), as ordinary expenses that snapshot the rule
  * as it is now. Idempotent and safe to call on every read: each rule is locked,
@@ -892,38 +960,7 @@ export async function generateDueExpenses(
   // Without a lock: only the rules that really have something due are locked
   // below (and re-checked under the lock), always in the same order (by ID), so
   // two readers never wait on rules they do not need nor lock them crosswise.
-  const candidates = await transaction
-    .select({
-      endsOn: expenseRecurringRules.endsOn,
-      frequency: expenseRecurringRules.frequency,
-      generatedCount: expenseRecurringRules.generatedCount,
-      id: expenseRecurringRules.id,
-      startsOn: expenseRecurringRules.startsOn,
-    })
-    .from(expenseRecurringRules)
-    .where(
-      and(
-        eq(expenseRecurringRules.organizationId, identity.organizationId),
-        isNull(expenseRecurringRules.archivedAt)
-      )
-    )
-    .orderBy(asc(expenseRecurringRules.id));
-  if (candidates.length === 0) {
-    return 0;
-  }
-  const today = await organizationToday(transaction, identity);
-  const due = candidates.filter(
-    (rule) =>
-      isRecurrenceFrequency(rule.frequency) &&
-      dueOccurrences({
-        endsOn: rule.endsOn,
-        frequency: rule.frequency,
-        generatedCount: rule.generatedCount,
-        limit: 1,
-        startsOn: rule.startsOn,
-        today,
-      }).length > 0
-  );
+  const { due, today } = await findDueRules(transaction, identity);
   let generated = 0;
   for (const candidate of due) {
     for (let pass = 0; pass < MAX_GENERATION_PASSES; pass += 1) {
