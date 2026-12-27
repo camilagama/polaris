@@ -37,6 +37,19 @@ import { CategoryList } from "./category-list";
 import { REGISTRY_LIST_WIDTH } from "./screen-parts";
 import { LoadErrorNotice } from "./products-page-parts";
 
+/** The rename carries no version: sending the name the dialog opened with would undo a rename made elsewhere. */
+function keepsName(
+  editing: CategoryReadModel | null,
+  name: string,
+  unansweredRenames: ReadonlySet<string>
+): boolean {
+  return (
+    editing !== null &&
+    name.trim() === editing.name.trim() &&
+    !unansweredRenames.has(editing.id)
+  );
+}
+
 /**
  * Categorias on the interface v5.1 (components of `src/ui`, no sheet of its own). It works only with a connection:
  * it reads and writes on the server, so the strip of the offline notice says so (U-54).
@@ -199,6 +212,19 @@ export function CategoriesPage() {
   const savingForm =
     pendingAction === "create" || pendingAction?.startsWith("rename:") === true;
 
+  // a rename with no answer may have been saved: until one of that category is answered, saving sends any name
+  const unansweredRenames = useRef(new Set<string>());
+
+  const finishSave = useCallback(
+    (said: string) => {
+      setNotice(said);
+      closeForm();
+      keepRowsOnRead.current = true;
+      refresh();
+    },
+    [closeForm, refresh]
+  );
+
   const handleSave = useCallback(
     async (name: string) => {
       // offline nothing leaves and nothing typed is touched: the button says why; a form that is already closing
@@ -206,10 +232,14 @@ export function CategoriesPage() {
       if (!(online && form.open)) {
         return;
       }
-      const action = editing ? "rename" : "create";
-      setPendingAction(editing ? `rename:${editing.id}` : "create");
       setFormError(null);
       setError(null);
+      if (keepsName(editing, name, unansweredRenames.current)) {
+        finishSave(NOTHING_CHANGED_TEXT);
+        return;
+      }
+      const action = editing ? "rename" : "create";
+      setPendingAction(editing ? `rename:${editing.id}` : "create");
       setNotice(null);
       try {
         if (editing) {
@@ -218,7 +248,8 @@ export function CategoriesPage() {
             name,
             organizationId,
           });
-          setNotice(
+          unansweredRenames.current.delete(editing.id);
+          finishSave(
             result.changed
               ? `Categoria “${result.category.name}” renomeada.`
               : NOTHING_CHANGED_TEXT
@@ -228,26 +259,18 @@ export function CategoriesPage() {
             name,
             organizationId,
           });
-          setNotice(`Categoria “${category.name}” adicionada.`);
+          finishSave(`Categoria “${category.name}” adicionada.`);
         }
-        closeForm();
-        keepRowsOnRead.current = true;
-        refresh();
       } catch (cause: unknown) {
+        if (editing && categoryWriteInDoubt(cause)) {
+          unansweredRenames.current.add(editing.id);
+        }
         setFormError(await refusalMessage(cause, action, editing?.id));
       } finally {
         setPendingAction(null);
       }
     },
-    [
-      closeForm,
-      editing,
-      form.open,
-      online,
-      organizationId,
-      refresh,
-      refusalMessage,
-    ]
+    [editing, finishSave, form.open, online, organizationId, refusalMessage]
   );
 
   const runAction = useCallback(
