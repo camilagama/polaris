@@ -157,6 +157,7 @@ export function useLogout(
         setMessage(
           "Não foi possível verificar o trabalho guardado neste aparelho agora. Tente novamente com conexão, depois que o app terminar de abrir."
         );
+        setBusy(false);
         return;
       }
       setBusy(true);
@@ -169,6 +170,8 @@ export function useLogout(
           setBlocked({
             // the queue is checked again, the sale is not asked about again
             leaveAnyway: () => {
+              // at once: "Ficar conectado" must not answer while the device is read again
+              setBusy(true);
               run(startLogout).catch(() => undefined);
             },
           });

@@ -202,6 +202,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   vi.useRealTimers();
 });
 
@@ -266,6 +267,25 @@ describe("Sair com uma venda sem resposta", () => {
 
     expect(await question()).toBeTruthy();
     expect(window.sessionStorage.getItem(ATTEMPT_KEY)).not.toBeNull();
+  });
+});
+
+describe("o dia do carrinho é o da loja", () => {
+  it("às 23h30 em São Paulo o carrinho do mesmo dia ainda segura a venda", async () => {
+    // the device is on UTC, where it is already the next day: by its zone the cart would read as expired
+    vi.stubEnv("TZ", "UTC");
+    vi.setSystemTime(new Date("2026-12-28T02:30:00.000Z"));
+    writeSaleDraft(window.sessionStorage, "loja-a", {
+      form: createBlankSaleForm(() => "linha-1"),
+      startedAt: "2026-12-27T15:00:00.000Z",
+      updatedAt: "2026-12-27T15:00:00.000Z",
+    });
+    keepAttempt({ recordedAt: "2026-12-27T15:01:00.000Z" });
+    await open();
+
+    await user().click(signOutButton());
+
+    expect(await question()).toBeTruthy();
   });
 });
 
@@ -380,6 +400,38 @@ describe("Sair com uso offline", () => {
     await question();
     expect(screen.getAllByRole("alertdialog")).toHaveLength(1);
     expect(purge).not.toHaveBeenCalled();
+  });
+
+  it("depois de Sair mesmo assim, Ficar conectado já não responde", async () => {
+    keepAttempt();
+    await queueOf(0);
+    await open();
+    await user().click(signOutButton());
+    await question();
+    mocks.inspectLogout.mockReturnValue(new Promise(() => undefined));
+
+    await user().click(screen.getByRole("button", { name: LEAVE }));
+
+    expect(
+      screen.getByRole("button", { name: STAY }).hasAttribute("disabled")
+    ).toBe(true);
+  });
+
+  it("se a fila já não dá para ler, diz e devolve os botões", async () => {
+    keepAttempt();
+    await queueOf(0);
+    await open();
+    await user().click(signOutButton());
+    await question();
+    mocks.inspectLogout.mockResolvedValue({ readable: false, workspaces: [] });
+
+    await user().click(screen.getByRole("button", { name: LEAVE }));
+
+    await screen.findByRole("alert");
+    expect(
+      screen.getByRole("button", { name: STAY }).hasAttribute("disabled")
+    ).toBe(false);
+    expect(mocks.fetch).not.toHaveBeenCalled();
   });
 
   it("Sair mesmo assim confere a fila outra vez", async () => {
