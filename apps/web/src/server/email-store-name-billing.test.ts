@@ -234,9 +234,9 @@ const CASES: readonly {
       kind: "refund_confirmed",
       record: record({
         revoked: {
+          cancelAtPeriodEnd: false,
+          cycleMonths: 1,
           periodEndsAt: PERIOD_ENDS_AT,
-          priorCancelAtPeriodEnd: false,
-          priorState: "active",
           reason: "refund",
         },
         state: "free",
