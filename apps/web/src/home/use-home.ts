@@ -624,8 +624,6 @@ export function useHome(
   const lastReadAt = useRef(0);
   // the lines of the last read of the stock: one stays when what would say it again could not be read
   const shownLines = useRef(NO_LINES);
-  // a refused permission on the figures is an answer, not a failure to read them
-  const figuresRefused = useRef(false);
   // the server's clock minus the device's, from the last answer: the turn of the day follows the server
   const skew = useRef(0);
   const [midnightAt, setMidnightAt] = useState(0);
@@ -723,7 +721,6 @@ export function useHome(
         );
         const ready = { ...figures, today };
         if (ticket === sequence.current.numbers) {
-          figuresRefused.current = false;
           keepPreviousWindow(organizationId, ready.before, copyRefused);
           keepCopy(reads.report && !copyRefused.current, (storage) => {
             writePeriodSummaryCache(
@@ -759,7 +756,10 @@ export function useHome(
           ticket === sequence.current.numbers &&
           !(await noConnection(error))
         ) {
-          figuresRefused.current = refusesCopy(error);
+          // a refused permission is an answer, not a failure to read: the line of the cost is not to be kept
+          if (refusesCopy(error)) {
+            shownLines.current = { ...shownLines.current, unknownCost: null };
+          }
           settle(ticket, "figures", { error }, keep);
         }
         return null;
@@ -902,14 +902,11 @@ export function useHome(
           organizationId,
           () => ticket === sequence.current.numbers,
           catalog,
-          figures.then((read) => {
-            if (!reads.unknownCost || figuresRefused.current) {
-              return false;
-            }
-            return read
-              ? read.month.quality.itemLinesWithUnknownCost > 0
-              : null;
-          })
+          figures.then(
+            (read) =>
+              reads.unknownCost &&
+              (read ? read.month.quality.itemLinesWithUnknownCost > 0 : null)
+          )
         );
         await settleStock(ticket, answer);
       } catch (error) {

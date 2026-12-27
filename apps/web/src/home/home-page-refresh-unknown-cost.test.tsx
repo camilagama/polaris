@@ -160,6 +160,8 @@ const answered = (code: string, status: number) =>
   Object.assign(new Error(code), { code, status });
 const down = () => Promise.reject(answered("INTERNAL_SERVER_ERROR", 500));
 
+const refused = () => Promise.reject(answered("FORBIDDEN", 403));
+
 const variant = (quantity: number, cost: string | null = "1.00") => ({
   movingAverageCost: cost,
   productId: PRODUCT,
@@ -297,7 +299,7 @@ describe.each([
     await openedWithLine();
     expect(screen.queryByText(NONE_IN_STOCK)).toBeNull();
     calls.periodSummary.mockImplementation(down);
-    calls.balances.mockImplementation(catalog(2, 1));
+    calls.balances.mockImplementation(catalog(3, 1));
 
     await tapRefresh();
 
@@ -310,6 +312,8 @@ describe.each([
     await openedWithLine();
     calls.periodSummary.mockImplementation(down);
     await tapRefresh();
+    expect(costLine()).toBeTruthy();
+    expect(notices()).toHaveLength(1);
     soldWithoutCost.lines = 0;
     serveNumbers();
 
@@ -333,7 +337,7 @@ describe.each([
   it("releitura automática que falha: a linha fica, sem aviso", async () => {
     await openedWithLine();
     calls.periodSummary.mockImplementation(down);
-    calls.balances.mockImplementation(catalog(2, 1));
+    calls.balances.mockImplementation(catalog(3, 1));
 
     await automaticReread();
 
@@ -342,30 +346,57 @@ describe.each([
     expect(notices()).toHaveLength(0);
   });
 
-  it("recusa de permissão nos números: a linha sai e não volta", async () => {
+  it("recusa de permissão nos números: a linha sai, a falha seguinte não a repõe e a leitura boa a traz", async () => {
     await openedWithLine();
-    calls.periodSummary.mockImplementation(() =>
-      Promise.reject(answered("FORBIDDEN", 403))
-    );
+    calls.periodSummary.mockImplementation(refused);
     calls.balances.mockImplementation(catalog(2, 1));
 
     await tapRefresh();
 
     expect(screen.getByText(NONE_IN_STOCK)).toBeTruthy();
     expect(screen.queryByText(ANY_NO_COST)).toBeNull();
-  });
 
-  it("outra loja com os números falhando: nada da anterior", async () => {
-    const view = await openedWithLine();
     calls.periodSummary.mockImplementation(down);
-    calls.balances.mockImplementation(catalog(2, 1));
-    shop.id = OTHER;
-
-    view.rerender(<HomePage />);
-    await waitFor(() => expect(screen.getByText(NONE_IN_STOCK)).toBeTruthy());
-    await settled();
     await tapRefresh();
 
+    expect(screen.queryByText(ANY_NO_COST)).toBeNull();
+
+    serveNumbers();
+    await tapRefresh();
+
+    expect(costLine()).toBeTruthy();
+  });
+
+  it("recusa com o estoque fora do ar: quando ele volta com os números falhando, a linha recusada não volta", async () => {
+    await openedWithLine();
+    calls.periodSummary.mockImplementation(refused);
+    calls.balances.mockImplementation(down);
+    await tapRefresh();
+
+    calls.periodSummary.mockImplementation(down);
+    calls.balances.mockImplementation(catalog(2, 1));
+    await tapRefresh();
+
+    expect(screen.getByText(NONE_IN_STOCK)).toBeTruthy();
+    expect(screen.queryByText(ANY_NO_COST)).toBeNull();
+  });
+
+  it("outra loja com o estoque ainda no ar e os números falhando: nada da anterior", async () => {
+    const view = await openedWithLine();
+    calls.balances.mockImplementation(() => new Promise(() => undefined));
+    const reads = calls.periodSummary.mock.calls.length;
+    shop.id = OTHER;
+    view.rerender(<HomePage />);
+    await waitFor(() =>
+      expect(calls.periodSummary.mock.calls.length).toBeGreaterThan(reads)
+    );
+    await act(() => new Promise<void>((done) => setTimeout(done, 0)));
+    calls.periodSummary.mockImplementation(down);
+    calls.balances.mockImplementation(catalog(2, 1));
+
+    await tapRefresh();
+
+    expect(screen.getByText(NONE_IN_STOCK)).toBeTruthy();
     expect(screen.queryByText(ANY_NO_COST)).toBeNull();
   });
 });
