@@ -208,8 +208,21 @@ function finalInstant(goal: GoalReadModel): string {
   return goal.settledAt ?? goal.updatedAt;
 }
 
-/** Active goals first (the nearest end first), then the final ones (the latest first). */
-export function groupGoals(goals: readonly GoalReadModel[]): GoalGroups {
+/** The date the card of a final goal shows, as YYYY-MM-DD: the period's end, or the store's day of the cancellation. */
+function shownDay(goal: GoalReadModel, timezone: string | null): string {
+  return goal.status === "cancelled"
+    ? calendarDayInTimezone(new Date(finalInstant(goal)), timezone)
+    : goal.endsOn;
+}
+
+/**
+ * Active goals first (the nearest end first), then the final ones (the latest date shown first). `timezone` only dates
+ * the cancelled ones, so a caller that reads just `active` leaves it out.
+ */
+export function groupGoals(
+  goals: readonly GoalReadModel[],
+  timezone: string | null = null
+): GoalGroups {
   return {
     active: goals
       .filter((goal) => goal.status === "active")
@@ -218,6 +231,7 @@ export function groupGoals(goals: readonly GoalReadModel[]): GoalGroups {
       .filter((goal) => goal.status !== "active")
       .sort(
         (a, b) =>
+          shownDay(b, timezone).localeCompare(shownDay(a, timezone)) ||
           finalInstant(b).localeCompare(finalInstant(a)) ||
           a.id.localeCompare(b.id)
       ),
