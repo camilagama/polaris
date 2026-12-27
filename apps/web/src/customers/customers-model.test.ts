@@ -175,7 +175,7 @@ describe("what the screen says when a call fails", () => {
       "O cliente não existe mais nesta loja."
     );
     expect(customerErrorMessage(refusal("CONFLICT"), "save")).toBe(
-      "Os dados do cliente mudaram em outro lugar. A lista foi atualizada."
+      "Os dados do cliente mudaram em outro lugar. O que você digitou foi mantido; confira e salve de novo."
     );
   });
 
