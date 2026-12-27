@@ -11,6 +11,7 @@ import { orpcClient } from "../lib/orpc";
 import { commonOrInDoubtMessage, rpcErrorCode } from "../lib/rpc-error";
 import { useHoldSwap } from "../lib/unsent-work";
 import { useKeptFieldDrafts } from "./kept-variant-fields";
+import { useSendOwnWrite } from "./product-edit-version";
 import { ProductTextField } from "./product-fields";
 import {
   changedIds,
@@ -180,6 +181,7 @@ export function ProductVariantPriceSection({
   organizationId,
   productId,
 }: PriceSectionProps) {
+  const sendOwnWrite = useSendOwnWrite();
   const [isPending, setIsPending] = useState(false);
   const [outcome, setOutcome] = useState<VariantSaveOutcome | null>(null);
   const sectionReload = useSectionReload(onReload, outcome, setOutcome);
@@ -266,13 +268,15 @@ export function ProductVariantPriceSection({
         toSave,
         configuration.productVersion,
         (row, expectedVersion) =>
-          orpcClient.product.setVariantListPrice({
-            expectedVersion,
-            listPrice: row.listPrice ?? null,
-            organizationId,
-            productId,
-            variantId: row.id,
-          }),
+          sendOwnWrite(productId, expectedVersion, () =>
+            orpcClient.product.setVariantListPrice({
+              expectedVersion,
+              listPrice: row.listPrice ?? null,
+              organizationId,
+              productId,
+              variantId: row.id,
+            })
+          ),
         (row, result) => {
           onUpdated(result.configuration, result.product);
           setDrafts((current) => withoutDraft(current, row.id));
@@ -306,6 +310,7 @@ export function ProductVariantPriceSection({
       organizationId,
       productId,
       saveFocus,
+      sendOwnWrite,
       setDrafts,
     ]
   );
