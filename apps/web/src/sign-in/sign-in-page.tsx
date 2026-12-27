@@ -8,7 +8,6 @@ import {
 } from "react";
 import { focusIsLost } from "@/lib/focus";
 import { Button } from "@/ui/button";
-import { ResultAlert } from "@/ui/result-notice";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { documentTitle } from "../app-shell/navigation-model";
 import { browserStorage } from "../lib/current-organization-model";
@@ -18,6 +17,7 @@ import { ConfirmEmailPanel } from "./confirm-email-page";
 import { EmailSignInForm } from "./email-sign-in-form";
 import {
   EntryAlert,
+  EntryConnectionNotice,
   EntryScreen,
   EntryStatus,
   GoogleButton,
@@ -77,7 +77,6 @@ const failureText: Readonly<Record<SignInFailure, string>> = {
   limite: SIGN_IN_LIMIT,
 };
 
-/** Always mounted, so a screen reader announces the change when the connection goes or returns. */
 function ConnectionNotice({
   online,
   reconnected,
@@ -86,18 +85,10 @@ function ConnectionNotice({
   reconnected: boolean;
 }) {
   return (
-    // always in the tree, so the change is announced; empty, it gives back the gap of the column
-    <div className="grid empty:-mb-4" role="status">
-      {online ? null : (
-        // the region around it is the live one: the alert itself is no second status
-        <ResultAlert announce={false} tone="offline">
-          {SIGN_IN_OFFLINE}
-        </ResultAlert>
-      )}
-      {online && reconnected ? (
-        <p className="text-sm">{SIGN_IN_BACK_ONLINE}</p>
-      ) : null}
-    </div>
+    <EntryConnectionNotice
+      back={online && reconnected ? SIGN_IN_BACK_ONLINE : null}
+      offline={online ? null : SIGN_IN_OFFLINE}
+    />
   );
 }
 

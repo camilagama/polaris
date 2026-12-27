@@ -490,11 +490,14 @@ function GoogleMark() {
  */
 export function GoogleButton({
   disabled,
+  offBy,
   onClick,
   outline = false,
   pending,
 }: {
   disabled: boolean;
+  /** The id of the notice that says why the button is off for now (no connection): `aria-disabled`, not `disabled`. */
+  offBy?: string | undefined;
   onClick: () => void;
   outline?: boolean;
   pending: boolean;
@@ -502,9 +505,11 @@ export function GoogleButton({
   return (
     <Button
       aria-busy={pending || undefined}
+      aria-describedby={offBy}
+      aria-disabled={offBy !== undefined || undefined}
       className={cn("w-full", pending && "disabled:opacity-70")}
       disabled={disabled || pending}
-      onClick={onClick}
+      onClick={offBy === undefined ? onClick : undefined}
       size="xl"
       type="button"
       variant={outline ? "outline" : "default"}
@@ -512,6 +517,36 @@ export function GoogleButton({
       <GoogleMark />
       {pending ? GOOGLE_BUTTON_PENDING : GOOGLE_BUTTON}
     </Button>
+  );
+}
+
+/**
+ * The connection, before the first button of the screen. Always mounted, so a screen reader announces the change
+ * when the connection goes or returns.
+ */
+export function EntryConnectionNotice({
+  back,
+  id,
+  offline,
+}: {
+  /** What the return says, where the screen says it. */
+  back?: string | null;
+  /** So the buttons that are off can name the notice in `aria-describedby`. */
+  id?: string;
+  /** The sentence while there is no connection; null with it. */
+  offline: string | null;
+}) {
+  return (
+    // empty, it gives back the gap of the column
+    <div className="grid empty:-mb-4" role="status">
+      {offline ? (
+        // the region around it is the live one: the alert itself is no second status
+        <ResultAlert announce={false} id={id} tone="offline">
+          {offline}
+        </ResultAlert>
+      ) : null}
+      {back ? <p className="text-sm">{back}</p> : null}
+    </div>
   );
 }
 
@@ -735,6 +770,7 @@ export function ChallengeArea({
   alertId,
   blockedText = CHALLENGE_BLOCKED,
   challenge,
+  hideBlocked = false,
   retry: canRetry = true,
 }: {
   /** The id of the blocked alert, which `SubmitButton` names in `aria-describedby` (`challengeAlertId`). */
@@ -742,6 +778,8 @@ export function ChallengeArea({
   /** What a blocked script says; `/redefinir-senha` sends the person back to the link instead of reloading. */
   blockedText?: string;
   challenge: Challenge;
+  /** The block is not said while the connection may be its cause; the widget's box stays where it is. */
+  hideBlocked?: boolean;
   /** Without it (`/redefinir-senha`) the alert stands alone: a reload would lose the link. */
   retry?: boolean;
 }) {
@@ -767,7 +805,7 @@ export function ChallengeArea({
       <p className="text-muted-foreground text-sm empty:-mb-4" role="status">
         {state === "checking" ? CHALLENGE_CHECKING : null}
       </p>
-      {state === "blocked" || retrying ? (
+      {!hideBlocked && (state === "blocked" || retrying) ? (
         <>
           <EntryAlert focus={false} id={alertId}>
             {blockedText}
@@ -815,12 +853,12 @@ export function SubmitButton({
 }: {
   /** With a challenge: the id its blocked alert has (`challengeAlertId`). A form with no challenge passes neither. */
   alertId?: string;
-  challenge?: Challenge;
+  challenge?: Challenge | undefined;
   children: ReactNode;
   /** Beyond the full width of the card (the phone), e.g. `sm:w-fit`. */
   className?: string;
   disabled?: boolean;
-  /** The id of the alert that says why the button is off for now (a pause): same `aria-disabled` as a blocked challenge. */
+  /** The id of the alert that says why the button is off for now (a pause, no connection): same `aria-disabled` as a blocked challenge. */
   offBy?: string | undefined;
   /**
    * The id of what is still missing in the form (the rules of a new password): off for the pointer, like `offBy`,

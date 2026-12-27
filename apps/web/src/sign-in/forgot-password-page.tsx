@@ -16,6 +16,7 @@ import {
   challengeAlertId,
   EmailInput,
   EntryAlert,
+  EntryConnectionNotice,
   EntryGate,
   EntryScreen,
   EntrySuccess,
@@ -24,10 +25,12 @@ import {
 import { takeForgotEmail } from "./forgot-email-memory";
 import { commonFailure, emailProblem, postAuth } from "./password-model";
 import {
+  CHALLENGE_BLOCKED,
   EMAIL_LABEL,
   emailText,
   FORGOT_BUTTON,
   FORGOT_BUTTON_PENDING,
+  FORGOT_OFFLINE,
   FORGOT_SENT_AFTER,
   FORGOT_SENT_BEFORE,
   FORGOT_SENT_TITLE,
@@ -37,6 +40,7 @@ import {
   failureText,
 } from "./password-texts";
 import { challengeToken, useChallenge } from "./turnstile";
+import { refuseSubmit, useEntryConnection } from "./use-entry-connection";
 
 function ForgotRequest({
   focusOnMount,
@@ -51,6 +55,8 @@ function ForgotRequest({
 }) {
   const challenge = useChallenge(siteKey, "password_reset_request");
   const formId = useId();
+  const offlineId = `${formId}-offline`;
+  const { blockedHidden, online } = useEntryConnection(challenge);
   const [email, setEmail] = useState(initialEmail);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [alert, setAlert] = useState<string | null>(null);
@@ -85,6 +91,11 @@ function ForgotRequest({
       }
       setPending(true);
       const token = await challengeToken(challenge);
+      // gone during the confirmation: nothing was sent, and the notice of the connection says why
+      if (!navigator.onLine) {
+        setPending(false);
+        return;
+      }
       if ("failure" in token) {
         setPending(false);
         setAlert(failureText(token.failure, "email"));
@@ -108,8 +119,18 @@ function ForgotRequest({
 
   return (
     <>
-      {alert ? <EntryAlert>{alert}</EntryAlert> : null}
-      <form className="flex flex-col gap-4" noValidate onSubmit={submit}>
+      {alert && (online || alert !== CHALLENGE_BLOCKED) ? (
+        <EntryAlert>{alert}</EntryAlert>
+      ) : null}
+      <EntryConnectionNotice
+        id={offlineId}
+        offline={online ? null : FORGOT_OFFLINE}
+      />
+      <form
+        className="flex flex-col gap-4"
+        noValidate
+        onSubmit={online ? submit : refuseSubmit}
+      >
         <EmailInput
           autoComplete="username"
           error={emailError}
@@ -123,11 +144,13 @@ function ForgotRequest({
         <ChallengeArea
           alertId={challengeAlertId(formId)}
           challenge={challenge}
+          hideBlocked={blockedHidden}
         />
         <SubmitButton
           alertId={challengeAlertId(formId)}
-          challenge={challenge}
-          disabled={challenge.state === "loading"}
+          challenge={blockedHidden ? undefined : challenge}
+          disabled={online && challenge.state === "loading"}
+          offBy={online ? undefined : offlineId}
           pending={pending}
           pendingText={FORGOT_BUTTON_PENDING}
         >
