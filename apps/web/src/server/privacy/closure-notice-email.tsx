@@ -21,6 +21,7 @@ import {
 import { closedStorePath } from "../../lib/closed-store-path";
 import { formatLongDate } from "../../lib/long-date";
 import { emailColors } from "../email-colors.generated";
+import { emailStoreName } from "../email-store-name";
 
 /**
  * The e-mail of a closure notice (ADR 0102 amended), one per milestone: the request, D minus 30 and
@@ -86,7 +87,7 @@ export function closureNoticeDeletionDate(
 export function closureNoticeContent(
   delivery: ClosureNoticeDelivery
 ): ClosureNoticeContent {
-  const store = delivery.organizationName;
+  const store = emailStoreName(delivery.organizationName);
   // a subject is one line: a name with a line break must not break the header
   const oneLineStore = store.replaceAll(/\s+/g, " ").trim();
   const requested = formatLongDate(
