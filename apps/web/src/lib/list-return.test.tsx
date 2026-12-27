@@ -51,6 +51,9 @@ function List({ list }: { list: string }) {
       <a download href="/planilha.csv">
         Baixar
       </a>
+      <a aria-disabled="true" href="/outra">
+        Desligado
+      </a>
       <span>Sem link</span>
       {createPortal(<a href="/outra">Link do diálogo</a>, document.body)}
     </div>
@@ -180,6 +183,21 @@ describe("useListReturn", () => {
     expect(storedText()).not.toContain(SEARCH);
   });
 
+  it.each([
+    ["inteira, da memória do navegador, gasta o que foi guardado", true, false],
+    ["pela primeira vez mantém o que foi guardado", false, true],
+  ])("a página mostrada %s", async (_name, persisted, kept) => {
+    await opened();
+    act(() => seen.current?.remember(CHOICE));
+
+    act(() => {
+      window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted }));
+    });
+
+    expect(storedText().includes(SEARCH)).toBe(kept);
+    expect(JSON.stringify(window.history.state) !== "{}").toBe(kept);
+  });
+
   it("um clique num link para outra tela do app guarda", async () => {
     const view = await opened();
     clickOn(view.getByText("Outra tela"));
@@ -187,16 +205,20 @@ describe("useListReturn", () => {
     expect(storedText()).toContain(SEARCH);
   });
 
-  it.each(["Mesma tela", "Fora do app", "Aba nova", "Baixar", "Sem link"])(
-    "um clique em %s não guarda",
-    async (text) => {
-      const view = await opened();
-      clickOn(view.getByText(text));
+  it.each([
+    "Mesma tela",
+    "Fora do app",
+    "Aba nova",
+    "Baixar",
+    "Desligado",
+    "Sem link",
+  ])("um clique em %s não guarda", async (text) => {
+    const view = await opened();
+    clickOn(view.getByText(text));
 
-      expect(storedText()).not.toContain(SEARCH);
-      expect(window.history.state).toBeNull();
-    }
-  );
+    expect(storedText()).not.toContain(SEARCH);
+    expect(window.history.state).toBeNull();
+  });
 });
 
 describe("useListReturn: saídas por diálogo", () => {
