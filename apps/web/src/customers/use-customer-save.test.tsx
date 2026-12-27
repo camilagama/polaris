@@ -53,6 +53,7 @@ const ana: CustomerReadModel = {
   version: 1,
 };
 
+const EDIT_ANA = /Editar Ana Lima/;
 const NAME_LABEL = /^Nome/;
 const PHONE_LABEL = /^Telefone/;
 const EMAIL_LABEL = /^E-mail/;
@@ -63,6 +64,9 @@ const CREATE_ANYWAY = { name: "Criar mesmo assim" };
 const SIMILAR = { name: "Já existe cliente parecido" };
 const CONTACT_REQUIRED =
   "Informe ao menos um telefone ou e-mail para o cliente.";
+
+const REVIEW_NOTICE =
+  "Cadastro existente selecionado para revisão. Nenhum dado foi mesclado.";
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -206,7 +210,7 @@ describe("the check for a similar customer", () => {
     expect(document.activeElement).toBe(close);
   });
 
-  it("takes the similar customers away while 'Criar mesmo assim' saves, so a failure asks to check again", async () => {
+  it("takes the similar customers away on 'Criar mesmo assim', and checks again after it fails", async () => {
     api.findPossibleDuplicates.mockResolvedValue({
       matches: [{ customer: ana, matchedBy: ["phone"] }],
     });
@@ -220,6 +224,10 @@ describe("the check for a similar customer", () => {
 
     expect(screen.queryByRole("heading", SIMILAR)).toBeNull();
     expect(screen.queryByRole("button", CREATE_ANYWAY)).toBeNull();
+    await submit(user);
+    await screen.findByRole("heading", SIMILAR);
+    expect(api.findPossibleDuplicates).toHaveBeenCalledTimes(2);
+    expect(api.create).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -236,6 +244,40 @@ describe("what the form says when it cannot save", () => {
     expect(phone.getAttribute("aria-describedby")).toBe(
       "customer-contact-error"
     );
+  });
+
+  it("takes the notice of the chosen customer away when the draft that came back has no contact", async () => {
+    api.list.mockResolvedValue({ customers: [ana] });
+    api.findPossibleDuplicates.mockResolvedValue({
+      matches: [{ customer: ana, matchedBy: ["phone"] }],
+    });
+    const user = userEvent.setup();
+    render(
+      <StaticOrganizationProvider organization={ORGANIZATION}>
+        <CustomersPage />
+      </StaticOrganizationProvider>
+    );
+    const gone = () =>
+      waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await user.click(await screen.findByRole("button", { name: EDIT_ANA }));
+    await screen.findByRole("dialog", { name: "Editar cliente" });
+    await user.clear(field(PHONE_LABEL));
+    await user.clear(field(EMAIL_LABEL));
+    await user.keyboard("{Escape}");
+    await gone();
+    await user.click(screen.getByRole("button", NEW));
+    await fill(user, { name: "Ana", phone: "11900000001" });
+    await submit(user);
+    await user.click(
+      await screen.findByRole("button", { name: "Usar existente: Ana Lima" })
+    );
+    await screen.findByText(REVIEW_NOTICE);
+    expect(field(PHONE_LABEL).value).toBe("");
+
+    await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
+    await screen.findByText(CONTACT_REQUIRED);
+
+    expect(screen.queryByText(REVIEW_NOTICE)).toBeNull();
   });
 
   it("takes the focus to the alert when the save fails", async () => {

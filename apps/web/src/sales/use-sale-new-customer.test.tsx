@@ -266,7 +266,7 @@ describe("what the search writes in the new customer's form", () => {
     expect(field(again, NAME_LABEL).value).toBe("Maria");
   });
 
-  it("is gone after 'Cancelar', and the next search fills the form", async () => {
+  it("leaves no mark of the search after 'Cancelar', and the next search fills the form", async () => {
     const { dialog, user } = await openChoice();
     await searchFor(user, dialog, "Zeca");
     const form = await openForm(user, dialog);
