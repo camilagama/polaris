@@ -82,13 +82,25 @@ export function useEditVersion<Row extends VersionedRow>(
       trailRef.current = freshTrail(row);
     }
   }, []);
-  /** A row another command of this screen got back: one version on, nobody else wrote in between. */
-  const followOwnChange = useCallback((row: Row) => {
-    const trail = trailRef.current;
-    if (trail?.id === row.id && trail.version + 1 === row.version) {
-      trailRef.current = { ...trail, version: row.version };
-    }
-  }, []);
+  /**
+   * A row another command of this screen got back, its content untouched: nobody else wrote in between when the version
+   * before it is the one to send, or the one an unconfirmed save left.
+   */
+  const followOwnChange = useCallback(
+    (row: Row) => {
+      const trail = trailRef.current;
+      if (trail?.id !== row.id) {
+        return;
+      }
+      const before = { ...row, version: row.version - 1 };
+      if (
+        followOwnSave(trail, [before], contentOf).version === before.version
+      ) {
+        trailRef.current = { ...trail, version: row.version };
+      }
+    },
+    [contentOf]
+  );
   const keepUnconfirmed = useCallback((editing: Row | null, sent: string) => {
     if (editing) {
       const trail = trailOf(trailRef.current, editing);

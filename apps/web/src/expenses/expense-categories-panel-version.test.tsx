@@ -397,6 +397,31 @@ describe("o que esta tela mesma fez não é outro lugar", () => {
     expect(rowOf("frete").name).toBe("Carreto");
   });
 
+  it("arquivar depois de um envio cortado que gravou também não vira conflito", async () => {
+    cutAfterSaving();
+    const user = await renderPanel();
+    await openRename(user, "Frete");
+    await typeName(user, "Fretes");
+    await save(user);
+    await screen.findByText("Fretes");
+    await user.keyboard("{Escape}");
+    await dialogGone();
+    await user.click(button("Mais ações para Fretes"));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Arquivar categoria Fretes" })
+    );
+    await screen.findByText("Categoria “Fretes” arquivada.");
+    await user.click(screen.getByRole("tab", { name: "Arquivadas" }));
+    await openRename(user, "Fretes");
+    await typeName(user, "Carreto");
+
+    await save(user);
+
+    await dialogGone();
+    expect(sentVersions()).toEqual([3, 5]);
+    expect(rowOf("frete").name).toBe("Carreto");
+  });
+
   it("arquivar com o digitado guardado não vira conflito ao salvar", async () => {
     const user = await renderPanel();
     await openRename(user, "Frete");
