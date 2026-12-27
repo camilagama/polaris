@@ -545,7 +545,7 @@ test.describe("venda", () => {
     await expect(
       page
         .getByRole("note")
-        .filter({ hasText: "uma data digitada não fica guardada" })
+        .filter({ hasText: "a data digitada volta se a conexão voltar" })
     ).toBeVisible();
     await expect(page.getByLabel("Hora")).toHaveCount(0);
     await expect(page.getByRole("button", { name: DAY_PICKER })).toHaveCount(0);

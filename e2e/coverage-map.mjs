@@ -494,7 +494,7 @@ export const FILE_SCREENS = [
   },
   {
     files: ["apps/web/src/inventory/stock-entry-link.ts"],
-    screens: ["inventory", "sale", "sale-detail", "sale-history"],
+    screens: ["attention", "inventory", "sale", "sale-detail", "sale-history"],
   },
   {
     files: [

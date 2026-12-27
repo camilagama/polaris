@@ -119,7 +119,7 @@ import { ResultNotice } from "@/ui/result-notice";
 import { useFeedbackFocus } from "@/ui/use-feedback-focus";
 import { useLazyDialog } from "@/ui/use-lazy-dialog";
 
-/** The product as saved: the list's, or the newer one a save that kept the dialog open answered with. */
+/** The product as saved: the list's, or the newer one the save of the data brought while the dialog stays open. */
 function newestOf(
   listed: ProductReadModel,
   saved: ProductReadModel | null
@@ -657,8 +657,15 @@ function ProductsScreen({
   const { organization, organizationId } = useCurrentOrganization();
   const workspace = useLocalWorkspace(organizationId);
   const [status, setStatus] = useState<ProductListStatus>(listStart.status);
-  const { categories, isLoading, loadError, products, refresh, syncStates } =
-    useProductsData(workspace, organizationId, status);
+  const {
+    categories,
+    isLoading,
+    loadError,
+    products,
+    refresh,
+    syncStates,
+    takeCategories,
+  } = useProductsData(workspace, organizationId, status);
   const [query, setQuery] = useState(listStart.query);
   // what the page kept when it was left for another screen of the app, back once
   const [returned] = useState(
@@ -681,7 +688,7 @@ function ProductsScreen({
   const unsentTabsRef = useRef<UnsentTab[]>([]);
   // the product of the open dialog as the list showed it last: what is said once the product is gone
   const lastShownRef = useRef<LastShown | null>(null);
-  // the product a save of the data answered with, until the list read again brings it
+  // the newest product the save of the data brought (its answer, or the read after a conflict), until the list has it
   const savedProductRef = useRef<ProductReadModel | null>(null);
   const {
     baseRef: editBaseRef,
@@ -890,6 +897,21 @@ function ProductsScreen({
     []
   );
 
+  /** What a failed save of the data teaches; after a conflict the form goes over the product read again. */
+  const learnAndReread = useCallback(
+    async (...failure: Parameters<typeof learnFromFailure>) => {
+      const reread = await learnFromFailure(...failure);
+      if (reread) {
+        savedProductRef.current = reread.product;
+        if (reread.categories) {
+          takeCategories(reread.categories);
+        }
+        setDraft(reread.draftOver);
+      }
+    },
+    [learnFromFailure, takeCategories]
+  );
+
   const handleSubmit = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
@@ -970,7 +992,7 @@ function ProductsScreen({
           // the first try was saved with other data: the next one is a new product, not a retry
           newProductNames.current = null;
         }
-        await learnFromFailure(cause, sent, draft);
+        await learnAndReread(cause, sent, draft);
         setError(productErrorMessage(cause, action));
         showLimitHelpOn(cause, action);
         categoryRefused = isCategoryRefusal(cause, action);
@@ -985,7 +1007,7 @@ function ProductsScreen({
       dialogProductId,
       draft,
       editBaseRef,
-      learnFromFailure,
+      learnAndReread,
       variantsDraft,
       showLimitHelpOn,
       focusAfterSave,

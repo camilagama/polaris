@@ -109,10 +109,15 @@ export interface FieldKeeper {
 const KeptFieldsContext = createContext<FieldKeeper | null>(null);
 export const KeptFieldsScope = KeptFieldsContext.Provider;
 
+const NOTHING_KEPT: KeptFields = {};
+
+export function useKeptFields(): KeptFields {
+  return useContext(KeptFieldsContext)?.fields ?? NOTHING_KEPT;
+}
+
 /** Whether the product the dialog shows has a SKU or a price typed and kept. */
 export function useHasKeptFields(): boolean {
-  const keeper = useContext(KeptFieldsContext);
-  return keeper !== null && Object.keys(keeper.fields).length > 0;
+  return Object.keys(useKeptFields()).length > 0;
 }
 
 /**

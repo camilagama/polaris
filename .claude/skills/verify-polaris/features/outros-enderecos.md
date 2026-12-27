@@ -4,7 +4,7 @@ Os endereços que o app abre fora dos 9 destinos da lateral: Pendências (no she
 
 ## Sub-features
 
-- `pendencias` `/attention`: os registros deste aparelho que o servidor recusou; o item "Pendências" aparece no menu depois de "Histórico" só enquanto houver algum. O cartão de venda recusada traz a `list "Itens desta venda"` ("2 × Camiseta · Azul / M", ou "2 × produto que não está mais neste aparelho") entre o texto e "Detalhes".
+- `pendencias` `/attention`: os registros deste aparelho que o servidor recusou; o item "Pendências" aparece no menu depois de "Histórico" só enquanto houver algum. O cartão de venda recusada traz a `list "Itens desta venda"` ("2 × Camiseta · Azul / M", ou "2 × produto que não está mais neste aparelho") entre o texto e "Detalhes". Na recusada por falta de estoque, antes das ações: `link` "Dar entrada no estoque de …" (venda de uma variante só, abre `/inventory?entrada=<variante>`) ou "Ver estoque" (duas ou mais, abre `/inventory`).
 - `entrada` `/entrar`, `/criar-conta`, `/confirmar-email`, `/esqueci-a-senha`, `/redefinir-senha` e `/desbloquear`.
 - `legais` `/termos` (Termos de Uso) e `/privacidade` (Política de Privacidade), públicas.
 - `aceite` `/aceite`: "Termos de Uso e Política de Privacidade", caixa de aceite e "Aceitar e continuar".

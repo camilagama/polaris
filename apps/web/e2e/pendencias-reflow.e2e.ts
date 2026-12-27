@@ -232,7 +232,7 @@ reflowTest(
     await expect(page.locator(ITEMS)).toHaveCount(4);
     await expectReflowFont(page, 20);
     await expectStackedButtons(page, [
-      ["Detalhes", "Reenviar venda", "Descartar…"],
+      ["Detalhes", "Ver estoque", "Reenviar venda", "Descartar…"],
       ["Detalhes", "Descartar…"],
       ["Detalhes", "Ver Assinatura", "Tentar novamente"],
       ["Detalhes", "Refazer esta venda", "Sair e entrar de novo", "Descartar…"],
