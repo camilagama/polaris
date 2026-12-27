@@ -417,7 +417,7 @@ function ItemCard({
           >
             {lines.map((line) => (
               <li className="[overflow-wrap:anywhere]" key={line.key}>
-                {line.text}
+                <MoneyText inline text={line.text} />
               </li>
             ))}
           </ul>
