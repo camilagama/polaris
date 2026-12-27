@@ -282,3 +282,61 @@ describe("what discarding says it will erase", () => {
     expect(new Set(Object.values(warningsOf())).size).toBe(7);
   });
 });
+
+const REGISTER_AGAIN_WARNING =
+  "A venda será apagada deste aparelho e os itens não ficam guardados. Se ela aconteceu, registre a venda de novo antes de descartar.";
+const TOO_OLD_TO_RESEND_WARNING =
+  "A venda será apagada deste aparelho e os itens não ficam guardados. Confirme só se ela já está no Histórico, se você já a registrou de novo ou se ela não aconteceu.";
+const DID_NOT_HAPPEN_WARNING =
+  "A venda será apagada deste aparelho e não será registrada. Confirme só se ela não aconteceu.";
+
+describe("what discarding a refused sale without the redo asks for", () => {
+  it.each([
+    "payment_profile_changed",
+    "payment_profile_unavailable",
+    "sale_occurred_too_old",
+    "customer_id_conflict",
+    "product_id_conflict",
+    "invalid_payload",
+    "something_new",
+    null,
+  ])("%s asks to register the sale again before discarding", (code) => {
+    expect(discardWarning(itemOf("sale.confirm", code))).toBe(
+      REGISTER_AGAIN_WARNING
+    );
+  });
+
+  it("command_too_old lists the three ways the sale can be safe to discard", () => {
+    expect(discardWarning(itemOf("sale.confirm", "command_too_old"))).toBe(
+      TOO_OLD_TO_RESEND_WARNING
+    );
+  });
+
+  it.each([
+    "insufficient_stock",
+    "sale_product_unavailable",
+    "variant_not_found",
+    "product_deleted",
+    "entitlement_changed",
+    "session_changed",
+    "capability_not_in_lease",
+    "invalid_creation_time",
+    "lease_invalid",
+    "wrong_device",
+  ])("%s still asks to confirm only if it did not happen", (code) => {
+    expect(discardWarning(itemOf("sale.confirm", code))).toBe(
+      DID_NOT_HAPPEN_WARNING
+    );
+  });
+
+  it.each(["command_too_old", "sale_occurred_too_old", "something_new"])(
+    "%s already redone keeps the redone sentence",
+    (code) => {
+      expect(
+        discardWarning(itemOf("sale.confirm", code, new Set([uuid(1)])))
+      ).toBe(
+        "Esta venda recusada será apagada deste aparelho. A venda refeita já está registrada ou guardada e não muda."
+      );
+    }
+  );
+});
