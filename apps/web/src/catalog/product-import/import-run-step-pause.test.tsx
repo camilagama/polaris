@@ -43,7 +43,7 @@ const row = (n: number): ImportReadyRow => ({
   source: {} as ImportReadyRow["source"],
 });
 
-/** 10 rows, 5 answered: 3 entered and 2 the store already had. */
+/** 10 rows, 6 answered: 3 entered and 3 the store already had. */
 function halfway(): ImportRun {
   const run = createImportRun(
     Array.from({ length: 10 }, (_, index) => row(index + 1))
@@ -55,10 +55,10 @@ function halfway(): ImportRun {
       status: "created",
     });
   }
-  for (const rowNumber of [5, 6]) {
+  for (const rowNumber of [5, 6, 7]) {
     run.results.set(rowNumber, { rowNumber, status: "exists_by_name" });
   }
-  run.nextIndex = 5;
+  run.nextIndex = 6;
   return run;
 }
 
@@ -123,7 +123,7 @@ describe("ImportRunStep: o que envia, sem conexão", () => {
 
   it("Pular a linha fica desligado, não envia e diz por que e o que faz", () => {
     draw({ online: false, pause: interrupted });
-    const skip = button("Pular a linha 7");
+    const skip = button("Pular a linha 8");
     expect(skip.getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(skip);
     expect(onSkip).not.toHaveBeenCalled();
@@ -131,16 +131,18 @@ describe("ImportRunStep: o que envia, sem conexão", () => {
     expect(descriptionOf(skip)).toContain("não teve resposta do Polaris");
   });
 
-  it("Continuar de onde parou diz por que está desligado", () => {
+  it("Continuar de onde parou fica desligado, não envia e diz por quê", () => {
     draw({ online: false, pause: interrupted });
-    expect(descriptionOf(button("Continuar de onde parou"))).toContain(
-      OFFLINE_SENTENCE
-    );
+    const goOn = button("Continuar de onde parou");
+    expect(goOn.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(goOn);
+    expect(onContinue).not.toHaveBeenCalled();
+    expect(descriptionOf(goOn)).toContain(OFFLINE_SENTENCE);
   });
 
   it("com conexão, Pular a linha envia", () => {
     draw({ pause: interrupted });
-    fireEvent.click(button("Pular a linha 7"));
+    fireEvent.click(button("Pular a linha 8"));
     expect(onSkip).toHaveBeenCalledTimes(1);
   });
 });
@@ -151,18 +153,21 @@ describe("ImportRunStep: quando Pular a linha cabe", () => {
     { kind: "stopped" },
     { kind: "rate_limited" },
     { kind: "refused", message: "O Polaris recusou o envio." },
-  ])("na pausa $kind não oferece pular nem explica o pulo", (pause) => {
-    draw({ pause });
-    expect(screen.queryByRole("button", { name: SKIP_BUTTON })).toBeNull();
-    expect(screen.queryByText(SKIP_HELP)).toBeNull();
-  });
+  ])(
+    "na pausa $kind, fora do teto da espera, não oferece pular nem explica o pulo",
+    (pause) => {
+      draw({ pause });
+      expect(screen.queryByRole("button", { name: SKIP_BUTTON })).toBeNull();
+      expect(screen.queryByText(SKIP_HELP)).toBeNull();
+    }
+  );
 });
 
 describe("ImportRunStep: o que a pausa diz", () => {
   it("é anunciada como estado, com quantos entraram e quantos faltam", () => {
     draw({ pause: { kind: "stopped" } });
     expect(screen.getByRole("status").textContent).toBe(
-      "Importação parada. 3 produtos entraram; 5 faltam."
+      "Importação parada. 3 produtos entraram; 4 faltam."
     );
   });
 
@@ -179,8 +184,15 @@ describe("ImportRunStep: o que a pausa diz", () => {
       pause: { kind: "refused", message: "O Polaris recusou o envio." },
     });
     expect(screen.getByRole("alert").textContent).toContain(REFUSED_ADVICE);
-    cleanup();
-    draw({ pause: { kind: "offline" } });
+  });
+
+  it.each<ImportPause>([
+    { kind: "offline" },
+    { kind: "stopped" },
+    { kind: "interrupted" },
+    { kind: "rate_limited" },
+  ])("a pausa $kind não manda conferir antes de continuar", (pause) => {
+    draw({ pause });
     expect(screen.queryByText(REFUSED_ADVICE)).toBeNull();
   });
 });

@@ -30,12 +30,12 @@ const row = (n: number): ImportReadyRow => ({
   source: {} as ImportReadyRow["source"],
 });
 
-/** Continued from the third row 3 minutes ago, 5 of 10 answered: 3 rows in 3 minutes, 5 to go. */
+/** Continued from the third row 4 minutes ago, 6 of 10 answered: 4 rows in 4 minutes, 4 to go. */
 function draw(props: { pause?: ImportPause; resumeAt?: number }) {
   const run = createImportRun(
     Array.from({ length: 10 }, (_, index) => row(index + 1))
   );
-  run.nextIndex = 5;
+  run.nextIndex = 6;
   return render(
     <ImportRunStep
       bodyRef={createRef<HTMLDivElement>()}
@@ -45,7 +45,7 @@ function draw(props: { pause?: ImportPause; resumeAt?: number }) {
       online
       onSkip={noop}
       onStop={noop}
-      pace={{ fromIndex: 2, startedAt: NOW.getTime() - 3 * 60_000 }}
+      pace={{ fromIndex: 2, startedAt: NOW.getTime() - 4 * 60_000 }}
       pause={props.pause ?? null}
       resumeAt={props.resumeAt ?? null}
       run={run}
@@ -59,7 +59,7 @@ describe("ImportRunStep: a estimativa do tempo que falta", () => {
   it("vem do ritmo desde a linha em que começou e conta só as que faltam", () => {
     draw({});
     expect(screen.getByText(ESTIMATE).textContent).toBe(
-      "Faltam cerca de 5 minutos."
+      "Faltam cerca de 4 minutos."
     );
   });
 
