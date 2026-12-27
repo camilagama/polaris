@@ -154,6 +154,21 @@ describe("aviso de uma forma de receber editada", () => {
     expect(screen.queryByText(NOTHING_CHANGED)).toBeNull();
   });
 
+  it("reenvio do digitado que ficou depois de fechar por Esc: mantém a frase", async () => {
+    server.update.mockResolvedValue({ changed: false, profile: existing });
+    const user = await renderPage();
+    await saveAndLoseTheAnswer(user);
+    await user.keyboard("{Escape}");
+    await dialogGone();
+
+    await openEdit(user);
+    await save(user);
+
+    await dialogGone();
+    await screen.findByText("Forma de receber “Maquininha b” atualizada.");
+    expect(screen.queryByText(NOTHING_CHANGED)).toBeNull();
+  });
+
   it("depois de Cancelar, abrir de novo é outra edição: diz Nada mudou.", async () => {
     server.update.mockResolvedValue({ changed: false, profile: existing });
     const user = await renderPage();

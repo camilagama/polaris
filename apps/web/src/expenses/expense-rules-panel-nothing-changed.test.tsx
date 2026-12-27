@@ -168,6 +168,19 @@ describe("aviso de uma recorrente editada", () => {
     await saysOnly(UPDATED, NOTHING_CHANGED);
   });
 
+  it("reenvio do digitado que ficou depois de fechar por Esc: mantém a frase", async () => {
+    api.updateRule.mockResolvedValue({ changed: false, rule });
+    const user = await renderPanel();
+    await saveAndLoseTheAnswer(user);
+    await user.keyboard("{Escape}");
+    await dialogGone();
+
+    await openEdit(user);
+    await save(user);
+
+    await saysOnly(UPDATED, NOTHING_CHANGED);
+  });
+
   it("depois de Cancelar, abrir de novo é outra edição: diz Nada mudou.", async () => {
     api.updateRule.mockResolvedValue({ changed: false, rule });
     const user = await renderPanel();
