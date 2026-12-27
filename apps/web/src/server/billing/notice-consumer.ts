@@ -23,6 +23,7 @@ import { localDate } from "@polaris/domain/organization/closure-deadlines";
 import { logger, opaqueId } from "@polaris/observability/logger";
 import { describeError } from "@polaris/observability/wide-event";
 import { emailAppOrigin } from "../email-app-origin";
+import { emailStoreName } from "../email-store-name";
 import {
   type ClosureNoticeSender,
   createResendClosureNoticeSender,
@@ -522,7 +523,11 @@ export function billingNoticeEmailOf(
     method: planMethodOf(delivery.provider),
     store,
     today: localDate(delivery.dueAt, store.timeZone),
-    where: { appOrigin, name: store.name, timeZone: store.timeZone },
+    where: {
+      appOrigin,
+      name: emailStoreName(store.name),
+      timeZone: store.timeZone,
+    },
   });
 }
 
