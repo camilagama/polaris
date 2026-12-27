@@ -1,5 +1,6 @@
 import CheckIcon from "lucide-react/dist/esm/icons/check";
 import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
+import PackagePlusIcon from "lucide-react/dist/esm/icons/package-plus";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import {
   type ReactNode,
@@ -13,7 +14,7 @@ import { MASKED_SPOKEN, maskMoney, useHiddenValues } from "@/lib/hidden-values";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Block } from "@/ui/block";
-import { Button } from "@/ui/button";
+import { Button, WRAPPING_LINK_CLASS } from "@/ui/button";
 import {
   Collapsible,
   CollapsiblePanel,
@@ -27,6 +28,7 @@ import { LinkButton } from "@/ui/link-button";
 import { ResultAlert } from "@/ui/result-notice";
 import { ActionStrip } from "@/ui/action-strip";
 import { SUBSCRIPTION_HREF } from "../app-shell/navigation-model";
+import { STOCK_HREF, variantEntryHref } from "../inventory/stock-entry-link";
 import { countText, pluralWord } from "../lib/count-text";
 import { focusIsLost } from "../lib/focus";
 import { RETRY_TEXT } from "../lib/retry-text";
@@ -41,6 +43,7 @@ import {
   type AttentionSummary,
   type CardLine,
   discardWarning,
+  soleVariantOf,
 } from "./attention";
 import {
   isBrowserFailure,
@@ -68,6 +71,8 @@ export interface RedoProblem {
 export interface AttentionPanelProps {
   /** The commands being resolved right now (the buttons of their cards are disabled). */
   busyCommandIds?: ReadonlySet<string>;
+  /** Who can adjust the stock is offered the way to the Estoque on a sale refused for lack of it. */
+  canAdjustStock?: boolean;
   /** What the last attempt to resolve an item said, drawn inside the card of that item. */
   error?: CardNotices<AttentionError>;
   onDiscard: (item: AttentionItem) => void;
@@ -89,6 +94,8 @@ export interface AttentionPanelProps {
   /** The product of each refused stock movement, by command; a card without an entry is drawn without it. */
   stockProducts?: ReadonlyMap<string, string> | undefined;
   summary: AttentionSummary;
+  /** The name of each variant on this device; a link to one without it is read as the plain action. */
+  variantNames?: ReadonlyMap<string, string> | undefined;
 }
 
 export interface AttentionError {
@@ -323,8 +330,47 @@ function ActionButton({
   );
 }
 
+/**
+ * The way to the stock of a sale refused for lack of it: the entry of its only variant, or the Estoque when there is
+ * more than one, since the refusal does not say which one lacks.
+ */
+function StockShortcut({
+  item,
+  variantNames,
+}: {
+  item: AttentionItem;
+  variantNames: ReadonlyMap<string, string> | undefined;
+}) {
+  const variantId = soleVariantOf(item);
+  const name = variantId ? variantNames?.get(variantId) : undefined;
+  return (
+    <LinkButton
+      className={cn(WRAPPING_LINK_CLASS, "min-h-ctl-md py-1", ACTION_WIDTH)}
+      href={variantId ? variantEntryHref(variantId) : STOCK_HREF}
+      size="sm"
+      variant="outline"
+    >
+      {variantId ? (
+        <>
+          <PackagePlusIcon aria-hidden="true" data-icon="inline-start" />
+          Dar entrada no estoque
+          {name ? (
+            <span className="sr-only">
+              {" "}
+              de <MoneyText inline text={name} />
+            </span>
+          ) : null}
+        </>
+      ) : (
+        "Ver estoque"
+      )}
+    </LinkButton>
+  );
+}
+
 interface ItemCardProps {
   busy: boolean;
+  canAdjustStock: boolean;
   errorMessage: string | null;
   item: AttentionItem;
   lines: readonly CardLine[] | undefined;
@@ -336,10 +382,12 @@ interface ItemCardProps {
   redoProblem: RedoProblem | null;
   registerNotice: (commandId: string, node: HTMLElement | null) => void;
   signingOut: boolean;
+  variantNames: ReadonlyMap<string, string> | undefined;
 }
 
 function ItemCard({
   busy,
+  canAdjustStock,
   errorMessage,
   item,
   lines,
@@ -351,6 +399,7 @@ function ItemCard({
   redoProblem,
   registerNotice,
   signingOut,
+  variantNames,
 }: ItemCardProps) {
   const [confirming, setConfirming] = useState(false);
   const { commandId } = item;
@@ -459,6 +508,11 @@ function ItemCard({
           </InlineConfirm>
         ) : (
           <div className="grid gap-2 min-[40rem]:flex min-[40rem]:flex-wrap min-[40rem]:gap-3">
+            {canAdjustStock &&
+            item.kind === "sale" &&
+            item.cause === "insufficient_stock" ? (
+              <StockShortcut item={item} variantNames={variantNames} />
+            ) : null}
             {item.actions.map((action, position) => (
               <ActionButton
                 action={action}
@@ -540,6 +594,7 @@ function firstButtonOfCard(
 
 export function AttentionPanel({
   busyCommandIds = NONE_BUSY,
+  canAdjustStock = false,
   error = null,
   notices = null,
   onDiscard,
@@ -553,6 +608,7 @@ export function AttentionPanel({
   signingOut = false,
   stockProducts,
   summary,
+  variantNames,
 }: AttentionPanelProps) {
   const title = useRef<HTMLHeadingElement>(null);
   const cards = useRef<HTMLUListElement>(null);
@@ -610,6 +666,7 @@ export function AttentionPanel({
         {summary.items.map((item) => (
           <ItemCard
             busy={busyCommandIds.has(item.commandId)}
+            canAdjustStock={canAdjustStock}
             errorMessage={noticeFor(error, item.commandId)?.message ?? null}
             item={item}
             key={item.commandId}
@@ -622,6 +679,7 @@ export function AttentionPanel({
             redoProblem={noticeFor(redoProblem, item.commandId)}
             registerNotice={registerNotice}
             signingOut={signingOut}
+            variantNames={variantNames}
           />
         ))}
       </ul>

@@ -147,12 +147,14 @@ export function AttentionLabPage() {
   }
   return (
     <AttentionPanel
+      canAdjustStock
       error={error}
       onDiscard={noop}
       onResubmit={noop}
       onSignInAgain={noop}
       saleLines={saleLineTexts(summary.items, LAB_NAMES)}
       summary={summary}
+      variantNames={LAB_NAMES}
     />
   );
 }
