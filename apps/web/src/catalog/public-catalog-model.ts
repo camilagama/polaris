@@ -136,6 +136,15 @@ const SAME_PROFILE_FIELDS: SameFields<PublicProfileDraft> = {
   whatsapp: (one, other) => whatsappDigits(one) === whatsappDigits(other),
 };
 
+/** A field as it was at the tap of a command: the same letters, not only the same value for the server. */
+const UNTOUCHED_SINCE_TAP: SameFields<PublicProfileDraft> = {
+  description: Object.is,
+  instagram: Object.is,
+  publicName: Object.is,
+  slug: Object.is,
+  whatsapp: Object.is,
+};
+
 /** True when the draft differs from what is saved (a blank draft against no profile is not a change). */
 export function hasProfileChanges(
   draft: PublicProfileDraft,
@@ -156,10 +165,18 @@ export function formFromProfile(
   return { draft: draftFromProfile(profile), slugEdited: profile !== null };
 }
 
-/** The form over a profile read again: `opened` is the draft of what it was typed over. */
+/**
+ * What the form was typed over: a field still equal to it gives way to what is read. After an accepted save or switch it
+ * is what the fields held at the tap: the server rewrites what it keeps, so only the very same letters give way.
+ */
+export interface TypedOver {
+  atTap: boolean;
+  draft: PublicProfileDraft;
+}
+
 export function formOverReread(
   form: ProfileFormState,
-  opened: PublicProfileDraft,
+  { atTap, draft: opened }: TypedOver,
   profile: PublicCatalogProfileReadModel | null
 ): ProfileFormState {
   if (profile === null) {
@@ -170,7 +187,7 @@ export function formOverReread(
     : // an address that only followed the name was not touched
       { ...form.draft, slug: opened.slug };
   return {
-    draft: joinReread(SAME_PROFILE_FIELDS, {
+    draft: joinReread(atTap ? UNTOUCHED_SINCE_TAP : SAME_PROFILE_FIELDS, {
       opened,
       reread: draftFromProfile(profile),
       typed,

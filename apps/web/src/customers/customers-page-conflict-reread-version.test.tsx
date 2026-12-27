@@ -113,7 +113,7 @@ const abel: CustomerReadModel = {
 const NAME_LABEL = /^Nome/;
 const PHONE_LABEL = /^Telefone/;
 const EDIT_ANA = /Editar Ana Lima/;
-const UPDATED_LIST = "A lista foi atualizada.";
+const KEPT_TYPED = "O que você digitou foi mantido; confira e salve de novo.";
 const ARCHIVED_ABEL = "Cliente “Abel Dias” arquivado.";
 
 /** Ana as the server has her: another device changes her, and a save with an old version is refused. */
@@ -155,10 +155,10 @@ async function saveAndSeeConflict(user: User, times: number) {
   await user.click(save());
   await waitFor(() => expect(api.update).toHaveBeenCalledTimes(times));
   await waitFor(() => expect(save().hasAttribute("disabled")).toBe(false));
-  expect(screen.getByRole("alert").textContent).toContain(UPDATED_LIST);
+  expect(screen.getByRole("alert").textContent).toContain(KEPT_TYPED);
 }
 
-/** Ana was changed on another device, the edit is refused for it, and the person reads that the list was updated. */
+/** Ana was changed on another device, the edit is refused for it, and the person reads that what was typed was kept. */
 async function editIntoConflict() {
   const user = renderPage();
   await openEdit(user);

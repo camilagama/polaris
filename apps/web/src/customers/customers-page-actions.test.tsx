@@ -99,6 +99,8 @@ const REVISE_FIELDS = /Revise os campos/;
 const LOAD_FAILED = /Não foi possível carregar os clientes/;
 const CONFLICT_TEXT =
   "Os dados do cliente mudaram em outro lugar. A lista foi atualizada.";
+const EDIT_CONFLICT_TEXT =
+  "Os dados do cliente mudaram em outro lugar. O que você digitou foi mantido; confira e salve de novo.";
 const FORBIDDEN_TEXT = "Sua conta não tem acesso a esta loja ou a esta ação.";
 const UNDO_WARNING = /Não dá para desfazer/;
 const EDIT_ROW = /Editar Ana Lima/;
@@ -463,7 +465,7 @@ describe("a versão recusada em outra aba (CONFLICT)", () => {
     await openEditAndType(user);
 
     expect((await screen.findByRole("alert")).textContent).toContain(
-      CONFLICT_TEXT
+      EDIT_CONFLICT_TEXT
     );
     await waitFor(() => expect(api.list).toHaveBeenCalledTimes(2));
     expect(connection.workerAnswers).not.toHaveBeenCalled();
