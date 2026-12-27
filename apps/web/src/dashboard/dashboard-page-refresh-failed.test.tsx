@@ -204,10 +204,38 @@ describe("Resultado: Atualizar que falha com os números na tela", () => {
     act(() => {
       fireEvent.click(retry() as HTMLElement);
     });
+    // the notice leaves as soon as the read starts: only the end of the read proves it does not come back
+    await waitFor(() =>
+      expect(refreshButton().getAttribute("aria-busy")).toBeNull()
+    );
 
-    await waitFor(() => expect(said()).not.toContain(UPDATE_FAILED));
+    expect(said()).not.toContain(UPDATE_FAILED);
     expect(retry()).toBeNull();
     expect(figures()).toBe(true);
+  });
+
+  it("um período sem vendas, lido do servidor, também diz que não atualizou", async () => {
+    mocks.periodSummary.mockImplementation((asked: Asked) => {
+      const summary = summaryOf(asked);
+      return Promise.resolve({
+        ...summary,
+        quality: { ...summary.quality, level: "no_data" },
+      });
+    });
+    window.history.replaceState(
+      null,
+      "",
+      "/?screen=dashboard&periodo=este-ano"
+    );
+    render(<DashboardPage />);
+    await waitFor(() => expect(said()).toContain("Sem vendas nem despesas"));
+    mocks.periodSummary.mockImplementation(rejects(noAnswer()));
+
+    await refresh();
+
+    expect(screen.getByText(UPDATE_FAILED)).toBeTruthy();
+    expect(said()).toContain("Sem vendas nem despesas");
+    expect(said()).not.toContain(ONLY_ONLINE);
   });
 
   it.each([

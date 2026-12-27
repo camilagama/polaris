@@ -246,14 +246,23 @@ describe("Início com período escolhido: Atualizar que falha", () => {
     lose();
     refresh();
     await waitFor(() => expect(line()).toContain(UPDATE_FAILED));
-    serve();
+    let answer: () => void = () => undefined;
+    mocks.periodSummary.mockImplementation(
+      (asked: Asked) =>
+        new Promise((resolve) => {
+          answer = () => resolve(summaryOf(asked));
+        })
+    );
 
     act(() => {
       fireEvent.click(screen.getByRole("button", { name: RETRY }));
     });
+    // the sentence leaves as soon as the read starts: only the answer proves it does not come back
+    await act(() => Promise.resolve(answer()));
 
-    await waitFor(() => expect(said()).not.toContain(UPDATE_FAILED));
+    expect(said()).not.toContain(UPDATE_FAILED);
     expect(screen.queryByRole("button", { name: RETRY })).toBeNull();
+    expect(screen.getByText("Cartões do período")).toBeTruthy();
   });
 
   it("sem números do período, a frase de tela sem números continua", async () => {
