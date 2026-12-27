@@ -192,6 +192,7 @@ describe("'Hoje' quando hoje está fora dos dias permitidos", () => {
     );
     await open();
     act(() => day("2026-08-20").focus());
+    expect(document.activeElement).toBe(day("2026-08-20"));
     const inView = [...document.querySelectorAll("p")].filter(
       (element) =>
         element.textContent === REASON &&

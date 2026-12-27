@@ -1,12 +1,9 @@
 // @vitest-environment happy-dom
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { Calendar } from "@/ui/calendar";
 import { parseIsoDate } from "@/ui/date-values";
-
-/** The first test of the file waits for date-fns and react-day-picker, slow on a small machine. */
-vi.setConfig({ testTimeout: 20_000 });
 
 const at = (iso: string) => parseIsoDate(iso) as Date;
 const OCTOBER_24 = at("2026-10-24");
@@ -101,7 +98,7 @@ describe("o que cada dia mostra", () => {
     expect(daysWith("data-range-end")).toEqual(["2026-10-09"]);
   });
 
-  it("o mês tem sempre seis semanas, e o painel não muda de altura ao trocar de mês", () => {
+  it("um mês que cabe em quatro semanas também é desenhado com seis", () => {
     // February 2026 starts on a Sunday and fills four weeks exactly
     render(
       <Calendar

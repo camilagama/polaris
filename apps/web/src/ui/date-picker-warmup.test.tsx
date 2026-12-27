@@ -21,10 +21,12 @@ const noop = () => undefined;
 
 async function fresh() {
   vi.resetModules();
+  // loaded before the test acts, so the download the button starts only has promises left to settle
+  const calendar = await vi.importActual("./calendar");
   const asked = vi.fn();
   vi.doMock("./calendar", () => {
     asked();
-    return vi.importActual("./calendar");
+    return calendar;
   });
   const [react, client, picker] = await Promise.all([
     import("react"),
@@ -73,10 +75,11 @@ describe.each([
     app.act(() => reach(app.trigger));
     await vi.dynamicImportSettled();
     expect(app.asked).toHaveBeenCalledOnce();
-    // the same download the button started: once it resolves here, the picker already holds the module
-    await import("./calendar");
+    // one turn of the event loop drains the promises between the module and the picker that asked for it
+    await new Promise((resolve) => setImmediate(resolve));
 
-    await app.act(async () => app.trigger.click());
+    // a synchronous act: what the first render draws, before any promise of the download resolves
+    app.act(() => app.trigger.click());
     expect(document.querySelector("[data-calendar-loading]")).toBeNull();
     expect(document.querySelector("button[data-day]")).not.toBeNull();
   });
