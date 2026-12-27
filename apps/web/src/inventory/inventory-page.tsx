@@ -559,6 +559,33 @@ function useKeptStockRow({
   };
 }
 
+/** Keeps the choice when a link leaves the list (they are the only ways out of it) and puts the position back. */
+function useStockReturn({
+  filters,
+  opening,
+  ready,
+  rememberOnLink,
+  stripInPlace,
+}: {
+  filters: StockFilters;
+  opening: ListOpening | null;
+  /** The list was read. An empty answer counts: the position must not be applied later, over another search. */
+  ready: boolean;
+  rememberOnLink: ReturnType<typeof useListReturn>["rememberOnLink"];
+  /** The strip is above the list: scrolled before it arrives, the browser moves the position by its height. */
+  stripInPlace: boolean;
+}) {
+  useScrollBackOnce(ready && stripInPlace, opening?.scrollY ?? 0);
+  return useCallback(
+    (event: MouseEvent<HTMLDivElement>) =>
+      rememberOnLink(event, {
+        filter: stockReturnFilter(filters),
+        query: filters.query,
+      }),
+    [filters, rememberOnLink]
+  );
+}
+
 /**
  * Current balance of every variant, with the three stock commands: receive,
  * count and write off. Balances change only through those commands.
@@ -789,17 +816,13 @@ function InventoryScreen({ opening, rememberOnLink }: InventoryScreenProps) {
   const handleReload = useCallback(() => {
     reload().catch(() => undefined);
   }, [reload]);
-  // every way out of the list is a link: the choice is kept as it is clicked
-  const handleLeaveByLink = useCallback(
-    (event: MouseEvent<HTMLDivElement>) =>
-      rememberOnLink(event, {
-        filter: stockReturnFilter(filters),
-        query: filters.query,
-      }),
-    [filters, rememberOnLink]
-  );
-  // an empty answer counts: the position must not be applied later, over another search
-  useScrollBackOnce(state.status === "ready", opening?.scrollY ?? 0);
+  const handleLeaveByLink = useStockReturn({
+    filters,
+    opening,
+    ready: state.status === "ready",
+    rememberOnLink,
+    stripInPlace: offline || attention.answered === true,
+  });
   const handleAttentionLink = useCallback(
     (event: MouseEvent<HTMLAnchorElement>, link: StockAttentionLink) => {
       if (!isPlainClick(event)) {

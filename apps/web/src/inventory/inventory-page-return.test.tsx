@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import type { InventoryBalanceEntryReadModel } from "@polaris/contracts";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -8,9 +9,14 @@ import {
   waitFor,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useSyncExternalStore } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({
+  strip: {
+    answered: true,
+    listeners: new Set<() => void>(),
+  },
   balances: vi.fn(),
   receive: vi.fn(),
   local: { current: null as unknown },
@@ -41,7 +47,16 @@ vi.mock("@/lib/motion-level", async (importOriginal) => ({
   useMotionLevel: () => "none" as const,
 }));
 vi.mock("./use-stock-attention", () => ({
-  useStockAttention: () => ({ links: [], unavailable: false }),
+  useStockAttention: () => {
+    const answered = useSyncExternalStore(
+      (onChange) => {
+        api.strip.listeners.add(onChange);
+        return () => api.strip.listeners.delete(onChange);
+      },
+      () => api.strip.answered
+    );
+    return { answered: answered || undefined, links: [], unavailable: false };
+  },
 }));
 vi.mock("../offline/runtime/use-local-workspace", () => ({
   useLocalWorkspace: () => api.local.current,
@@ -163,6 +178,7 @@ beforeEach(() => {
   window.history.pushState(null, "", "/inventory");
   window.scrollTo(0, 0);
   api.local.current = null;
+  api.strip.answered = true;
   api.rows.current = [mug];
   api.threshold.current = null;
   api.balances
@@ -196,6 +212,26 @@ describe("Estoque: voltar traz a lista como estava", () => {
       productStatus: "all",
       query: SEARCH,
     });
+    await waitFor(() => expect(window.scrollY).toBe(SCROLLED));
+  });
+
+  it('a posição espera a faixa "Precisa de ação", que fica acima da lista', async () => {
+    await open();
+    window.scrollTo(0, SCROLLED);
+    await leaveByTheProduct();
+    api.strip.answered = false;
+
+    await stepBack();
+    await rowsOnScreen();
+    expect(window.scrollY).toBe(0);
+
+    act(() => {
+      api.strip.answered = true;
+      for (const listener of api.strip.listeners) {
+        listener();
+      }
+    });
+
     await waitFor(() => expect(window.scrollY).toBe(SCROLLED));
   });
 

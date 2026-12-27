@@ -11,6 +11,8 @@ import {
 } from "./stock-list-model";
 
 export interface StockAttentionView {
+  /** The counts came or the read failed: the strip has the height it will have. */
+  answered?: true;
   links: StockAttentionLink[];
   unavailable: boolean;
 }
@@ -77,11 +79,15 @@ export function useStockAttention(
     };
   }, [enabled, lowStockThreshold, organizationId, version]);
   return useMemo(() => {
-    if (attention === null || attention === "failed") {
-      return { links: [], unavailable: attention === "failed" };
+    if (attention === null) {
+      return { links: [], unavailable: false };
+    }
+    if (attention === "failed") {
+      return { answered: true as const, links: [], unavailable: true };
     }
     const { lowStock, ...rest } = attention;
     return {
+      answered: true as const,
       links: stockAttentionLinks(
         lowStockEnabled && lowStock ? { ...rest, lowStock } : rest
       ),
