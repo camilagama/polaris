@@ -119,7 +119,7 @@ import { ResultNotice } from "@/ui/result-notice";
 import { useFeedbackFocus } from "@/ui/use-feedback-focus";
 import { useLazyDialog } from "@/ui/use-lazy-dialog";
 
-/** The product as saved: the list's, or the newer one a save that kept the dialog open answered with. */
+/** The product as saved: the list's, or the newer one the save of the data brought while the dialog stays open. */
 function newestOf(
   listed: ProductReadModel,
   saved: ProductReadModel | null
@@ -657,8 +657,15 @@ function ProductsScreen({
   const { organization, organizationId } = useCurrentOrganization();
   const workspace = useLocalWorkspace(organizationId);
   const [status, setStatus] = useState<ProductListStatus>(listStart.status);
-  const { categories, isLoading, loadError, products, refresh, syncStates } =
-    useProductsData(workspace, organizationId, status);
+  const {
+    categories,
+    isLoading,
+    loadError,
+    products,
+    refresh,
+    syncStates,
+    takeCategories,
+  } = useProductsData(workspace, organizationId, status);
   const [query, setQuery] = useState(listStart.query);
   // what the page kept when it was left for another screen of the app, back once
   const [returned] = useState(
@@ -896,10 +903,13 @@ function ProductsScreen({
       const reread = await learnFromFailure(...failure);
       if (reread) {
         savedProductRef.current = reread.product;
+        if (reread.categories) {
+          takeCategories(reread.categories);
+        }
         setDraft(reread.draftOver);
       }
     },
-    [learnFromFailure]
+    [learnFromFailure, takeCategories]
   );
 
   const handleSubmit = useCallback(

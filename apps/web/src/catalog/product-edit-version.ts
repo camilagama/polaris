@@ -1,10 +1,10 @@
-import type { ProductReadModel } from "@polaris/contracts";
+import type { CategoryReadModel, ProductReadModel } from "@polaris/contracts";
 import { createContext, useCallback, useContext, useRef } from "react";
 import { joinReread, type SameFields, sameTrimmed } from "../lib/join-reread";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
 import { isDirectWriteInDoubt, rpcErrorCode } from "../lib/rpc-error";
-import { listLocalProducts } from "./local-products";
+import { listLocalCategories, listLocalProducts } from "./local-products";
 import type { Workspace } from "./product-commands";
 import {
   isProductDraftChanged,
@@ -39,6 +39,8 @@ const SAME_PRODUCT_DATA: SameFields<ProductData> = {
 
 /** The product read after a conflict, and the form over it. */
 export interface ProductReread {
+  /** Read along when the product moved to another category, which the screen may not list yet. */
+  categories: CategoryReadModel[] | undefined;
   draftOver: (typed: ProductDraft) => ProductDraft;
   product: ProductReadModel;
 }
@@ -154,6 +156,26 @@ async function readProductNow(
   }
 }
 
+async function readCategoriesNow({
+  organizationId,
+  workspace,
+}: ProductSource): Promise<CategoryReadModel[] | undefined> {
+  try {
+    if (workspace) {
+      const rows = await workspace.stores.writer.rows("categories");
+      return listLocalCategories(rows, organizationId);
+    }
+    const { categories } = await readWithRetry(
+      (signal) =>
+        orpcClient.category.list({ organizationId, status: "all" }, { signal }),
+      { isCurrent: () => true }
+    );
+    return categories;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * The version the save of the data sends: the one the form opened on, until the person is told that the product changed,
  * moved only by what this window itself wrote.
@@ -235,16 +257,22 @@ export function useEditVersion(
       if (rpcErrorCode(cause) !== "CONFLICT") {
         return null;
       }
-      const row = await readProductNow(
-        { organizationId, status, workspace },
-        sent.id
-      );
+      const screen = { organizationId, status, workspace };
+      const row = await readProductNow(screen, sent.id);
       if (!row) {
         return null;
       }
       const base = editBaseOf(row);
+      const { categoryId } = base.data;
+      // the select shows a category it does not list as its id
+      const moved = categoryId !== "" && categoryId !== sent.data.categoryId;
+      const categories = moved ? await readCategoriesNow(screen) : undefined;
+      if (moved && !categories) {
+        return null;
+      }
       baseRef.current = base;
       return {
+        categories,
         draftOver: (current) => ({
           ...current,
           ...joinReread(SAME_PRODUCT_DATA, {

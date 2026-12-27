@@ -377,4 +377,58 @@ describe("depois do aviso de que o produto mudou", { timeout: 30_000 }, () => {
     ).toBeNull();
     expect(screen.queryByRole("button", { name: "Cancelar" })).toBeNull();
   });
+
+  it("a categoria criada no outro aparelho aparece pelo nome, antes de a lista chegar", async () => {
+    server = { ...server, categoryId: coats.id };
+    const user = renderPage();
+    await openProduct(user);
+    const summer = category(3, "Verão");
+    categoryList.mockResolvedValue({ categories: [coats, winter, summer] });
+    otherDevice({ categoryId: summer.id });
+    productList
+      .mockImplementationOnce(async () => ({ products: [server, shirt] }))
+      .mockReturnValue(new Promise(() => undefined));
+
+    await saveAndBeTold(user);
+
+    expect(categoryField().textContent).toContain("Verão");
+    expect(categoryField().textContent).not.toContain(summer.id);
+  });
+
+  it("sem conseguir ler a categoria nova, nada muda no formulário", async () => {
+    server = { ...server, categoryId: coats.id };
+    const user = renderPage();
+    await openProduct(user);
+    categoryList.mockRejectedValue(new Error("offline"));
+    otherDevice({ categoryId: category(3, "Verão").id, name: "Casaco" });
+
+    await saveAndBeTold(user);
+
+    expect(nameField().value).toBe("Jaqueta");
+    await saveAndBeTold(user);
+    expect(sent(1).expectedVersion).toBe(1);
+  });
+
+  it("o que se digita enquanto o produto é relido fica", async () => {
+    const user = renderPage();
+    await openProduct(user);
+    await typeDescription(user, "De lã");
+    otherDevice({ name: "Casaco" });
+    let answer: () => void = () => undefined;
+    productList.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answer = () => resolve({ products: [server, shirt] });
+        })
+    );
+
+    await save(user);
+    await waitFor(() => expect(productList).toHaveBeenCalledTimes(2));
+    await retype(user, nameField(), "Parka");
+    answer();
+    await screen.findByText(CHANGED);
+
+    expect(nameField().value).toBe("Parka");
+    expect(descriptionField().value).toBe("De lã");
+  });
 });
