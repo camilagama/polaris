@@ -114,7 +114,22 @@ beforeEach(() => {
   vi.stubGlobal("cancelAnimationFrame", () => undefined);
 });
 
+function hideValues(hidden: boolean) {
+  act(() => {
+    if (hidden) {
+      window.localStorage.setItem("polaris-valores", "escondidos");
+    } else {
+      window.localStorage.removeItem("polaris-valores");
+    }
+    window.dispatchEvent(
+      new StorageEvent("storage", { key: "polaris-valores" })
+    );
+  });
+}
+
 afterEach(() => {
+  // the choice is kept by the module: only a mounted listener reads the storage again
+  hideValues(false);
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -126,8 +141,8 @@ describe("Por categoria: a barra de cada linha", () => {
     ["com movimento reduzido", { reduced: true }],
   ])(
     "%s já aparece inteira, sem esperar quadro de animação",
-    (_name, with_) => {
-      device(with_);
+    (_name, options) => {
+      device(options);
       mount();
       expect(bars().map((bar) => bar.style.transform)).toEqual([
         "scaleX(1)",
@@ -163,26 +178,15 @@ describe("Por categoria: com Esconder valores", () => {
     mount();
     expect(lines()[0]).toContain("1.500,50");
 
-    act(() => {
-      window.localStorage.setItem("polaris-valores", "escondidos");
-      window.dispatchEvent(
-        new StorageEvent("storage", { key: "polaris-valores" })
-      );
-    });
+    hideValues(true);
 
     const [rent, freight] = lines();
     expect(rent).toContain("75%");
     expect(rent).toContain("valor escondido");
     expect(rent).not.toContain("1.500,50");
+    expect(freight).toContain("25%");
     expect(freight).toContain("valor escondido");
     expect(freight).not.toContain("499,50");
-
-    act(() => {
-      window.localStorage.removeItem("polaris-valores");
-      window.dispatchEvent(
-        new StorageEvent("storage", { key: "polaris-valores" })
-      );
-    });
   });
 });
 
