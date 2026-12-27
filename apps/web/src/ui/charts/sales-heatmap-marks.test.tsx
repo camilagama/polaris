@@ -71,14 +71,20 @@ function mount(props: Partial<SalesHeatmapProps> = {}) {
   return { host, render };
 }
 
-const boxOf = (rect: Element | undefined) =>
-  ["x", "y", "width", "height"].map((name) => Number(rect?.getAttribute(name)));
+const boxOf = (rect: Element | null | undefined) => {
+  if (!rect) {
+    throw new Error("no rectangle");
+  }
+  return ["x", "y", "width", "height"].map((name) =>
+    Number(rect.getAttribute(name))
+  );
+};
 const cellsOf = (host: HTMLElement) => [
   ...host.querySelectorAll<SVGRectElement>("rect[style*='cursor: pointer']"),
 ];
 /** The center of a rectangle, the same for a cell and for the ring around it. */
 const centerOf = (rect: Element | null | undefined) => {
-  const [x = 0, y = 0, width = 0, height = 0] = boxOf(rect ?? undefined);
+  const [x = 0, y = 0, width = 0, height = 0] = boxOf(rect);
   return [x + width / 2, y + height / 2];
 };
 const ringOf = (host: HTMLElement, kind: "read" | "today") =>
@@ -91,7 +97,9 @@ describe("the marks over the cells", () => {
     const noSale = DAYS.flatMap((day, index) =>
       day.known && day.level === 0 ? [boxOf(cells[index])] : []
     );
-    const drawn = [...host.querySelectorAll("[data-heatmap-empty]")].map(boxOf);
+    const drawn = [...host.querySelectorAll("[data-heatmap-empty]")].map(
+      (rect) => boxOf(rect)
+    );
     expect(drawn.length).toBeGreaterThan(0);
     expect(drawn).toEqual(noSale);
   });
@@ -100,6 +108,7 @@ describe("the marks over the cells", () => {
     const { host } = mount({
       days: DAYS.map((day) => ({ ...day, known: false, level: 0 })),
     });
+    expect(cellsOf(host)).toHaveLength(DAYS.length);
     expect(host.querySelectorAll("[data-heatmap-empty]")).toHaveLength(0);
   });
 

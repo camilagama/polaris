@@ -77,7 +77,6 @@ async function mount(props: Pick<AreaChartProps, "data" | "secondary">) {
 const days = (...values: number[]) =>
   values.map((value, index) => ({ label: `${10 + index}/10`, value }));
 
-const COSTS_COLOR = "var(--chart-3)";
 /** Sales of four days; the cost of the third one is unknown. */
 const WITH_AN_UNKNOWN_DAY = {
   data: days(10, 20, 5, 8),
@@ -131,14 +130,16 @@ describe("a second series with an unknown day", () => {
 
   it("draws no line across the unknown day: only the runs of known days are painted", async () => {
     const host = await mount(WITH_AN_UNKNOWN_DAY);
+    // every stroke the eye sees, of any color
     const painted = [
-      ...host.querySelectorAll(
-        `[data-chart-area] path[stroke='${COSTS_COLOR}']`
-      ),
-    ];
-    expect(painted.map((path) => path.getAttribute("data-chart-run"))).toEqual([
-      "0-1",
-    ]);
+      ...host.querySelectorAll("[data-chart-area] path[stroke]"),
+    ].filter((path) => path.getAttribute("stroke") !== "transparent");
+    expect(
+      painted.map(
+        (path) =>
+          path.getAttribute("data-chart-run") ?? path.getAttribute("stroke")
+      )
+    ).toEqual(["var(--chart-line-primary)", "0-1"]);
   });
 
   it("marks no cost on the unknown day when the keyboard reads it", async () => {
