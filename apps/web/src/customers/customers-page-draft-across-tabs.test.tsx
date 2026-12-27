@@ -201,7 +201,7 @@ describe("o rascunho de cliente através da troca de aba", () => {
     await user.click(save());
 
     expect((await screen.findByRole("alert")).textContent).toContain(
-      "A lista foi atualizada."
+      "O que você digitou foi mantido; confira e salve de novo."
     );
     expect(api.update.mock.calls[0]?.[0]).toMatchObject({
       expectedVersion: 3,
