@@ -229,6 +229,23 @@ describe("o perfil do catálogo depois de uma releitura", () => {
     expect(field("Instagram").value).toBe("loja.nova");
   });
 
+  it("nome e endereço não mexidos seguem o servidor; o endereço digitado fica", async () => {
+    await openPage();
+    otherDeviceSaves({ publicName: "Zé Importados", slug: "ze-importados" });
+    fireEvent.click(mug());
+    await readLanded(2);
+    expect(field("Nome público").value).toBe("Zé Importados");
+    expect(field("Endereço").value).toBe("ze-importados");
+    type("Endereço", "ze-sp");
+    otherDeviceSaves({ publicName: "Zé Presentes", slug: "ze-presentes" });
+
+    fireEvent.click(mug());
+    await readLanded(3);
+
+    expect(field("Nome público").value).toBe("Zé Presentes");
+    expect(field("Endereço").value).toBe("ze-sp");
+  });
+
   it("cada releitura compara com a anterior, não com a primeira", async () => {
     await openPage();
     otherDeviceSaves({ whatsapp: "21998765432" });
@@ -278,8 +295,11 @@ describe("o perfil do catálogo depois de uma releitura", () => {
 
   it("releitura ultrapassada por outra não muda nem campo nem ponto de partida", async () => {
     await openPage();
-    const overtaken = Promise.withResolvers<unknown>();
-    server.setup.mockReturnValueOnce(overtaken.promise);
+    let answerOvertaken: (value: unknown) => void = () => undefined;
+    const overtaken = new Promise<unknown>((resolve) => {
+      answerOvertaken = resolve;
+    });
+    server.setup.mockReturnValueOnce(overtaken);
     fireEvent.click(mug());
     await waitFor(() => expect(server.setup).toHaveBeenCalledTimes(2));
     otherDeviceSaves({ whatsapp: "21998765432" });
@@ -288,13 +308,13 @@ describe("o perfil do catálogo depois de uma releitura", () => {
     await readLanded(3);
 
     await act(async () => {
-      overtaken.resolve({
+      answerOvertaken({
         enabled: true,
         profile: { ...START, whatsapp: "31987654321" },
         publicOrigin: null,
         publishedProductIds: [],
       });
-      await overtaken.promise;
+      await overtaken;
     });
 
     expect(field("WhatsApp").value).toBe(NEW_NUMBER);
@@ -368,6 +388,22 @@ describe("o perfil do catálogo depois de uma releitura", () => {
       expect(field("Endereço").value).toBe("loja");
       type("Nome público", "Zé Importados SP");
       expect(field("Endereço").value).toBe("loja");
+    });
+
+    it("perfil criado com a releitura perdida: a próxima leitura mostra o que o servidor tem", async () => {
+      await openPage();
+      type("Nome público", "Zé Importados");
+      server.setup.mockRejectedValueOnce(new Error("boom"));
+      save("Criar perfil");
+      await failedRead();
+      expect(saved?.slug).toBe("ze-importados");
+      otherDeviceSaves({ publicName: "Zé Presentes", slug: "ze-presentes" });
+
+      retry();
+      await readLanded(3);
+
+      expect(field("Nome público").value).toBe("Zé Presentes");
+      expect(field("Endereço").value).toBe("ze-presentes");
     });
 
     it("o endereço digitado à mão fica", async () => {

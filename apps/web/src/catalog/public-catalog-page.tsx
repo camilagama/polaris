@@ -450,7 +450,7 @@ export function PublicCatalogPage() {
       } finally {
         setPending(false);
       }
-      // a refused command never takes the typed form back to what the server holds (U-48)
+      // a refused command never takes a typed field back to what the server holds (U-48); the others follow the server
       const read = await load(keepDraft || failed).catch(() => false);
       if (unavailable) {
         showUnavailable(
