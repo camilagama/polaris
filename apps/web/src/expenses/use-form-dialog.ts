@@ -182,7 +182,6 @@ export function useFormDialog<T extends Versioned, D>({
     copyOf,
     /** The props of the `Dialog` root. */
     dialog: { onOpenChange, onOpenChangeComplete, open },
-    /** The item of the form, in the version a save of it goes with: the one a kept draft was typed on. */
     editing,
     finalFocus,
     followOwnChange,

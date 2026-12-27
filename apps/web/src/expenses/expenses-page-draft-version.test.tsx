@@ -399,6 +399,25 @@ describe("o que a própria tela faz na linha não vira conflito", () => {
     expect(text()).not.toContain(RULE_CONFLICT);
   });
 
+  it("salvar logo depois de pausar, com a releitura ainda em curso", async () => {
+    const user = renderPage("/expenses?ver=recorrentes");
+    await press(user, "button", "Editar despesa recorrente Aluguel");
+    await user.type(field("Descrição"), TYPED);
+    await pressEscape(user);
+
+    // the pause is accepted and its row is on screen, but the reads that follow it have not answered yet
+    api.list.mockReturnValue(new Promise(() => undefined));
+    await press(user, "button", "Mais ações para Aluguel");
+    await press(user, "menuitem", "Pausar despesa recorrente Aluguel");
+    await user.click(await screen.findByRole("tab", { name: "Pausadas" }));
+    await press(user, "button", "Editar despesa recorrente Aluguel");
+    await save(user);
+
+    expect(api.updateRule).toHaveBeenCalledWith(
+      expect.objectContaining({ expectedVersion: 2 })
+    );
+  });
+
   it("anular depois da troca de outro aparelho não adota a versão dele", async () => {
     const user = renderPage();
     await press(user, "button", "Editar despesa Despesa 1");

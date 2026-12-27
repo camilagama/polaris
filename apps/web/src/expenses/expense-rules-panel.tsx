@@ -321,8 +321,9 @@ function useRuleCommands({
     [organizationId, readAfterDoubt, run, settle, upsert]
   );
 
+  /** `onAccepted` runs with the answer, before the reads that follow it: the new row can be opened during them. */
   const toggle = useCallback(
-    async (rule: ExpenseRuleReadModel) => {
+    async (rule: ExpenseRuleReadModel, onAccepted: () => void) => {
       const pausing = rule.status === "active";
       const input = {
         expectedVersion: rule.version,
@@ -337,6 +338,7 @@ function useRuleCommands({
             const result = pausing
               ? await orpcClient.expense.archiveRule(input)
               : await orpcClient.expense.restoreRule(input);
+            onAccepted();
             upsert(result.rule);
             if (pausing) {
               return "Recorrente pausada.";
@@ -439,10 +441,7 @@ export function ExpenseRulesPanel({
       if (!browserConnection.isOnline()) {
         return;
       }
-      const outcome = await toggle(rule);
-      if (outcome === "ok") {
-        followOwnChange(rule);
-      }
+      const outcome = await toggle(rule, () => followOwnChange(rule));
       if (outcome !== "failed" && editing?.id === rule.id) {
         closeForm();
       }
