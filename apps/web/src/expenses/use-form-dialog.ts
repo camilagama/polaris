@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 interface Versioned {
   id: string;
@@ -14,6 +14,8 @@ type FormTarget<T> = T | "new" | null;
 interface KeptEntry<D> {
   draft: D;
   key: string;
+  /** The version of the item the draft was typed on. */
+  version: number | undefined;
 }
 
 interface FormDialogOptions<T> {
@@ -44,6 +46,7 @@ export function categoryFormOrigin<T extends { id: string }>(
  * when the form was closed by Esc or "Fechar" comes back at the next opening of the same form (in memory only);
  * "Cancelar" and a saved form throw it away (`close`). The blank new one, an item being edited and a new one started
  * from an item (`openCopy`) each keep their draft apart, so none replaces or throws away what was typed in another.
+ * An edit brought back with its draft keeps the version it was typed on, even when the item was read again since.
  */
 export function useFormDialog<T extends Versioned, D>({
   busy,
@@ -62,6 +65,7 @@ export function useFormDialog<T extends Versioned, D>({
   });
   const draftSlot = useRef<DraftSlot>("new");
   const draftKey = useRef("");
+  const draftVersion = useRef<number | undefined>(undefined);
   const [hasDraft, setHasDraft] = useState(false);
 
   const keep = useCallback((entry: KeptEntry<D> | null) => {
@@ -70,13 +74,32 @@ export function useFormDialog<T extends Versioned, D>({
   }, []);
   const onDraftChange = useCallback(
     (draft: D | null) => {
-      keep(draft && { draft, key: draftKey.current });
+      keep(
+        draft && {
+          draft,
+          key: draftKey.current,
+          version: draftVersion.current,
+        }
+      );
     },
     [keep]
   );
   /** True while what is kept for an edit is what was typed on this item. */
   const keepsEdit = useCallback(
     (id: string) => drafts.current.edit?.key === id,
+    []
+  );
+  /**
+   * A command of this screen that leaves the content alone (void, pause) went through on `row`: what was typed on that
+   * version goes with the next one, so the person's own command is not taken for a change made elsewhere.
+   */
+  const followOwnChange = useCallback(
+    (row: { id: string; version: number }) => {
+      const entry = drafts.current.edit;
+      if (entry?.key === row.id && entry.version === row.version) {
+        drafts.current.edit = { ...entry, version: row.version + 1 };
+      }
+    },
     []
   );
   /** "Cancelar", a saved form: the form closes and what was typed is thrown away. */
@@ -141,14 +164,28 @@ export function useFormDialog<T extends Versioned, D>({
   draftKey.current = keptKey;
   const kept = drafts.current[slot];
   const keptDraft = kept?.key === keptKey ? kept.draft : undefined;
+  const current = target === "new" ? null : target;
+  // a save must not pass over what changed since the draft was typed: the server refuses the older version
+  const typedOn =
+    slot === "edit" && kept?.key === keptKey ? kept.version : undefined;
+  draftVersion.current = typedOn ?? current?.version;
+  const editing = useMemo(
+    () =>
+      current === null || typedOn === undefined || typedOn === current.version
+        ? current
+        : { ...current, version: typedOn },
+    [current, typedOn]
+  );
 
   return {
     close,
     copyOf,
     /** The props of the `Dialog` root. */
     dialog: { onOpenChange, onOpenChangeComplete, open },
-    editing: target === "new" ? null : target,
+    /** The item of the form, in the version a save of it goes with: the one a kept draft was typed on. */
+    editing,
     finalFocus,
+    followOwnChange,
     formKey,
     /** Some form of this part keeps something typed, open or closed. */
     hasDraft,

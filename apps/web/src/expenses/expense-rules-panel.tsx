@@ -409,7 +409,7 @@ export function ExpenseRulesPanel({
     onOpen: clearFeedback,
     originOf: ruleFormOrigin,
   });
-  const { close: closeForm, editing, openForm } = form;
+  const { close: closeForm, editing, followOwnChange, openForm } = form;
   const typingHeld = form.open || form.hasDraft;
   useEffect(() => {
     onTypingHeld?.(typingHeld);
@@ -440,12 +440,15 @@ export function ExpenseRulesPanel({
         return;
       }
       const outcome = await toggle(rule);
+      if (outcome === "ok") {
+        followOwnChange(rule);
+      }
       if (outcome !== "failed" && editing?.id === rule.id) {
         closeForm();
       }
       focusNoticeIfFocusLost(noticeRef, `[data-rule-id="${rule.id}"]`);
     },
-    [closeForm, editing?.id, toggle]
+    [closeForm, editing?.id, followOwnChange, toggle]
   );
   const isSaving =
     busy === "rule-create" || (busy?.startsWith("rule-save:") ?? false);
