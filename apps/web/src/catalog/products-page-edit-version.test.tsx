@@ -11,6 +11,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const archive = vi.fn();
+const configureVariants = vi.fn();
 const getVariants = vi.fn();
 const productList = vi.fn();
 const restore = vi.fn();
@@ -24,6 +25,7 @@ vi.mock("../lib/orpc", () => ({
     category: { list: () => Promise.resolve({ categories: [] }) },
     product: {
       archive: (input: unknown) => archive(input),
+      configureVariants: (input: unknown) => configureVariants(input),
       getVariants: () => getVariants(),
       list: (input: unknown) => productList(input),
       restore: (input: unknown) => restore(input),
@@ -52,6 +54,9 @@ const organizationId = "org_1";
 const NAME_FIELD = /Nome do produto/;
 const PRICE_FIELD = /Preço de tabela/;
 const SKU_FIELD = /SKU ·/;
+const COLOR_VALUES = /^Valores de cor/i;
+const CLEAR_SKU = /Limpar SKU/;
+const ADD_ALL = /^Adicionar (todas|as)/;
 const DESCRIPTION_FIELD = /Descrição/;
 const MORE_DETAILS = /Mais detalhes/;
 const CHANGED =
@@ -469,6 +474,88 @@ describe("o que a própria janela gravou", { timeout: 30_000 }, () => {
     expect(await screen.findByText(CHANGED)).toBeTruthy();
     expect(sent(1).expectedVersion).toBe(1);
     expect(server.name).toBe("Casaco");
+  });
+
+  it("limpar o SKU da variante padrão e configurar as variantes não viram conflito", async () => {
+    variant = { listPrice: null, sku: "JAQ-1" };
+    configureVariants.mockImplementation((input: VariantInput) =>
+      writeVariant({ expectedVersion: input.expectedVersion })
+    );
+    const user = renderPage();
+    await openProduct(user);
+    await user.click(screen.getByRole("tab", { name: "Variantes" }));
+    await user.click(await screen.findByRole("checkbox", { name: "Cor" }));
+    await user.click(screen.getByRole("button", { name: CLEAR_SKU }));
+    await waitFor(() => expect(server.version).toBe(2));
+    await user.type(
+      screen.getByRole("textbox", { name: COLOR_VALUES }),
+      "Azul,"
+    );
+    await user.click(screen.getByRole("button", { name: ADD_ALL }));
+    await user.click(screen.getByRole("button", { name: "Salvar variantes" }));
+    await waitFor(() => expect(server.version).toBe(3));
+    await backToData(user);
+    await typeDescription(user, "De lã");
+
+    await save(user);
+
+    await waitFor(() => expect(server.description).toBe("De lã"));
+    expect(sent(0).expectedVersion).toBe(3);
+  });
+
+  it("dois envios sem resposta seguidos na aba Variantes não viram conflito", async () => {
+    const lost = async (input: VariantInput) => {
+      await writeVariant(input);
+      throw noAnswer();
+    };
+    setVariantListPrice.mockImplementationOnce(lost);
+    setVariantSku.mockImplementationOnce(lost);
+    const user = renderPage();
+    await openProduct(user);
+    await savePrice(user, "10");
+    await user.click(
+      await screen.findByRole("button", { name: "Atualizar variantes" })
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: "Atualizar variantes" })
+      ).toBeNull()
+    );
+    await saveSku(user, "JAQ-1");
+    await waitFor(() => expect(server.version).toBe(3));
+    await backToData(user);
+    await typeDescription(user, "De lã");
+
+    await save(user);
+
+    await waitFor(() => expect(server.description).toBe("De lã"));
+    expect(sent(0).expectedVersion).toBe(3);
+  });
+
+  it("Esc depois de um envio sem resposta que gravou guarda o que foi redigitado", async () => {
+    update.mockImplementationOnce(async (input: UpdateInput) => {
+      await writeData(input);
+      throw noAnswer();
+    });
+    const user = renderPage();
+    await openProduct(user);
+    const nameField = () =>
+      screen.getByRole<HTMLInputElement>("textbox", { name: NAME_FIELD });
+    await user.clear(nameField());
+    await user.type(nameField(), "Casaco");
+    await save(user);
+    await screen.findByRole("button", { name: "Editar Casaco", hidden: true });
+    await user.clear(nameField());
+    await user.type(nameField(), "Jaqueta");
+    await closeByEsc(user);
+    await openProduct(user, "Casaco");
+
+    expect(nameField().value).toBe("Jaqueta");
+    await save(user);
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(server.name).toBe("Jaqueta");
+    expect(sent(1).expectedVersion).toBe(2);
   });
 
   it("arquivar e desfazer o próprio produto não vira conflito no rascunho guardado", async () => {

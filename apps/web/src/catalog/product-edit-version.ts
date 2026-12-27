@@ -5,7 +5,11 @@ import { readWithRetry } from "../lib/read-with-retry";
 import { isDirectWriteInDoubt, rpcErrorCode } from "../lib/rpc-error";
 import { listLocalProducts } from "./local-products";
 import type { Workspace } from "./product-commands";
-import { type ProductDraft, productDraftOf } from "./product-form";
+import {
+  isProductDraftChanged,
+  type ProductDraft,
+  productDraftOf,
+} from "./product-form";
 import type { ProductListStatus } from "./product-list";
 
 /** What an open edit was typed over: the version its save sends and the data that version holds. */
@@ -35,9 +39,15 @@ function dataKey({ categoryId, description, name }: ProductDraft): string {
   return JSON.stringify([name.trim(), description.trim(), categoryId]);
 }
 
+function isInDoubt(writes: readonly OwnWrite[], id: string): boolean {
+  return writes.some(
+    (write) => write.productId === id && write.unanswered !== null
+  );
+}
+
 /**
  * The base after what this window wrote over it, so its own writes are no conflict. A write with no answer counts only
- * when the row is exactly there (plus what was written on top) and holds what it would leave: further ahead, or with
+ * when the row holds what it would leave, no further ahead than what this window sent on top of it: further, or with
  * other data, somebody else wrote.
  */
 function followOwnWrites(
@@ -48,6 +58,8 @@ function followOwnWrites(
   const own = writes.filter((write) => write.productId === base.id);
   const answered = (from: number) =>
     own.some((write) => write.from === from && write.unanswered === null);
+  const keepsData = (from: number) =>
+    own.some((write) => write.from === from && !write.unanswered?.data);
   let { data, version } = base;
   for (;;) {
     if (answered(version)) {
@@ -55,10 +67,10 @@ function followOwnWrites(
       continue;
     }
     let top = version + 1;
-    while (answered(top)) {
+    while (keepsData(top)) {
       top += 1;
     }
-    if (row?.version !== top) {
+    if (row === undefined || row.version <= version || row.version > top) {
       break;
     }
     const found = productDraftOf(row);
@@ -72,13 +84,15 @@ function followOwnWrites(
       break;
     }
     data = found;
-    version = top;
+    ({ version } = row);
   }
   return { data, id: base.id, version };
 }
 
 /** A write other than the save of the data: it is noted by the version it was made on. */
-export type SendOwnWrite = <Result extends { product: ProductReadModel }>(
+export type SendOwnWrite = <
+  Result extends { changed?: boolean; product: ProductReadModel },
+>(
   productId: string,
   from: number,
   send: () => Promise<Result>
@@ -140,8 +154,8 @@ export function useEditVersion(
     async (productId, from, send) => {
       try {
         const result = await send();
-        // a write that changed nothing answers with the version it was sent on
-        if (result.product.version === from + 1) {
+        // only the version right after the one sent is this write's; one that changed nothing wrote nothing
+        if (result.changed !== false && result.product.version === from + 1) {
           writesRef.current.push({ from, productId, unanswered: null });
         }
         return result;
@@ -166,10 +180,7 @@ export function useEditVersion(
         baseRef.current?.id === listed.id
           ? baseRef.current
           : editBaseOf(listed);
-      const inDoubt = writesRef.current.some(
-        (write) => write.productId === base.id && write.unanswered !== null
-      );
-      const row = inDoubt
+      const row = isInDoubt(writesRef.current, base.id)
         ? ((await readProductNow(
             { organizationId, status, workspace },
             base.id
@@ -213,5 +224,22 @@ export function useEditVersion(
     [organizationId, status, workspace]
   );
 
-  return { baseRef, baseToSend, learnFromFailure, sendOwnWrite, writesRef };
+  /** Whether the data were typed over what the form opened with; a save with no answer leaves that unknown: it counts. */
+  const isTypedOver = useCallback((draft: ProductDraft): boolean => {
+    const base = baseRef.current;
+    return (
+      base === null ||
+      isInDoubt(writesRef.current, base.id) ||
+      isProductDraftChanged(draft, base.data)
+    );
+  }, []);
+
+  return {
+    baseRef,
+    baseToSend,
+    isTypedOver,
+    learnFromFailure,
+    sendOwnWrite,
+    writesRef,
+  };
 }

@@ -686,6 +686,7 @@ function ProductsScreen({
   const {
     baseRef: editBaseRef,
     baseToSend,
+    isTypedOver,
     learnFromFailure,
     sendOwnWrite,
     writesRef: ownWritesRef,
@@ -1107,20 +1108,28 @@ function ProductsScreen({
     if (dialogProductId !== null) {
       const listed = products.find((item) => item.id === dialogProductId);
       const saved = listed && newestOf(listed, savedProductRef.current);
-      const base = editBaseRef.current;
       // untouched since it opened is not typed, even if the product changed elsewhere meanwhile
-      if (
-        isEditUnsent(draft, saved, null) &&
-        (base === null || isProductDraftChanged(draft, base.data))
-      ) {
-        setKeptEdit({ base, draft, productId: dialogProductId });
+      if (isEditUnsent(draft, saved, null) && isTypedOver(draft)) {
+        setKeptEdit({
+          base: editBaseRef.current,
+          draft,
+          productId: dialogProductId,
+        });
       }
       keptListRef.current = { productId: dialogProductId, status };
     }
     setDialogOpen(false);
     setError(null);
     setNotice(null);
-  }, [dialogProductId, draft, editBaseRef, keepTypedNew, products, status]);
+  }, [
+    dialogProductId,
+    draft,
+    editBaseRef,
+    isTypedOver,
+    keepTypedNew,
+    products,
+    status,
+  ]);
 
   /** The form is empty again only once the dialog has finished closing: what was kept is in its slot. */
   const handleDialogClosed = useCallback(() => {
