@@ -7,6 +7,12 @@ import {
   whatsappDigits,
 } from "@polaris/domain/catalog/public-catalog";
 import { foldText } from "../lib/fold-text";
+import {
+  isSameDraft,
+  joinReread,
+  type SameFields,
+  sameTrimmed,
+} from "../lib/join-reread";
 import { withoutTrailingSlashes } from "../lib/pathname";
 import {
   type ProfileFieldError,
@@ -121,20 +127,56 @@ function instagramValue(text: string): string {
   return trimmed === "@" ? trimmed : instagramHandle(trimmed);
 }
 
+const SAME_PROFILE_FIELDS: SameFields<PublicProfileDraft> = {
+  description: sameTrimmed,
+  instagram: (one, other) => instagramValue(one) === instagramValue(other),
+  publicName: sameTrimmed,
+  slug: (one, other) => sameTrimmed(one.toLowerCase(), other.toLowerCase()),
+  // the same number with other marks (spaces, dashes) is not a change: the server drops them
+  whatsapp: (one, other) => whatsappDigits(one) === whatsappDigits(other),
+};
+
 /** True when the draft differs from what is saved (a blank draft against no profile is not a change). */
 export function hasProfileChanges(
   draft: PublicProfileDraft,
   profile: PublicCatalogProfileReadModel | null
 ): boolean {
-  const saved = draftFromProfile(profile);
-  return (
-    draft.description.trim() !== saved.description ||
-    instagramValue(draft.instagram) !== saved.instagram ||
-    draft.publicName.trim() !== saved.publicName ||
-    draft.slug.trim().toLowerCase() !== saved.slug ||
-    // the same number with other marks (spaces, dashes) is not a change: the server drops them
-    whatsappDigits(draft.whatsapp) !== whatsappDigits(saved.whatsapp)
-  );
+  return !isSameDraft(SAME_PROFILE_FIELDS, draft, draftFromProfile(profile));
+}
+
+/** The profile form: what is typed, and whether the address was typed by hand instead of following the name. */
+export interface ProfileFormState {
+  draft: PublicProfileDraft;
+  slugEdited: boolean;
+}
+
+export function formFromProfile(
+  profile: PublicCatalogProfileReadModel | null
+): ProfileFormState {
+  return { draft: draftFromProfile(profile), slugEdited: profile !== null };
+}
+
+/** The form over a profile read again: `opened` is the draft of what it was typed over. */
+export function formOverReread(
+  form: ProfileFormState,
+  opened: PublicProfileDraft,
+  profile: PublicCatalogProfileReadModel | null
+): ProfileFormState {
+  if (profile === null) {
+    return form;
+  }
+  const typed = form.slugEdited
+    ? form.draft
+    : // an address that only followed the name was not touched
+      { ...form.draft, slug: opened.slug };
+  return {
+    draft: joinReread(SAME_PROFILE_FIELDS, {
+      opened,
+      reread: draftFromProfile(profile),
+      typed,
+    }),
+    slugEdited: true,
+  };
 }
 
 /** How many of these products are in the catalog; an id shown that is not among them does not count. */
