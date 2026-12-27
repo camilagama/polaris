@@ -1,6 +1,8 @@
 import { localDate } from "../calendar";
 import { expect, openJourney, testNow, test } from "../fixtures";
 
+const STORE_MENU = /^Loja, conta e ajuda: /;
+
 /**
  * Journey 1: a user with no organization opens one on screen; the database has one, owned by the user, in the zone
  * chosen on the screen. The screen offers the zones of Brazil; Fernando de Noronha is the one that is not the default.
@@ -142,4 +144,26 @@ test("onboarding: o Sair que falha, sem runtime, não diz que apagou dados", asy
   );
   await expect(page.getByText("apagados")).toHaveCount(0);
   expect(new URL(page.url()).pathname).toBe("/");
+});
+
+/**
+ * With the offline runtime off (this project's build) the menu of the store has "Sair" too, and the server no longer
+ * knows the session afterwards.
+ */
+test("onboarding: Sair no menu da loja encerra a sessão", async ({
+  browser,
+}, testInfo) => {
+  const journey = await openJourney(browser, testInfo, "onboarding-sair-menu");
+  const { page } = journey;
+
+  await page.goto("/");
+  await page.getByRole("button", { name: STORE_MENU }).click();
+  await page.getByRole("menuitem", { exact: true, name: "Sair" }).click();
+  await page.waitForURL("**/entrar**");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Entrar" })
+  ).toBeVisible();
+
+  await page.goto("/");
+  await page.waitForURL("**/entrar**");
 });

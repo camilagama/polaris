@@ -193,9 +193,9 @@ describe("Sair no menu da loja", () => {
     expect(start).not.toHaveBeenCalled();
   });
 
-  it("não aparece quando o aparelho não guarda nada", async () => {
+  it("aparece por último também quando o aparelho não guarda nada", async () => {
     app.runtime = null;
     await openMenu();
-    expect(screen.queryByRole("menuitem", { name: "Sair" })).toBeNull();
+    expect(screen.getAllByRole("menuitem").at(-1)?.textContent).toBe("Sair");
   });
 });

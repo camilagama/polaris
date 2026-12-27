@@ -3902,3 +3902,10 @@ O comportamento está no `DESIGN.md` ("Peças de padrão"); aqui fica o estado d
 | --- | --- | --- |
 | Resultado, Início e Metas | Em revisão | `report.periodSummary` e as metas de resultado operacional geram a ocorrência vencida antes de somar, numa transação curta própria, e releem; a falha é erro de leitura ([ADR 0052](../docs/adr/0052-despesas-recorrentes.md)). Criar ou mudar uma recorrente derruba a cópia dos dias anteriores do Início. |
 | Fora | Outro item | Job de recorrência, reabrir meta já encerrada e exportação de dados. |
+
+### "Sair" também sem uso offline (corte de 26/12/2026, EM; sem migration)
+
+| Item | Estado | Detalhe |
+| --- | --- | --- |
+| Telas | Em revisão | Na versão sem uso offline, "Sair" está no menu da loja, no rodapé da loja encerrada e no aceite, e "Entrar de novo" de Trocar senha sai e leva à entrada; a saída só encerra a sessão ([DESIGN.md](../DESIGN.md), menu da loja e da conta). Com uso offline a conferência da fila continua. |
+| Fora | Outro item | Ligar o uso offline em produção, o prazo de 15 minutos e encerrar outras sessões. |

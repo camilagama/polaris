@@ -34,7 +34,7 @@ import {
   SelectValue,
 } from "@/ui/select";
 import { ExpenseTextField } from "../expenses/expense-fields";
-import { formatMonthLabel } from "../expenses/expense-model";
+import { formatMonthLabel, monthOfDay } from "../expenses/expense-model";
 import type { Feedback } from "../expenses/use-command-runner";
 import { focusLater } from "../lib/focus";
 import { isOneOf } from "../lib/is-one-of";
@@ -332,8 +332,11 @@ function GoalCreateContent({
       <DialogHeader>
         <DialogTitle>Nova meta</DialogTitle>
         <DialogDescription>
-          Começa em {formatMonthLabel(month)} e mede os mesmos números do
-          Resultado.
+          Começa em{" "}
+          {formatMonthLabel(
+            shown.startsOn ? monthOfDay(shown.startsOn) : month
+          )}{" "}
+          e mede os mesmos números do Resultado.
         </DialogDescription>
       </DialogHeader>
       <DialogBody>
