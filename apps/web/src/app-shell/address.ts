@@ -43,6 +43,11 @@ export function readNavigationState(key: string): unknown {
   return historyState()[key];
 }
 
+/** Writes `key` in the entry's state, keeping what it had: it stays with this step, not in the address. */
+export function keepNavigationState(key: string, value: unknown): void {
+  window.history.replaceState({ ...historyState(), [key]: value }, "");
+}
+
 /**
  * Takes `key` out of the entry's state. The screen reads it while it renders and drops it once it is on screen: a reload
  * keeps `history.state`, and the screen must open then as the menu opens it.
