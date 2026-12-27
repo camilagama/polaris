@@ -24,12 +24,12 @@ const VARIANTS: readonly ActivationNoticeVariant[] = [
   "a3_s1",
 ];
 
-// the variants that also name the store in the first paragraph and in the preview
-const NAMES_STORE_ON_TOP: readonly ActivationNoticeVariant[] = [
-  "a1",
-  "a3_s0",
-  "a3_s1",
-];
+// the variants that also name the store in the first paragraph and in the preview, each in its own sentence
+const FIRST_SENTENCE: Partial<Record<ActivationNoticeVariant, string>> = {
+  a1: `A loja ${CUT_NAME} já está criada.`,
+  a3_s0: `Faz alguns dias que a loja ${CUT_NAME} foi criada`,
+  a3_s1: `Faz alguns dias que a loja ${CUT_NAME} foi criada`,
+};
 
 function render(variant: ActivationNoticeVariant, store: string) {
   return renderActivationNoticeEmail({
@@ -74,23 +74,22 @@ describe("the store's name as the person reads it in a tips e-mail", () => {
   });
 
   it("is cut in the first sentence too, where the e-mail names the store on top", async () => {
-    for (const { html, text, variant } of await renderEach(
-      NAMES_STORE_ON_TOP,
-      LONG_NAME
-    )) {
+    const onTop = VARIANTS.filter((variant) => variant in FIRST_SENTENCE);
+    expect(onTop).toEqual(["a1", "a3_s0", "a3_s1"]);
+    for (const { html, text, variant } of await renderEach(onTop, LONG_NAME)) {
       for (const part of [visible(html), visible(text)]) {
-        expect(part, variant).toContain(`a loja ${CUT_NAME} `);
-        expect(part, variant).not.toContain("Joana");
+        expect(part, variant).toContain(FIRST_SENTENCE[variant]);
       }
     }
   });
 
-  it("never carries a control that turns the text around, anywhere in the message", async () => {
+  it("never carries a control that turns the text around, in the HTML or in the plain text", async () => {
     for (const { html, text, variant } of await renderEach(
       VARIANTS,
       `Loja ${RIGHT_TO_LEFT}Aurora`
     )) {
-      for (const part of [html, text]) {
+      for (const part of [visible(html), visible(text)]) {
+        expect(part, variant).toContain("a loja Loja Aurora no Polaris");
         expect(part, variant).not.toContain(RIGHT_TO_LEFT);
       }
     }

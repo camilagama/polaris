@@ -39,8 +39,7 @@ function visible(part: string): string {
   return part
     .replaceAll("<!-- -->", "")
     .replaceAll(/<[^>]*>/g, " ")
-    .replaceAll(/\s+/g, " ")
-    .replaceAll(" :", ":");
+    .replaceAll(/\s+/g, " ");
 }
 
 describe("the billing e-mail as it is rendered", () => {
@@ -62,7 +61,7 @@ describe("the billing e-mail as it is rendered", () => {
     }
   });
 
-  it("opens the receipt with the amount, the day of the payment and the store", async () => {
+  it("lists on the receipt the amount, the day of the payment and the store", async () => {
     const { html, text } = await renderBillingNoticeEmail(RECEIPT, SUPPORT);
     for (const part of [visible(html), visible(text)]) {
       expect(part).toContain(
