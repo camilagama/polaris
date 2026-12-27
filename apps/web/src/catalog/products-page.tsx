@@ -3,6 +3,7 @@ import { MAX_PRODUCT_NAME_LENGTH } from "@polaris/domain/catalog/product";
 import {
   type ComponentType,
   type FormEvent,
+  type MouseEvent,
   type RefObject,
   useCallback,
   useEffect,
@@ -13,6 +14,7 @@ import {
 } from "react";
 import { SegmentedFilter } from "@/ui/segmented-filter";
 import { OfflineNotice } from "../app-shell/offline-notice";
+import { PageLoading } from "../app-shell/page-loading";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { browserConnection } from "../lib/browser-connection";
 import { calendarDayInTimezone } from "../lib/dates";
@@ -20,6 +22,9 @@ import { focusLater } from "../lib/focus";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { orpcClient } from "../lib/orpc";
 import { keepForReturn, takeKept } from "../lib/kept-for-return";
+import { useListReturn, useScrollBackOnce } from "../lib/list-return";
+import { ListLeaveScope } from "../lib/list-return-leave";
+import type { ListOpening } from "../lib/list-return-storage";
 import { useHoldSwap } from "../lib/unsent-work";
 import { useLocalWorkspace } from "../offline/runtime/use-local-workspace";
 import {
@@ -494,6 +499,12 @@ function toKeep(state: ProductsReturn): ProductsReturn | null {
   return Object.values(drafts).every((kept) => kept === null) ? null : state;
 }
 
+const keepChoice = () => undefined;
+
+function archivedOfAddress(restored: boolean, show: () => void): () => void {
+  return restored ? keepChoice : show;
+}
+
 const IMPORT_NEEDS_CONNECTION = "Importar planilha precisa de conexão.";
 
 /** Said when the chunk of the import could not be downloaded (a deploy since the page loaded, or the network). */
@@ -580,13 +591,63 @@ const FREEABLE_LINE: Record<
   archived: "plain",
 };
 
+function listStartOf(asLeft: ListOpening | null) {
+  return {
+    query: asLeft?.query ?? "",
+    restored: asLeft !== null,
+    scrollY: asLeft?.scrollY ?? 0,
+    status: asLeft?.filter === "archived" ? "archived" : "active",
+  } as const;
+}
+
+/**
+ * The product the address names, on an entry that was left with the other list chosen: opening it would take the choice
+ * away.
+ */
+function isOfTheListLeftBehind(
+  start: ReturnType<typeof listStartOf>,
+  product: ProductReadModel
+): boolean {
+  return (
+    start.restored &&
+    (product.status === "archived") !== (start.status === "archived")
+  );
+}
+
 export function ProductsPage() {
+  const { organizationId } = useCurrentOrganization();
+  const { opening, remember, rememberOnLink } = useListReturn(
+    "products",
+    organizationId
+  );
+  if (opening === undefined) {
+    return <PageLoading />;
+  }
+  return (
+    <ProductsScreen
+      listStart={listStartOf(opening)}
+      remember={remember}
+      rememberOnLink={rememberOnLink}
+    />
+  );
+}
+
+type ProductsScreenProps = Pick<
+  ReturnType<typeof useListReturn>,
+  "remember" | "rememberOnLink"
+> & { listStart: ReturnType<typeof listStartOf> };
+
+function ProductsScreen({
+  listStart,
+  remember,
+  rememberOnLink,
+}: ProductsScreenProps) {
   const { organization, organizationId } = useCurrentOrganization();
   const workspace = useLocalWorkspace(organizationId);
-  const [status, setStatus] = useState<ProductListStatus>("active");
+  const [status, setStatus] = useState<ProductListStatus>(listStart.status);
   const { categories, isLoading, loadError, products, refresh, syncStates } =
     useProductsData(workspace, organizationId, status);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(listStart.query);
   // what the page kept when it was left for another screen of the app, back once
   const [returned] = useState(
     () => takeKept<ProductsReturn>(returnKey(organizationId)) ?? NOTHING_KEPT
@@ -946,7 +1007,7 @@ export function ProductsPage() {
 
   // `?produto=`, `?novo=1` and `?arquivados=1`: the dialog the address names opens, on the variants of the product or for a new one
   const { retry: retryLink } = useProductsLink(workspace, organizationId, {
-    onArchived: handleViewArchived,
+    onArchived: archivedOfAddress(listStart.restored, handleViewArchived),
     onImport: handleImport,
     onNew: () => openDialog(null, "dados"),
     onNotice: (message) => {
@@ -956,7 +1017,7 @@ export function ProductsPage() {
     },
     onProduct: (product, variantId) => {
       // nothing takes a form away while its send is on the way: what it answers belongs to that form
-      if (isSaving) {
+      if (isSaving || isOfTheListLeftBehind(listStart, product)) {
         return;
       }
       // the address can answer over a new product's form already filled
@@ -1237,6 +1298,16 @@ export function ProductsPage() {
   const page = useListPage(visibleProducts, `${status}\n${query}`);
   const isOffline = workspace !== null && !workspace.online;
   const listIsShown = !(isLoading || loadError);
+  useScrollBackOnce(listIsShown, listStart.scrollY);
+  const keepList = useCallback(
+    () => remember({ filter: status, query }),
+    [query, remember, status]
+  );
+  const handleLeaveByLink = useCallback(
+    (event: MouseEvent<HTMLDivElement>) =>
+      rememberOnLink(event, { filter: status, query }),
+    [query, rememberOnLink, status]
+  );
   // the delete dialog closed by itself: the notice, not the product's menu, is where the focus goes
   const leftListRef = useRef<boolean>(false);
   const handleDeleteStart = useCallback(() => {
@@ -1296,170 +1367,176 @@ export function ProductsPage() {
   }, [focusFeedback, linkAlertShown]);
 
   return (
-    <ViewArchivedScope value={handleViewArchived}>
-      <FreeableLineScope value={FREEABLE_LINE[status]}>
-        <div className="products-page" ref={rootRef}>
-          <div className="grid gap-4">
-            <ProductsHeader
-              buttonRef={newButtonRef}
-              importButtonRef={importButtonRef}
-              isOffline={isOffline}
-              loadingImport={importLoading}
-              onImport={handleHeaderImport}
-              onNew={handleNew}
-              showNew={status === "active"}
-              titleRef={retryFocus.title}
-            />
-            {isOffline ? (
-              <OfflineNotice id={OFFLINE_NOTICE_ID}>
-                Cadastrar funciona e é enviado depois; editar, arquivar,
-                variantes e imagens precisam de conexão.
-              </OfflineNotice>
-            ) : null}
-            {/* while the dialog is open it covers this part of the screen: what the actions say is said inside it */}
-            <ResultNotice
-              className={REGISTRY_LIST_WIDTH}
-              error={dialogShown ? null : feedbackError.message}
-              errorExtra={<LimitHelp help={shownLimitHelp} />}
-              notice={dialogShown ? null : notice}
-              onRetryBlur={retryFocus.onBlur}
-              onRetryError={feedbackError.onRetry}
-              onRetryFocus={retryFocus.onFocus}
-              onUndo={undoProduct ? handleUndoArchive : undefined}
-              regionRef={feedbackRef}
-              undoDisabled={isOffline || pendingAction !== null}
-              undoReasonId={isOffline ? OFFLINE_NOTICE_ID : undefined}
-            />
+    <ListLeaveScope value={keepList}>
+      <ViewArchivedScope value={handleViewArchived}>
+        <FreeableLineScope value={FREEABLE_LINE[status]}>
+          <div
+            className="products-page"
+            onClickCapture={handleLeaveByLink}
+            ref={rootRef}
+          >
+            <div className="grid gap-4">
+              <ProductsHeader
+                buttonRef={newButtonRef}
+                importButtonRef={importButtonRef}
+                isOffline={isOffline}
+                loadingImport={importLoading}
+                onImport={handleHeaderImport}
+                onNew={handleNew}
+                showNew={status === "active"}
+                titleRef={retryFocus.title}
+              />
+              {isOffline ? (
+                <OfflineNotice id={OFFLINE_NOTICE_ID}>
+                  Cadastrar funciona e é enviado depois; editar, arquivar,
+                  variantes e imagens precisam de conexão.
+                </OfflineNotice>
+              ) : null}
+              {/* while the dialog is open it covers this part of the screen: what the actions say is said inside it */}
+              <ResultNotice
+                className={REGISTRY_LIST_WIDTH}
+                error={dialogShown ? null : feedbackError.message}
+                errorExtra={<LimitHelp help={shownLimitHelp} />}
+                notice={dialogShown ? null : notice}
+                onRetryBlur={retryFocus.onBlur}
+                onRetryError={feedbackError.onRetry}
+                onRetryFocus={retryFocus.onFocus}
+                onUndo={undoProduct ? handleUndoArchive : undefined}
+                regionRef={feedbackRef}
+                undoDisabled={isOffline || pendingAction !== null}
+                undoReasonId={isOffline ? OFFLINE_NOTICE_ID : undefined}
+              />
 
-            {/* the dialog of a product that exists opens once the product is in the list (an address can name it first);
-            "Conhecer o Pro" inside it closes it as Esc does, keeping the draft */}
-            <LimitLeaveScope value={handleDismissDialog}>
-              <KeptFieldsScope value={fieldKeeper}>
-                <ProductDialog
-                  categories={categories}
-                  categoryRefusal={categoryRefusal}
-                  draft={draft}
-                  error={dialogShown ? feedbackError.message : null}
-                  errorExtra={<LimitHelp help={shownLimitHelp} />}
-                  feedbackRef={feedbackRef}
-                  finalFocus={finalFocus}
-                  focusPrice={focusPrice}
-                  focusVariantId={focusVariantId}
-                  isOffline={isOffline}
-                  isPending={isSaving}
-                  notice={dialogShown ? notice : null}
-                  onCancel={handleCancelDialog}
-                  onChange={handleDraftChange}
-                  onClosed={onDialogClosed}
-                  onDismiss={handleDismissDialog}
-                  onProductUpdated={handleVariantsUpdated}
-                  onSubmit={handleSubmit}
-                  onTabChange={setDialogTab}
-                  onUnsentTabsChange={handleUnsentTabs}
-                  onVariantsDraftChange={handleVariantsDraftChange}
-                  open={dialogShown}
-                  organizationId={organizationId}
-                  product={dialogProduct}
-                  stockHref={dialogStockHref}
-                  tab={dialogTab}
-                  variantsDraft={keptConfigurationOf(
-                    variantsDraft,
-                    dialogProductId
-                  )}
+              {/* the dialog of a product that exists opens once the product is in the list (an address can name it first);
+              "Conhecer o Pro" inside it closes it as Esc does, keeping the draft */}
+              <LimitLeaveScope value={handleDismissDialog}>
+                <KeptFieldsScope value={fieldKeeper}>
+                  <ProductDialog
+                    categories={categories}
+                    categoryRefusal={categoryRefusal}
+                    draft={draft}
+                    error={dialogShown ? feedbackError.message : null}
+                    errorExtra={<LimitHelp help={shownLimitHelp} />}
+                    feedbackRef={feedbackRef}
+                    finalFocus={finalFocus}
+                    focusPrice={focusPrice}
+                    focusVariantId={focusVariantId}
+                    isOffline={isOffline}
+                    isPending={isSaving}
+                    notice={dialogShown ? notice : null}
+                    onCancel={handleCancelDialog}
+                    onChange={handleDraftChange}
+                    onClosed={onDialogClosed}
+                    onDismiss={handleDismissDialog}
+                    onProductUpdated={handleVariantsUpdated}
+                    onSubmit={handleSubmit}
+                    onTabChange={setDialogTab}
+                    onUnsentTabsChange={handleUnsentTabs}
+                    onVariantsDraftChange={handleVariantsDraftChange}
+                    open={dialogShown}
+                    organizationId={organizationId}
+                    product={dialogProduct}
+                    stockHref={dialogStockHref}
+                    tab={dialogTab}
+                    variantsDraft={keptConfigurationOf(
+                      variantsDraft,
+                      dialogProductId
+                    )}
+                  />
+                </KeptFieldsScope>
+              </LimitLeaveScope>
+
+              <ProductDeleteDialog
+                finalFocus={handleDeleteFinalFocus}
+                isOffline={isOffline}
+                onCancel={productDelete.cancel}
+                onConfirm={productDelete.confirm}
+                organizationId={organizationId}
+                pending={productDelete.pending}
+                product={productDelete.target}
+                refusal={productDelete.refusal}
+                stockHref={productStockHref(
+                  productDelete.target,
+                  organization.role
+                )}
+              />
+
+              <ImportDialogSlot
+                categories={categories}
+                Dialog={ImportDialog}
+                finalFocus={importFinalFocus}
+                onClose={closeImport}
+                onClosed={handleImportClosed}
+                onEntered={handleImported}
+                onShowProducts={handleShowImported}
+                open={importOpen}
+                openIn={importOpenIn}
+              />
+
+              <div
+                className={`grid gap-4 min-[47.5rem]:flex min-[47.5rem]:items-center min-[47.5rem]:justify-between ${REGISTRY_LIST_WIDTH}`}
+              >
+                <div className="min-w-0 min-[47.5rem]:flex-1">
+                  <ProductSearch byVariant onChange={setQuery} value={query} />
+                </div>
+                <SegmentedFilter
+                  label="Estado dos produtos"
+                  onSelect={handleStatus}
+                  options={PRODUCT_STATUS_OPTIONS}
+                  value={status}
                 />
-              </KeptFieldsScope>
-            </LimitLeaveScope>
-
-            <ProductDeleteDialog
-              finalFocus={handleDeleteFinalFocus}
-              isOffline={isOffline}
-              onCancel={productDelete.cancel}
-              onConfirm={productDelete.confirm}
-              organizationId={organizationId}
-              pending={productDelete.pending}
-              product={productDelete.target}
-              refusal={productDelete.refusal}
-              stockHref={productStockHref(
-                productDelete.target,
-                organization.role
-              )}
-            />
-
-            <ImportDialogSlot
-              categories={categories}
-              Dialog={ImportDialog}
-              finalFocus={importFinalFocus}
-              onClose={closeImport}
-              onClosed={handleImportClosed}
-              onEntered={handleImported}
-              onShowProducts={handleShowImported}
-              open={importOpen}
-              openIn={importOpenIn}
-            />
-
-            <div
-              className={`grid gap-4 min-[47.5rem]:flex min-[47.5rem]:items-center min-[47.5rem]:justify-between ${REGISTRY_LIST_WIDTH}`}
-            >
-              <div className="min-w-0 min-[47.5rem]:flex-1">
-                <ProductSearch byVariant onChange={setQuery} value={query} />
               </div>
-              <SegmentedFilter
-                label="Estado dos produtos"
-                onSelect={handleStatus}
-                options={PRODUCT_STATUS_OPTIONS}
-                value={status}
+              {loadError ? (
+                <LoadErrorNotice
+                  message={loadError}
+                  onBlur={retryFocus.onBlur}
+                  onFocus={retryFocus.onFocus}
+                  onRetry={handleRetryList}
+                />
+              ) : (
+                <ProductList
+                  categories={categories}
+                  count={countText(
+                    listIsShown,
+                    visibleProducts.length,
+                    products.length,
+                    query
+                  )}
+                  isLoading={isLoading}
+                  isOffline={isOffline}
+                  loadMore={
+                    page.hasMore ? (
+                      <LoadMoreButton
+                        listHeadingId={PRODUCT_LIST_TITLE_ID}
+                        onClick={page.loadMore}
+                        shown={page.items.length}
+                      />
+                    ) : null
+                  }
+                  onArchive={handleArchiveProduct}
+                  onCreateFromSearch={handleNewFromSearch}
+                  onDelete={handleDeleteProduct}
+                  onEdit={handleEdit}
+                  onManageMedia={handleManageMedia}
+                  onManageVariants={handleManageVariants}
+                  onRestore={handleRestoreProduct}
+                  pendingAction={pendingAction}
+                  products={page.items}
+                  query={query}
+                  status={status}
+                  syncStates={syncStates}
+                  total={products.length}
+                />
+              )}
+              <NearLimitNotice
+                freeable={FREEABLE_LINE[status]}
+                hidden={feedbackError.message === PRODUCT_LIMIT_REACHED}
+                view={nearLimit}
               />
             </div>
-            {loadError ? (
-              <LoadErrorNotice
-                message={loadError}
-                onBlur={retryFocus.onBlur}
-                onFocus={retryFocus.onFocus}
-                onRetry={handleRetryList}
-              />
-            ) : (
-              <ProductList
-                categories={categories}
-                count={countText(
-                  listIsShown,
-                  visibleProducts.length,
-                  products.length,
-                  query
-                )}
-                isLoading={isLoading}
-                isOffline={isOffline}
-                loadMore={
-                  page.hasMore ? (
-                    <LoadMoreButton
-                      listHeadingId={PRODUCT_LIST_TITLE_ID}
-                      onClick={page.loadMore}
-                      shown={page.items.length}
-                    />
-                  ) : null
-                }
-                onArchive={handleArchiveProduct}
-                onCreateFromSearch={handleNewFromSearch}
-                onDelete={handleDeleteProduct}
-                onEdit={handleEdit}
-                onManageMedia={handleManageMedia}
-                onManageVariants={handleManageVariants}
-                onRestore={handleRestoreProduct}
-                pendingAction={pendingAction}
-                products={page.items}
-                query={query}
-                status={status}
-                syncStates={syncStates}
-                total={products.length}
-              />
-            )}
-            <NearLimitNotice
-              freeable={FREEABLE_LINE[status]}
-              hidden={feedbackError.message === PRODUCT_LIMIT_REACHED}
-              view={nearLimit}
-            />
           </div>
-        </div>
-      </FreeableLineScope>
-    </ViewArchivedScope>
+        </FreeableLineScope>
+      </ViewArchivedScope>
+    </ListLeaveScope>
   );
 }

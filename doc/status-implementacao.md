@@ -3896,6 +3896,13 @@ O comportamento está no `DESIGN.md` ("Peças de padrão"); aqui fica o estado d
 | Catálogo público | Em revisão | O botão com o nome da loja, no produto, volta à página da lista de onde o visitante saiu; por link direto, em aba nova e sem JavaScript vai à primeira. O endereço do produto não muda. |
 | Fora | Outro item | Busca ou filtro no catálogo e rolagem até o cartão. |
 
+### Recorrente vencida conta no resultado sem abrir Despesas (corte de 26/12/2026, EI; sem migration)
+
+| Item | Estado | Detalhe |
+| --- | --- | --- |
+| Resultado, Início e Metas | Em revisão | `report.periodSummary` e as metas de resultado operacional geram a ocorrência vencida antes de somar, numa transação curta própria, e releem; a falha é erro de leitura ([ADR 0052](../docs/adr/0052-despesas-recorrentes.md)). Criar ou mudar uma recorrente derruba a cópia dos dias anteriores do Início. |
+| Fora | Outro item | Job de recorrência, reabrir meta já encerrada e exportação de dados. |
+
 ### "Sair" também sem uso offline (corte de 26/12/2026, EM; sem migration)
 
 | Item | Estado | Detalhe |
