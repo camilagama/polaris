@@ -809,6 +809,8 @@ function ProductsScreen({
     (entered: number) => {
       clearMessages();
       setNotice(importedNotice(entered));
+      // the search typed before the import would hide what entered
+      setQuery("");
       closeImport();
     },
     [clearMessages, closeImport]
