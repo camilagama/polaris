@@ -65,10 +65,12 @@ function draw() {
   );
 }
 
+/** A narrow window with a finger for a pointer: the panel closes with no exit animation. */
 function onPhone() {
+  vi.stubGlobal("innerWidth", 360);
   vi.stubGlobal("matchMedia", (query: string) => ({
     addEventListener: () => undefined,
-    matches: query === PHONE_QUERY,
+    matches: query === PHONE_QUERY || query === "(pointer: coarse)",
     media: query,
     removeEventListener: () => undefined,
   }));
