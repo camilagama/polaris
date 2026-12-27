@@ -143,7 +143,7 @@ interface ProfileFormProps {
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   pending: boolean;
   problem: ProfileFieldError | null;
-  /** Until the read after a command lands, the form still holds the version from before it. */
+  /** A read in the air may bring a new version of the profile: the form holds the old one until it lands. */
   settling?: boolean;
   /** The address the server holds; left out before the first save. */
   savedSlug?: string | undefined;

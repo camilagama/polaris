@@ -86,7 +86,7 @@ const saveButton = () => button("Salvar alterações");
 const saveOff = () =>
   saveButton().disabled ||
   saveButton().getAttribute("aria-disabled") === "true";
-/** Enter in a field submits the form even with the button off. */
+/** Enter in a field still submits the form with the button off by `aria-disabled`. */
 const pressEnter = () =>
   fireEvent.submit(field("Nome público").closest("form") as HTMLFormElement);
 
