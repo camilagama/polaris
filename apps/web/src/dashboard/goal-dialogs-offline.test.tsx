@@ -131,14 +131,17 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("Nova meta sem conexão", () => {
-  function renderCreate(onSave: (input: unknown) => Promise<boolean>) {
+  function renderCreate(
+    onSave: (input: unknown) => Promise<boolean>,
+    onCancel: () => void = vi.fn()
+  ) {
     render(
       <GoalCreateForm
         disabled={false}
         feedback={null}
         finalFocus={keepFocus}
         month="2026-12"
-        onCancel={vi.fn()}
+        onCancel={onCancel}
         onDismiss={vi.fn()}
         onDraftChange={vi.fn()}
         onSave={onSave}
@@ -198,14 +201,18 @@ describe("Nova meta sem conexão", () => {
     expectReleased(screen.getByRole("button", { name: "Criar meta" }));
   });
 
-  it("Cancelar continua valendo sem conexão", () => {
-    renderCreate(vi.fn(() => Promise.resolve(true)));
+  it("Cancelar continua valendo sem conexão", async () => {
+    const user = userEvent.setup();
+    const onCancel = vi.fn();
+    renderCreate(
+      vi.fn(() => Promise.resolve(true)),
+      onCancel
+    );
     goOffline();
-    expect(
-      screen
-        .getByRole("button", { name: "Cancelar" })
-        .getAttribute("aria-disabled")
-    ).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+
+    expect(onCancel).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -306,6 +313,20 @@ describe("os diálogos do cartão da meta sem conexão", () => {
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     }
   );
+
+  it("Cancelar edição continua fechando sem conexão", async () => {
+    const user = userEvent.setup();
+    renderCard();
+    goOffline();
+    await user.click(
+      screen.getByRole("button", { name: "Editar meta Novembro" })
+    );
+    await screen.findByRole("dialog", EDIT_DIALOG);
+
+    await user.click(screen.getByRole("button", { name: "Cancelar edição" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
 
   it("Manter meta continua fechando sem conexão", async () => {
     const user = userEvent.setup();
