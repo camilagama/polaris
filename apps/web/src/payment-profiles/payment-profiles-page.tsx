@@ -18,6 +18,7 @@ import { useCurrentOrganization } from "../lib/current-organization";
 import { focusLater } from "../lib/focus";
 import { isRecord } from "../lib/is-record";
 import { joinReread, type SameFields, sameTrimmed } from "../lib/join-reread";
+import { NOTHING_CHANGED_TEXT } from "../lib/nothing-changed-text";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
 import {
@@ -213,6 +214,13 @@ function useKeptDrafts() {
   );
   const hasKeptDraft = keptNew !== null || keptEdit !== null;
   return { hasKeptDraft, keep, takeEdit, takeNew };
+}
+
+/** A save that may have been written answers `changed: false` when sent again: it keeps the sentence of a save. */
+function updatedText(name: string, changed: boolean, resent: boolean): string {
+  return changed === false && !resent
+    ? NOTHING_CHANGED_TEXT
+    : `Forma de receber “${name}” atualizada.`;
 }
 
 /** The doubt of a save left behind is about that form: another one does not say it. */
@@ -565,7 +573,7 @@ export function PaymentProfilesPage() {
         const rules = draft.rules.map(ruleInput);
         const name = draft.name.trim();
         if (editing) {
-          await orpcClient.paymentProfile.update({
+          const result = await orpcClient.paymentProfile.update({
             expectedVersion: await editVersion.versionToSend(
               editing,
               readServerRows
@@ -576,7 +584,7 @@ export function PaymentProfilesPage() {
             rules,
           });
           editVersion.forget();
-          showNotice(`Forma de receber “${name}” atualizada.`);
+          showNotice(updatedText(name, result.changed, maybeSaved));
         } else {
           await orpcClient.paymentProfile.create({
             name,
