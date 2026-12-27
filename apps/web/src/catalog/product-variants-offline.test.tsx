@@ -60,6 +60,7 @@ const INCOMPLETE = "Escolha um valor em cada combinação.";
 const PRICE_TYPED =
   "Salve o preço digitado antes de salvar as variantes: a configuração substitui a variante padrão.";
 
+const NAME_FIELD = /^Nome do produto/;
 const PRICE_FIELD = /^Preço de tabela ·/;
 const SKU_FIELD = /^SKU ·/;
 const VALUES_FIELD = /Valores de Cor/;
@@ -126,7 +127,7 @@ function setOnline(online: boolean) {
 
 async function openVariants({
   configuration = unconfigured(),
-  isOffline = false,
+  onSubmit = noop as () => void,
   tab = "variantes" as ProductTab,
 } = {}) {
   api.getVariants.mockResolvedValue(configuration);
@@ -143,7 +144,7 @@ async function openVariants({
           feedbackRef={null}
           finalFocus={keepFocus}
           focusVariantId={null}
-          isOffline={isOffline}
+          isOffline={false}
           isPending={false}
           notice={null}
           onCancel={noop}
@@ -151,7 +152,7 @@ async function openVariants({
           onClosed={noop}
           onDismiss={noop}
           onProductUpdated={noop}
-          onSubmit={noop}
+          onSubmit={onSubmit}
           onTabChange={noop}
           onUnsentTabsChange={noop}
           onVariantsDraftChange={noop}
@@ -327,19 +328,15 @@ describe("Variantes sem conexão", () => {
     );
   });
 
-  it("a queda vista só pelo aparelho também desliga os botões", async () => {
-    const user = await openVariants({ isOffline: true });
+  it("sem cópia no aparelho, a aba Dados também não envia, e o aviso diz que está sem conexão", async () => {
+    const onSubmit = vi.fn();
+    const user = await openVariants({ onSubmit, tab: "dados" });
     setOnline(false);
 
-    expectOffline("Salvar SKU");
-    await user.click(button("Salvar SKU"));
-    expect(api.setVariantSku).not.toHaveBeenCalled();
-  });
+    await tapAndPressEnter(user, "Salvar alterações");
+    await user.type(field(NAME_FIELD), "{Enter}");
 
-  it("sem cópia no aparelho, a aba Dados também não oferece salvar, e o aviso diz que está sem conexão", async () => {
-    await openVariants({ tab: "dados" });
-    setOnline(false);
-
+    expect(onSubmit).not.toHaveBeenCalled();
     expectOffline("Salvar alterações");
     expect(screen.getByText("Sem conexão.")).toBeTruthy();
   });

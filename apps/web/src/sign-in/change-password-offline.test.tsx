@@ -144,11 +144,20 @@ describe("Trocar senha sem conexão", () => {
   });
 
   it("o pedido que saiu com conexão e ficou sem resposta continua em dúvida", async () => {
-    postAuth.mockResolvedValue(answer(500));
+    let reply: (value: AuthAnswer) => void = () => undefined;
+    postAuth.mockReturnValue(
+      new Promise<AuthAnswer>((resolve) => {
+        reply = resolve;
+      })
+    );
     const user = renderForm();
 
     await user.click(submitButton());
     setOnline(false);
+    await act(async () => {
+      reply(answer(500));
+      await Promise.resolve();
+    });
 
     expect(postAuth).toHaveBeenCalledOnce();
     expect(screen.getByText(CHANGE_UNCONFIRMED)).toBeTruthy();
