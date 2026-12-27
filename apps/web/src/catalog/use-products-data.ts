@@ -169,5 +169,13 @@ export function useProductsData(
     });
   }, [workspace]);
 
-  return { categories, isLoading, loadError, products, refresh, syncStates };
+  return {
+    categories,
+    isLoading,
+    loadError,
+    products,
+    refresh,
+    syncStates,
+    takeCategories: setCategories,
+  };
 }
