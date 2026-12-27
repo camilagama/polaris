@@ -473,6 +473,27 @@ export function overCapMessage(total: number, cap: CombinationCap): string {
 
 export const SAVE_NEEDS_VALUES = "Escolha um valor em cada combinação.";
 
+/**
+ * Why the configuration waits for what was typed in the default variant and not saved, which goes away with it; `null`
+ * when nothing was. A saved SKU already refuses the configuration, so the typed one is erased, not saved.
+ */
+export function typedDefaultReason(typed: {
+  price: boolean;
+  sku: boolean;
+}): string | null {
+  let ask: string;
+  if (typed.price && typed.sku) {
+    ask = "Salve o preço e apague o SKU digitado";
+  } else if (typed.price) {
+    ask = "Salve o preço digitado";
+  } else if (typed.sku) {
+    ask = "Apague o SKU digitado";
+  } else {
+    return null;
+  }
+  return `${ask} antes de salvar as variantes: a configuração substitui a variante padrão.`;
+}
+
 export function addAllCombinationsLabel(missing: number): string {
   return missing > 0
     ? `Adicionar todas as combinações (${formatQuantity(missing)})`
