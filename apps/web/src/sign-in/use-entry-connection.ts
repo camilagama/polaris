@@ -1,4 +1,13 @@
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import {
+  type Dispatch,
+  type FormEvent,
+  type SetStateAction,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { CHALLENGE_BLOCKED } from "./password-texts";
 import type { Challenge } from "./turnstile";
 
 /** The submit of a form with no connection: nothing leaves, not even by Enter. */
@@ -9,22 +18,31 @@ export function refuseSubmit(event: FormEvent) {
 /**
  * The connection of a form with a challenge. A script that did not come across a drop is asked for again once on
  * the return; `blockedHidden` says that its "blocked" is not to be shown, because the cause may be the connection
- * and the message of the block asks for a reload, which would lose what was typed.
+ * and the message of the block asks for a reload, which would lose what was typed. For the same reason a drop takes
+ * that message out of the form's alert, for good. `watchDrops`, called when a submit starts, answers whether the
+ * connection went at any time since, even if it is already back.
  */
-export function useEntryConnection(challenge: Challenge): {
+export function useEntryConnection(
+  challenge: Challenge,
+  setAlert: Dispatch<SetStateAction<string | null>>
+): {
   blockedHidden: boolean;
   online: boolean;
+  watchDrops: () => () => boolean;
 } {
   const [online, setOnline] = useState(() => navigator.onLine);
   // the connection dropped and the script was neither there nor asked for again since
   const [owed, setOwed] = useState(() => !navigator.onLine);
   const asked = useRef<boolean>(false);
+  const drops = useRef(0);
 
   useEffect(() => {
     const goOnline = () => setOnline(true);
     const goOffline = () => {
-      // a request that was on its way goes with this drop, so the next return may ask again
+      drops.current += 1;
+      // what was asked for before this drop does not count for the next return
       asked.current = false;
+      setAlert((alert) => (alert === CHALLENGE_BLOCKED ? null : alert));
       setOwed(true);
       setOnline(false);
     };
@@ -34,6 +52,11 @@ export function useEntryConnection(challenge: Challenge): {
       window.removeEventListener("online", goOnline);
       window.removeEventListener("offline", goOffline);
     };
+  }, [setAlert]);
+
+  const watchDrops = useCallback(() => {
+    const before = drops.current;
+    return () => drops.current !== before || !navigator.onLine;
   }, []);
 
   const { retry, state } = challenge;
@@ -59,5 +82,6 @@ export function useEntryConnection(challenge: Challenge): {
   return {
     blockedHidden: !online || (owed && state === "blocked"),
     online,
+    watchDrops,
   };
 }

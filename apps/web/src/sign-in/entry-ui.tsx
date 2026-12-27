@@ -772,6 +772,7 @@ export function ChallengeArea({
   challenge,
   hideBlocked = false,
   retry: canRetry = true,
+  titleRef,
 }: {
   /** The id of the blocked alert, which `SubmitButton` names in `aria-describedby` (`challengeAlertId`). */
   alertId: string;
@@ -782,7 +783,13 @@ export function ChallengeArea({
   hideBlocked?: boolean;
   /** Without it (`/redefinir-senha`) the alert stands alone: a reload would lose the link. */
   retry?: boolean;
+  /** Where the focus goes when `hideBlocked` takes "Tentar novamente" from under it. */
+  titleRef?: RefObject<HTMLHeadingElement | null>;
 }) {
+  const held = useFocusTitleWhenGone<HTMLHeadingElement>(
+    !hideBlocked,
+    titleRef
+  );
   const slotRef = useRef<HTMLDivElement>(null);
   const { retry, retrying } = useChallengeRetry(challenge, slotRef);
   const { state } = challenge;
@@ -814,7 +821,9 @@ export function ChallengeArea({
             <Button
               aria-disabled={retrying || undefined}
               className="w-full"
+              onBlur={held.onBlur}
               onClick={retrying ? undefined : retry}
+              onFocus={held.onFocus}
               size="lg"
               type="button"
               variant="outline"
@@ -835,8 +844,9 @@ export const challengeAlertId = (formId: string) => `${formId}-challenge`;
  * The one button of the form, the width of the card; pending, it says so and takes no second submit. With the
  * challenge script blocked it stays in place but off (`aria-disabled`, not `disabled`: the focus can still reach
  * it and a screen reader reads why, through `aria-describedby` on the alert) and a press does nothing; it goes
- * back to normal when the script loads. Every form with a challenge passes `challenge` and `alertId`. A pause
- * (`offBy`) turns it off the same way, naming its alert.
+ * back to normal when the script loads. Every form with a challenge passes `challenge` and `alertId`, except while
+ * that block is hidden (no connection). A pause or the lack of a connection (`offBy`) turns it off the same way,
+ * naming its alert.
  */
 export function SubmitButton({
   alertId,

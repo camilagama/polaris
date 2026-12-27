@@ -43,7 +43,6 @@ import {
   ACCEPT_AND,
   ACCEPT_PREFIX,
   ACCEPT_REQUIRED,
-  CHALLENGE_BLOCKED,
   confirmSentText,
   EMAIL_INVALID,
   EMAIL_LABEL,
@@ -85,8 +84,6 @@ function SignUpForm({
   const formId = useId();
   const acceptId = `${formId}-accept`;
   const offlineId = `${formId}-offline`;
-  const { blockedHidden, online } = useEntryConnection(challenge);
-  const offBy = online ? undefined : offlineId;
   const google = useGoogleStart(undefined);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -97,6 +94,11 @@ function SignUpForm({
   const [passwordFlagged, setPasswordFlagged] = useState(false);
   const [acceptError, setAcceptError] = useState<string | null>(null);
   const [alert, setAlert] = useState<string | null>(null);
+  const { blockedHidden, online, watchDrops } = useEntryConnection(
+    challenge,
+    setAlert
+  );
+  const offBy = online ? undefined : offlineId;
   const [pending, setPending] = useState(false);
   // the address the confirmation was sent to: memory only, gone with a reload
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -176,9 +178,10 @@ function SignUpForm({
         return;
       }
       setPending(true);
+      const droppedSince = watchDrops();
       const challenged = await challengeToken(challenge);
-      // gone during the confirmation: nothing was sent, and the notice of the connection says why
-      if (!navigator.onLine) {
+      // the connection went during the confirmation: nothing is sent, even if it is back, until the person asks again
+      if (droppedSince()) {
         setPending(false);
         return;
       }
@@ -218,7 +221,7 @@ function SignUpForm({
           setAlert(failureText(outcome.failure, "sign-up"));
       }
     },
-    [accepted, challenge, email, hide, password, pending]
+    [accepted, challenge, email, hide, password, pending, watchDrops]
   );
 
   if (sentTo !== null) {
@@ -261,9 +264,7 @@ function SignUpForm({
         pending={google.starting}
       />
       <OrSeparator />
-      {alert && (online || alert !== CHALLENGE_BLOCKED) ? (
-        <EntryAlert>{alert}</EntryAlert>
-      ) : null}
+      {alert ? <EntryAlert>{alert}</EntryAlert> : null}
       <form
         aria-label={SIGN_UP_TITLE}
         className="flex flex-col gap-4"
@@ -346,6 +347,7 @@ function SignUpForm({
             alertId={challengeAlertId(formId)}
             challenge={challenge}
             hideBlocked={blockedHidden}
+            titleRef={titleRef}
           />
           <SubmitButton
             alertId={challengeAlertId(formId)}

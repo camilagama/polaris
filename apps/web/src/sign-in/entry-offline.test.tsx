@@ -54,6 +54,7 @@ type User = ReturnType<typeof userEvent.setup>;
 
 interface WidgetOptions {
   callback: (token: string) => void;
+  "error-callback": () => boolean;
   "unsupported-callback": () => void;
 }
 
@@ -383,6 +384,55 @@ describe.each(SCREENS)(
 
       expect(screen.queryByText(CHALLENGE_BLOCKED)).toBeNull();
       expect(screen.getByText(offline)).toBeTruthy();
+
+      await setOnline(true);
+
+      // it does not come back to ask for a reload, nor to take the focus from where the person is
+      expect(screen.queryByText(CHALLENGE_BLOCKED)).toBeNull();
+    });
+
+    it("a confirmação que falha sem conexão não mostra erro", async () => {
+      const user = await open("load");
+      await fill(user);
+      await user.click(button(submit));
+
+      await setOnline(false);
+      act(() => {
+        widget["error-callback"]();
+      });
+      await flush();
+
+      expect(screen.queryByText(CHALLENGE_FAILED)).toBeNull();
+      expectOff(submit, offline);
+      expect(mocks.postAuth).not.toHaveBeenCalled();
+    });
+
+    it("queda e volta antes da resposta da confirmação: nada sai sozinho, e a pessoa envia de novo", async () => {
+      const user = await open("load");
+      await fill(user);
+      await user.click(button(submit));
+
+      await setOnline(false);
+      await setOnline(true);
+      await giveToken();
+
+      expect(mocks.postAuth).not.toHaveBeenCalled();
+      expectOn(submit);
+
+      await user.click(button(submit));
+      await giveToken();
+      expect(mocks.postAuth).toHaveBeenCalledTimes(1);
+    });
+
+    it("o foco em 'Tentar novamente' vai ao título quando a queda o tira da tela", async () => {
+      await open("error");
+      button(TRY_AGAIN).focus();
+
+      await setOnline(false);
+
+      expect(document.activeElement).toBe(
+        screen.getByRole("heading", { level: 1 })
+      );
     });
 
     it("o pedido que saiu com conexão e falhou mantém a mensagem de hoje", async () => {

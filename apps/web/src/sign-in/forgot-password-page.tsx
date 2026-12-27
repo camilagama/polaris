@@ -25,7 +25,6 @@ import {
 import { takeForgotEmail } from "./forgot-email-memory";
 import { commonFailure, emailProblem, postAuth } from "./password-model";
 import {
-  CHALLENGE_BLOCKED,
   EMAIL_LABEL,
   emailText,
   FORGOT_BUTTON,
@@ -47,19 +46,24 @@ function ForgotRequest({
   initialEmail,
   onSent,
   siteKey,
+  titleRef,
 }: {
   focusOnMount: boolean;
   initialEmail: string;
   onSent: (email: string) => void;
   siteKey: string | null;
+  titleRef: RefObject<HTMLHeadingElement | null>;
 }) {
   const challenge = useChallenge(siteKey, "password_reset_request");
   const formId = useId();
   const offlineId = `${formId}-offline`;
-  const { blockedHidden, online } = useEntryConnection(challenge);
   const [email, setEmail] = useState(initialEmail);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [alert, setAlert] = useState<string | null>(null);
+  const { blockedHidden, online, watchDrops } = useEntryConnection(
+    challenge,
+    setAlert
+  );
   const [pending, setPending] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
 
@@ -90,9 +94,10 @@ function ForgotRequest({
         return;
       }
       setPending(true);
+      const droppedSince = watchDrops();
       const token = await challengeToken(challenge);
-      // gone during the confirmation: nothing was sent, and the notice of the connection says why
-      if (!navigator.onLine) {
+      // the connection went during the confirmation: nothing is sent, even if it is back, until the person asks again
+      if (droppedSince()) {
         setPending(false);
         return;
       }
@@ -114,14 +119,12 @@ function ForgotRequest({
       }
       setAlert(failureText(commonFailure(answer), "email"));
     },
-    [challenge, email, onSent, pending]
+    [challenge, email, onSent, pending, watchDrops]
   );
 
   return (
     <>
-      {alert && (online || alert !== CHALLENGE_BLOCKED) ? (
-        <EntryAlert>{alert}</EntryAlert>
-      ) : null}
+      {alert ? <EntryAlert>{alert}</EntryAlert> : null}
       <EntryConnectionNotice
         id={offlineId}
         offline={online ? null : FORGOT_OFFLINE}
@@ -145,6 +148,7 @@ function ForgotRequest({
           alertId={challengeAlertId(formId)}
           challenge={challenge}
           hideBlocked={blockedHidden}
+          titleRef={titleRef}
         />
         <SubmitButton
           alertId={challengeAlertId(formId)}
@@ -228,6 +232,7 @@ function ForgotPasswordForm({
         initialEmail={draft}
         onSent={handleSent}
         siteKey={siteKey}
+        titleRef={titleRef}
       />
       <BackToSignIn />
     </EntryScreen>
