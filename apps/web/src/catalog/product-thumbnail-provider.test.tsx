@@ -143,6 +143,7 @@ async function show(shown: Shown = {}) {
   const view = render(list(shown));
   await settle();
   return {
+    text: () => view.container.textContent,
     change: async (next: Shown) => {
       view.rerender(list(next));
       await settle();
@@ -223,6 +224,9 @@ describe("as fotos e a conexão", () => {
 
       await backOnline();
       expect(asked()).toEqual([]);
+
+      await onScreen(true);
+      expect(asked()).toEqual([[CAP]]);
     }
   );
 
@@ -248,6 +252,7 @@ describe("as fotos com a opção desligada", () => {
     expect(asked()).toEqual([]);
     expect(store.open).not.toHaveBeenCalled();
     expect(row.photo()).toBeUndefined();
+    expect(row.text()).toBe("BO");
   });
 
   it("desligar com a foto na tela volta para as iniciais", async () => {
@@ -257,6 +262,7 @@ describe("as fotos com a opção desligada", () => {
 
     await row.change({ enabled: false });
     expect(row.photo()).toBeUndefined();
+    expect(row.text()).toBe("BO");
   });
 });
 
