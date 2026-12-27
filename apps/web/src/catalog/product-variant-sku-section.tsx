@@ -8,6 +8,7 @@ import { orpcClient } from "../lib/orpc";
 import { rpcErrorCode } from "../lib/rpc-error";
 import { useHoldSwap } from "../lib/unsent-work";
 import { useKeptFieldDrafts } from "./kept-variant-fields";
+import { useSendOwnWrite } from "./product-edit-version";
 import { ProductTextField } from "./product-fields";
 import {
   changedIds,
@@ -122,6 +123,7 @@ export function ProductVariantSkuSection({
   organizationId,
   productId,
 }: SkuSectionProps) {
+  const sendOwnWrite = useSendOwnWrite();
   const [isPending, setIsPending] = useState(false);
   const [outcome, setOutcome] = useState<VariantSaveOutcome | null>(null);
   const sectionReload = useSectionReload(onReload, outcome, setOutcome);
@@ -189,13 +191,15 @@ export function ProductVariantSkuSection({
         toSave,
         configuration.productVersion,
         (row, expectedVersion) =>
-          orpcClient.product.setVariantSku({
-            expectedVersion,
-            organizationId,
-            productId,
-            sku: row.text,
-            variantId: row.id,
-          }),
+          sendOwnWrite(productId, expectedVersion, () =>
+            orpcClient.product.setVariantSku({
+              expectedVersion,
+              organizationId,
+              productId,
+              sku: row.text,
+              variantId: row.id,
+            })
+          ),
         (row, result) => {
           onUpdated(result.configuration, result.product);
           setDrafts((current) => withoutDraft(current, row.id));
@@ -234,6 +238,7 @@ export function ProductVariantSkuSection({
       organizationId,
       productId,
       saveFocus,
+      sendOwnWrite,
       tooLongRow,
     ]
   );
