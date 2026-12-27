@@ -108,8 +108,9 @@ import { useHomePeriod } from "./use-home-period";
  * from 1024 px with Nova venda, Hoje and Mês above the fold (AC-4 emendado: with three lines of action the number of Hoje
  * and the title of Mês stay inside a 360 × 740 window). A store that never sold sees the checklist in place of the
  * figures (AC-22). Each block fails on its own (§ 5.2); the blocks under the cards wait together, as one skeleton, for
- * the first answer of the goals. Opening it writes nothing (AC-23): the only write is the settling of a goal whose
- * period ended, which `goal.list` already does when it reads (ADR 0055).
+ * the first answer of the goals. Opening it writes only what its reads already imply (AC-23): the settling of a goal
+ * that reached its target or whose period ended (`goal.list`, ADR 0055) and the launching of a recurring expense that
+ * fell due (`report.periodSummary` and `goal.list`, ADR 0052).
  */
 
 const REFRESHING_TEXT = "Atualizando…";

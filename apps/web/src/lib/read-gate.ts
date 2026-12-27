@@ -29,9 +29,11 @@ const BREAKER_WINDOW = 20;
 const BREAKER_OPEN_MS = 15_000;
 
 /**
- * The procedures that only read. A read missing here only goes out of the line (as before); a write here would only
- * wait its turn, so the list errs on the side of leaving out. `goal.list` settles the goals whose period ended, the
- * same answer whenever it is called (ADR 0055).
+ * The procedures that read. A read missing here only goes out of the line (as before); a write here would only wait
+ * its turn, so the list errs on the side of leaving out. Two of them may write what an already recorded fact implies,
+ * with the same result however often they are called: `goal.list` settles a goal that reached its target or whose
+ * period ended (ADR 0055), and both it and `report.periodSummary` may launch a recurring expense that fell due
+ * (ADR 0052).
  */
 const READ_PROCEDURES: ReadonlySet<string> = new Set([
   "account/emailPreference",
