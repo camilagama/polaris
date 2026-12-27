@@ -35,6 +35,7 @@ import { navigateInApp } from "../app-shell/address";
 import { OfflineNotice } from "../app-shell/offline-notice";
 import { focusIsLost, focusLater } from "../lib/focus";
 import { leaveForReturn } from "../lib/kept-for-return";
+import { useListLeave } from "../lib/list-return-leave";
 import { SAVE_CHANGES_TEXT, SAVING_TEXT } from "../lib/save-text";
 import { UnsentWorkScope, useUnsentWorkScope } from "../lib/unsent-work";
 import {
@@ -521,7 +522,9 @@ function SeeStockLink({
   href: string;
   onLeave: () => void;
 }) {
+  const keepList = useListLeave();
   const handleClick = useLeavingClick(onLeave, () => {
+    keepList();
     leaveForReturn();
     navigateInApp(href);
   });

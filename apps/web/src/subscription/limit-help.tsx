@@ -22,6 +22,7 @@ import { canManageBilling } from "../lib/billing-access";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { focusIsLost } from "../lib/focus";
 import { leaveForReturn } from "../lib/kept-for-return";
+import { useListLeave } from "../lib/list-return-leave";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { orpcClient } from "../lib/orpc";
 import { isPlainClick } from "../lib/plain-click";
@@ -147,10 +148,11 @@ const openSubscription = () => {
 
 /** The click of "Conhecer o Pro": the Assinatura, with the draft kept. */
 function useProLinkClick(): (event: MouseEvent<HTMLAnchorElement>) => void {
-  return useLeavingClick(
-    useContext(LimitLeaveContext) ?? undefined,
-    openSubscription
-  );
+  const keepList = useListLeave();
+  return useLeavingClick(useContext(LimitLeaveContext) ?? undefined, () => {
+    keepList();
+    openSubscription();
+  });
 }
 
 /** The click of "Ver arquivados": the list of archived products, with the draft kept as the Pro link keeps it. */

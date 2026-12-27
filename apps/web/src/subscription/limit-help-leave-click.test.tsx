@@ -6,6 +6,7 @@ import { navigateInApp } from "../app-shell/address";
 import { tabHref } from "../app-shell/navigation-model";
 import { ARCHIVED_PRODUCTS_HREF } from "../catalog/products-link-model";
 import { leaveForReturn } from "../lib/kept-for-return";
+import { ListLeaveScope } from "../lib/list-return-leave";
 import {
   LimitHelp,
   LimitLeaveScope,
@@ -234,6 +235,37 @@ describe("o clique de 'Conhecer o Pro' no aviso de limite perto", () => {
     expect(callOrder).toEqual(["leaveForReturn", "navigateInApp"]);
     expect(navigateInApp).toHaveBeenCalledWith(SUBSCRIPTION_HREF);
   });
+});
+
+describe("o clique de 'Conhecer o Pro' numa lista que se guarda", () => {
+  it.each([
+    ["no aviso de limite", <LimitHelp help={upgrade} key="help" />],
+    [
+      "no aviso de limite perto",
+      <NearLimitNotice key="near" view={nearWithArchived} />,
+    ],
+  ])(
+    "%s: a lista é guardada depois do passo para trás e antes de navegar",
+    (_name, notice) => {
+      const keepList = () => callOrder.push("keepList");
+      const { container } = render(
+        inDialog(<ListLeaveScope value={keepList}>{notice}</ListLeaveScope>)
+      );
+
+      fireEvent.click(proLink(container));
+      act(() => {
+        vi.runAllTimers();
+      });
+      expect(callOrder).toEqual([]);
+      finishSteps();
+
+      expect(callOrder).toEqual([
+        "keepList",
+        "leaveForReturn",
+        "navigateInApp",
+      ]);
+    }
+  );
 });
 
 describe("o clique de 'Ver arquivados' no aviso de limite perto", () => {
