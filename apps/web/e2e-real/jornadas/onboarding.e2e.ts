@@ -147,8 +147,8 @@ test("onboarding: o Sair que falha, sem runtime, não diz que apagou dados", asy
 });
 
 /**
- * With the offline runtime off (this project's build) the menu of the store has "Sair" too: it ends the session and
- * leaves nothing of the person in the tab.
+ * With the offline runtime off (this project's build) the menu of the store has "Sair" too, and the server no longer
+ * knows the session afterwards.
  */
 test("onboarding: Sair no menu da loja encerra a sessão", async ({
   browser,
