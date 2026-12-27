@@ -143,6 +143,8 @@ interface ProfileFormProps {
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   pending: boolean;
   problem: ProfileFieldError | null;
+  /** Until the read after a command lands, the form still holds the version from before it. */
+  settling?: boolean;
   /** The address the server holds; left out before the first save. */
   savedSlug?: string | undefined;
   slugEdited: boolean;
@@ -195,17 +197,18 @@ export function ProfileForm(props: ProfileFormProps) {
   } else if (reasonId === undefined && !props.changed) {
     reasonId = SAVE_REASON_ID;
   }
+  const off = props.pending || props.settling === true;
   const { onSubmit } = props;
   const handleSubmit = useCallback(
     (event: FormEvent<HTMLFormElement>) => {
       // Enter in a field submits even when the button is off
-      if (reasonId !== undefined) {
+      if (off || reasonId !== undefined) {
         event.preventDefault();
         return;
       }
       onSubmit(event);
     },
-    [onSubmit, reasonId]
+    [off, onSubmit, reasonId]
   );
 
   return (
@@ -285,7 +288,7 @@ export function ProfileForm(props: ProfileFormProps) {
               <Button
                 aria-describedby={reasonId}
                 aria-disabled={reasonId !== undefined || undefined}
-                disabled={props.pending}
+                disabled={off}
                 size="xl"
                 type="submit"
               >

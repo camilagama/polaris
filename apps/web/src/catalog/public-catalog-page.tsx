@@ -490,7 +490,7 @@ export function PublicCatalogPage() {
     [execute, online]
   );
 
-  // until the page is read again the switches still show (and send the version of) the state before the command
+  // until the page is read again the controls still show (and send the version of) the state before the command
   const settling = pending || loading;
   useEffect(() => {
     if (settling || !restoreRequest.current) {
@@ -678,6 +678,7 @@ export function PublicCatalogPage() {
               pending={pending}
               problem={problem}
               savedSlug={profile?.slug}
+              settling={settling}
               slugEdited={slugEdited}
             />
           </div>
