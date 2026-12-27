@@ -54,7 +54,7 @@ function open(): string {
 
 function pointer(
   type: "pointerdown" | "pointerup",
-  { x, y = 100, primary = true, pointerType = "touch" }: Pointer
+  { x, y = 100, primary = true, pointerType = "touch", id }: Pointer
 ) {
   const area = document.querySelector("[data-goal-slides]");
   if (!area) {
@@ -67,6 +67,7 @@ function pointer(
         clientX: x,
         clientY: y,
         isPrimary: primary,
+        pointerId: id,
         pointerType,
       })
     );
@@ -74,6 +75,7 @@ function pointer(
 }
 
 interface Pointer {
+  id?: number;
   pointerType?: string;
   primary?: boolean;
   x: number;
@@ -125,9 +127,9 @@ describe("Meta em carrossel: quem troca a meta", () => {
     render(<Carousel goals={[A, B, C]} />);
 
     pointer("pointerdown", { x: 100 });
-    pointer("pointerdown", { primary: false, x: 200 });
+    pointer("pointerdown", { id: 2, primary: false, x: 200 });
     pointer("pointerup", { x: 0 });
-    pointer("pointerup", { primary: false, x: 0 });
+    pointer("pointerup", { id: 2, primary: false, x: 0 });
     pointer("pointerup", { x: 0 });
 
     expect(open()).toBe("Beta");
