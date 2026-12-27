@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { navigateInApp } from "../../app-shell/address";
+import { ListLeaveScope } from "../../lib/list-return-leave";
 import { ReceiptImportBody } from "./receipt-import-body";
 import type { ReceiptPlan } from "./receipt-import-model";
 import {
@@ -79,7 +80,11 @@ function runWith(
 const onClose = vi.fn();
 const actions = { reset: vi.fn() } as unknown as ReceiptImportActions;
 
-function renderResult(plan: ReceiptPlan, run: ReceiptRun) {
+function renderResult(
+  plan: ReceiptPlan,
+  run: ReceiptRun,
+  { keepList = () => undefined }: { keepList?: () => void } = {}
+) {
   const state = {
     file: null,
     fileProblem: null,
@@ -90,17 +95,19 @@ function renderResult(plan: ReceiptPlan, run: ReceiptRun) {
     step: { kind: "result", limit: false },
   } as ReceiptImportState;
   return render(
-    <ReceiptImportBody
-      actions={actions}
-      bodyRef={null}
-      offline={null}
-      onClose={onClose}
-      online
-      onStop={vi.fn()}
-      state={state}
-      stopping={false}
-      timeZone="America/Sao_Paulo"
-    />
+    <ListLeaveScope value={keepList}>
+      <ReceiptImportBody
+        actions={actions}
+        bodyRef={null}
+        offline={null}
+        onClose={onClose}
+        online
+        onStop={vi.fn()}
+        state={state}
+        stopping={false}
+        timeZone="America/Sao_Paulo"
+      />
+    </ListLeaveScope>
   );
 }
 
@@ -268,4 +275,33 @@ describe("Ver o estoque in the result of an entry by file", () => {
       expect(steps).toHaveLength(0);
     }
   );
+
+  it("asks the list to keep its choice right before it goes", () => {
+    const rows = [ready(2)];
+    const keepList = vi.fn();
+    const { container } = renderResult(
+      planOf(rows),
+      runWith(rows, "received"),
+      {
+        keepList,
+      }
+    );
+    const link = stockLink(container);
+    if (!link) {
+      throw new Error("Ver o estoque não está na tela");
+    }
+
+    fireEvent.click(link);
+    act(() => {
+      vi.runAllTimers();
+    });
+    // the dialog's entry of the history has not left yet
+    expect(keepList).not.toHaveBeenCalled();
+    finishSteps();
+
+    expect(keepList).toHaveBeenCalledTimes(1);
+    expect(keepList.mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(navigateInApp).mock.invocationCallOrder[0] as number
+    );
+  });
 });

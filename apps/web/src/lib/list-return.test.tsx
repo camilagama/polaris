@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { type MouseEvent, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({
@@ -51,6 +52,7 @@ function List({ list }: { list: string }) {
         Baixar
       </a>
       <span>Sem link</span>
+      {createPortal(<a href="/outra">Link do diálogo</a>, document.body)}
     </div>
   );
 }
@@ -195,6 +197,25 @@ describe("useListReturn", () => {
       expect(window.history.state).toBeNull();
     }
   );
+});
+
+describe("useListReturn: saídas por diálogo", () => {
+  it("o link de um diálogo, desenhado fora da lista, não guarda no clique", async () => {
+    const view = await opened();
+    clickOn(view.getByText("Link do diálogo"));
+
+    expect(storedText()).not.toContain(SEARCH);
+    expect(window.history.state).toBeNull();
+  });
+
+  it("guardar de novo na mesma entrada não deixa uma segunda cópia", async () => {
+    await opened();
+    act(() => seen.current?.remember(CHOICE));
+    act(() => seen.current?.remember({ ...CHOICE, query: "Bia" }));
+
+    expect(window.sessionStorage.length).toBe(1);
+    expect(storedText()).toContain("Bia");
+  });
 });
 
 /** The click goes through React and is then stopped: the environment would try to load the other page. */

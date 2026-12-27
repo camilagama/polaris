@@ -23,6 +23,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/ui/field";
 import { Input } from "@/ui/input";
 import { TextLink } from "@/ui/text-link";
 import { navigateInApp } from "../app-shell/address";
+import { useListLeave } from "../lib/list-return-leave";
 import { formatQuantity } from "../lib/format";
 import { orpcClient } from "../lib/orpc";
 import { isPlainClick } from "../lib/plain-click";
@@ -169,15 +170,17 @@ function DeleteBody({
     [isOffline, loading, matches, onConfirm, pending]
   );
 
+  const keepList = useListLeave();
   const handleGoToStock = useCallback(
     (event: MouseEvent<HTMLAnchorElement>) => {
       if (!(stockHref && isPlainClick(event))) {
         return;
       }
       event.preventDefault();
+      keepList();
       navigateInApp(stockHref);
     },
-    [stockHref]
+    [keepList, stockHref]
   );
 
   const sentence = loading ? null : variantsSentence(read.count);
