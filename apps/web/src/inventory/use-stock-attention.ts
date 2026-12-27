@@ -11,7 +11,7 @@ import {
 } from "./stock-list-model";
 
 export interface StockAttentionView {
-  /** The counts came or the read failed: the strip has the height it will have. */
+  /** The counts came or the read failed. */
   answered?: true;
   links: StockAttentionLink[];
   unavailable: boolean;

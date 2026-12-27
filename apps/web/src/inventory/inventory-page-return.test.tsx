@@ -47,7 +47,7 @@ vi.mock("@/lib/motion-level", async (importOriginal) => ({
   useMotionLevel: () => "none" as const,
 }));
 vi.mock("./use-stock-attention", () => ({
-  useStockAttention: () => {
+  useStockAttention: (_organizationId: string, enabled: boolean) => {
     const answered = useSyncExternalStore(
       (onChange) => {
         api.strip.listeners.add(onChange);
@@ -55,7 +55,12 @@ vi.mock("./use-stock-attention", () => ({
       },
       () => api.strip.answered
     );
-    return { answered: answered || undefined, links: [], unavailable: false };
+    // as the hook: with no connection it reads nothing, and so never says it answered
+    return {
+      answered: (enabled && answered) || undefined,
+      links: [],
+      unavailable: false,
+    };
   },
 }));
 vi.mock("../offline/runtime/use-local-workspace", () => ({
@@ -108,6 +113,14 @@ const mug: InventoryBalanceEntryReadModel = {
   variantId: MUG,
   version: 3,
 };
+
+const answerStrip = () =>
+  act(() => {
+    api.strip.answered = true;
+    for (const listener of api.strip.listeners) {
+      listener();
+    }
+  });
 
 function Routes() {
   const { pathname } = useAddress();
@@ -225,15 +238,27 @@ describe("Estoque: voltar traz a lista como estava", () => {
     await rowsOnScreen();
     expect(window.scrollY).toBe(0);
 
-    act(() => {
-      api.strip.answered = true;
-      for (const listener of api.strip.listeners) {
-        listener();
-      }
-    });
+    answerStrip();
 
     await waitFor(() => expect(window.scrollY).toBe(SCROLLED));
   });
+
+  it.each(["keydown", "pointerdown", "touchstart", "wheel"])(
+    "quem age (%s) enquanto a faixa não chega não é puxado para a posição antiga",
+    async (type) => {
+      await open();
+      window.scrollTo(0, SCROLLED);
+      await leaveByTheProduct();
+      api.strip.answered = false;
+      await stepBack();
+      await rowsOnScreen();
+
+      fireEvent(search(), new Event(type, { bubbles: true }));
+      answerStrip();
+
+      expect(window.scrollY).toBe(0);
+    }
+  );
 
   it.each(["Com saldo", "Sem saldo"])(
     'o saldo escolhido no menu, "%s", volta',

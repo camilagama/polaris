@@ -559,6 +559,27 @@ function useKeptStockRow({
   };
 }
 
+const PERSON_ACTS = ["keydown", "pointerdown", "touchstart", "wheel"] as const;
+
+/** Whether the person has scrolled, touched or typed since the screen opened. */
+function useActedRef() {
+  const acted = useRef(false);
+  useEffect(() => {
+    const act = () => {
+      acted.current = true;
+    };
+    for (const type of PERSON_ACTS) {
+      window.addEventListener(type, act, { capture: true, passive: true });
+    }
+    return () => {
+      for (const type of PERSON_ACTS) {
+        window.removeEventListener(type, act, { capture: true });
+      }
+    };
+  }, []);
+  return acted;
+}
+
 /** Keeps the choice when a link leaves the list (they are the only ways out of it) and puts the position back. */
 function useStockReturn({
   filters,
@@ -575,7 +596,12 @@ function useStockReturn({
   /** The strip is above the list: scrolled before it arrives, the browser moves the position by its height. */
   stripInPlace: boolean;
 }) {
-  useScrollBackOnce(ready && stripInPlace, opening?.scrollY ?? 0);
+  // while the strip is awaited the person may already be elsewhere in the list: the old position would pull them away
+  const acted = useActedRef();
+  useScrollBackOnce(
+    ready && stripInPlace && !acted.current,
+    opening?.scrollY ?? 0
+  );
   return useCallback(
     (event: MouseEvent<HTMLDivElement>) =>
       rememberOnLink(event, {
