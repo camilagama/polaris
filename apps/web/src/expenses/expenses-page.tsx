@@ -36,6 +36,7 @@ import { browserStorage } from "../lib/current-organization-model";
 import { focusIsLost, focusLater } from "../lib/focus";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { orpcClient } from "../lib/orpc";
+import { NOTHING_CHANGED_TEXT } from "../lib/nothing-changed-text";
 import { markPeriodSummaryStale } from "../lib/period-summary-stale";
 import {
   type CategoryChange,
@@ -65,6 +66,7 @@ import { useExpenseCategories } from "./use-expense-categories";
 import { type ExpenseFilters, useExpenseList } from "./use-expense-list";
 import { FormDialogFrame } from "./form-dialog-frame";
 import { useFormDialog } from "./use-form-dialog";
+import { useUnansweredEdits } from "./use-unanswered-edits";
 import { REGISTRY_LIST_WIDTH } from "../catalog/screen-parts";
 import { useStoreToday } from "../lib/use-store-today";
 import { ResultAlert } from "@/ui/result-notice";
@@ -326,9 +328,20 @@ export function ExpensesPage() {
     close: closeForm,
     editing,
     followOwnChange,
+    keepsEdit,
     openCopy,
     openForm,
   } = form;
+  const { forget: forgetUnanswered, send: sendEdit } = useUnansweredEdits();
+  const handleEdit = useCallback(
+    (expense: ExpenseReadModel, pressed?: HTMLElement | null) => {
+      if (!keepsEdit(expense.id)) {
+        forgetUnanswered(expense.id);
+      }
+      openForm(expense, pressed);
+    },
+    [forgetUnanswered, keepsEdit, openForm]
+  );
   useEffect(() => {
     const origin = returnAfterRead.current;
     if (!origin || state.isLoading) {
@@ -372,13 +385,18 @@ export function ExpensesPage() {
         "save",
         async () => {
           if (target) {
-            await orpcClient.expense.update({
-              ...input,
-              expectedVersion: target.version,
-              id: target.id,
-              organizationId,
-              saleId: target.saleId,
-            });
+            const { nothingChanged } = await sendEdit(target.id, "save", () =>
+              orpcClient.expense.update({
+                ...input,
+                expectedVersion: target.version,
+                id: target.id,
+                organizationId,
+                saleId: target.saleId,
+              })
+            );
+            if (nothingChanged) {
+              return NOTHING_CHANGED_TEXT;
+            }
           } else {
             await orpcClient.expense.create({ ...input, organizationId });
           }
@@ -436,6 +454,7 @@ export function ExpensesPage() {
       reloadCategories,
       rereadConfirmer,
       run,
+      sendEdit,
     ]
   );
 
@@ -676,7 +695,7 @@ export function ExpensesPage() {
             busyKey={busy}
             filters={filters}
             onClearFilters={handleClearFilters}
-            onEdit={openForm}
+            onEdit={handleEdit}
             onLoadMore={loadMore}
             onRepeat={handleRepeat}
             onRestore={handleRestore}
