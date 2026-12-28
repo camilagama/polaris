@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DPO_EMAIL, SUPPORT_EMAIL } from "../lib/support-contact";
 import { HelpPage } from "./help-page";
 
+const VISIBLE = { selector: '[aria-hidden="true"]' };
+
 describe("Copiar o e-mail da Ajuda", () => {
   const writeText = vi.fn();
   beforeEach(() => {
@@ -39,7 +41,10 @@ describe("Copiar o e-mail da Ajuda", () => {
       await Promise.resolve();
     });
     expect(
-      screen.getByText("Não foi possível copiar. Selecione o e-mail e copie.")
+      screen.getByText(
+        "Não foi possível copiar. Selecione o e-mail e copie.",
+        VISIBLE
+      )
     ).toBeTruthy();
     expect(
       screen.getByRole("link", {
@@ -102,13 +107,13 @@ describe("Copiar da Ajuda volta depois de 2 s", () => {
       screen.getByRole("button", { name: "Copiado" }).click();
       await Promise.resolve();
     });
-    expect(screen.getByText(failure)).toBeTruthy();
+    expect(screen.getByText(failure, VISIBLE)).toBeTruthy();
     expect(
       screen.getByRole("button", { name: `Copiar ${SUPPORT_EMAIL}` })
     ).toBeTruthy();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2000);
     });
-    expect(screen.getByText(failure)).toBeTruthy();
+    expect(screen.getByText(failure, VISIBLE)).toBeTruthy();
   });
 });
