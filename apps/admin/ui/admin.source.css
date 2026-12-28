@@ -510,6 +510,14 @@
     overflow-wrap: anywhere;
   }
 
+  /* a floor for the type's column that fits the longest word of a type ("organization."), so the table does not squeeze it into breaking inside a word; a longer word still breaks and the table stays in the card */
+  .grid.incidents code.event-type::after {
+    display: block;
+    width: 14ch;
+    max-width: 100%;
+    content: "";
+  }
+
   /* the access log's form: one field to a line, the two days one under the other */
   .access-form {
     max-width: 28rem;
@@ -531,6 +539,11 @@
     overflow-wrap: anywhere;
   }
 
+  /* not `anywhere`, so the column is at least as wide as an IPv4 address, or as a group of an IPv6 one, which breaks at the `<wbr>` after a colon */
+  .results .grid code.ip {
+    overflow-wrap: break-word;
+  }
+
   .results .grid td:not(:first-child),
   .results .grid th {
     white-space: normal;
@@ -538,8 +551,53 @@
 
   /* the funnel's tables scroll sideways inside their own region, never the page; the week column stays in view */
   .table-scroll {
+    display: flex;
     max-width: 100%;
     overflow-x: auto;
+  }
+
+  .table-scroll > .grid {
+    flex: 1 0 auto;
+  }
+
+  /* the fade at the right edge says there are more columns: the one of the app's tabs, in the color of the card. A mask, as in the dash's `scroll-fade-x`, would also cut off the focus ring of the region */
+  .table-scroll::after {
+    content: "";
+    position: sticky;
+    right: 0;
+    flex: none;
+    width: 2rem;
+    margin-left: -2rem;
+    pointer-events: none;
+    background: linear-gradient(to right, transparent, var(--card));
+  }
+
+  /* linked to the scroll as `scroll-fade-x` is: gone at the end, and never there in a table that fits */
+  @supports (animation-timeline: scroll()) {
+    .table-scroll::after {
+      opacity: 0;
+      animation: funnel-edge 1ms linear both;
+      animation-timeline: scroll(nearest inline);
+      animation-range: calc(100% - 1.5rem) 100%;
+    }
+  }
+
+  /* without that link the fade stays: the last column keeps room under it, so no text is faded at the end of the scroll nor in a table that fits */
+  @supports not (animation-timeline: scroll()) {
+    .grid.funnel th:last-child,
+    .grid.funnel td:last-child {
+      padding-right: 2rem;
+    }
+  }
+
+  @keyframes funnel-edge {
+    from {
+      opacity: 1;
+    }
+
+    to {
+      opacity: 0;
+    }
   }
 
   /* the funnel's cells and headers are sentences ("não disponível (…)"): they wrap, down to a width that reads */
@@ -583,9 +641,12 @@
     margin-top: 0.75rem;
   }
 
-  /* a long label wraps at 320 px instead of running out of the card */
+  /* a long label wraps at 320 px instead of running out of the card, and the button grows with it */
   .cases > button {
     max-width: 100%;
+    height: auto;
+    min-height: var(--h-md);
+    padding-block: 0.25rem;
     white-space: normal;
   }
 
@@ -1072,6 +1133,14 @@
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+  }
+
+  /* a support sentence keeps the 0.5 rem of a paragraph from the block beside it */
+  .area > .hint + .access-form,
+  #incidente-titulo + * > .facts + .hint,
+  .privacy-form > .field + p,
+  .step-form > .step-help-line:first-child {
+    margin-top: 0.5rem;
   }
 }
 
