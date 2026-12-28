@@ -39,6 +39,7 @@ function openInForm() {
         >
           Remover este item tira a quantidade e os preços digitados da venda.
         </InlineConfirm>
+        <button type="submit">Confirmar venda</button>
       </form>
     );
   });
@@ -55,6 +56,12 @@ function openInForm() {
 }
 
 describe("InlineConfirm inside a form, as in the sale being written", () => {
+  it("sits in a form that a submit button does send", () => {
+    const { click, onSubmit } = openInForm();
+    click("Confirmar venda");
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
   it("keeping answers the question without sending the form", () => {
     const { click, onKeep, onSubmit } = openInForm();
     click("Manter item");
