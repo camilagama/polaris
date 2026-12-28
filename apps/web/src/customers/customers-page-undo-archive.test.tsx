@@ -158,7 +158,10 @@ function deviceCopy(online: boolean) {
     dataVersion: 0,
     online,
     runtime: {
-      localDataChanged: () => undefined,
+      // a new object, as the hook gives when the local rows change: the screen reads them again
+      localDataChanged: () => {
+        device.workspace = { ...device.workspace };
+      },
       refreshCounts: () => Promise.resolve(),
       syncNow: () => Promise.resolve(),
     },
@@ -211,10 +214,13 @@ describe("Clientes: Desfazer no aviso de arquivado", () => {
     await waitFor(() => expect(document.activeElement).toBe(notice));
   });
 
-  it("com a cópia do aparelho, o cliente restaurado volta à lista", async () => {
+  it("com a cópia do aparelho, o cliente arquivado sai da lista e o restaurado volta", async () => {
     device.workspace = deviceCopy(true);
     const { user } = renderPage();
     await archive(user);
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: EDIT_ANA })).toBeNull()
+    );
 
     await user.click(theUndo());
 
