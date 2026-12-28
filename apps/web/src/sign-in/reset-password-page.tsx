@@ -13,6 +13,7 @@ import {
   ChallengeArea,
   challengeAlertId,
   EntryAlert,
+  EntryConnectionNotice,
   EntryGate,
   EntryLinkButton,
   EntryNotice,
@@ -42,11 +43,13 @@ import {
   RESET_LINK_GONE_AFTER_DOUBT,
   RESET_LINK_INVALID,
   RESET_NO_LINK,
+  RESET_OFFLINE,
   RESET_PAGE_TITLE,
   RESET_TITLE,
   RESET_UNCONFIRMED,
 } from "./password-texts";
 import { challengeToken, useChallenge } from "./turnstile";
+import { refuseSubmit, useEntryConnection } from "./use-entry-connection";
 
 type ResetPhase = "done" | "form" | "link-invalid";
 
@@ -61,11 +64,16 @@ export function ResetPasswordForm({
 }) {
   const challenge = useChallenge(siteKey, "password_reset");
   const formId = useId();
+  const offlineId = `${formId}-offline`;
   const [password, setPassword] = useState("");
   const [visible, toggleVisible, hide] = useReveal();
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [passwordFlagged, setPasswordFlagged] = useState(false);
   const [alert, setAlert] = useState<string | null>(null);
+  const { blockedHidden, loading, online, watchDrops } = useEntryConnection(
+    challenge,
+    setAlert
+  );
   const [pending, setPending] = useState(false);
   const [phase, setPhase] = useState<ResetPhase>("form");
   const unconfirmed = useRef<boolean>(false);
@@ -95,7 +103,13 @@ export function ResetPasswordForm({
         return;
       }
       setPending(true);
+      const droppedSince = watchDrops();
       const challenged = await challengeToken(challenge);
+      // the connection went during the confirmation: nothing is sent, even if it is back, until the person asks again
+      if (droppedSince()) {
+        setPending(false);
+        return;
+      }
       if ("failure" in challenged) {
         setPending(false);
         setAlert(failureText(challenged.failure, "reset"));
@@ -130,7 +144,7 @@ export function ResetPasswordForm({
           setAlert(failureText(outcome.failure, "reset"));
       }
     },
-    [challenge, hide, password, pending, token]
+    [challenge, hide, password, pending, token, watchDrops]
   );
 
   if (phase === "done") {
@@ -153,7 +167,15 @@ export function ResetPasswordForm({
   return (
     <EntryScreen help title={RESET_TITLE} titleRef={titleRef}>
       {alert ? <EntryAlert>{alert}</EntryAlert> : null}
-      <form className="flex flex-col gap-4" noValidate onSubmit={submit}>
+      <EntryConnectionNotice
+        id={offlineId}
+        offline={online ? null : RESET_OFFLINE}
+      />
+      <form
+        className="flex flex-col gap-4"
+        noValidate
+        onSubmit={online && loading !== "again" ? submit : refuseSubmit}
+      >
         <NewPasswordField
           error={passwordError}
           fieldRef={passwordRef}
@@ -171,15 +193,18 @@ export function ResetPasswordForm({
           alertId={challengeAlertId(formId)}
           blockedText={CHALLENGE_BLOCKED_LINK}
           challenge={challenge}
+          hideBlocked={blockedHidden}
           retry={false}
         />
         <SubmitButton
           alertId={challengeAlertId(formId)}
-          challenge={challenge}
-          disabled={challenge.state === "loading"}
+          challenge={blockedHidden ? undefined : challenge}
+          disabled={loading === "first"}
           heldBy={heldByRequirements(`${formId}-password`, password)}
+          offBy={online ? undefined : offlineId}
           pending={pending}
           pendingText={RESET_BUTTON_PENDING}
+          waiting={loading === "again"}
         >
           {RESET_BUTTON}
         </SubmitButton>

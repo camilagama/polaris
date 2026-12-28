@@ -94,7 +94,7 @@ function SignUpForm({
   const [passwordFlagged, setPasswordFlagged] = useState(false);
   const [acceptError, setAcceptError] = useState<string | null>(null);
   const [alert, setAlert] = useState<string | null>(null);
-  const { blockedHidden, online, watchDrops } = useEntryConnection(
+  const { blockedHidden, loading, online, watchDrops } = useEntryConnection(
     challenge,
     setAlert
   );
@@ -269,7 +269,7 @@ function SignUpForm({
         aria-label={SIGN_UP_TITLE}
         className="flex flex-col gap-4"
         noValidate
-        onSubmit={online ? submit : refuseSubmit}
+        onSubmit={online && loading !== "again" ? submit : refuseSubmit}
       >
         <EmailInput
           autoComplete="username"
@@ -352,11 +352,12 @@ function SignUpForm({
           <SubmitButton
             alertId={challengeAlertId(formId)}
             challenge={blockedHidden ? undefined : challenge}
-            disabled={online && challenge.state === "loading"}
+            disabled={loading === "first"}
             heldBy={heldByRequirements(`${formId}-password`, password)}
             offBy={offBy}
             pending={pending}
             pendingText={SIGN_UP_BUTTON_PENDING}
+            waiting={loading === "again"}
           >
             {SIGN_UP_BUTTON}
           </SubmitButton>
