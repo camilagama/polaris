@@ -13,6 +13,7 @@ import {
 } from "react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
+import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { KPI_STRIP, KpiTileSkeleton } from "@/ui/kpi-card";
 import { SectionTabContent, SectionTabs } from "@/ui/section-tabs";
 import { LineSkeleton } from "@/ui/skeleton";
@@ -26,7 +27,6 @@ import {
 import { addressWithTab, requestedTab } from "../app-shell/navigation-model";
 import { ScreenTitle, TitleLine } from "../app-shell/screen-title";
 import { useScreenTab } from "../app-shell/screen-tabs";
-import { LoadError } from "../expenses/expense-fields";
 import { monthOfDay } from "../expenses/expense-model";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { useCurrentOrganization } from "../lib/current-organization";
@@ -602,12 +602,13 @@ export function DashboardPage() {
             />
           ) : null}
           {state.error ? (
-            <LoadError
+            <ReadErrorNotice
               busy={state.isLoading}
               message={state.error}
               onBlur={resultFocus.onBlur}
               onFocus={resultFocus.onFocus}
               onRetry={refresh}
+              tone={state.refreshFailed ? "warning" : "destructive"}
             />
           ) : null}
           <div aria-busy={state.isLoading} className="grid gap-4">

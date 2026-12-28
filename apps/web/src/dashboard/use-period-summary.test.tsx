@@ -191,6 +191,8 @@ const inputOf = (period: Period, organizationId = ORG) => ({
 const NO_COPY_ERROR = "Sem conexão e sem números guardados neste aparelho.";
 const ONLY_ONLINE_ERROR = "Este período só abre com conexão.";
 const GENERIC_ERROR = "Não foi possível carregar o resultado. Tente novamente.";
+const UPDATE_FAILED =
+  "Não foi possível atualizar. O que está na tela pode estar desatualizado.";
 
 beforeEach(() => {
   mocks.online = true;
@@ -458,7 +460,7 @@ describe("usePeriodSummary: falha da leitura", () => {
     act(() => {
       result.current.refresh();
     });
-    await waitFor(() => expect(result.current.state.error).toBe(NO_COPY_ERROR));
+    await waitFor(() => expect(result.current.state.error).toBe(UPDATE_FAILED));
 
     expect(result.current.state.source).toBe("server");
     expect(result.current.state.summary).toEqual(summaryOf(OCTOBER));
@@ -621,9 +623,9 @@ describe("usePeriodSummary: resposta mal formada", () => {
     act(() => {
       result.current.refresh();
     });
-    await waitFor(() => expect(result.current.state.error).toBe(GENERIC_ERROR));
+    await waitFor(() => expect(result.current.state.error).toBe(UPDATE_FAILED));
 
-    expect(result.current.state.error).toBe(GENERIC_ERROR);
+    expect(result.current.state.error).toBe(UPDATE_FAILED);
     expect(result.current.state.summary).toEqual(summaryOf(OCTOBER));
   });
 });
@@ -799,9 +801,7 @@ describe("usePeriodSummary: releitura depois de uma gravação", () => {
       markPeriodSummaryStale();
     });
     await waitFor(() => expect(mocks.periodSummary).toHaveBeenCalledTimes(2));
-    await waitFor(() =>
-      expect(result.current.state.error).toBe(ONLY_ONLINE_ERROR)
-    );
+    await waitFor(() => expect(result.current.state.error).toBe(UPDATE_FAILED));
     mocks.online = false;
     rerender({ copyMonth: null, period: OCTOBER });
     mocks.online = true;

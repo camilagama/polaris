@@ -13,6 +13,7 @@ import {
   useState,
 } from "react";
 import { withoutRetryAsk } from "@/lib/retry-notice";
+import { cn } from "@/lib/utils";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { BlockHeader as Heading } from "@/ui/block-header";
 import { Button } from "@/ui/button";
@@ -34,6 +35,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/ui/dialog";
+import { FORM_NOTICE_CLASS } from "@/ui/dialog-layout";
 import { Field, FieldDescription, FieldLabel } from "@/ui/field";
 import { InputGroup, InputGroupAddon } from "@/ui/input-group";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
@@ -43,8 +45,10 @@ import { StatusLine } from "@/ui/status-line";
 import { TextLink } from "@/ui/text-link";
 import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 import { useGuardedDialog } from "@/ui/use-guarded-dialog";
+import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { CustomerForm } from "../customers/customer-form";
 import { filterCustomers } from "../customers/customers-model";
+import { useConnectionOnline } from "../lib/browser-connection";
 import { type NewestRead, overtakenResult } from "../lib/newest-read";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
@@ -85,6 +89,7 @@ import {
   linkSubmitted,
   mapLinkError,
   nextRequestToken,
+  OFFLINE_REASON,
   type PickerView,
   pickerView,
   type RequestSequence,
@@ -117,24 +122,44 @@ const UNREAD_ASSIGN: ActionState = {
   label: actionButtonLabels.assign,
 };
 
+/** Why the actions of the customer are off, in sight: the buttons point at it (`connectionControlProps`). */
+export function OfflineReason({
+  className,
+  id,
+}: {
+  className?: string;
+  id: string;
+}) {
+  return (
+    <p className={cn(SUPPORT_CLASS, className)} id={id}>
+      {OFFLINE_REASON}
+    </p>
+  );
+}
+
 /** Associate or change: the main action of the panel, which opens the dialog that picks the customer. */
 function ChooseButton({
   action,
   busy,
   onChoose,
+  online,
+  reasonId,
   ref,
   variant,
 }: {
   action: ActionState;
   busy: boolean;
   onChoose: () => void;
+  online: boolean;
+  reasonId: string;
   ref: Ref<HTMLButtonElement>;
   variant: ComponentProps<typeof Button>["variant"];
 }) {
   return (
     <Button
       aria-disabled={busy || undefined}
-      onClick={busy ? undefined : onChoose}
+      {...connectionControlProps(online, reasonId)}
+      onClick={busy || !online ? undefined : onChoose}
       ref={ref}
       type="button"
       variant={variant}
@@ -202,6 +227,7 @@ interface ChooseDialogProps {
   /** Esc and "Fechar": the dialog closes and the customer picked is kept for the next opening. */
   onDismiss: () => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  online: boolean;
   open: boolean;
   picker: ReactNode;
   submitting: boolean;
@@ -224,6 +250,7 @@ function ChooseDialog({
   onClosed,
   onDismiss,
   onSubmit,
+  online,
   open,
   picker,
   submitting,
@@ -234,11 +261,13 @@ function ChooseDialog({
     onDismiss,
   });
   const currentId = useId();
+  const offlineId = useId();
   const unnamed = current !== null && current.view.kind !== "customer";
   // the line describes the button even once named: it came in without being announced, and the name is who goes off
   const describedBy = [
     !action.enabled && action.hint ? hintId : null,
     current ? currentId : null,
+    online ? null : offlineId,
   ].filter(Boolean);
   return (
     <Dialog
@@ -272,6 +301,9 @@ function ChooseDialog({
               </p>
             ) : null}
           </DialogBody>
+          {online ? null : (
+            <OfflineReason className={FORM_NOTICE_CLASS} id={offlineId} />
+          )}
           <DialogFooter>
             <Button
               disabled={submitting}
@@ -284,7 +316,9 @@ function ChooseDialog({
             </Button>
             <Button
               aria-describedby={describedBy.join(" ") || undefined}
-              aria-disabled={!action.enabled || unnamed || undefined}
+              aria-disabled={
+                !(action.enabled && online) || unnamed || undefined
+              }
               size="xl"
               type="submit"
             >
@@ -303,15 +337,24 @@ interface RemoveButtonProps {
   action: ActionState;
   hintId: string;
   onAsk: () => void;
+  online: boolean;
+  reasonId: string;
 }
 
 /** Removing the customer is destructive: the button only asks; the question is `RemoveDialog`. */
-function RemoveButton({ action, hintId, onAsk }: RemoveButtonProps) {
+function RemoveButton({
+  action,
+  hintId,
+  onAsk,
+  online,
+  reasonId,
+}: RemoveButtonProps) {
   return (
     <Button
       aria-describedby={!action.enabled && action.hint ? hintId : undefined}
       aria-disabled={!action.enabled || undefined}
-      onClick={action.enabled ? onAsk : undefined}
+      {...connectionControlProps(online, reasonId)}
+      onClick={action.enabled && online ? onAsk : undefined}
       type="button"
       variant="outline"
     >
@@ -325,6 +368,7 @@ interface RemoveDialogProps {
   onCancel: () => void;
   onConfirm: () => void;
   onOpenChange: (open: boolean) => void;
+  online: boolean;
   open: boolean;
 }
 
@@ -334,8 +378,10 @@ function RemoveDialog({
   onCancel,
   onConfirm,
   onOpenChange,
+  online,
   open,
 }: RemoveDialogProps) {
+  const offlineId = useId();
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent finalFocus={finalFocus} showCloseButton={false}>
@@ -346,11 +392,17 @@ function RemoveDialog({
             fica no histórico do cliente da venda.
           </DialogDescription>
         </DialogHeader>
+        {online ? null : <OfflineReason id={offlineId} />}
         <DialogFooter>
           <Button onClick={onCancel} type="button" variant="outline">
             Manter cliente
           </Button>
-          <Button onClick={onConfirm} type="button" variant="destructive">
+          <Button
+            {...connectionControlProps(online, offlineId)}
+            onClick={online ? onConfirm : undefined}
+            type="button"
+            variant="destructive"
+          >
             Remover cliente
           </Button>
         </DialogFooter>
@@ -924,6 +976,7 @@ export function useSaleCustomerLink(input: {
   const [changedWhileOpen, setChangedWhileOpen] = useState(false);
   const [removing, setRemoving] = useState(false);
   const afterSale = input.afterSale ?? false;
+  const online = useConnectionOnline();
   const chooseButtonRef = useRef<HTMLButtonElement>(null);
   // once true it stays: a link that cannot be read again must not turn the card of a customer back into the button
   const [hadCustomer, setHadCustomer] = useState(false);
@@ -1025,8 +1078,8 @@ export function useSaleCustomerLink(input: {
   const submitChoice = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
-      // off until a customer is picked: the button says why, and Enter on it sends nothing
-      if (!chooseAction?.enabled || unnamed) {
+      // off until a customer is picked and there is a connection: the button says why, and Enter on it sends nothing
+      if (!(chooseAction?.enabled && online) || unnamed) {
         return;
       }
       clearNotice();
@@ -1035,7 +1088,7 @@ export function useSaleCustomerLink(input: {
         setChoosing(false);
       }
     },
-    [asking, chooseAction, clearNotice, handleAction, unnamed]
+    [asking, chooseAction, clearNotice, handleAction, online, unnamed]
   );
   const askRemove = useCallback(() => setRemoving(true), []);
   const cancelRemove = useCallback(() => setRemoving(false), []);
@@ -1082,6 +1135,7 @@ export function useSaleCustomerLink(input: {
     nameLine,
     namesCurrent,
     newCustomer,
+    online,
     openChoice,
     picker: pickerView(state),
     ready: state.link.status === "ready",
@@ -1144,6 +1198,7 @@ export function CustomerDialogs({
           onClosed={link.choiceClosed}
           onDismiss={link.dismissChoice}
           onSubmit={link.submitChoice}
+          online={link.online}
           open={link.choosing}
           picker={
             <CustomerPicker
@@ -1166,6 +1221,7 @@ export function CustomerDialogs({
         onCancel={link.cancelRemove}
         onConfirm={link.confirmRemove}
         onOpenChange={link.setRemoving}
+        online={link.online}
         open={link.removing}
       />
     </>
@@ -1174,24 +1230,32 @@ export function CustomerDialogs({
 
 /** The buttons of the card: associate or change, and remove. */
 function CustomerButtons({ link }: { link: SaleCustomerLink }) {
+  const offlineId = useId();
   return (
-    <div className="flex flex-wrap gap-3">
-      {link.dialogAction ? (
-        <ChooseButton
-          action={link.dialogAction}
-          busy={link.status.kind === "submitting"}
-          onChoose={link.openChoice}
-          ref={link.chooseButtonRef}
-          variant={link.buttonOnly ? "outline" : "default"}
-        />
-      ) : null}
-      {link.removeAction ? (
-        <RemoveButton
-          action={link.removeAction}
-          hintId={link.hintId}
-          onAsk={link.askRemove}
-        />
-      ) : null}
+    <div className="grid gap-2">
+      <div className="flex flex-wrap gap-3">
+        {link.dialogAction ? (
+          <ChooseButton
+            action={link.dialogAction}
+            busy={link.status.kind === "submitting"}
+            onChoose={link.openChoice}
+            online={link.online}
+            reasonId={offlineId}
+            ref={link.chooseButtonRef}
+            variant={link.buttonOnly ? "outline" : "default"}
+          />
+        ) : null}
+        {link.removeAction ? (
+          <RemoveButton
+            action={link.removeAction}
+            hintId={link.hintId}
+            onAsk={link.askRemove}
+            online={link.online}
+            reasonId={offlineId}
+          />
+        ) : null}
+      </div>
+      {link.online ? null : <OfflineReason id={offlineId} />}
     </div>
   );
 }
