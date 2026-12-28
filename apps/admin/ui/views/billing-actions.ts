@@ -538,7 +538,7 @@ export function billingActionsView(
     const money = moneyText(amount);
     const confirm = dom.el(
       "button",
-      { type: "button" },
+      { class: "destructive", type: "button" },
       kind === "cancel" ? CANCEL_CONFIRM : `Reembolsar ${money}`
     );
     const back = button("Voltar", true, () => {

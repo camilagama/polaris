@@ -601,7 +601,7 @@ export function entitlementsView(
     );
     const confirm = dom.el(
       "button",
-      { type: "button" },
+      { class: "destructive", type: "button" },
       "Confirmar encerramento da liberação temporária"
     );
     const back = button("Voltar", true, () => {
