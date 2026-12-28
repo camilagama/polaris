@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { allElements, buttons, byId, type FakeElement } from "./test-dom";
 import {
   type Answer,
@@ -368,6 +368,15 @@ describe("the closure notice", () => {
 });
 
 describe("the purge and the legal hold", () => {
+  // the hold form bounds the review date by the browser's clock, not by the one given to the page
+  beforeEach(() => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("has the danger colour on the scheduling's confirmation only, before and after the name is typed", async () => {
     const { root } = await openPurge("closed");
     expect(dangerous(root)).toEqual([]);
