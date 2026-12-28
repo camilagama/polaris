@@ -743,3 +743,139 @@ for (const [width, height] of [
     });
   }
 }
+
+const STEP_FLOWS = [
+  {
+    action: "Cancelar venda",
+    confirm: "Confirmar cancelamento",
+    async fill(page: Page) {
+      await page.getByRole("combobox", { name: "Motivo Opcional" }).click();
+      await page.getByRole("option", { exact: true, name: "Outro" }).click();
+      await page.getByLabel("Observação", { exact: true }).fill("rascunho");
+    },
+    async kept(page: Page) {
+      await expect(page.getByLabel("Observação", { exact: true })).toHaveValue(
+        "rascunho"
+      );
+    },
+    procedure: "sale/cancel",
+    review: "Revisar cancelamento",
+  },
+  {
+    action: "Registrar devolução",
+    confirm: "Confirmar devolução",
+    async fill(page: Page) {
+      await page
+        .getByLabel("Devolver agora: Calça jeans — 42 (até 2)")
+        .fill("1");
+    },
+    async kept(page: Page) {
+      await expect(
+        page.getByLabel("Devolver agora: Calça jeans — 42 (até 2)")
+      ).toHaveValue("1");
+    },
+    procedure: "sale/return",
+    review: "Revisar devolução",
+  },
+] as const;
+
+/** The centre of a button that stopped moving (the dialog opens with a fade). */
+async function centreOf(button: Locator) {
+  await button.click({ trial: true });
+  const box = await button.boundingBox();
+  if (!box) {
+    throw new Error("the button has no box");
+  }
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+/**
+ * Two taps on one point, sent without waiting for each other: `touchscreen.tap` twice leaves a gap that grows with the
+ * load of the machine, past what a person does in a double tap.
+ */
+async function tapTwice(page: Page, point: { x: number; y: number }) {
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: "touchStart" | "touchEnd") =>
+    cdp.send("Input.dispatchTouchEvent", {
+      touchPoints: type === "touchStart" ? [point] : [],
+      type,
+    });
+  await Promise.all([
+    touch("touchStart"),
+    touch("touchEnd"),
+    touch("touchStart"),
+    touch("touchEnd"),
+  ]);
+  await cdp.detach();
+}
+
+/** A double click, or two quick taps, on one point of the screen: the second one hits whatever is there by then. */
+async function twice(page: Page, finger: boolean, button: Locator) {
+  const point = await centreOf(button);
+  if (finger) {
+    await tapTwice(page, point);
+    return;
+  }
+  await page.mouse.dblclick(point.x, point.y);
+}
+
+/** Lets the time of a double tap go by on the clock of the page, as reading the confirmation does. */
+async function readFor(page: Page, milliseconds: number) {
+  const now = () => page.evaluate(() => performance.now());
+  const since = await now();
+  await expect.poll(now).toBeGreaterThan(since + milliseconds);
+}
+
+for (const finger of [false, true]) {
+  test.describe(finger ? "two quick taps" : "a double click", () => {
+    test.use({ hasTouch: finger });
+
+    for (const width of FORM_WIDTHS) {
+      for (const flow of STEP_FLOWS) {
+        test(`${flow.action} at ${width} px: stops on the next step and sends nothing`, async ({
+          page,
+        }, testInfo) => {
+          test.skip(
+            testInfo.project.name !== "chromium-desktop",
+            "the width is the test's"
+          );
+          await page.setViewportSize(sizeFor(width));
+          const asked = await openInShell(
+            page,
+            `/sales/detail?saleId=${DETAIL_SALE_ID}`,
+            saleDetailAnswers({ withReturn: false })
+          );
+          await openSaleAction(page, flow.action);
+          const dialog = page.getByRole("dialog", { name: flow.action });
+          await flow.fill(page);
+          const review = dialog.getByRole("button", { name: flow.review });
+          const confirm = dialog.getByRole("button", { name: flow.confirm });
+
+          await twice(page, finger, review);
+          await expect(confirm).toBeEnabled();
+          expect(count(asked, flow.procedure)).toBe(0);
+
+          await twice(
+            page,
+            finger,
+            dialog.getByRole("button", { exact: true, name: "Voltar" })
+          );
+          await expect(review).toBeVisible();
+          await flow.kept(page);
+
+          await twice(page, finger, review);
+          await expect(confirm).toBeEnabled();
+          expect(count(asked, flow.procedure)).toBe(0);
+
+          await readFor(page, 600);
+          await (finger ? confirm.tap() : confirm.click());
+          // the answer of the send is cut off: the attempt stays locked, and no second request left
+          await expect(
+            dialog.getByRole("button", { name: "Tentar novamente" })
+          ).toBeVisible();
+          expect(count(asked, flow.procedure)).toBe(1);
+        });
+      }
+    }
+  });
+}
