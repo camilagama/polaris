@@ -143,6 +143,8 @@ interface ActionsProps {
   /** The discard button: "Manter movimento" gives the focus back to it. */
   discardRequestRef: RefObject<HTMLButtonElement | null>;
   onReview: () => void;
+  /** The button that leads the row: the confirm one, or "Revisar" while the fields are open. */
+  primaryRef: RefObject<HTMLButtonElement | null>;
   submitting: boolean;
   blocked: boolean;
   closable: boolean;
@@ -161,6 +163,7 @@ function Actions({
   onConfirm,
   onDiscardRequest,
   onReview,
+  primaryRef,
   submitting,
 }: ActionsProps) {
   return (
@@ -168,7 +171,12 @@ function Actions({
       <div className="flex flex-wrap gap-3">
         {confirming ? (
           <>
-            <Button disabled={submitting} onClick={onConfirm} type="button">
+            <Button
+              disabled={submitting}
+              onClick={onConfirm}
+              ref={primaryRef}
+              type="button"
+            >
               {label}
             </Button>
             {locked ? null : (
@@ -183,6 +191,7 @@ function Actions({
             aria-describedby={blocked ? blockId : undefined}
             aria-disabled={blocked || undefined}
             onClick={blocked ? undefined : onReview}
+            ref={primaryRef}
             type="button"
           >
             Revisar
@@ -227,10 +236,15 @@ function useFocusRefusedField(
   }, [focus, refusedField]);
 }
 
-/** Takes the refusal of a confirmation without a connection off the screen once the connection is back. */
+/**
+ * Takes the refusal of a confirmation without a connection off the screen once the connection is back. A focus on the
+ * notice goes to `primaryRef`, so it does not drop to the page with it.
+ */
 function useRetireOfflineRefusal(
   waiting: boolean,
-  setState: Dispatch<SetStateAction<StockCommandState>>
+  setState: Dispatch<SetStateAction<StockCommandState>>,
+  noticeRef: RefObject<HTMLDivElement | null>,
+  primaryRef: RefObject<HTMLButtonElement | null>
 ) {
   useEffect(() => {
     if (!waiting) {
@@ -238,6 +252,9 @@ function useRetireOfflineRefusal(
     }
     const retire = () => {
       if (browserConnection.isOnline()) {
+        if (document.activeElement === noticeRef.current) {
+          primaryRef.current?.focus();
+        }
         setState(stockConnectionReturned);
       }
     };
@@ -245,7 +262,7 @@ function useRetireOfflineRefusal(
     // it may have come back before this effect ran
     retire();
     return unsubscribe;
-  }, [waiting, setState]);
+  }, [waiting, setState, noticeRef, primaryRef]);
 }
 
 /**
@@ -400,6 +417,7 @@ export function StockCommandPanel({
   const summaryRef: RefObject<HTMLElement | null> = useRef(null);
   const noticeRef: RefObject<HTMLDivElement | null> = useRef(null);
   const discardRequestRef: RefObject<HTMLButtonElement | null> = useRef(null);
+  const primaryRef: RefObject<HTMLButtonElement | null> = useRef(null);
   const prefix = `stock-${target.variantId}-${action}`;
   const focus = useCallback(
     (field: StockFieldName | null) => {
@@ -445,7 +463,7 @@ export function StockCommandPanel({
   // the same sentence on a second refusal changes nothing in the page, so a new key makes the alert be said again
   const [offlineRefusals, setOfflineRefusals] = useState(0);
 
-  /** Nothing is sent. `wait` leaves the focus on the button: the notice goes by itself when the connection is back. */
+  /** Nothing is sent. `wait` leaves the focus on the button and `refuse` takes it to the notice; both notices go by themselves when the connection is back. */
   const refuseWithoutConnection = useCallback(
     (current: StockCommandState, route: "refuse" | "wait") => {
       // the new notice replaces the one on screen, so a focus on it would drop to the page
@@ -693,7 +711,12 @@ export function StockCommandPanel({
   const submitting = submission.phase === "submitting";
   const blocked = block !== null;
   useFocusRefusedField(submission, focus);
-  useRetireOfflineRefusal(isStockAwaitingConnection(state), setState);
+  useRetireOfflineRefusal(
+    isStockAwaitingConnection(state),
+    setState,
+    noticeRef,
+    primaryRef
+  );
   useEffect(() => {
     // The balance read after a refusal can leave nothing to act on: the field turns off, so focus moves to the panel.
     if (blocked) {
@@ -825,6 +848,7 @@ export function StockCommandPanel({
               : undefined
           }
           onReview={handleReview}
+          primaryRef={primaryRef}
           submitting={submitting}
         />
       </form>

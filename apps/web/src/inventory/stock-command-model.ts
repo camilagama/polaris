@@ -1768,14 +1768,13 @@ const NOT_SENT_OFFLINE_TEXTS: Readonly<Record<StockAction, string>> = {
 /** The reason of the refusal that only holds until the connection is back. */
 const AWAITING_CONNECTION = "awaiting_connection";
 
-function refusedOffline(
-  state: StockCommandState,
-  reason: string | null
-): StockCommandState {
+function refusedOffline(state: StockCommandState): StockCommandState {
   return {
     ...state,
     submission: {
-      failure: stockFailure(NOT_SENT_OFFLINE_TEXTS[state.action], { reason }),
+      failure: stockFailure(NOT_SENT_OFFLINE_TEXTS[state.action], {
+        reason: AWAITING_CONNECTION,
+      }),
       phase: "failed",
     },
   };
@@ -1788,14 +1787,14 @@ function refusedOffline(
 export function costRefusedOffline(
   state: StockCommandState
 ): StockCommandState {
-  return refusedOffline(state, null);
+  return refusedOffline(state);
 }
 
 /** Confirmed without a connection and with no copy on the device: nothing was sent, and the same step waits for it. */
 export function stockAwaitsConnection(
   state: StockCommandState
 ): StockCommandState {
-  return refusedOffline(state, AWAITING_CONNECTION);
+  return refusedOffline(state);
 }
 
 export function isStockAwaitingConnection(state: StockCommandState): boolean {
