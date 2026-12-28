@@ -48,6 +48,7 @@ function useExportList(calls: DataExportCalls) {
     null
   );
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [failedReads, setFailedReads] = useState(0);
   const [refreshing, setRefreshing] = useState(true);
   const latestRead = useRef(0);
 
@@ -66,6 +67,7 @@ function useExportList(calls: DataExportCalls) {
     } catch (error) {
       if (read === latestRead.current) {
         setLoadError(calls.listRefusal(error));
+        setFailedReads((count) => count + 1);
       }
       return false;
     } finally {
@@ -92,7 +94,7 @@ function useExportList(calls: DataExportCalls) {
     ]);
   }, []);
 
-  return { add, exports, load, loadError, refreshing };
+  return { add, exports, failedReads, load, loadError, refreshing };
 }
 
 type RequestOutcome =
@@ -395,6 +397,7 @@ export function DataExportCards({
   const copies = (
     <DataExportList
       exports={list.exports}
+      failedReads={list.failedReads}
       fileHref={fileHref}
       loadError={list.loadError}
       now={now}
