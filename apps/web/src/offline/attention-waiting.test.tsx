@@ -282,6 +282,11 @@ describe("Pendências with nothing left to send, or with a refusal", () => {
     await enqueue("customer.create");
     await mount();
 
+    // the (i) only exists once the queue was read
+    expect(
+      screen.getByRole("button", { name: "Sobre Pendências" })
+    ).toBeTruthy();
+    expect(screen.queryByRole("status")).toBeNull();
     expect(screen.queryByText(WAITING_TITLE)).toBeNull();
     expect(screen.queryByText(EMPTY_TITLE)).toBeNull();
     expect(document.body.textContent).not.toMatch(NOTHING_REFUSED);
