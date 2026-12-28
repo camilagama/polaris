@@ -59,6 +59,14 @@ describe("Pedir cópia dos dados tem o tamanho de ação principal", () => {
     expectMainActionSize(button);
   });
 
+  it("no celular o rótulo quebra em vez de ser cortado com a letra grande", async () => {
+    const button = await mount(true);
+
+    expect([...button.classList]).toContain("max-md:whitespace-normal");
+    expect([...button.classList]).toContain("max-md:h-auto");
+    expect([...button.classList]).toContain("max-md:min-h-ctl-xl");
+  });
+
   it("sem conexão", async () => {
     const button = await mount(false);
 

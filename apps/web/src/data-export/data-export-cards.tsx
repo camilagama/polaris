@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/ui/button";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
+import { Button } from "@/ui/button";
 import { Checkbox } from "@/ui/checkbox";
 import { Field, FieldError, FieldLabel, FieldSet } from "@/ui/field";
 import { ResultAlert } from "@/ui/result-notice";
@@ -308,7 +308,8 @@ function RequestCard({
         <div className="grid justify-items-start gap-3">
           <Button
             aria-busy={sending}
-            className="max-md:w-full"
+            // on a phone a large font does not fit the label in one line, and it would be cut at the edge of the card
+            className="max-md:h-auto max-md:min-h-ctl-xl max-md:w-full max-md:whitespace-normal max-md:py-1 max-md:text-center"
             disabled={sending}
             onClick={handleRequest}
             ref={requestButton}
