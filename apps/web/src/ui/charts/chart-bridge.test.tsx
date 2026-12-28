@@ -91,9 +91,8 @@ const loaded = async (host: HTMLElement) => {
   await settled(() =>
     expect(host.querySelector("[data-chart-marks]")).not.toBeNull()
   );
-  await act(async () => {
-    await Promise.resolve();
-  });
+  // the effects of that render, and the render they ask for, run on later turns
+  await act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
 };
 
 async function mount(
@@ -231,12 +230,18 @@ describe("the day asked with the keyboard while the chart is still being drawn",
   });
 });
 
-/** Where the drawing marks the day read: the vertical line and the dot on the series. */
-function marked(host: HTMLElement) {
-  const line = host.querySelector("rect[fill^='url(#tooltip-indicator']");
-  const dot = [...host.querySelectorAll("[data-chart-area] circle")].find(
+/** The vertical line and the dot on the series that mark the day read, null when the drawing has none. */
+const dayLine = (host: HTMLElement) =>
+  host.querySelector("rect[fill^='url(#tooltip-indicator']");
+const dayDot = (host: HTMLElement) =>
+  [...host.querySelectorAll("[data-chart-area] circle")].find(
     (circle) => !circle.closest("[data-chart-marks]")
-  );
+  ) ?? null;
+
+/** Where the drawing marks the day read. */
+function marked(host: HTMLElement) {
+  const line = dayLine(host);
+  const dot = dayDot(host);
   return {
     dot: [Number(dot?.getAttribute("cx")), Number(dot?.getAttribute("cy"))],
     line:
@@ -265,7 +270,13 @@ describe("the mark of the day read with the keyboard", () => {
     const host = await mount(WEEK);
     focus(host);
     await settled(() => expect(tooltip(host)).toContain("Vendas"));
+    expect(dayLine(host)).not.toBeNull();
+    expect(dayDot(host)).not.toBeNull();
     blur(host);
-    await settled(() => expect(tooltip(host)).toBe(""));
+    await settled(() => {
+      expect(tooltip(host)).toBe("");
+      expect(dayLine(host)).toBeNull();
+      expect(dayDot(host)).toBeNull();
+    });
   });
 });
