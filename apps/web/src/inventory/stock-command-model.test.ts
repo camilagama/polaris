@@ -4,7 +4,6 @@ import {
   backToStockEditing,
   canCloseStock,
   cancelDiscardStock,
-  costRefusedOffline,
   costSummaryText,
   costUnitsText,
   discardLockedStock,
@@ -1370,7 +1369,7 @@ describe("informing the cost of units on hand (the cost panel)", () => {
   });
 
   it("is refused, not kept on the device, when the connection drops: it is never queued", () => {
-    const refused = costRefusedOffline(
+    const refused = stockAwaitsConnection(
       confirming(filled("cost", costFields, unknownCostTarget))
     );
     expect(refused.submission).toMatchObject({

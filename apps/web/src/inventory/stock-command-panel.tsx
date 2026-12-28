@@ -37,7 +37,6 @@ import {
   backToStockEditing,
   canCloseStock,
   cancelDiscardStock,
-  costRefusedOffline,
   discardLockedStock,
   editStockField,
   firstInvalidStockField,
@@ -253,7 +252,7 @@ function useRetireOfflineRefusal(
     const retire = () => {
       if (browserConnection.isOnline()) {
         if (document.activeElement === noticeRef.current) {
-          primaryRef.current?.focus();
+          primaryRef.current?.focus({ preventScroll: true });
         }
         setState(stockConnectionReturned);
       }
@@ -463,18 +462,17 @@ export function StockCommandPanel({
   // the same sentence on a second refusal changes nothing in the page, so a new key makes the alert be said again
   const [offlineRefusals, setOfflineRefusals] = useState(0);
 
-  /** Nothing is sent. `wait` leaves the focus on the button and `refuse` takes it to the notice; both notices go by themselves when the connection is back. */
+  /**
+   * Nothing is sent, and the notice goes by itself when the connection is back. A focus on the notice on screen follows
+   * the new one; `refuse` also asks the notice to take a focus no control has.
+   */
   const refuseWithoutConnection = useCallback(
     (current: StockCommandState, route: "refuse" | "wait") => {
       // the new notice replaces the one on screen, so a focus on it would drop to the page
       if (route === "refuse" || document.activeElement === noticeRef.current) {
         focusNotice();
       }
-      setState(
-        route === "wait"
-          ? stockAwaitsConnection(current)
-          : costRefusedOffline(current)
-      );
+      setState(stockAwaitsConnection(current));
       setOfflineRefusals((count) => count + 1);
     },
     [focusNotice]

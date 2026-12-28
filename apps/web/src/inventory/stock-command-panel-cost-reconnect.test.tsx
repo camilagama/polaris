@@ -187,6 +187,7 @@ describe("o custo recusado com a cópia no aparelho, quando a conexão volta", (
     const view = await refuseCost();
     await goOnline();
     view.rerender(panel({}));
+    expect(screen.queryByRole("alert")).toBeNull();
 
     fireEvent.click(button(CONFIRM));
     fireEvent.click(screen.getByRole("button", { name: "Registrando…" }));
@@ -195,5 +196,25 @@ describe("o custo recusado com a cópia no aparelho, quando a conexão volta", (
     expect(rpc.inventoryCount).toHaveBeenCalledTimes(1);
     expect(sent()).toBe(1);
     expect(device.queue).not.toHaveBeenCalled();
+  });
+});
+
+describe("a recusa sem cópia no aparelho, quando a conexão volta", () => {
+  it("o foco que estava no aviso vai para o botão de confirmar", async () => {
+    render(panel({ action: "count" }));
+    fireEvent.change(screen.getByLabelText("Quantidade contada"), {
+      target: { value: "40" },
+    });
+    fireEvent.click(button("Revisar"));
+    await goOffline();
+    fireEvent.click(button("Confirmar contagem"));
+    await settle();
+    act(() => screen.getByRole("alert").focus());
+
+    await goOnline();
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(document.activeElement).toBe(button("Confirmar contagem"));
+    expect(sent()).toBe(0);
   });
 });
