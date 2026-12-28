@@ -9,9 +9,12 @@ import { SCREENS, VIEWPORTS } from "./ui-screens";
  * under it and as wide as the screen below 760 px, before any card and never inside one. It is the first control after
  * the title (and after the "Sobre {título}" (i) of it, when there is one) in the tab order. "Importar planilha" is the
  * outline button beside "Novo produto" on the wide screen and, on a phone, sits right under it, so the same action
- * does not move to the end of a long list.
+ * does not move to the end of a long list. The create button is 44 px with touch below 760 px and the common control
+ * from 760 px (32 with a mouse, 36 with touch).
  */
 const LINE_GAP = 16;
+
+const HEIGHT = { phone: 44, wideMouse: 32, wideTouch: 36 } as const;
 
 /** A tab's title on a phone is centered in the row of the arrow (the height of a control), taller than the title's own box. */
 const ARROW_ROW_SLACK = 8;
@@ -168,12 +171,16 @@ for (const { action, hasAbout, heading, screen: screenName } of ACTIONS) {
             ) as HTMLElement;
             return {
               button: box(button),
+              height: button.getBoundingClientRect().height,
               inCard: button.closest('[data-slot="card"]') !== null,
               label: box(label),
               viewportWidth: innerWidth,
             };
           }, action);
           expect(row.inCard, "dentro de um cartão").toBe(false);
+          expect(row.height, "a altura comum").toBe(
+            context.touch ? HEIGHT.wideTouch : HEIGHT.wideMouse
+          );
           const buttonMiddle = (row.button.top + row.button.bottom) / 2;
           expect(
             buttonMiddle,
@@ -254,6 +261,10 @@ for (const { action, hasAbout, heading, screen: screenName } of ACTIONS) {
         ).toBeFocused();
         expect(shape.button.top).toBeLessThanOrEqual(
           shape.title.bottom + LINE_GAP + (shape.inTab ? ARROW_ROW_SLACK : 0)
+        );
+        const wideHeight = context.touch ? HEIGHT.wideTouch : HEIGHT.wideMouse;
+        expect(shape.button.bottom - shape.button.top, "a altura").toBe(
+          context.viewport.width < WIDE_FROM ? HEIGHT.phone : wideHeight
         );
         if (context.viewport.width < WIDE_FROM) {
           expect(shape.button.top, "abaixo do título").toBeGreaterThanOrEqual(
