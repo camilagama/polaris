@@ -127,6 +127,7 @@ describe("o foco de quem já saiu de Tentar novamente", () => {
     act(() => {
       button.focus();
     });
+    expect(document.activeElement).toBe(button);
     act(() => {
       button.blur();
     });
@@ -134,7 +135,7 @@ describe("o foco de quem já saiu de Tentar novamente", () => {
 
     await editGoal();
 
-    expect(retry()).toBeNull();
+    expect(screen.getByText(NEVER_CHANGED)).toBeTruthy();
     expect(document.activeElement).toBe(document.body);
   });
 });

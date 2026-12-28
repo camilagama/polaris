@@ -55,7 +55,7 @@ async function chooseMarketing(user: ReturnType<typeof userEvent.setup>) {
 afterEach(cleanup);
 
 describe("a categoria e a situação de Despesas, uma sem mexer na outra", () => {
-  it("em Anuladas, escolher a categoria mostra a pílula e a lista segue em Anuladas", async () => {
+  it("em Anuladas, escolher a categoria mostra a pílula e a situação segue em Anuladas", async () => {
     const user = userEvent.setup();
     render(<Page />);
     await user.click(tab("Anuladas"));
