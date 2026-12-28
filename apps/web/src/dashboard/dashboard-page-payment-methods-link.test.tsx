@@ -287,6 +287,9 @@ describe("o caminho para Formas de receber no aviso de venda sem taxa do Resulta
     ],
   ])("%s não há frase nem link", (_name, state) => {
     show(state);
+    expect(
+      screen.getByRole("region", { name: "Qualidade dos dados" })
+    ).toBeTruthy();
     expect(screen.queryByText(SENTENCE)).toBeNull();
     expect(screen.queryByRole("link", { ...LINK, hidden: true })).toBeNull();
   });
@@ -294,6 +297,7 @@ describe("o caminho para Formas de receber no aviso de venda sem taxa do Resulta
   it("sem conexão não há frase nem link", () => {
     h.online = false;
     show(read(["unknown_processing_fee"]));
+    expect(screen.getByRole("button", MISSING)).toBeTruthy();
     expect(screen.queryByText(SENTENCE)).toBeNull();
     expect(screen.queryByRole("link", { ...LINK, hidden: true })).toBeNull();
   });

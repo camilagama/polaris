@@ -174,21 +174,25 @@ describe("a removal the server refuses for good", () => {
   });
 });
 
+const IN_DOUBT =
+  "A alteração não foi confirmada. Pode ter sido salva: confira antes de repetir.";
+const NOT_DONE = "Não foi possível concluir a alteração. Tente novamente.";
+
 describe("a removal with no final answer", () => {
   it.each([
-    ["no answer", new NoWorkerAnswerError("unproven")],
-    ["a 503", refuse("SERVICE_UNAVAILABLE")],
-    ["a 500", refuse("INTERNAL_SERVER_ERROR")],
-    ["too many requests", refuse("TOO_MANY_REQUESTS")],
+    ["no answer", new NoWorkerAnswerError("unproven"), IN_DOUBT],
+    ["a 503", refuse("SERVICE_UNAVAILABLE"), IN_DOUBT],
+    ["a 500", refuse("INTERNAL_SERVER_ERROR"), IN_DOUBT],
+    ["too many requests", refuse("TOO_MANY_REQUESTS"), NOT_DONE],
   ])(
     "after %s keeps the confirmation open and sends again",
-    async (_name, failure) => {
+    async (_name, failure, sentence) => {
       const user = userEvent.setup();
       remove.mockRejectedValue(failure);
       renderPage();
       await confirmDelete(user);
 
-      await screen.findByRole("alert");
+      expect(await screen.findByText(sentence)).toBeTruthy();
       const again = screen.getByRole("button", CONFIRM);
       await waitFor(() =>
         expect((again as HTMLButtonElement).disabled).toBe(false)
