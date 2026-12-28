@@ -1,6 +1,7 @@
 import CheckIcon from "lucide-react/dist/esm/icons/check";
 import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import PackagePlusIcon from "lucide-react/dist/esm/icons/package-plus";
+import RefreshCwIcon from "lucide-react/dist/esm/icons/refresh-cw";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import {
   type ReactNode,
@@ -569,6 +570,33 @@ export function refusedText(summary: AttentionSummary): string {
     : text;
 }
 
+const waitingText = (waiting: number) =>
+  `${countText(waiting, "alteração guardada", "alterações guardadas")} neste aparelho ainda ${pluralWord(waiting, "espera", "esperam")} o envio. Nada foi recusado.`;
+
+/** The card of a list with no refused record: it says all was accepted only when nothing is left to send. */
+function NothingListed({ summary }: { summary: AttentionSummary }) {
+  const { unlistedRefusals = 0, waiting = 0 } = summary;
+  // a refusal the list does not show makes both sentences false
+  if (unlistedRefusals > 0) {
+    return null;
+  }
+  return waiting > 0 ? (
+    <EmptyState
+      afterRead
+      icon={RefreshCwIcon}
+      support={waitingText(waiting)}
+      title="Ainda falta enviar."
+    />
+  ) : (
+    <EmptyState
+      afterRead
+      icon={CheckIcon}
+      support="Tudo o que foi feito sem conexão foi aceito."
+      title="Nenhuma pendência de envio."
+    />
+  );
+}
+
 const noRedo = () => undefined;
 const NONE_BUSY: ReadonlySet<string> = new Set();
 
@@ -647,12 +675,7 @@ export function AttentionPanel({
   if (summary.items.length === 0) {
     return (
       <AttentionFrame titleRef={title}>
-        <EmptyState
-          afterRead
-          icon={CheckIcon}
-          support="Tudo o que foi feito sem conexão foi aceito."
-          title="Nenhuma pendência de envio."
-        />
+        <NothingListed summary={summary} />
         {notices}
       </AttentionFrame>
     );
