@@ -172,15 +172,15 @@ describe("o que fica guardado das variantes de um produto", {
     let answerSave = (): void => undefined;
     configureVariants.mockReturnValue(
       new Promise((resolve) => {
-        answerSave = () =>
+        answerSave = () => {
+          const saved = { ...jacket, name: "Jaqueta nova", version: 2 };
+          products = [saved, shirt];
           resolve({
             changed: true,
-            configuration: {
-              ...twoColors,
-              productVersion: 2,
-            },
-            product: { ...jacket, version: 2 },
+            configuration: { ...twoColors, productVersion: 2 },
+            product: saved,
           });
+        };
       })
     );
     const user = renderPage();
@@ -197,6 +197,11 @@ describe("o que fica guardado das variantes de um produto", {
     await openVariants(user, "Camisa");
     await user.click(colorOption());
     await act(async () => answerSave());
+    // the list is read again only once the answer is handled
+    await screen.findByRole("button", {
+      hidden: true,
+      name: "Mais ações para Jaqueta nova",
+    });
     await closeWithEsc(user);
     await openVariants(user, "Camisa");
 
