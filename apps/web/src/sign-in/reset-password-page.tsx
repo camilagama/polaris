@@ -108,6 +108,10 @@ export function ResetPasswordForm({
       // the connection went during the confirmation: nothing is sent, even if it is back, until the person asks again
       if (droppedSince()) {
         setPending(false);
+        // an earlier try may have changed the password: the doubt stays said
+        if (unconfirmed.current) {
+          setAlert(RESET_UNCONFIRMED);
+        }
         return;
       }
       if ("failure" in challenged) {

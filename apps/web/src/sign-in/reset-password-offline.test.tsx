@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as PasswordModel from "./password-model";
 import {
+  BACK_TO_SIGN_IN,
   CHALLENGE_BLOCKED_LINK,
   CHALLENGE_FAILED,
   NEW_PASSWORD_LABEL,
@@ -319,6 +320,22 @@ describe("/redefinir-senha sem conexão", () => {
 
     expect(screen.getByText(RESET_UNCONFIRMED)).toBeTruthy();
     expect(field().value).toBe(PASSWORD);
+  });
+
+  it("a queda na tentativa seguinte não apaga o aviso de que a senha pode já estar valendo", async () => {
+    mocks.postAuth.mockResolvedValue({ body: null, code: null, status: 0 });
+    const user = await open("load");
+    await user.click(button());
+    await giveToken();
+    expect(screen.getByText(RESET_UNCONFIRMED)).toBeTruthy();
+
+    await user.click(button());
+    await setOnline(false);
+    await giveToken();
+
+    expect(mocks.postAuth).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(RESET_UNCONFIRMED)).toBeTruthy();
+    expect(screen.getByRole("link", { name: BACK_TO_SIGN_IN })).toBeTruthy();
   });
 
   it("o pedido que saiu e ficou sem resposta continua dizendo que a senha pode já estar valendo", async () => {
