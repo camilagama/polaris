@@ -156,8 +156,8 @@ test("produto: categoria, produto, preço e estoque de abertura num passo aparec
 });
 
 const DUPLICATE_NAME = "Já existe uma categoria com esse nome nesta loja.";
-const PRODUCTS_LINKED =
-  "Há produtos nesta categoria, e os excluídos também contam. Troque a categoria deles ou deixe esta arquivada.";
+const productsLinked = (name: string) =>
+  `“${name}” não pode ser excluída: há produtos nela, e os excluídos também contam. Se não der para trocar a categoria deles, deixe-a arquivada.`;
 
 interface CategoryRow {
   archived: boolean;
@@ -351,7 +351,7 @@ test("categoria: remover com produto é recusado; sem produto vira tombstone e r
 
   await chooseRowAction(page, used, "Excluir…");
   await page.getByRole("button", { name: "Excluir categoria" }).click();
-  await expect(refusal(page, PRODUCTS_LINKED)).toBeVisible();
+  await expect(refusal(page, productsLinked(used))).toBeVisible();
   expect(await categoriesOf(sql, organizationId)).toEqual([
     expect.objectContaining({
       deleted: false,
@@ -366,7 +366,9 @@ test("categoria: remover com produto é recusado; sem produto vira tombstone e r
   );
   expect(linked).toEqual([{ category_id: usedCategory.id }]);
 
-  await page.getByRole("button", { name: "Manter categoria" }).click();
+  await expect(
+    page.getByRole("button", { name: "Manter categoria" })
+  ).toHaveCount(0);
   await chooseRowAction(page, free, "Excluir…");
   await page.getByRole("button", { name: "Excluir categoria" }).click();
   await expect(

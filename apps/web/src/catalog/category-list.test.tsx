@@ -239,3 +239,21 @@ describe("the list of categories", () => {
     expect(menuTrigger(html, "Calçados")).not.toContain(OFF);
   });
 });
+
+const BADGE = /data-slot="badge" data-variant="([a-z]+)"[^>]*>([^<]*)</g;
+const badges = (status: CategoryReadModel["status"]) =>
+  [
+    ...render({
+      categories: [category(1, "Camisetas", status)],
+    }).matchAll(BADGE),
+  ].map(([, variant, text]) => [variant, text]);
+
+describe("o selo de situação da categoria", () => {
+  it.each([
+    ["active", "outline", "Ativa"],
+    ["archived", "secondary", "Arquivada"],
+    ["deleted", "destructive", "Excluída"],
+  ] as const)("%s leva o selo %s", (status, variant, text) => {
+    expect(badges(status)).toEqual([[variant, text]]);
+  });
+});

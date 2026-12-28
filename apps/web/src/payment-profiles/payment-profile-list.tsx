@@ -263,7 +263,7 @@ function ProfileRow(props: ProfileRowProps) {
           </p>
           <Badge
             className="mt-0.5 justify-self-start min-[40rem]:col-start-2 min-[40rem]:row-start-1 min-[40rem]:mt-0 min-[40rem]:self-center"
-            variant={active ? "outline" : "warning"}
+            variant={active ? "outline" : "secondary"}
           >
             {active ? "Ativo" : "Arquivado"}
           </Badge>

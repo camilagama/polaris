@@ -19,7 +19,7 @@ import { SectionTabContent, SectionTabs } from "@/ui/section-tabs";
 import { replaceAddress } from "../app-shell/address";
 import {
   ScreenTitle,
-  TITLE_ACTION_CLASS,
+  TITLE_CREATE_CLASS,
   TitleLine,
 } from "../app-shell/screen-title";
 import {
@@ -143,10 +143,11 @@ export function Heading({
       <TitleLine
         action={
           <Button
-            className={TITLE_ACTION_CLASS}
+            className={TITLE_CREATE_CLASS}
             data-expense-new=""
             disabled={busy}
             onClick={onNew}
+            size="xl"
             type="button"
           >
             <PlusIcon aria-hidden="true" data-icon="inline-start" />
