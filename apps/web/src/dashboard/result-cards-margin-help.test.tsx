@@ -69,6 +69,7 @@ function mount() {
 describe("a ajuda (i) da Margem do Resultado", () => {
   it("explica o percentual que está na tela: antes das despesas da loja", async () => {
     const host = mount();
+    expect(host.textContent).toContain("60,00%");
     const button = host.querySelector<HTMLButtonElement>(
       'button[aria-label="Sobre Margem"]'
     );
