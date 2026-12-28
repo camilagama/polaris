@@ -1,13 +1,14 @@
 // @vitest-environment happy-dom
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { useRef } from "react";
-import { afterEach, describe, expect, it } from "vitest";
-import { useSalesCover } from "./sales-cover";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { type SalesCoverFocus, useSalesCover } from "./sales-cover";
 
-function Card({ open }: { open: boolean }) {
+function Card({ open, outer }: { open: boolean; outer?: SalesCoverFocus }) {
   const title = useRef<HTMLHeadingElement>(null);
   const cover = useSalesCover({
     count: 2,
+    outer,
     title,
     way: open ? { onOpen: () => undefined, when: "de hoje" } : null,
   });
@@ -35,6 +36,21 @@ describe("the arrow of the sales card", () => {
     expect(document.activeElement).toBe(
       screen.getByRole("heading", { name: "Resultado" })
     );
+  });
+
+  it("tells who starts watching the card later that the focus came and left", () => {
+    const outer = { onBlur: vi.fn(), onFocus: vi.fn() };
+    const view = render(<Card open />);
+    view.rerender(<Card open outer={outer} />);
+    const arrow = screen.getByRole("button", { name: ARROW });
+
+    act(() => arrow.focus());
+
+    expect(outer.onFocus).toHaveBeenCalledOnce();
+
+    act(() => arrow.blur());
+
+    expect(outer.onBlur).toHaveBeenCalledOnce();
   });
 
   it("does not send the focus to the title after the person has left it", () => {
