@@ -109,7 +109,7 @@ const goOnline = () => act(() => connection.set(true));
 interface Case {
   action: StockAction;
   confirm: string;
-  fill: () => Promise<void> | void;
+  fill: () => unknown;
   label: string;
   request: () => ReturnType<typeof vi.fn>;
   text: string;
