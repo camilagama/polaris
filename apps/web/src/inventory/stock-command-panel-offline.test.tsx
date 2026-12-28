@@ -278,14 +278,15 @@ describe("com o uso sem conexão ligado", () => {
     expect(sent()).toBe(0);
   });
 
-  it("a recusa do custo não muda: o aviso continua quando a conexão volta", async () => {
+  it("a recusa do custo segue a mesma regra: o aviso sai quando a conexão volta", async () => {
     const cost = CASES[3] as Case;
     await review(cost, { local });
     await goOffline();
     press(cost.confirm);
     await settle();
-    await goOnline();
     expect(screen.getByRole("alert").textContent).toBe(cost.text);
+    await goOnline();
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(device.queue).not.toHaveBeenCalled();
     expect(sent()).toBe(0);
   });
