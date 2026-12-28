@@ -65,9 +65,13 @@ const ORGANIZATION = {
 const IMPORT = "Importar planilha";
 const PHONE_LABEL = /^Telefone/;
 const noop = () => undefined;
-/** The `xl` height and padding on a phone, the common ones back from 760 px, the whole line under the title. */
+/** The `xl` height (at least) and padding on a phone, the common ones back from 760 px, the whole line under the title. */
 const CREATE_BUTTON = [
-  "h-ctl-xl",
+  "h-auto",
+  "min-h-ctl-xl",
+  "whitespace-normal",
+  "min-[47.5rem]:whitespace-nowrap",
+  "min-[47.5rem]:min-h-0",
   "px-4",
   "min-[47.5rem]:h-ctl-md",
   "min-[47.5rem]:px-3",

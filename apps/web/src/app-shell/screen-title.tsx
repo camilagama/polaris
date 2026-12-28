@@ -118,8 +118,11 @@ export function ScreenTitle({
 /** The width of the main action of a screen: the whole line under the title on a phone, its own size beside it from 760 px. */
 export const TITLE_ACTION_CLASS = "w-full min-[47.5rem]:w-auto";
 
-/** The button that creates something, with `size="xl"`: from 760 px the common height and padding come back. */
-export const TITLE_CREATE_CLASS = `${TITLE_ACTION_CLASS} min-[47.5rem]:h-ctl-md min-[47.5rem]:px-3 min-[47.5rem]:has-data-[icon=inline-start]:pl-2.5`;
+/**
+ * The button that creates something, with `size="xl"`. On a phone the label wraps when a large font does not fit it in
+ * one line, or it would widen the page; from 760 px the common height and padding come back.
+ */
+export const TITLE_CREATE_CLASS = `${TITLE_ACTION_CLASS} h-auto min-h-ctl-xl whitespace-normal py-1 text-center min-[47.5rem]:h-ctl-md min-[47.5rem]:min-h-0 min-[47.5rem]:whitespace-nowrap min-[47.5rem]:px-3 min-[47.5rem]:py-0 min-[47.5rem]:has-data-[icon=inline-start]:pl-2.5`;
 
 export interface TitleBack {
   href: string;
