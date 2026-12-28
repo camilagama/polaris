@@ -85,6 +85,7 @@ import { ResultNotice } from "@/ui/result-notice";
 import { useFeedbackFocus } from "@/ui/use-feedback-focus";
 
 const CUSTOMER_NOUN = ["cliente", "clientes"] as const;
+const OFFLINE_NOTICE_ID = "customers-offline-notice";
 const SAVED_ON_DEVICE = "Salvo neste aparelho. Envia quando a conexão voltar.";
 const IMPORT_NEEDS_CONNECTION = "Importar planilha precisa de conexão.";
 const IMPORT_LOAD_FAILED =
@@ -96,6 +97,11 @@ function importedNotice(entered: number): string | null {
   }
   return `${formatQuantity(entered)} ${entered === 1 ? "cliente criado" : "clientes criados"} pela planilha.`;
 }
+
+/** What the success notice offers beside its sentence: one thing at most, which leaves with the sentence. */
+type NoticeOffer =
+  | { kind: "another" }
+  | { kind: "undo"; customer: CustomerReadModel };
 
 interface RereadVersion {
   id: string;
@@ -123,6 +129,29 @@ function versionToSend(
   customer: CustomerReadModel
 ): number {
   return reread?.id === customer.id ? reread.version : customer.version;
+}
+
+/** A restore refused for a version that moved or a customer that is gone would fail the same way again. */
+function undoIsStale(cause: unknown): boolean {
+  const code = rpcErrorCode(cause);
+  return code === "CONFLICT" || code === "NOT_FOUND";
+}
+
+function offerProps(
+  offer: NoticeOffer | null,
+  onAnother: () => void,
+  onUndo: (customer: CustomerReadModel) => void
+) {
+  switch (offer?.kind) {
+    case "another":
+      return {
+        noticeAction: { label: "Cadastrar outro", onClick: onAnother },
+      };
+    case "undo":
+      return { onUndo: () => onUndo(offer.customer) };
+    default:
+      return {};
+  }
 }
 
 /** Only an edit reads the list again on a conflict, so only an edit can tell whether that read happened. */
@@ -191,6 +220,7 @@ function CustomersScreen({
   const [error, setError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [noticeOffer, setNoticeOffer] = useState<NoticeOffer | null>(null);
   // the form is a dialog: it opens for a new customer or for an edit, and the draft is only cleared once it has closed
   const [formOpen, setFormOpen] = useState(false);
   const customerLoadSequence = useRef(0);
@@ -211,8 +241,6 @@ function CustomersScreen({
   // the state only changes on a later render, and a conflict needs the rows of its reread as soon as it ends
   const serverRowsRef = useRef<CustomerReadModel[]>([]);
   const noticeRef = useRef<string | null>(null);
-  // a customer was just made: the notice offers "Cadastrar outro"
-  const [justCreated, setJustCreated] = useState(false);
   const hasTypedWork = editingCustomer
     ? isCustomerDraftChanged(draft, editingCustomer)
     : isDraftChanged(draft, start) && isCustomerDraftChanged(draft, null);
@@ -230,6 +258,14 @@ function CustomersScreen({
     setStart(next.start);
     setDraft(next.draft);
   }, []);
+
+  const showNotice = useCallback(
+    (text: string | null, offer: NoticeOffer | null = null) => {
+      setNotice(text);
+      setNoticeOffer(offer);
+    },
+    []
+  );
 
   /**
    * What an action ended with is said at the top of the screen, and the focus goes there: the form, the menu or the
@@ -462,9 +498,9 @@ function CustomersScreen({
       setDraft((current) => ({ ...current, [field]: value }));
       setDuplicateMatches([]);
       setError(null);
-      setNotice(null);
+      showNotice(null);
     },
-    []
+    [showNotice]
   );
 
   const handleStatus = useCallback(
@@ -482,9 +518,9 @@ function CustomersScreen({
       // with, so a change the person may no longer remember is warned about again
       rereadVersionOfRef.current = null;
       setDuplicateMatches([]);
-      setNotice(null);
+      showNotice(null);
     },
-    [status]
+    [showNotice, status]
   );
 
   /** A new customer's form, started from `next` unless what the person typed in one was kept. */
@@ -496,11 +532,10 @@ function CustomersScreen({
       setKeptNew(null);
       setDuplicateMatches([]);
       setError(null);
-      setNotice(null);
-      setJustCreated(false);
+      showNotice(null);
       setFormOpen(true);
     },
-    [keptNew, showNewForm]
+    [keptNew, showNewForm, showNotice]
   );
 
   // what was pressed is the header button or "Cadastrar outro" in the notice
@@ -533,11 +568,10 @@ function CustomersScreen({
       setDraft(kept?.draft ?? draftOfCustomer(customer));
       setDuplicateMatches([]);
       setError(null);
-      setNotice(null);
-      setJustCreated(false);
+      showNotice(null);
       setFormOpen(true);
     },
-    [keptEdit]
+    [keptEdit, showNotice]
   );
 
   const handleUseExisting = useCallback(
@@ -549,7 +583,7 @@ function CustomersScreen({
       if (locked) {
         // the same lock as the card: nothing is edited on top of an unconfirmed change
         setError(locked);
-        setNotice(null);
+        showNotice(null);
         setDuplicateMatches([]);
         focusFeedback();
         return;
@@ -566,7 +600,7 @@ function CustomersScreen({
       setDraft(sameEdit ? keptEdit.draft : draftOfCustomer(customer));
       setDuplicateMatches([]);
       setError(null);
-      setNotice(
+      showNotice(
         customer.status === "archived"
           ? "Cadastro existente selecionado. Ele continua arquivado até você restaurá-lo."
           : "Cadastro existente selecionado para revisão. Nenhum dado foi mesclado."
@@ -574,7 +608,7 @@ function CustomersScreen({
       // the button that was pressed is gone with the panel: the notice, in the form, is where the focus goes
       focusFeedback();
     },
-    [focusFeedback, keptEdit, syncStates, updateStates]
+    [focusFeedback, keptEdit, showNotice, syncStates, updateStates]
   );
 
   /** "Cancelar": the form closes and what was typed is thrown away. */
@@ -586,8 +620,8 @@ function CustomersScreen({
     setFormOpen(false);
     setDuplicateMatches([]);
     setError(null);
-    setNotice(null);
-  }, [editingCustomer]);
+    showNotice(null);
+  }, [editingCustomer, showNotice]);
 
   /** Esc and "Fechar": the form closes and the draft stays, in memory, for the next opening of the same form. */
   const handleDismiss = useCallback(() => {
@@ -602,8 +636,8 @@ function CustomersScreen({
     setFormOpen(false);
     setDuplicateMatches([]);
     setError(null);
-    setNotice(null);
-  }, [draft, editingCustomer, hasTypedWork, start]);
+    showNotice(null);
+  }, [draft, editingCustomer, hasTypedWork, showNotice, start]);
 
   /** The form is empty again only once it has finished closing: what was kept is in its slot. */
   const handleFormClosed = useCallback(() => {
@@ -705,11 +739,13 @@ function CustomersScreen({
         },
         onStart: () => {
           setError(null);
-          setNotice(null);
+          showNotice(null);
         },
         persist: async () => {
-          setNotice(await persistCustomer());
-          setJustCreated(!editingCustomer);
+          showNotice(
+            await persistCustomer(),
+            editingCustomer ? null : { kind: "another" }
+          );
           if (editingCustomer) {
             rereadVersionOfRef.current = null;
           } else {
@@ -732,6 +768,7 @@ function CustomersScreen({
       persistCustomer,
       refreshList,
       rereadAfterSaveFailure,
+      showNotice,
       workspace,
     ]
   );
@@ -750,10 +787,17 @@ function CustomersScreen({
   );
 
   const handleLifecycle = useCallback(
-    async (customer: CustomerReadModel, action: CustomerAction) => {
+    async (
+      customer: CustomerReadModel,
+      action: CustomerAction,
+      isUndo = false
+    ) => {
       setPendingAction(`${action}:${customer.id}`);
       setError(null);
-      setNotice(null);
+      // the undo keeps the archived notice (and its button) until the restore works: a failure can be tried again
+      if (!isUndo) {
+        showNotice(null);
+      }
       try {
         const input = {
           expectedVersion: customer.version,
@@ -764,15 +808,20 @@ function CustomersScreen({
           const anonymized =
             await orpcClient.customer.anonymizeForPrivacy(input);
           await keepLocalRow(workspace, anonymized.customer);
-          setNotice("Cliente anonimizado. As vendas dele continuam.");
+          showNotice("Cliente anonimizado. As vendas dele continuam.");
         } else if (action === "archive") {
           const archived = await orpcClient.customer.archive(input);
           await keepLocalRow(workspace, archived.customer);
-          setNotice(`Cliente “${archived.customer.name}” arquivado.`);
+          showNotice(
+            `Cliente “${archived.customer.name}” arquivado.`,
+            archived.changed
+              ? { kind: "undo", customer: archived.customer }
+              : null
+          );
         } else {
           const restored = await orpcClient.customer.restore(input);
           await keepLocalRow(workspace, restored.customer);
-          setNotice(`Cliente “${restored.customer.name}” restaurado.`);
+          showNotice(`Cliente “${restored.customer.name}” restaurado.`);
         }
         setKeptEdit((kept) =>
           kept?.customer.id === customer.id ? null : kept
@@ -781,6 +830,9 @@ function CustomersScreen({
       } catch (caughtError) {
         const read = await rereadAfterConflict(caughtError);
         setError(conflictMessage(caughtError, action, read));
+        if (undoIsStale(caughtError)) {
+          showNotice(null);
+        }
         rereadAfterCut(caughtError).catch(() => undefined);
       } finally {
         setPendingAction(null);
@@ -793,6 +845,7 @@ function CustomersScreen({
       refreshList,
       rereadAfterConflict,
       rereadAfterCut,
+      showNotice,
       workspace,
     ]
   );
@@ -847,15 +900,14 @@ function CustomersScreen({
   } = useCustomerImportDialog(handleImportLoadFailed);
   const handleImport = useCallback(() => {
     setError(null);
-    setNotice(null);
-    setJustCreated(false);
+    showNotice(null);
     if (!browserConnection.isOnline()) {
       setError(IMPORT_NEEDS_CONNECTION);
       focusFeedback();
       return;
     }
     openImport();
-  }, [focusFeedback, openImport]);
+  }, [focusFeedback, openImport, showNotice]);
   // after "Ver os clientes" the focus goes to the notice of what entered, not back to the button
   const importFinalFocus = useCallback(
     () => (noticeRef.current ? false : (importButtonRef.current ?? true)),
@@ -864,12 +916,12 @@ function CustomersScreen({
   const handleShowImported = useCallback(
     (entered: number) => {
       setError(null);
-      setNotice(importedNotice(entered));
+      showNotice(importedNotice(entered));
       // the search typed before the import would hide what entered
       setQuery("");
       closeImport();
     },
-    [closeImport]
+    [closeImport, showNotice]
   );
   const handleImportClosed = useCallback(() => {
     if (noticeRef.current) {
@@ -908,12 +960,9 @@ function CustomersScreen({
         : null,
     [handleImport, importLoading, isOffline, status]
   );
-  const noticeAction = useMemo(
-    () =>
-      justCreated
-        ? { label: "Cadastrar outro", onClick: handleNew }
-        : undefined,
-    [handleNew, justCreated]
+  const handleUndoArchive = useCallback(
+    (customer: CustomerReadModel) => handleLifecycle(customer, "restore", true),
+    [handleLifecycle]
   );
 
   return (
@@ -924,7 +973,7 @@ function CustomersScreen({
         titleRef={retryFocus.title}
       />
       {isOffline ? (
-        <OfflineNotice>
+        <OfflineNotice id={OFFLINE_NOTICE_ID}>
           Cadastrar e editar funciona e é enviado quando a conexão voltar;
           arquivar, restaurar e anonimizar precisam de conexão.
         </OfflineNotice>
@@ -934,8 +983,14 @@ function CustomersScreen({
         className={REGISTRY_LIST_WIDTH}
         error={formOpen ? null : error}
         notice={formOpen ? null : notice}
-        noticeAction={formOpen ? undefined : noticeAction}
+        {...offerProps(
+          formOpen ? null : noticeOffer,
+          handleNew,
+          handleUndoArchive
+        )}
         regionRef={feedbackRef}
+        undoDisabled={isOffline || isPending}
+        undoReasonId={isOffline ? OFFLINE_NOTICE_ID : undefined}
       />
       <CustomerForm
         contactError={contactError}

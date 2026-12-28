@@ -83,26 +83,15 @@ describe("o formato marcado enquanto a primeira leitura corre", () => {
     const focused = format();
     expect(listFirst()).toBe(false);
 
-    // moving a focused control in the document drops its focus in a browser, so the card must not leave its place
+    // the card moves below the list: the DOM drops the focus of what it moves, and React gives it back
     const card = region("Pedir cópia");
-    const removed: Node[] = [];
-    const observer = new MutationObserver((records) => {
-      for (const record of records) {
-        removed.push(...record.removedNodes);
-      }
-    });
-    observer.observe(card.parentElement as HTMLElement, { childList: true });
 
     await answer([ready]);
 
-    removed.push(
-      ...observer.takeRecords().flatMap((record) => [...record.removedNodes])
-    );
-    observer.disconnect();
     expect(listFirst()).toBe(true);
     expect(format().getAttribute("aria-checked")).toBe(chosen);
     expect(format()).toBe(focused);
     expect(document.activeElement).toBe(focused);
-    expect(removed).not.toContain(card);
+    expect(region("Pedir cópia")).toBe(card);
   });
 });

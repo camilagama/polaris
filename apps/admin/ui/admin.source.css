@@ -165,9 +165,15 @@
     @apply touch-hit focus-ring inline-flex shrink-0 select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-transparent font-medium text-sm active:not-aria-[haspopup]:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 aria-disabled:opacity-50 aria-invalid:border-destructive h-ctl-md px-3;
   }
 
-  button:not(.secondary, .ghost) {
+  button:not(.secondary, .ghost, .destructive) {
     /* dash: apps/web/src/ui/button.tsx */
     @apply bg-primary text-primary-foreground shadow-[inset_0_1px_0_var(--btn-shine),0_1px_2px_var(--btn-drop)] hover:bg-primary/88;
+  }
+
+  /* confirms, in a review, an act that takes something from the store or cannot be undone */
+  button.destructive {
+    /* dash: apps/web/src/ui/button.tsx */
+    @apply bg-destructive/10 text-destructive hover:bg-destructive/15 dark:bg-destructive/15 dark:hover:bg-destructive/20;
   }
 
   button.secondary {
