@@ -341,11 +341,12 @@ describe("Variantes sem conexão", () => {
     expect(screen.getByText("Sem conexão.")).toBeTruthy();
   });
 
-  it("a aba Imagens sem nada a salvar não diz que não dá para salvar", async () => {
+  it("sem cópia no aparelho, a aba Imagens sem nada a salvar não ganha a faixa nem a linha", async () => {
     api.getVariants.mockReturnValue(new Promise(() => undefined));
     await openVariants({ tab: "imagens" });
     setOnline(false);
 
     expect(screen.queryByText(OFFLINE_LINE)).toBeNull();
+    expect(screen.queryByText("Sem conexão.")).toBeNull();
   });
 });

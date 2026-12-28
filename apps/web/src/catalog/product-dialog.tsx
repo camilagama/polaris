@@ -358,6 +358,8 @@ function ProductDialogBody({
     tab !== "dados" &&
     !isProductDraftChanged(draft, productDraftOf(product));
   useFocusKeptOnSwap(closeOnly, bodyRef);
+  // the line over the footer; Variantes keeps it with a footer that only closes
+  const offlineReason = offlineEdit && (!closeOnly || tab === "variantes");
 
   const unsentTabs = useRef(new Map<ProductTab, readonly string[]>());
   const handleUnsent = useCallback<TabUnsentReport>(
@@ -435,7 +437,7 @@ function ProductDialogBody({
             notice={notice}
             regionRef={feedbackRef}
           />
-          {isOffline || offlineEdit ? (
+          {isOffline || offlineReason ? (
             <OfflineNotice tryNow={editing}>
               {editing
                 ? "O que você digitou fica aqui até a janela fechar."
@@ -461,7 +463,7 @@ function ProductDialogBody({
             form
           )}
         </DialogBody>
-        {offlineEdit && (!closeOnly || tab === "variantes") ? (
+        {offlineReason ? (
           <p
             className={cn(FORM_NOTICE_CLASS, SUPPORT_CLASS)}
             id={PRODUCT_OFFLINE_REASON_ID}
