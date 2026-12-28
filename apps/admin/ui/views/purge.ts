@@ -563,6 +563,7 @@ export function purgeTab(
       spellcheck: "false",
       type: "text",
     });
+    buttons.confirm.setAttribute("class", "destructive");
     buttons.confirm.setAttribute("aria-disabled", "true");
     buttons.confirm.setAttribute("aria-describedby", "purge-nome-dica");
     const matches = () => sameStoreName(typed.value, name);

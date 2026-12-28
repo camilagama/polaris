@@ -271,6 +271,7 @@ export function closureNoticeSection(
   const reviewDismiss = (code: string) => {
     const notice = createNotice(dom);
     const buttons = buttonsOf("Confirmar dispensa do aviso");
+    buttons.confirm.setAttribute("class", "destructive");
     const heading = reviewHeading("Revise antes de dispensar o aviso");
     wire(buttons, notice, { kind: "dismiss", reason: code }, () => {
       dismissForm(code);
