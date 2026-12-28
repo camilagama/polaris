@@ -70,10 +70,8 @@ export function ResetPasswordForm({
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [passwordFlagged, setPasswordFlagged] = useState(false);
   const [alert, setAlert] = useState<string | null>(null);
-  const { blockedHidden, loading, online, watchDrops } = useEntryConnection(
-    challenge,
-    setAlert
-  );
+  const { blockedHidden, loading, online, submitRef, watchDrops } =
+    useEntryConnection(challenge, setAlert);
   const [pending, setPending] = useState(false);
   const [phase, setPhase] = useState<ResetPhase>("form");
   const unconfirmed = useRef<boolean>(false);
@@ -208,6 +206,7 @@ export function ResetPasswordForm({
           offBy={online ? undefined : offlineId}
           pending={pending}
           pendingText={RESET_BUTTON_PENDING}
+          ref={submitRef}
           waiting={loading === "again"}
         >
           {RESET_BUTTON}

@@ -442,6 +442,25 @@ export function StockCommandPanel({
     () => setNoticeAsked((count) => count + 1),
     []
   );
+  // the same sentence on a second refusal changes nothing in the page, so a new key makes the alert be said again
+  const [offlineRefusals, setOfflineRefusals] = useState(0);
+
+  /** Nothing is sent. `wait` leaves the focus on the button: the notice goes by itself when the connection is back. */
+  const refuseWithoutConnection = useCallback(
+    (current: StockCommandState, route: "refuse" | "wait") => {
+      // the new notice replaces the one on screen, so a focus on it would drop to the page
+      if (route === "refuse" || document.activeElement === noticeRef.current) {
+        focusNotice();
+      }
+      setState(
+        route === "wait"
+          ? stockAwaitsConnection(current)
+          : costRefusedOffline(current)
+      );
+      setOfflineRefusals((count) => count + 1);
+    },
+    [focusNotice]
+  );
   useEffect(() => {
     // The confirm button is off while the command runs, which drops the focus on the page: a refusal without a field or
     // a doubt takes it here, unless the person went to another control. The later read that completes the sentence
@@ -588,14 +607,8 @@ export function StockCommandPanel({
       local !== undefined,
       browserConnection.isOnline()
     );
-    if (route === "wait") {
-      // the focus stays on the button: the notice leaves by itself when the connection is back
-      setState(stockAwaitsConnection(state));
-      return;
-    }
-    if (route === "refuse") {
-      setState(costRefusedOffline(state));
-      focusNotice();
+    if (route === "wait" || route === "refuse") {
+      refuseWithoutConnection(state, route);
       return;
     }
     const prepared = prepareStockSubmission({
@@ -642,6 +655,7 @@ export function StockCommandPanel({
     local,
     onBalance,
     organizationId,
+    refuseWithoutConnection,
     state,
   ]);
   const handleConfirmEvent = useCallback(() => {
@@ -779,7 +793,11 @@ export function StockCommandPanel({
           </section>
         ) : null}
         {submission.phase === "failed" && submission.failure.field === null ? (
-          <FailureNotice failure={submission.failure} ref={noticeRef} />
+          <FailureNotice
+            failure={submission.failure}
+            key={offlineRefusals}
+            ref={noticeRef}
+          />
         ) : null}
         {submission.phase === "locked" ? (
           <LockedNotice
