@@ -225,8 +225,8 @@ function ResultActions({
  * `aria-live` region that is always in place; with nothing to say on screen it is `sr-only`: it tells the screen reader
  * that the same period is being read again and, once a read ends well, the time: the text of support beside the title is
  * not a live region (it would be read a second time), and a region that goes from "Atualizando…" to empty never says it
- * ended. After a read that failed it stays empty: the notice of the failure says it, and the time on screen is of the read
- * before.
+ * ended. When a read fails and the server's figures stay on screen, it is left empty: the notice of the failure says it,
+ * and the time beside the title is of the read before.
  */
 function ResultStatus({
   period,
