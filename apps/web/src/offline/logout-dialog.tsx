@@ -11,6 +11,7 @@ import { escapeKeeps } from "@/lib/escape-keeps";
 import { Block } from "@/ui/block";
 import { Button } from "@/ui/button";
 import { ResultAlert } from "@/ui/result-notice";
+import { useStepClicks } from "@/ui/use-step-clicks";
 import type { BlockedWorkspace, LogoutBlockReason } from "./logout-guard";
 
 /**
@@ -103,6 +104,7 @@ export function LogoutDialog({
   onShowAttention,
 }: LogoutDialogProps) {
   const [confirming, setConfirming] = useState(false);
+  const { changingStep, onPurpose } = useStepClicks();
   const phraseId = useId();
   const confirmRef = useRef<HTMLDivElement>(null);
   const askRef = useRef<HTMLButtonElement>(null);
@@ -175,12 +177,12 @@ export function LogoutDialog({
           <ResultAlert sentenceId={phraseId} tone="error">
             {discardText(sending, total)}
           </ResultAlert>
-          <Button onClick={keep} type="button" variant="outline">
+          <Button {...changingStep(keep)} type="button" variant="outline">
             Voltar
           </Button>
           <Button
             disabled={busy}
-            onClick={confirmDiscard}
+            {...onPurpose(confirmDiscard)}
             type="button"
             variant="destructive"
           >
@@ -204,7 +206,7 @@ export function LogoutDialog({
           ) : null}
           <Button
             disabled={busy}
-            onClick={onCancel}
+            {...onPurpose(onCancel)}
             type="button"
             variant="outline"
           >
@@ -212,7 +214,7 @@ export function LogoutDialog({
           </Button>
           <Button
             disabled={busy}
-            onClick={askDiscard}
+            {...changingStep(askDiscard)}
             ref={askRef}
             type="button"
             variant="destructive"

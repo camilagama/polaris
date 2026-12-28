@@ -88,6 +88,10 @@ export interface AttentionItem {
 
 export interface AttentionSummary {
   items: AttentionItem[];
+  /** Refused commands of a kind the list does not show; absent reads as none. */
+  unlistedRefusals?: number;
+  /** Changes neither accepted nor refused, waiting or being sent; absent reads as none. */
+  waiting?: number;
   /** Commands queued behind the refused ones, held up until they are resolved. */
   waitingBehind: number;
 }
@@ -585,6 +589,9 @@ export function buildAttention(
   const refused = new Set(items.map((item) => item.commandId));
   return {
     items,
+    unlistedRefusals: snapshot.rejected - items.length,
+    // the same sum as the header chip
+    waiting: snapshot.pending + snapshot.sending,
     // Pending commands only wait on something when something was refused.
     waitingBehind:
       items.length === 0

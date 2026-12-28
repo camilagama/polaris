@@ -67,7 +67,7 @@ test("reenviar a venda a troca por um comando novo e libera a fila", async ({
   await expect(page.getByTestId("message")).toContainText("Reenviar: ok", {
     timeout: 15_000,
   });
-  await expect(page.getByText("Nenhuma pendência de envio")).toBeVisible();
+  await expect(page.getByText("Ainda falta enviar.")).toBeVisible();
 });
 
 test("descartar pede confirmação, diz o que se perde e remove o registro", async ({
