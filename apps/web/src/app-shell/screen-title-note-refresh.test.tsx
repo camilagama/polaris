@@ -2,6 +2,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ScreenTitle, TitleLine } from "./screen-title";
 
+const REFRESH = <button type="button">Atualizar</button>;
+const REFRESH_BOX =
+  /<div class="([^"]*)"><button type="button">Atualizar<\/button><\/div>/;
+const ACTION_BOX = /<div class="([^"]*)" data-title-actions=""/;
+const LINE = /<div class="([^"]*)" data-title-line=""/;
+const classes = (html: string, tag: RegExp) =>
+  html.match(tag)?.[1]?.split(" ") ?? [];
+
 describe("TitleLine com apoio", () => {
   it("põe o texto de apoio ao lado do título, na própria linha do título, e não numa linha sua", () => {
     const html = renderToStaticMarkup(
@@ -62,5 +70,50 @@ describe("TitleLine com o ícone de atualizar", () => {
     );
     expect(html.indexOf("Atualizar")).toBeLessThan(html.indexOf("Novo"));
     expect(html).toContain("col-span-2");
+  });
+
+  it.each([
+    [
+      "com ação",
+      <button key="novo" type="button">
+        Novo
+      </button>,
+    ],
+    ["sem ação", undefined],
+  ])(
+    "%s, o Atualizar vai para a ponta direita a partir de 760 px",
+    (_, action) => {
+      const html = renderToStaticMarkup(
+        <TitleLine action={action} refresh={REFRESH}>
+          <ScreenTitle>Estoque</ScreenTitle>
+        </TitleLine>
+      );
+
+      expect(classes(html, REFRESH_BOX)).toContain("min-[47.5rem]:ml-auto");
+      expect(classes(html, REFRESH_BOX)).toContain("min-[47.5rem]:pl-1");
+    }
+  );
+
+  it("a ação fica junto do Atualizar, a 8 px, e não se afasta dele nem encolhe", () => {
+    const html = renderToStaticMarkup(
+      <TitleLine action={<button type="button">Novo</button>} refresh={REFRESH}>
+        <ScreenTitle>Estoque</ScreenTitle>
+      </TitleLine>
+    );
+
+    expect(classes(html, ACTION_BOX)).not.toContain("min-[47.5rem]:ml-auto");
+    expect(classes(html, ACTION_BOX)).toContain("min-[47.5rem]:shrink-0");
+    expect(classes(html, LINE)).toContain("gap-x-2");
+    expect(classes(html, LINE)).not.toContain("min-[47.5rem]:gap-x-3");
+  });
+
+  it("sem o Atualizar a ação segue indo sozinha para a direita", () => {
+    const html = renderToStaticMarkup(
+      <TitleLine action={<button type="button">Novo</button>}>
+        <ScreenTitle>Clientes</ScreenTitle>
+      </TitleLine>
+    );
+
+    expect(classes(html, ACTION_BOX)).toContain("min-[47.5rem]:ml-auto");
   });
 });

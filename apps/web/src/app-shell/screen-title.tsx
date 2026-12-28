@@ -160,7 +160,7 @@ const WIDE_LINE =
 
 /** The line with the refresh icon: on every width it is at the end of the title's row, the action (if any) under it on a phone. */
 const REFRESH_LINE =
-  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-3 min-[47.5rem]:flex min-[47.5rem]:min-h-ctl-md min-[47.5rem]:justify-between min-[47.5rem]:gap-x-3";
+  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-3 min-[47.5rem]:flex min-[47.5rem]:min-h-ctl-md min-[47.5rem]:justify-between";
 
 /** The line of a menu button at the end of the title's row: 12 px between the title's own controls (its help icon) and the button, or their 44 px touch areas overlap. */
 const ACTION_BESIDE_LINE =
@@ -225,8 +225,8 @@ export function TitleLine({
    */
   note?: ReactNode;
   /**
-   * The "Atualizar" icon of a screen whose only control on the line it is (Estoque): it stays at the end of the title's
-   * row on a phone instead of taking a row of its own, and sits before the action from 760 px.
+   * The "Atualizar" of Estoque. On a phone its icon stays at the end of the title's row instead of taking a row of its
+   * own. From 760 px it goes to the right end of the line: before the action, one control gap from it, or alone there.
    */
   refresh?: ReactNode;
   /**
@@ -280,12 +280,19 @@ export function TitleLine({
         ) : (
           titleBox
         )}
-        {refresh ? <div className="flex items-center">{refresh}</div> : null}
+        {refresh ? (
+          // the padding keeps 12 px from the title's help icon when the title fills the line, or their touch areas overlap
+          <div className="flex items-center min-[47.5rem]:ml-auto min-[47.5rem]:pl-1">
+            {refresh}
+          </div>
+        ) : null}
         {action ? (
           <div
             className={cn(
-              "grid gap-3 min-[47.5rem]:ml-auto min-[47.5rem]:flex min-[47.5rem]:min-w-0 min-[47.5rem]:items-start min-[47.5rem]:gap-2",
-              refresh && "col-span-2 min-[47.5rem]:col-span-1",
+              "grid gap-3 min-[47.5rem]:flex min-[47.5rem]:min-w-0 min-[47.5rem]:items-start min-[47.5rem]:gap-2",
+              refresh
+                ? "col-span-2 min-[47.5rem]:col-span-1 min-[47.5rem]:shrink-0"
+                : "min-[47.5rem]:ml-auto",
               actionKeepsWidth && "min-[47.5rem]:shrink-0"
             )}
             data-title-actions=""

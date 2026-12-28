@@ -430,11 +430,16 @@ function listCard(
       { id: "imagem-remocao", tabindex: "-1" },
       `Remover a imagem ${position}?`
     );
-    const confirm = button(dom, "Remover imagem", {}, () => {
-      if (!writes.busy) {
-        remove(id, [confirm, back]);
+    const confirm = button(
+      dom,
+      "Remover imagem",
+      { class: "destructive" },
+      () => {
+        if (!writes.busy) {
+          remove(id, [confirm, back]);
+        }
       }
-    });
+    );
     const back = button(dom, "Voltar", { class: "secondary" }, () => {
       if (!writes.busy) {
         review.replaceChildren();

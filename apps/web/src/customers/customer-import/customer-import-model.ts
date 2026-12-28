@@ -91,6 +91,10 @@ const NOTES_TOO_LONG = `As observações podem ter até ${formatQuantity(MAX_CUS
 export const EXTRA_CELLS =
   "A linha tem mais colunas que o cabeçalho. Confira se um valor com vírgula está entre aspas.";
 const UNKNOWN_ROW_PROBLEM = "Confira os dados desta linha.";
+const PHONE_ABBREVIATED =
+  "O Excel abreviou este telefone e parte dos dígitos se perdeu. Formate a coluna Telefone como Texto, digite o número de novo e salve a planilha.";
+// Scientific notation: how a long number that Excel kept as a number lands in the CSV.
+const ABBREVIATED_NUMBER = /^\d+(?:[.,]\d+)?e\+\d+$/i;
 
 export interface CustomerRowError {
   column: CustomerImportColumn | "contact" | null;
@@ -219,6 +223,15 @@ function emailError(email: string): CustomerRowError | null {
     : { column: "email", message: CUSTOMER_EMAIL_INVALID_TEXT };
 }
 
+function phoneError(phone: string): CustomerRowError | null {
+  if (phone.length > MAX_CUSTOMER_PHONE_LENGTH) {
+    return { column: "phone", message: PHONE_TOO_LONG };
+  }
+  return ABBREVIATED_NUMBER.test(phone)
+    ? { column: "phone", message: PHONE_ABBREVIATED }
+    : null;
+}
+
 export function customerRowErrors(
   source: CustomerImportSource
 ): CustomerRowError[] {
@@ -229,9 +242,7 @@ export function customerRowErrors(
     phone === "" && email === ""
       ? { column: "contact" as const, message: CONTACT_REQUIRED_TEXT }
       : null,
-    phone.length > MAX_CUSTOMER_PHONE_LENGTH
-      ? { column: "phone" as const, message: PHONE_TOO_LONG }
-      : null,
+    phoneError(phone),
     emailError(email),
     source.notes.trim().length > MAX_CUSTOMER_NOTES_LENGTH
       ? { column: "notes" as const, message: NOTES_TOO_LONG }

@@ -343,7 +343,8 @@ export function GoalsPanel({
               <RefreshButton
                 aria-disabled={state.isLoading || undefined}
                 busy={state.isLoading}
-                className="shrink-0"
+                // on a phone only the drawing changes sides: the DOM, and so the focus, keeps it first
+                className="shrink-0 max-md:order-last"
                 disabled={busy !== null}
                 object="metas"
                 onClick={state.isLoading ? undefined : handleRetry}
