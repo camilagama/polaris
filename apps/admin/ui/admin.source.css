@@ -510,10 +510,11 @@
     overflow-wrap: anywhere;
   }
 
-  /* the column is never narrower than the longest word of a type ("organization."), so a type breaks only at its `<wbr>`; a longer word still breaks and the table stays in the card */
+  /* a floor for the type's column that fits the longest word of a type ("organization."), so the table does not squeeze it into breaking inside a word; a longer word still breaks and the table stays in the card */
   .grid.incidents code.event-type::after {
     display: block;
     width: 14ch;
+    max-width: 100%;
     content: "";
   }
 
@@ -538,7 +539,7 @@
     overflow-wrap: anywhere;
   }
 
-  /* an address read for a court order stays whole; an IPv6 one breaks only at the `<wbr>` after each colon */
+  /* not `anywhere`, so the column is at least as wide as an IPv4 address, or as a group of an IPv6 one, which breaks at the `<wbr>` after a colon */
   .results .grid code.ip {
     overflow-wrap: break-word;
   }

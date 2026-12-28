@@ -1756,6 +1756,7 @@
   .grid.incidents code.event-type::after {
     display: block;
     width: 14ch;
+    max-width: 100%;
     content: "";
   }
   .access-form {

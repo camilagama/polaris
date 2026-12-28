@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { PROBLEM_TEXT } from "./api";
 import { byTag, FakeElement, visibleText } from "./test-dom";
-import { json, mount, OWNER, screenContext } from "./test-page";
+import { alertOf, json, mount, OWNER, screenContext } from "./test-page";
 import type { DeadEventSummary } from "./types";
 import { NO_EVENTS } from "./views/incident";
 
@@ -122,6 +123,7 @@ describe("the title of the events without delivery", () => {
   it("is not there when the read failed", async () => {
     const { root } = await screen(json({ error: "internal_error" }, 500));
 
+    expect(alertOf(root)?.textContent).toBe(PROBLEM_TEXT.failed);
     expect(titles(root)).toHaveLength(0);
   });
 });
