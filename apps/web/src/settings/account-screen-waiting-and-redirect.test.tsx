@@ -78,7 +78,7 @@ describe("Minha conta enquanto espera a resposta sobre a senha", () => {
     }
   });
 
-  it("com o endereço em Aparelhos, lista Senha desligada e ocupada até o servidor responder", async () => {
+  it("com o endereço em Aparelhos, lista Senha desligada e ocupada enquanto o servidor não responde", async () => {
     open("/conta?aba=aparelhos", { offline: true });
     expect(await screen.findByText(DEVICES)).toBeTruthy();
     const password = screen.getByRole("tab", { name: "Senha" });
@@ -93,8 +93,8 @@ describe("Minha conta enquanto espera a resposta sobre a senha", () => {
 
   it("sem o modo offline, não desenha faixa de uma aba só", () => {
     open("/conta", { offline: false });
+    expect(screen.getByRole("status")).toBeTruthy();
     expect(screen.queryByRole("tablist")).toBeNull();
-    expect(window.location.pathname).toBe("/conta");
   });
 });
 
@@ -110,6 +110,7 @@ describe("Minha conta sem o modo offline", () => {
   it("com a senha desligada não sobra aba, e o endereço passa a ser o Início", () => {
     open("/conta", { offline: false });
     answer(false);
+    expect(screen.queryAllByRole("tab")).toHaveLength(0);
     expect(window.location.pathname).toBe("/");
   });
 });
