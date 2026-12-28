@@ -357,13 +357,16 @@ export function DataExportCards({
     (item) => exportView(item, now, timeZone).kind === "preparing"
   );
 
-  // a copy ready when the screen opens comes first: it is what the person came for. Decided in the render of the
-  // first read, so there is no frame with the old order, and by that read only, so "Atualizar" never moves the list
-  // from under the pointer
+  // a copy ready when the screen opens comes first: it is what the person came for. Decided in the render where the
+  // first read ends, so there is no frame with the old order, and by that read only (one that fails keeps the order on
+  // screen), so "Atualizar" never moves the list from under the pointer
   const [copiesFirst, setCopiesFirst] = useState<boolean | null>(null);
-  if (copiesFirst === null && list.exports !== null) {
+  if (
+    copiesFirst === null &&
+    (list.exports !== null || list.loadError !== null)
+  ) {
     setCopiesFirst(
-      list.exports.some(
+      (list.exports ?? []).some(
         (item) => exportView(item, now, timeZone).kind === "ready"
       )
     );
