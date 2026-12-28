@@ -52,6 +52,7 @@ function itemOf(
 
 const CAUSE_OF_CODE: [string, string][] = [
   ["category_unavailable", "unavailable"],
+  ["command_id_reused", "sale_conflict"],
   ["command_too_old", "command_too_old"],
   ["customer_id_conflict", "id_conflict"],
   ["customer_not_found", "unavailable"],
@@ -77,8 +78,7 @@ describe("the cause of each refusal code", () => {
   });
 
   it.each(CAUSE_OF_CODE)("%s is %s", (code, cause) => {
-    const type =
-      code === "sale_command_conflict" ? "sale.confirm" : "product.create";
+    const type = cause === "sale_conflict" ? "sale.confirm" : "product.create";
     expect(itemOf(type, code)).toMatchObject({ cause, code });
   });
 

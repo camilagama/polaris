@@ -105,6 +105,7 @@ const ACCOUNT_CAUSES: Readonly<Record<string, AttentionCause>> = {
 
 const DATA_CAUSES: Readonly<Record<string, AttentionCause>> = {
   category_unavailable: "unavailable",
+  command_id_reused: "sale_conflict",
   command_too_old: "command_too_old",
   customer_id_conflict: "id_conflict",
   customer_not_found: "unavailable",
@@ -431,12 +432,16 @@ export function detailOf(
     case "unavailable":
       return unavailableDetail(kind, code);
     case "profile_changed":
-      return "A forma de receber desta venda mudou (taxas ou prazo) depois que este aparelho a viu. Toque em Reenviar sem forma de receber (taxas e prazo ficam desconhecidos) ou descarte e refaça a venda com a forma de receber atual.";
+      return "A forma de receber desta venda mudou (taxas ou prazo) depois que este aparelho a viu. Toque em Reenviar sem forma de receber (taxas e prazo ficam desconhecidos). Ou registre a venda de novo com a forma de receber atual e, depois, descarte esta.";
     case "profile_unavailable":
-      return "A forma de receber desta venda foi arquivada ou removida. Toque em Reenviar sem forma de receber (taxas e prazo ficam desconhecidos) ou descarte e refaça a venda com outra forma de receber.";
+      return "A forma de receber desta venda foi arquivada ou removida. Toque em Reenviar sem forma de receber (taxas e prazo ficam desconhecidos). Ou registre a venda de novo com outra forma de receber e, depois, descarte esta.";
     case "command_too_old":
       return "Este registro tem mais de 90 dias, e o Polaris já não reconhece um reenvio. Confira se ele já entrou (vendas, estoque ou cadastro) e só então descarte.";
     case "sale_conflict":
+      // the reused identification does not say whether this sale got in: it may hold other data or another account's
+      if (code === "command_id_reused") {
+        return "O Polaris já recebeu um registro com a identificação desta venda, com outros dados ou de outra conta. Confira o Histórico antes de registrar qualquer coisa de novo. Se a venda já está lá, é só descartar esta.";
+      }
       return "O Polaris já registrou uma venda com a identificação desta, com dados diferentes. Confira o Histórico antes de registrar qualquer coisa de novo. Se a venda já está lá, é só descartar esta.";
     case "sale_too_old":
       return "Esta venda é mais antiga que a janela de registros retroativos e não pode ser enviada como está. Registre a venda de outra forma e descarte esta.";
@@ -611,7 +616,7 @@ function saleDiscardWarning({ actions, cause, redone }: AttentionItem): string {
   if (cause === "command_too_old") {
     return "A venda será apagada deste aparelho e os itens não ficam guardados. Confirme só se ela já está no Histórico, se você já a registrou de novo ou se ela não aconteceu.";
   }
-  // the server already holds a sale with this identification: registering again could record it twice
+  // the server already holds this identification: registering again could record the sale twice
   if (cause === "sale_conflict") {
     return "A venda será apagada deste aparelho e os itens não ficam guardados. Confira o Histórico antes: se ela já está lá, não registre de novo.";
   }
