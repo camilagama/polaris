@@ -946,7 +946,6 @@ function CustomersScreen({
     feedbackRef,
     focusFeedback,
     notice,
-    pendingAction,
     rows: customers,
   });
   const isOffline = workspace !== null && !workspace.online;

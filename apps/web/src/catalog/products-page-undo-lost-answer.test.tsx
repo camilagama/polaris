@@ -16,7 +16,6 @@ const api = vi.hoisted(() => ({
   list: vi.fn(),
   restore: vi.fn(),
 }));
-// a store the screen subscribes to: the device's copy changes and the screen draws it again, as with the real hook
 const device = vi.hoisted(() => {
   const listeners = new Set<() => void>();
   let current: null | Record<string, unknown> = null;
@@ -99,7 +98,6 @@ const NOT_CONFIRMED = productErrorMessage(
   "restore"
 );
 
-/** The server's rows: an action changes them and the next read of the list shows it. */
 let rows: ProductReadModel[] = [];
 
 function moved(id: string, status: ProductReadModel["status"]) {
@@ -122,7 +120,6 @@ const serverList = ({ status }: { status: string }) =>
 
 const lostAnswer = () => new TypeError("Failed to fetch");
 
-/** The server saves the restore and the answer never arrives. */
 function restoreSavedAnswerLost() {
   api.restore.mockImplementationOnce(({ id }: { id: string }) => {
     moved(id, "active");
@@ -130,7 +127,6 @@ function restoreSavedAnswerLost() {
   });
 }
 
-/** The request never reaches the server: nothing is saved. */
 function restoreNeverArrives() {
   api.restore.mockImplementationOnce(() => Promise.reject(lostAnswer()));
 }
@@ -138,7 +134,6 @@ function restoreNeverArrives() {
 const syncNow = vi.fn<() => Promise<void>>();
 let local: ReturnType<typeof toLocalProductRow>[] = [];
 
-/** The pull that brings the server's rows to the device. */
 function pull(): Promise<void> {
   local = rows.map(toLocalProductRow);
   device.set({ ...device.get() });
@@ -230,7 +225,6 @@ const undoIsOn = () =>
 
 const theError = () => screen.findByText(NOT_CONFIRMED);
 
-/** The list after the failed undo: it answers only when released, with what the server has then. */
 function holdTheReread(usesCopy: boolean) {
   let release = (): void => undefined;
   const held = <T,>(answer: () => Promise<T>) =>
@@ -356,14 +350,7 @@ for (const [where, usesCopy] of COPIES) {
       expect(api.restore).toHaveBeenCalledTimes(2);
     });
 
-    it("o aviso de outra ação feita antes de a releitura mostrar o produto ativo permanece", async () => {
-      restoreNeverArrives();
-      const user = renderPage();
-      await archive(user);
-      await user.click(theUndo());
-      await theError();
-      await rereadAsked();
-      // the restore is saved late, after the read that still showed the product archived
+    const restoredLate = () => {
       moved(jacket.id, "active");
       syncNow.mockImplementation(pull);
       api.archive.mockImplementationOnce(({ id }: { id: string }) => {
@@ -371,6 +358,16 @@ for (const [where, usesCopy] of COPIES) {
         local = rows.map(toLocalProductRow);
         return Promise.resolve(answer);
       });
+    };
+
+    it("a releitura que outra ação pede e mostra o produto ativo não apaga o aviso dessa ação", async () => {
+      restoreNeverArrives();
+      const user = renderPage();
+      await archive(user);
+      await user.click(theUndo());
+      await theError();
+      await rereadAsked();
+      restoredLate();
 
       await archive(user, "Bota");
 
@@ -379,6 +376,40 @@ for (const [where, usesCopy] of COPIES) {
       ).toBeTruthy();
       expect(screen.getByText(BOOT_ARCHIVED)).toBeTruthy();
       expect(theUndo()).toBeTruthy();
+    });
+
+    it("o produto de outra ação lido ativo não tira o aviso deste, que também falhou", async () => {
+      restoreNeverArrives();
+      restoreNeverArrives();
+      const user = renderPage();
+      await archive(user);
+      await user.click(theUndo());
+      await theError();
+      await rereadAsked();
+      restoredLate();
+      await archive(user, "Bota");
+
+      await user.click(theUndo());
+
+      await theError();
+      expect(
+        await screen.findByRole("button", { name: EDIT_JACKET })
+      ).toBeTruthy();
+      await undoIsOn();
+      expect(screen.getByText(BOOT_ARCHIVED)).toBeTruthy();
+    });
+
+    it("a busca que esconde o produto não esconde a prova de que ele está ativo", async () => {
+      restoreSavedAnswerLost();
+      const user = renderPage();
+      await archive(user);
+      await user.type(screen.getByRole("searchbox"), "Bota");
+
+      await user.click(theUndo());
+
+      await theError();
+      await waitFor(() => expect(undoButton()).toBeNull());
+      expect(screen.queryByRole("button", { name: EDIT_JACKET })).toBeNull();
     });
   });
 }
@@ -390,7 +421,6 @@ describe("Produtos: lista antiga na tela depois do arquivar", {
     restoreNeverArrives();
     const user = renderPage();
     await screen.findByRole("button", { name: EDIT_JACKET });
-    // the read the archive asks for never arrives: the screen keeps the rows from before it
     api.list.mockImplementation(() => new Promise(() => undefined));
     await archive(user);
     api.list.mockImplementation(() => Promise.reject(lostAnswer()));
@@ -400,5 +430,59 @@ describe("Produtos: lista antiga na tela depois do arquivar", {
     expect(await theError()).toBeTruthy();
     await undoIsOn();
     expect(screen.getByText(JACKET_ARCHIVED)).toBeTruthy();
+  });
+});
+
+describe("Produtos: com a cópia do aparelho, a releitura atrasada e a sincronização em voo", {
+  timeout: 30_000,
+}, () => {
+  beforeEach(deviceCopy);
+
+  it("o aviso de outra ação feita antes de a releitura chegar permanece", async () => {
+    restoreSavedAnswerLost();
+    const release = holdTheReread(true);
+    api.archive.mockImplementation(({ id }: { id: string }) => {
+      const answer = moved(id, "archived");
+      return Promise.resolve(answer);
+    });
+    const user = renderPage();
+    await archive(user);
+    await user.click(theUndo());
+    await theError();
+    await archive(user, "Bota");
+    expect(screen.queryByRole("button", { name: EDIT_JACKET })).toBeNull();
+
+    await release();
+
+    expect(
+      await screen.findByRole("button", { name: EDIT_JACKET })
+    ).toBeTruthy();
+    expect(screen.getByText(BOOT_ARCHIVED)).toBeTruthy();
+    expect(theUndo()).toBeTruthy();
+  });
+
+  it("a sincronização que chega antes da resposta não tira o botão", async () => {
+    let answer = (): void => undefined;
+    api.restore.mockImplementationOnce(({ id }: { id: string }) => {
+      const restored = moved(id, "active");
+      return new Promise((resolve) => {
+        answer = () => resolve(restored);
+      });
+    });
+    const user = renderPage();
+    await archive(user);
+    await user.click(theUndo());
+
+    await act(async () => {
+      await pull();
+    });
+
+    expect(
+      await screen.findByRole("button", { name: EDIT_JACKET })
+    ).toBeTruthy();
+    expect(screen.getByText(JACKET_ARCHIVED)).toBeTruthy();
+    expect(theUndo()).toBeTruthy();
+    await act(async () => answer());
+    expect(await screen.findByText(JACKET_RESTORED)).toBeTruthy();
   });
 });

@@ -14,7 +14,6 @@ const api = vi.hoisted(() => ({
   restore: vi.fn(),
 }));
 const workerAnswers = vi.hoisted(() => vi.fn());
-// a store the screen subscribes to: the device's copy changes and the screen draws it again, as with the real hook
 const device = vi.hoisted(() => {
   const listeners = new Set<() => void>();
   let current: null | Record<string, unknown> = null;
@@ -84,7 +83,6 @@ const ANA_RESTORED = "Cliente “Ana Lima” restaurado.";
 const BIA_ARCHIVED = "Cliente “Bia Souza” arquivado.";
 const EDIT_ANA = /Editar Ana Lima/;
 
-/** The server's rows: an action changes them and the next read of the list shows it. */
 let rows: CustomerReadModel[] = [];
 
 function moved(id: string, status: CustomerReadModel["status"]) {
@@ -107,7 +105,6 @@ const serverList = ({ status }: { status: string }) =>
 
 const lostAnswer = () => new TypeError("Failed to fetch");
 
-/** The server saves the restore and the answer never arrives. */
 function restoreSavedAnswerLost() {
   api.restore.mockImplementationOnce(({ id }: { id: string }) => {
     moved(id, "active");
@@ -115,7 +112,6 @@ function restoreSavedAnswerLost() {
   });
 }
 
-/** The request never reaches the server: nothing is saved. */
 function restoreNeverArrives() {
   api.restore.mockImplementationOnce(() => Promise.reject(lostAnswer()));
 }
@@ -150,7 +146,6 @@ function deviceCopy() {
   device.set(workspace);
 }
 
-/** The pull that brings the server's rows to the device. */
 function pull(): Promise<void> {
   local = rows.map(toLocalCustomerRow);
   return Promise.resolve();
@@ -203,8 +198,7 @@ const undoIsOn = () =>
 
 const theError = () => screen.findByText(CHANGE_OUTCOME_UNKNOWN);
 
-/** The answer that waits: the check that the Worker still answers, before the list is read again. */
-function holdTheReread() {
+function holdTheWorkerCheck() {
   let release = (): void => undefined;
   workerAnswers.mockImplementationOnce(
     () =>
@@ -249,7 +243,7 @@ for (const [where, usesCopy] of COPIES) {
 
     it("o foco que estava no Desfazer vai para a mensagem quando o botão sai", async () => {
       restoreSavedAnswerLost();
-      const release = holdTheReread();
+      const release = holdTheWorkerCheck();
       const user = renderPage();
       await archive(user);
       await user.click(theUndo());
@@ -311,13 +305,15 @@ for (const [where, usesCopy] of COPIES) {
     });
 
     it("o aviso de outra ação feita antes de a releitura chegar permanece", async () => {
-      restoreSavedAnswerLost();
-      const release = holdTheReread();
+      restoreNeverArrives();
+      const release = holdTheWorkerCheck();
       const user = renderPage();
       await archive(user);
       await user.click(theUndo());
       await theError();
       await archive(user, "Bia Souza");
+      moved(ana.id, "active");
+      expect(screen.queryByRole("button", { name: EDIT_ANA })).toBeNull();
 
       await release();
 
@@ -327,5 +323,81 @@ for (const [where, usesCopy] of COPIES) {
       expect(screen.getByText(BIA_ARCHIVED)).toBeTruthy();
       expect(theUndo()).toBeTruthy();
     });
+
+    it("o item de outra ação lido ativo não tira o aviso deste, que também falhou", async () => {
+      restoreNeverArrives();
+      restoreNeverArrives();
+      const release = holdTheWorkerCheck();
+      const user = renderPage();
+      await archive(user);
+      await user.click(theUndo());
+      await theError();
+      await archive(user, "Bia Souza");
+      moved(ana.id, "active");
+      await user.click(theUndo());
+      await theError();
+
+      await release();
+
+      expect(
+        await screen.findByRole("button", { name: EDIT_ANA })
+      ).toBeTruthy();
+      expect(screen.getByText(BIA_ARCHIVED)).toBeTruthy();
+      expect(theUndo()).toBeTruthy();
+    });
+
+    it("a busca que esconde o cliente não esconde a prova de que ele está ativo", async () => {
+      restoreSavedAnswerLost();
+      const user = renderPage();
+      await archive(user);
+      await user.type(screen.getByRole("searchbox"), "Bia");
+
+      await user.click(theUndo());
+
+      await theError();
+      await waitFor(() => expect(undoButton()).toBeNull());
+      expect(screen.queryByRole("button", { name: EDIT_ANA })).toBeNull();
+    });
+
+    it("cliente só ausente da lista pela busca, sem ter sido restaurado, mantém o aviso", async () => {
+      restoreNeverArrives();
+      const user = renderPage();
+      await archive(user);
+      await user.type(screen.getByRole("searchbox"), "ninguém");
+
+      await user.click(theUndo());
+
+      await theError();
+      await waitFor(() => expect(workerAnswers).toHaveBeenCalled());
+      await undoIsOn();
+      expect(screen.getByText(ANA_ARCHIVED)).toBeTruthy();
+    });
   });
 }
+
+describe("Clientes: sincronização que chega antes da resposta do Desfazer", () => {
+  it("com o envio em andamento o aviso fica, até a resposta", async () => {
+    deviceCopy();
+    let answer = (): void => undefined;
+    api.restore.mockImplementationOnce(({ id }: { id: string }) => {
+      const restored = moved(id, "active");
+      return new Promise((resolve) => {
+        answer = () => resolve(restored);
+      });
+    });
+    const user = renderPage();
+    await archive(user);
+    await user.click(theUndo());
+
+    await act(async () => {
+      await pull();
+      device.set({ ...device.get() });
+    });
+
+    expect(await screen.findByRole("button", { name: EDIT_ANA })).toBeTruthy();
+    expect(screen.getByText(ANA_ARCHIVED)).toBeTruthy();
+    expect(theUndo()).toBeTruthy();
+    await act(async () => answer());
+    expect(await screen.findByText(ANA_RESTORED)).toBeTruthy();
+  });
+});

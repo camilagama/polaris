@@ -1308,7 +1308,6 @@ function ProductsScreen({
     feedbackRef,
     focusFeedback,
     notice,
-    pendingAction,
     rows: products,
   });
 
