@@ -20,9 +20,13 @@ vi.mock("../lib/read-with-retry", () => ({
 }));
 
 function holdNextRead() {
-  const held = Promise.withResolvers<unknown>();
-  targetChanges.mockReturnValueOnce(held.promise);
-  return held;
+  let release: (value: unknown) => void = () => undefined;
+  targetChanges.mockReturnValueOnce(
+    new Promise((resolve) => {
+      release = resolve;
+    })
+  );
+  return { resolve: (value: unknown) => release(value) };
 }
 
 const change = (previousTarget: string, newTarget: string) => ({
