@@ -20,7 +20,7 @@ import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 
 const BADGE_VARIANT = {
   active: "outline",
-  archived: "warning",
+  archived: "secondary",
   deleted: "destructive",
 } as const;
 

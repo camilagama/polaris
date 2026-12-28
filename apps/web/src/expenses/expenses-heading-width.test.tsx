@@ -8,6 +8,20 @@ import { Heading } from "./expenses-page";
 vi.mock("../lib/orpc", () => ({ orpcClient: { expense: {} } }));
 
 const noop = () => undefined;
+/** The `xl` height (at least) and padding on a phone, the common ones back from 760 px, the whole line under the title. */
+const CREATE_BUTTON = [
+  "h-auto",
+  "min-h-ctl-xl",
+  "whitespace-normal",
+  "min-[47.5rem]:whitespace-nowrap",
+  "min-[47.5rem]:min-h-0",
+  "px-4",
+  "min-[47.5rem]:h-ctl-md",
+  "min-[47.5rem]:px-3",
+  "min-[47.5rem]:has-data-[icon=inline-start]:pl-2.5",
+  "w-full",
+  "min-[47.5rem]:w-auto",
+];
 
 afterEach(cleanup);
 
@@ -24,5 +38,15 @@ describe("a linha do título de Despesas", () => {
     const { container } = render(<ExpensesLoading />);
     const titleRow = container.querySelector("[aria-hidden='true']");
     expect(titleRow?.classList.contains(REGISTRY_LIST_WIDTH)).toBe(true);
+  });
+});
+
+describe("Nova despesa na linha do título", () => {
+  it("é xl no celular e volta à altura e ao respiro comuns a partir de 760 px", () => {
+    const { container } = render(<Heading busy={false} onNew={noop} />);
+    const classes = container
+      .querySelector("[data-expense-new]")
+      ?.className.split(" ");
+    expect(classes).toEqual(expect.arrayContaining(CREATE_BUTTON));
   });
 });

@@ -5,6 +5,7 @@ import type { ComponentType, MouseEvent, Ref } from "react";
 import {
   ScreenTitle,
   TITLE_ACTION_CLASS,
+  TITLE_CREATE_CLASS,
   TitleLine,
 } from "../app-shell/screen-title";
 import { REGISTRY_LIST_WIDTH } from "../catalog/screen-parts";
@@ -90,10 +91,11 @@ export function CustomersHeader({
         newButton ? (
           <>
             <Button
-              className={`${TITLE_ACTION_CLASS} min-[47.5rem]:order-2`}
+              className={`${TITLE_CREATE_CLASS} min-[47.5rem]:order-2`}
               disabled={newButton.disabled}
               onClick={newButton.onClick}
               ref={newButton.ref}
+              size="xl"
               type="button"
             >
               <PlusIcon aria-hidden="true" data-icon="inline-start" />

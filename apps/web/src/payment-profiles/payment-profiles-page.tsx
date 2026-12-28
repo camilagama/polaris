@@ -53,7 +53,7 @@ import { PaymentProfileForm } from "./payment-profile-form";
 import { PaymentProfileList } from "./payment-profile-list";
 import {
   ScreenTitle,
-  TITLE_ACTION_CLASS,
+  TITLE_CREATE_CLASS,
   TitleLine,
 } from "../app-shell/screen-title";
 import { ResultNotice } from "@/ui/result-notice";
@@ -722,10 +722,11 @@ export function PaymentProfilesPage() {
 
   const newButton = (
     <Button
-      className={TITLE_ACTION_CLASS}
+      className={TITLE_CREATE_CLASS}
       disabled={pending}
       onClick={handleNew}
       ref={newButtonRef}
+      size="xl"
       type="button"
     >
       <PlusIcon aria-hidden="true" data-icon="inline-start" />

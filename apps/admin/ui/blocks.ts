@@ -46,6 +46,16 @@ export function tableRow(
   );
 }
 
+/**
+ * A long code with a `<wbr>` at each place a narrow cell may break it (`after` matches there, with no width of its
+ * own), so no character is added to what is read or copied.
+ */
+export function breakable(dom: Dom, text: string, after: RegExp): Cell[] {
+  return text
+    .split(after)
+    .flatMap((part, index) => (index === 0 ? [part] : [dom.el("wbr"), part]));
+}
+
 /** Label and value pairs. */
 export function facts(
   dom: Dom,
