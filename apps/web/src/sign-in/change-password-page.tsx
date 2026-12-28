@@ -14,6 +14,7 @@ import { Button } from "@/ui/button";
 import { LinkButton } from "@/ui/link-button";
 import { Separator } from "@/ui/separator";
 import { SUPPORT_CLASS } from "@/ui/title-class";
+import { connectionControlProps } from "../app-shell/connection-required-notice";
 import {
   ACCOUNT_HREF,
   ACCOUNT_LABEL,
@@ -22,6 +23,7 @@ import {
 import { NotFoundPage } from "../app-shell/not-found-page";
 import { ScreenTitle, useInTab } from "../app-shell/screen-title";
 import { SessionEndedNotice } from "../app-shell/session-ended-notice";
+import { useConnectionOnline } from "../lib/browser-connection";
 import { focusIsLost } from "../lib/focus";
 import { signInPath } from "../lib/sign-in-path";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
@@ -215,6 +217,7 @@ export function ChangePasswordForm({
   const nextRef = useRef<HTMLInputElement>(null);
   const submitRef = useRef<HTMLButtonElement>(null);
   const paused = pause !== null;
+  const online = useConnectionOnline();
 
   // the pause ends by itself: "Trocar senha" comes back without a reload
   useEffect(() => {
@@ -246,7 +249,7 @@ export function ChangePasswordForm({
   const submit = useCallback(
     async (event: FormEvent) => {
       event.preventDefault();
-      if (pending || paused) {
+      if (pending || paused || !online) {
         return;
       }
       hideCurrent();
@@ -326,7 +329,7 @@ export function ChangePasswordForm({
           });
       }
     },
-    [current, hideCurrent, hideNext, next, paused, pending]
+    [current, hideCurrent, hideNext, next, online, paused, pending]
   );
 
   // an earlier doubt keeps its alert in view next to the alert or field error of the moment, without the
@@ -393,9 +396,12 @@ export function ChangePasswordForm({
                 <div className="flex flex-col gap-2 md:flex-row md:items-center">
                   <SubmitButton
                     className="md:w-fit"
-                    // the pause is known: the button stays off, naming the alert, until the time is up
                     heldBy={heldByRequirements(nextId, next)}
-                    offBy={paused ? pauseAlertId : undefined}
+                    // off, naming why: the connection notice of the shell first, then the pause until its time is up
+                    offBy={
+                      connectionControlProps(online)["aria-describedby"] ??
+                      (paused ? pauseAlertId : undefined)
+                    }
                     pending={pending}
                     pendingText={CHANGE_BUTTON_PENDING}
                     ref={submitRef}
