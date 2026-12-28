@@ -94,10 +94,8 @@ function SignUpForm({
   const [passwordFlagged, setPasswordFlagged] = useState(false);
   const [acceptError, setAcceptError] = useState<string | null>(null);
   const [alert, setAlert] = useState<string | null>(null);
-  const { blockedHidden, loading, online, watchDrops } = useEntryConnection(
-    challenge,
-    setAlert
-  );
+  const { blockedHidden, loading, online, submitRef, watchDrops } =
+    useEntryConnection(challenge, setAlert);
   const offBy = online ? undefined : offlineId;
   const [pending, setPending] = useState(false);
   // the address the confirmation was sent to: memory only, gone with a reload
@@ -357,6 +355,7 @@ function SignUpForm({
             offBy={offBy}
             pending={pending}
             pendingText={SIGN_UP_BUTTON_PENDING}
+            ref={submitRef}
             waiting={loading === "again"}
           >
             {SIGN_UP_BUTTON}
