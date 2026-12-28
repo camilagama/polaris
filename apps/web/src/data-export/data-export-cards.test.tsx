@@ -238,6 +238,28 @@ describe("DataExportCards: a lista de cópias", () => {
     expectTitleBefore("Pedir cópia", "Suas cópias");
   });
 
+  it("depois de a primeira leitura falhar, a cópia pronta trazida por Atualizar lista não troca a ordem nem tira o foco", async () => {
+    calls.list.mockRejectedValueOnce(new Error("sem rede"));
+    mount();
+    await settle();
+    expectTitleBefore("Pedir cópia", "Suas cópias");
+    const refresh = button(REFRESH_BUTTON);
+    refresh.focus();
+
+    calls.list.mockResolvedValue([
+      item("exp-1", "ready", {
+        expiresAt: new Date(NOW.getTime() + 3_600_000).toISOString(),
+        files: [{ name: "dados.json", ordinal: 1, sizeBytes: 2048 }],
+      }),
+    ]);
+    click(refresh);
+    await settle();
+
+    expect(entries()[0]?.getAttribute("data-export-state")).toBe("ready");
+    expectTitleBefore("Pedir cópia", "Suas cópias");
+    expect(document.activeElement).toBe(refresh);
+  });
+
   it("com requestClosedText não há pedido, mas a lista continua sendo lida", async () => {
     mount({ requestClosedText: "Só o dono pede." });
     await settle();

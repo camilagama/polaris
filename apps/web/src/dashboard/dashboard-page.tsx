@@ -223,8 +223,10 @@ function ResultActions({
 /**
  * What the line under the title says, only when there is something to say (no height kept for it), in the
  * `aria-live` region that is always in place; with nothing to say on screen it is `sr-only`: it tells the screen reader
- * that the same period is being read again and, once a read ends, the time: the text of support beside the title is not
- * a live region (it would be read a second time), and a region that goes from "Atualizando…" to empty never says it ended.
+ * that the same period is being read again and, once a read ends well, the time: the text of support beside the title is
+ * not a live region (it would be read a second time), and a region that goes from "Atualizando…" to empty never says it
+ * ended. After a read that failed it stays empty: the notice of the failure says it, and the time on screen is of the read
+ * before.
  */
 function ResultStatus({
   period,
@@ -233,7 +235,8 @@ function ResultStatus({
   timezone,
   today,
 }: Pick<ToolbarProps, "period" | "state" | "thisYear" | "timezone" | "today">) {
-  const updated = updatedText(state, timezone, today);
+  const updated =
+    state.error === null ? updatedText(state, timezone, today) : null;
   const status = statusLine(state, timezone, period, thisYear);
   return (
     <p
