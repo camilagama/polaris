@@ -62,6 +62,7 @@ const CAUSE_OF_CODE: [string, string][] = [
   ["payment_profile_unavailable", "profile_unavailable"],
   ["product_deleted", "unavailable"],
   ["product_id_conflict", "id_conflict"],
+  ["sale_command_conflict", "sale_conflict"],
   ["sale_occurred_too_old", "sale_too_old"],
   ["sale_product_unavailable", "unavailable"],
   ["sku_conflict", "sku_conflict"],
@@ -76,8 +77,21 @@ describe("the cause of each refusal code", () => {
   });
 
   it.each(CAUSE_OF_CODE)("%s is %s", (code, cause) => {
-    expect(itemOf("product.create", code)).toMatchObject({ cause, code });
+    const type =
+      code === "sale_command_conflict" ? "sale.confirm" : "product.create";
+    expect(itemOf(type, code)).toMatchObject({ cause, code });
   });
+
+  it.each(["product.create", "customer.create", "stock.receive"])(
+    "leaves a %s with the sale's command conflict as an unknown refusal",
+    (type) => {
+      expect(itemOf(type, "sale_command_conflict")).toMatchObject({
+        actions: ["discard"],
+        cause: "other",
+        detail: OTHER_DETAIL,
+      });
+    }
+  );
 
   it("calls a code it does not know, and a refusal without a code, other", () => {
     expect(itemOf("product.create", "something_new")).toMatchObject({
@@ -95,6 +109,9 @@ const OTHER_DETAIL =
   "O Polaris recusou este registro. Refaça o registro com os dados atuais e descarte este.";
 const ID_CONFLICT_DETAIL =
   "Este registro colidiu com outro que já existe. Cadastre de novo e descarte este.";
+
+const SALE_CONFLICT_DETAIL =
+  "O Polaris já registrou uma venda com a identificação desta, com dados diferentes. Confira o Histórico antes de registrar qualquer coisa de novo. Se a venda já está lá, é só descartar esta.";
 
 const DETAILS: {
   actions: string[];
@@ -195,6 +212,13 @@ const DETAILS: {
     detail:
       "Esta venda é mais antiga que a janela de registros retroativos e não pode ser enviada como está. Registre a venda de outra forma e descarte esta.",
     label: "sale_too_old",
+    type: "sale.confirm",
+  },
+  {
+    actions: ["discard"],
+    code: "sale_command_conflict",
+    detail: SALE_CONFLICT_DETAIL,
+    label: "sale_conflict",
     type: "sale.confirm",
   },
   {
@@ -304,6 +328,28 @@ describe("what discarding a refused sale without the redo asks for", () => {
     expect(discardWarning(itemOf("sale.confirm", code))).toBe(
       REGISTER_AGAIN_WARNING
     );
+  });
+
+  it("sale_command_conflict asks to check the Histórico, never to register again", () => {
+    const warning = discardWarning(
+      itemOf("sale.confirm", "sale_command_conflict")
+    );
+    expect(warning).toBe(
+      "A venda será apagada deste aparelho e os itens não ficam guardados. Confira o Histórico antes: se ela já está lá, não registre de novo."
+    );
+    expect(warning).not.toContain("registre a venda de novo");
+  });
+
+  it("a sale in parts with the command conflict has the same card, only Descartar", () => {
+    const command: OutboxCommand = {
+      ...refused("sale.confirm", "sale_command_conflict"),
+      payload: { payments: [{}, {}] },
+    };
+    const [item] = buildAttention(snapshotOf(command)).items;
+    expect(item).toMatchObject({
+      actions: ["discard"],
+      detail: SALE_CONFLICT_DETAIL,
+    });
   });
 
   it("command_too_old lists the three ways the sale can be safe to discard", () => {

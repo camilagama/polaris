@@ -6,6 +6,7 @@ import { type FormEvent, useCallback, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Button, WRAPPING_LINK_CLASS } from "@/ui/button";
 import { SUPPORT_CLASS } from "@/ui/title-class";
+import { useConnectionOnline } from "../lib/browser-connection";
 import { focusLater } from "../lib/focus";
 import { orpcClient } from "../lib/orpc";
 import { commonOrInDoubtMessage, rpcErrorCode } from "../lib/rpc-error";
@@ -182,6 +183,7 @@ export function ProductVariantPriceSection({
   productId,
 }: PriceSectionProps) {
   const sendOwnWrite = useSendOwnWrite();
+  const online = useConnectionOnline();
   const [isPending, setIsPending] = useState(false);
   const [outcome, setOutcome] = useState<VariantSaveOutcome | null>(null);
   const sectionReload = useSectionReload(onReload, outcome, setOutcome);
@@ -325,6 +327,7 @@ export function ProductVariantPriceSection({
       <VariantSaveForm
         buttonLabel={saveLabel}
         disabled={isPending}
+        online={online}
         onSubmit={handleSubmit}
       >
         <ul aria-label={PRICE_SECTION_TITLE} className="grid gap-3">
