@@ -301,6 +301,10 @@ export function CategoriesPage() {
     ]
   );
 
+  // read when an answer comes: the box open then may not be the one open at the send
+  const askingId = useRef<string | null>(null);
+  askingId.current = pendingDeleteId;
+
   const runAction = useCallback(
     async (category: CategoryReadModel, action: CategoryAction) => {
       if (!online) {
@@ -323,6 +327,9 @@ export function CategoriesPage() {
         if (action === "delete") {
           forgetDraftOf(category.id);
         }
+        // the skeleton would mount another row's box again, and it would take the focus from the notice
+        keepRowsOnRead.current =
+          askingId.current !== null && askingId.current !== category.id;
         refresh();
       } catch (cause: unknown) {
         setError(

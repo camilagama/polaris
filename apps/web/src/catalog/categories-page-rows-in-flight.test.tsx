@@ -109,7 +109,16 @@ const menuOf = (of: CategoryReadModel) => button(`Mais ações para ${of.name}`)
 const confirmBoxOf = (of: CategoryReadModel) =>
   screen.queryByRole("group", { name: `Confirmar exclusão de ${of.name}` });
 
-/** The list is read again after a command that went through: the rows leave and come back. */
+const skeleton = () => document.querySelector('[data-state="loading"]');
+
+const noticeHasFocus = (sentence: string) =>
+  waitFor(() =>
+    expect(document.activeElement).toBe(
+      screen.getByRole("group", { name: sentence })
+    )
+  );
+
+/** The list is read again after a command that went through. */
 const listed = () => screen.findByText(socks.name);
 
 async function rowAction(user: User, of: CategoryReadModel, item: string) {
@@ -142,12 +151,14 @@ describe("o fim de uma ação fecha só a própria confirmação", {
     const user = await renderPage();
     await deleteOf(user, shirts);
     await rowAction(user, caps, "Excluir…");
+    const box = confirmBoxOf(caps);
 
     await answerOf(shirts).succeed();
-    await listed();
 
-    expect(screen.getByText("Categoria “Camisetas” excluída.")).toBeTruthy();
-    expect(confirmBoxOf(caps)).not.toBeNull();
+    await noticeHasFocus("Categoria “Camisetas” excluída.");
+    // the same box, never taken down and put back
+    expect(box).not.toBeNull();
+    expect(confirmBoxOf(caps)).toBe(box);
   });
 
   it("o sucesso do arquivamento de uma deixa aberta a confirmação de outra", async () => {
@@ -155,20 +166,33 @@ describe("o fim de uma ação fecha só a própria confirmação", {
     const user = await renderPage();
     await rowAction(user, shirts, "Arquivar");
     await rowAction(user, caps, "Excluir…");
+    const box = confirmBoxOf(caps);
 
     await answerOf(shirts).succeed();
-    await listed();
 
-    expect(screen.getByText("Categoria “Camisetas” arquivada.")).toBeTruthy();
-    expect(confirmBoxOf(caps)).not.toBeNull();
+    await noticeHasFocus("Categoria “Camisetas” arquivada.");
+    // the same box, never taken down and put back
+    expect(box).not.toBeNull();
+    expect(confirmBoxOf(caps)).toBe(box);
   });
 
-  it("o sucesso da exclusão fecha a confirmação dela", async () => {
+  it("o sucesso da exclusão fecha a confirmação dela e relê com o esqueleto", async () => {
     const answerOf = hold(api.delete);
     const user = await renderPage();
     await deleteOf(user, shirts);
+    let readAgain: () => void = () => undefined;
+    api.list.mockReturnValueOnce(
+      new Promise((resolve) => {
+        readAgain = () => resolve({ categories: [shirts, caps, socks] });
+      })
+    );
 
     await answerOf(shirts).succeed();
+    expect(skeleton()).not.toBeNull();
+    await act(() => {
+      readAgain();
+      return Promise.resolve();
+    });
     await listed();
 
     expect(confirmBoxOf(shirts)).toBeNull();
@@ -252,14 +276,15 @@ describe("com duas categorias em envio", { timeout: 30_000 }, () => {
       name: "Salvar alterações",
     });
 
-    // with another row still in flight the form waits, so this types and sends nothing
+    // the other row is still in flight: the form waits and nothing goes out
     await user.type(field, " lisas");
     await user.click(save);
+    expect(save.disabled).toBe(true);
+    expect(api.rename).not.toHaveBeenCalled();
+
     await answerOf(caps).succeed();
-    if (api.rename.mock.calls.length === 0) {
-      await user.type(field, " lisas");
-      await user.click(save);
-    }
+    await user.type(field, " lisas");
+    await user.click(save);
     await user.click(save);
 
     await waitFor(() => expect(save.disabled).toBe(true));

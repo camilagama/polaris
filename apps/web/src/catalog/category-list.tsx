@@ -222,7 +222,7 @@ interface CategoryListProps extends RowActions {
   categories: CategoryReadModel[];
   isLoading: boolean;
   online: boolean;
-  /** The commands in flight, each as `action:id`, space separated; a row waits while its id is in one. */
+  /** The commands in flight, `action:id` (or "create"), space separated; a row waits while its id is in one. */
   pendingAction: string | null;
   pendingDeleteId: string | null;
   status: CategoryListStatus;
