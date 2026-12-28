@@ -1,0 +1,2042 @@
+{
+ "antes fechar 360 claro": {
+  "focoAoAbrir": "Revise antes de fechar",
+  "parado": {
+   "atras": [
+    255,
+    255,
+    255
+   ],
+   "fundo": [
+    23,
+    22,
+    19
+   ],
+   "texto": [
+    255,
+    255,
+    255
+   ],
+   "contraste": 18.09
+  },
+  "estiloParado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "none 3px oklch(1 0 0)",
+   "altura": 42,
+   "largura": 304
+  },
+  "estiloFocado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "solid 3px oklch(0.2 0.005 85)",
+   "altura": 42,
+   "largura": 304
+  },
+  "ordemTab": [
+   "Confirmar o fechamento do atendimento",
+   "Voltar",
+   "Minha conta e permissões"
+  ],
+  "estiloEnviando": {
+   "cursor": "not-allowed",
+   "opacidade": "0.5",
+   "contorno": "none 3px oklch(1 0 0)",
+   "altura": 42,
+   "largura": 304
+  },
+  "ariaDisabled": "true"
+ },
+ "antes suspender 360 claro": {
+  "focoAoAbrir": "Revise antes de suspender",
+  "parado": {
+   "atras": [
+    255,
+    255,
+    255
+   ],
+   "fundo": [
+    23,
+    22,
+    19
+   ],
+   "texto": [
+    255,
+    255,
+    255
+   ],
+   "contraste": 18.09
+  },
+  "estiloParado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "none 3px oklch(1 0 0)",
+   "altura": 36,
+   "largura": 225.53125
+  },
+  "estiloFocado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "solid 3px oklch(0.2 0.005 85)",
+   "altura": 36,
+   "largura": 225.53125
+  },
+  "ordemTab": [
+   "Confirmar suspensão da loja",
+   "Voltar",
+   "Dar uma liberação temporária"
+  ],
+  "estiloEnviando": {
+   "cursor": "not-allowed",
+   "opacidade": "0.5",
+   "contorno": "none 3px oklch(1 0 0)",
+   "altura": 36,
+   "largura": 225.53125
+  },
+  "ariaDisabled": "true"
+ },
+ "antes reativar 360 claro": {
+  "focoAoAbrir": "Revise antes de reativar",
+  "parado": {
+   "atras": [
+    255,
+    255,
+    255
+   ],
+   "fundo": [
+    23,
+    22,
+    19
+   ],
+   "texto": [
+    255,
+    255,
+    255
+   ],
+   "contraste": 18.09
+  },
+  "estiloParado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "none 3px oklch(1 0 0)",
+   "altura": 36,
+   "largura": 224.984375
+  },
+  "estiloFocado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "solid 3px oklch(0.2 0.005 85)",
+   "altura": 36,
+   "largura": 224.984375
+  },
+  "ordemTab": [
+   "Confirmar reativação da loja",
+   "Voltar",
+   "Dar uma liberação temporária"
+  ],
+  "estiloEnviando": {
+   "cursor": "not-allowed",
+   "opacidade": "0.5",
+   "contorno": "none 3px oklch(1 0 0)",
+   "altura": 36,
+   "largura": 224.984375
+  },
+  "ariaDisabled": "true"
+ },
+ "antes remover-imagem 360 claro": {
+  "focoAoAbrir": "Remover a imagem 1?",
+  "parado": {
+   "atras": [
+    255,
+    255,
+    255
+   ],
+   "fundo": [
+    23,
+    22,
+    19
+   ],
+   "texto": [
+    255,
+    255,
+    255
+   ],
+   "contraste": 18.09
+  },
+  "estiloParado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "none 3px oklch(1 0 0)",
+   "altura": 36,
+   "largura": 150.265625
+  },
+  "estiloFocado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "solid 3px oklch(0.2 0.005 85)",
+   "altura": 36,
+   "largura": 150.265625
+  },
+  "ordemTab": [
+   "Remover imagem",
+   "Voltar",
+   "Escolher arquivo"
+  ],
+  "estiloEnviando": {
+   "cursor": "not-allowed",
+   "opacidade": "0.5",
+   "contorno": "none 3px oklch(1 0 0)",
+   "altura": 36,
+   "largura": 150.265625
+  },
+  "ariaDisabled": "true"
+ },
+ "antes fechar 360 escuro": {
+  "focoAoAbrir": "Revise antes de fechar",
+  "parado": {
+   "atras": [
+    31,
+    30,
+    28
+   ],
+   "fundo": [
+    233,
+    232,
+    228
+   ],
+   "texto": [
+    23,
+    22,
+    20
+   ],
+   "contraste": 14.75
+  },
+  "estiloParado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "none 3px oklch(0.2 0.0035 85)",
+   "altura": 42,
+   "largura": 304
+  },
+  "estiloFocado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "solid 3px oklch(0.945 0.005 85)",
+   "altura": 42,
+   "largura": 304
+  },
+  "ordemTab": [
+   "Confirmar o fechamento do atendimento",
+   "Voltar",
+   "Minha conta e permissões"
+  ],
+  "estiloEnviando": {
+   "cursor": "not-allowed",
+   "opacidade": "0.5",
+   "contorno": "none 3px oklch(0.2 0.0035 85)",
+   "altura": 42,
+   "largura": 304
+  },
+  "ariaDisabled": "true"
+ },
+ "antes suspender 360 escuro": {
+  "focoAoAbrir": "Revise antes de suspender",
+  "parado": {
+   "atras": [
+    31,
+    30,
+    28
+   ],
+   "fundo": [
+    233,
+    232,
+    228
+   ],
+   "texto": [
+    23,
+    22,
+    20
+   ],
+   "contraste": 14.75
+  },
+  "estiloParado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "none 3px oklch(0.2 0.0035 85)",
+   "altura": 36,
+   "largura": 225.53125
+  },
+  "estiloFocado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "solid 3px oklch(0.945 0.005 85)",
+   "altura": 36,
+   "largura": 225.53125
+  },
+  "ordemTab": [
+   "Confirmar suspensão da loja",
+   "Voltar",
+   "Dar uma liberação temporária"
+  ],
+  "estiloEnviando": {
+   "cursor": "not-allowed",
+   "opacidade": "0.5",
+   "contorno": "none 3px oklch(0.2 0.0035 85)",
+   "altura": 36,
+   "largura": 225.53125
+  },
+  "ariaDisabled": "true"
+ },
+ "antes reativar 360 escuro": {
+  "focoAoAbrir": "Revise antes de reativar",
+  "parado": {
+   "atras": [
+    31,
+    30,
+    28
+   ],
+   "fundo": [
+    233,
+    232,
+    228
+   ],
+   "texto": [
+    23,
+    22,
+    20
+   ],
+   "contraste": 14.75
+  },
+  "estiloParado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "none 3px oklch(0.2 0.0035 85)",
+   "altura": 36,
+   "largura": 224.984375
+  },
+  "estiloFocado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "solid 3px oklch(0.945 0.005 85)",
+   "altura": 36,
+   "largura": 224.984375
+  },
+  "ordemTab": [
+   "Confirmar reativação da loja",
+   "Voltar",
+   "Dar uma liberação temporária"
+  ],
+  "estiloEnviando": {
+   "cursor": "not-allowed",
+   "opacidade": "0.5",
+   "contorno": "none 3px oklch(0.2 0.0035 85)",
+   "altura": 36,
+   "largura": 224.984375
+  },
+  "ariaDisabled": "true"
+ },
+ "antes remover-imagem 360 escuro": {
+  "focoAoAbrir": "Remover a imagem 1?",
+  "parado": {
+   "atras": [
+    31,
+    30,
+    28
+   ],
+   "fundo": [
+    233,
+    232,
+    228
+   ],
+   "texto": [
+    23,
+    22,
+    20
+   ],
+   "contraste": 14.75
+  },
+  "estiloParado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "none 3px oklch(0.2 0.0035 85)",
+   "altura": 36,
+   "largura": 150.265625
+  },
+  "estiloFocado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "solid 3px oklch(0.945 0.005 85)",
+   "altura": 36,
+   "largura": 150.265625
+  },
+  "ordemTab": [
+   "Remover imagem",
+   "Voltar",
+   "Escolher arquivo"
+  ],
+  "estiloEnviando": {
+   "cursor": "not-allowed",
+   "opacidade": "0.5",
+   "contorno": "none 3px oklch(0.2 0.0035 85)",
+   "altura": 36,
+   "largura": 150.265625
+  },
+  "ariaDisabled": "true"
+ },
+ "antes fechar 1280 claro": {
+  "focoAoAbrir": "Revise antes de fechar",
+  "parado": {
+   "atras": [
+    255,
+    255,
+    255
+   ],
+   "fundo": [
+    23,
+    22,
+    19
+   ],
+   "texto": [
+    255,
+    255,
+    255
+   ],
+   "contraste": 18.09
+  },
+  "estiloParado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "none 3px oklch(1 0 0)",
+   "altura": 32,
+   "largura": 312.71875
+  },
+  "comMouse": {
+   "atras": [
+    255,
+    255,
+    255
+   ],
+   "fundo": [
+    51,
+    50,
+    48
+   ],
+   "texto": [
+    255,
+    255,
+    255
+   ],
+   "contraste": 12.81
+  },
+  "estiloFocado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "solid 3px oklch(0.2 0.005 85)",
+   "altura": 32,
+   "largura": 312.71875
+  },
+  "ordemTab": [
+   "Confirmar o fechamento do atendimento",
+   "Voltar",
+   "Minha conta e permissões"
+  ],
+  "estiloEnviando": {
+   "cursor": "not-allowed",
+   "opacidade": "0.5",
+   "contorno": "none 3px oklch(1 0 0)",
+   "altura": 32,
+   "largura": 312.71875
+  },
+  "ariaDisabled": "true"
+ },
+ "antes suspender 1280 claro": {
+  "focoAoAbrir": "Revise antes de suspender",
+  "parado": {
+   "atras": [
+    255,
+    255,
+    255
+   ],
+   "fundo": [
+    23,
+    22,
+    19
+   ],
+   "texto": [
+    255,
+    255,
+    255
+   ],
+   "contraste": 18.09
+  },
+  "estiloParado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "none 3px oklch(1 0 0)",
+   "altura": 32,
+   "largura": 225.53125
+  },
+  "comMouse": {
+   "atras": [
+    255,
+    255,
+    255
+   ],
+   "fundo": [
+    51,
+    50,
+    48
+   ],
+   "texto": [
+    255,
+    255,
+    255
+   ],
+   "contraste": 12.81
+  },
+  "estiloFocado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "solid 3px oklch(0.2 0.005 85)",
+   "altura": 32,
+   "largura": 225.53125
+  },
+  "ordemTab": [
+   "Confirmar suspensão da loja",
+   "Voltar",
+   "Dar uma liberação temporária"
+  ],
+  "estiloEnviando": {
+   "cursor": "not-allowed",
+   "opacidade": "0.5",
+   "contorno": "none 3px oklch(1 0 0)",
+   "altura": 32,
+   "largura": 225.53125
+  },
+  "ariaDisabled": "true"
+ },
+ "antes reativar 1280 claro": {
+  "focoAoAbrir": "Revise antes de reativar",
+  "parado": {
+   "atras": [
+    255,
+    255,
+    255
+   ],
+   "fundo": [
+    23,
+    22,
+    19
+   ],
+   "texto": [
+    255,
+    255,
+    255
+   ],
+   "contraste": 18.09
+  },
+  "estiloParado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "none 3px oklch(1 0 0)",
+   "altura": 32,
+   "largura": 224.984375
+  },
+  "comMouse": {
+   "atras": [
+    255,
+    255,
+    255
+   ],
+   "fundo": [
+    51,
+    50,
+    48
+   ],
+   "texto": [
+    255,
+    255,
+    255
+   ],
+   "contraste": 12.81
+  },
+  "estiloFocado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "solid 3px oklch(0.2 0.005 85)",
+   "altura": 32,
+   "largura": 224.984375
+  },
+  "ordemTab": [
+   "Confirmar reativação da loja",
+   "Voltar",
+   "Dar uma liberação temporária"
+  ],
+  "estiloEnviando": {
+   "cursor": "not-allowed",
+   "opacidade": "0.5",
+   "contorno": "none 3px oklch(1 0 0)",
+   "altura": 32,
+   "largura": 224.984375
+  },
+  "ariaDisabled": "true"
+ },
+ "antes remover-imagem 1280 claro": {
+  "focoAoAbrir": "Remover a imagem 1?",
+  "parado": {
+   "atras": [
+    255,
+    255,
+    255
+   ],
+   "fundo": [
+    23,
+    22,
+    19
+   ],
+   "texto": [
+    255,
+    255,
+    255
+   ],
+   "contraste": 18.09
+  },
+  "estiloParado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "none 3px oklch(1 0 0)",
+   "altura": 32,
+   "largura": 150.265625
+  },
+  "comMouse": {
+   "atras": [
+    255,
+    255,
+    255
+   ],
+   "fundo": [
+    51,
+    50,
+    48
+   ],
+   "texto": [
+    255,
+    255,
+    255
+   ],
+   "contraste": 12.81
+  },
+  "estiloFocado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "solid 3px oklch(0.2 0.005 85)",
+   "altura": 32,
+   "largura": 150.265625
+  },
+  "ordemTab": [
+   "Remover imagem",
+   "Voltar",
+   "Escolher arquivo"
+  ],
+  "estiloEnviando": {
+   "cursor": "not-allowed",
+   "opacidade": "0.5",
+   "contorno": "none 3px oklch(1 0 0)",
+   "altura": 32,
+   "largura": 150.265625
+  },
+  "ariaDisabled": "true"
+ },
+ "antes fechar 1280 escuro": {
+  "focoAoAbrir": "Revise antes de fechar",
+  "parado": {
+   "atras": [
+    31,
+    30,
+    28
+   ],
+   "fundo": [
+    233,
+    232,
+    228
+   ],
+   "texto": [
+    23,
+    22,
+    20
+   ],
+   "contraste": 14.75
+  },
+  "estiloParado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "none 3px oklch(0.2 0.0035 85)",
+   "altura": 32,
+   "largura": 312.71875
+  },
+  "comMouse": {
+   "atras": [
+    31,
+    30,
+    28
+   ],
+   "fundo": [
+    208,
+    207,
+    203
+   ],
+   "texto": [
+    23,
+    22,
+    20
+   ],
+   "contraste": 11.6
+  },
+  "estiloFocado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "solid 3px oklch(0.945 0.005 85)",
+   "altura": 32,
+   "largura": 312.71875
+  },
+  "ordemTab": [
+   "Confirmar o fechamento do atendimento",
+   "Voltar",
+   "Minha conta e permissões"
+  ],
+  "estiloEnviando": {
+   "cursor": "not-allowed",
+   "opacidade": "0.5",
+   "contorno": "none 3px oklch(0.2 0.0035 85)",
+   "altura": 32,
+   "largura": 312.71875
+  },
+  "ariaDisabled": "true"
+ },
+ "antes suspender 1280 escuro": {
+  "focoAoAbrir": "Revise antes de suspender",
+  "parado": {
+   "atras": [
+    31,
+    30,
+    28
+   ],
+   "fundo": [
+    233,
+    232,
+    228
+   ],
+   "texto": [
+    23,
+    22,
+    20
+   ],
+   "contraste": 14.75
+  },
+  "estiloParado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "none 3px oklch(0.2 0.0035 85)",
+   "altura": 32,
+   "largura": 225.53125
+  },
+  "comMouse": {
+   "atras": [
+    31,
+    30,
+    28
+   ],
+   "fundo": [
+    208,
+    207,
+    203
+   ],
+   "texto": [
+    23,
+    22,
+    20
+   ],
+   "contraste": 11.6
+  },
+  "estiloFocado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "solid 3px oklch(0.945 0.005 85)",
+   "altura": 32,
+   "largura": 225.53125
+  },
+  "ordemTab": [
+   "Confirmar suspensão da loja",
+   "Voltar",
+   "Dar uma liberação temporária"
+  ],
+  "estiloEnviando": {
+   "cursor": "not-allowed",
+   "opacidade": "0.5",
+   "contorno": "none 3px oklch(0.2 0.0035 85)",
+   "altura": 32,
+   "largura": 225.53125
+  },
+  "ariaDisabled": "true"
+ },
+ "antes reativar 1280 escuro": {
+  "focoAoAbrir": "Revise antes de reativar",
+  "parado": {
+   "atras": [
+    31,
+    30,
+    28
+   ],
+   "fundo": [
+    233,
+    232,
+    228
+   ],
+   "texto": [
+    23,
+    22,
+    20
+   ],
+   "contraste": 14.75
+  },
+  "estiloParado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "none 3px oklch(0.2 0.0035 85)",
+   "altura": 32,
+   "largura": 224.984375
+  },
+  "comMouse": {
+   "atras": [
+    31,
+    30,
+    28
+   ],
+   "fundo": [
+    208,
+    207,
+    203
+   ],
+   "texto": [
+    23,
+    22,
+    20
+   ],
+   "contraste": 11.6
+  },
+  "estiloFocado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "solid 3px oklch(0.945 0.005 85)",
+   "altura": 32,
+   "largura": 224.984375
+  },
+  "ordemTab": [
+   "Confirmar reativação da loja",
+   "Voltar",
+   "Dar uma liberação temporária"
+  ],
+  "estiloEnviando": {
+   "cursor": "not-allowed",
+   "opacidade": "0.5",
+   "contorno": "none 3px oklch(0.2 0.0035 85)",
+   "altura": 32,
+   "largura": 224.984375
+  },
+  "ariaDisabled": "true"
+ },
+ "antes remover-imagem 1280 escuro": {
+  "focoAoAbrir": "Remover a imagem 1?",
+  "parado": {
+   "atras": [
+    31,
+    30,
+    28
+   ],
+   "fundo": [
+    233,
+    232,
+    228
+   ],
+   "texto": [
+    23,
+    22,
+    20
+   ],
+   "contraste": 14.75
+  },
+  "estiloParado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "none 3px oklch(0.2 0.0035 85)",
+   "altura": 32,
+   "largura": 150.265625
+  },
+  "comMouse": {
+   "atras": [
+    31,
+    30,
+    28
+   ],
+   "fundo": [
+    208,
+    207,
+    203
+   ],
+   "texto": [
+    23,
+    22,
+    20
+   ],
+   "contraste": 11.6
+  },
+  "estiloFocado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "solid 3px oklch(0.945 0.005 85)",
+   "altura": 32,
+   "largura": 150.265625
+  },
+  "ordemTab": [
+   "Remover imagem",
+   "Voltar",
+   "Escolher arquivo"
+  ],
+  "estiloEnviando": {
+   "cursor": "not-allowed",
+   "opacidade": "0.5",
+   "contorno": "none 3px oklch(0.2 0.0035 85)",
+   "altura": 32,
+   "largura": 150.265625
+  },
+  "ariaDisabled": "true"
+ },
+ "depois fechar 360 claro": {
+  "focoAoAbrir": "Revise antes de fechar",
+  "parado": {
+   "atras": [
+    255,
+    255,
+    255
+   ],
+   "fundo": [
+    246,
+    232,
+    232
+   ],
+   "texto": [
+    165,
+    31,
+    30
+   ],
+   "contraste": 6.26
+  },
+  "estiloParado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "none 3px oklch(0.47 0.17 27)",
+   "altura": 42,
+   "largura": 304
+  },
+  "estiloFocado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "solid 3px oklch(0.2 0.005 85)",
+   "altura": 42,
+   "largura": 304
+  },
+  "ordemTab": [
+   "Confirmar o fechamento do atendimento",
+   "Voltar",
+   "Minha conta e permissões"
+  ],
+  "estiloEnviando": {
+   "cursor": "not-allowed",
+   "opacidade": "0.5",
+   "contorno": "none 3px oklch(0.47 0.17 27)",
+   "altura": 42,
+   "largura": 304
+  },
+  "ariaDisabled": "true"
+ },
+ "depois suspender 360 claro": {
+  "focoAoAbrir": "Revise antes de suspender",
+  "parado": {
+   "atras": [
+    255,
+    255,
+    255
+   ],
+   "fundo": [
+    246,
+    232,
+    232
+   ],
+   "texto": [
+    165,
+    31,
+    30
+   ],
+   "contraste": 6.26
+  },
+  "estiloParado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "none 3px oklch(0.47 0.17 27)",
+   "altura": 36,
+   "largura": 225.53125
+  },
+  "estiloFocado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "solid 3px oklch(0.2 0.005 85)",
+   "altura": 36,
+   "largura": 225.53125
+  },
+  "ordemTab": [
+   "Confirmar suspensão da loja",
+   "Voltar",
+   "Dar uma liberação temporária"
+  ],
+  "estiloEnviando": {
+   "cursor": "not-allowed",
+   "opacidade": "0.5",
+   "contorno": "none 3px oklch(0.47 0.17 27)",
+   "altura": 36,
+   "largura": 225.53125
+  },
+  "ariaDisabled": "true"
+ },
+ "depois reativar 360 claro": {
+  "focoAoAbrir": "Revise antes de reativar",
+  "parado": {
+   "atras": [
+    255,
+    255,
+    255
+   ],
+   "fundo": [
+    23,
+    22,
+    19
+   ],
+   "texto": [
+    255,
+    255,
+    255
+   ],
+   "contraste": 18.09
+  },
+  "estiloParado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "none 3px oklch(1 0 0)",
+   "altura": 36,
+   "largura": 224.984375
+  },
+  "estiloFocado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "solid 3px oklch(0.2 0.005 85)",
+   "altura": 36,
+   "largura": 224.984375
+  },
+  "ordemTab": [
+   "Confirmar reativação da loja",
+   "Voltar",
+   "Dar uma liberação temporária"
+  ],
+  "estiloEnviando": {
+   "cursor": "not-allowed",
+   "opacidade": "0.5",
+   "contorno": "none 3px oklch(1 0 0)",
+   "altura": 36,
+   "largura": 224.984375
+  },
+  "ariaDisabled": "true"
+ },
+ "depois remover-imagem 360 claro": {
+  "focoAoAbrir": "Remover a imagem 1?",
+  "parado": {
+   "atras": [
+    255,
+    255,
+    255
+   ],
+   "fundo": [
+    246,
+    232,
+    232
+   ],
+   "texto": [
+    165,
+    31,
+    30
+   ],
+   "contraste": 6.26
+  },
+  "estiloParado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "none 3px oklch(0.47 0.17 27)",
+   "altura": 36,
+   "largura": 150.265625
+  },
+  "estiloFocado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "solid 3px oklch(0.2 0.005 85)",
+   "altura": 36,
+   "largura": 150.265625
+  },
+  "ordemTab": [
+   "Remover imagem",
+   "Voltar",
+   "Escolher arquivo"
+  ],
+  "estiloEnviando": {
+   "cursor": "not-allowed",
+   "opacidade": "0.5",
+   "contorno": "none 3px oklch(0.47 0.17 27)",
+   "altura": 36,
+   "largura": 150.265625
+  },
+  "ariaDisabled": "true"
+ },
+ "depois fechar 360 escuro": {
+  "focoAoAbrir": "Revise antes de fechar",
+  "parado": {
+   "atras": [
+    31,
+    30,
+    28
+   ],
+   "fundo": [
+    64,
+    47,
+    44
+   ],
+   "texto": [
+    252,
+    146,
+    138
+   ],
+   "contraste": 5.79
+  },
+  "estiloParado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "none 3px oklch(0.77 0.13 25)",
+   "altura": 42,
+   "largura": 304
+  },
+  "estiloFocado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "solid 3px oklch(0.945 0.005 85)",
+   "altura": 42,
+   "largura": 304
+  },
+  "ordemTab": [
+   "Confirmar o fechamento do atendimento",
+   "Voltar",
+   "Minha conta e permissões"
+  ],
+  "estiloEnviando": {
+   "cursor": "not-allowed",
+   "opacidade": "0.5",
+   "contorno": "none 3px oklch(0.77 0.13 25)",
+   "altura": 42,
+   "largura": 304
+  },
+  "ariaDisabled": "true"
+ },
+ "depois suspender 360 escuro": {
+  "focoAoAbrir": "Revise antes de suspender",
+  "parado": {
+   "atras": [
+    31,
+    30,
+    28
+   ],
+   "fundo": [
+    64,
+    47,
+    44
+   ],
+   "texto": [
+    252,
+    146,
+    138
+   ],
+   "contraste": 5.79
+  },
+  "estiloParado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "none 3px oklch(0.77 0.13 25)",
+   "altura": 36,
+   "largura": 225.53125
+  },
+  "estiloFocado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "solid 3px oklch(0.945 0.005 85)",
+   "altura": 36,
+   "largura": 225.53125
+  },
+  "ordemTab": [
+   "Confirmar suspensão da loja",
+   "Voltar",
+   "Dar uma liberação temporária"
+  ],
+  "estiloEnviando": {
+   "cursor": "not-allowed",
+   "opacidade": "0.5",
+   "contorno": "none 3px oklch(0.77 0.13 25)",
+   "altura": 36,
+   "largura": 225.53125
+  },
+  "ariaDisabled": "true"
+ },
+ "depois reativar 360 escuro": {
+  "focoAoAbrir": "Revise antes de reativar",
+  "parado": {
+   "atras": [
+    31,
+    30,
+    28
+   ],
+   "fundo": [
+    233,
+    232,
+    228
+   ],
+   "texto": [
+    23,
+    22,
+    20
+   ],
+   "contraste": 14.75
+  },
+  "estiloParado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "none 3px oklch(0.2 0.0035 85)",
+   "altura": 36,
+   "largura": 224.984375
+  },
+  "estiloFocado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "solid 3px oklch(0.945 0.005 85)",
+   "altura": 36,
+   "largura": 224.984375
+  },
+  "ordemTab": [
+   "Confirmar reativação da loja",
+   "Voltar",
+   "Dar uma liberação temporária"
+  ],
+  "estiloEnviando": {
+   "cursor": "not-allowed",
+   "opacidade": "0.5",
+   "contorno": "none 3px oklch(0.2 0.0035 85)",
+   "altura": 36,
+   "largura": 224.984375
+  },
+  "ariaDisabled": "true"
+ },
+ "depois remover-imagem 360 escuro": {
+  "focoAoAbrir": "Remover a imagem 1?",
+  "parado": {
+   "atras": [
+    31,
+    30,
+    28
+   ],
+   "fundo": [
+    64,
+    47,
+    44
+   ],
+   "texto": [
+    252,
+    146,
+    138
+   ],
+   "contraste": 5.79
+  },
+  "estiloParado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "none 3px oklch(0.77 0.13 25)",
+   "altura": 36,
+   "largura": 150.265625
+  },
+  "estiloFocado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "solid 3px oklch(0.945 0.005 85)",
+   "altura": 36,
+   "largura": 150.265625
+  },
+  "ordemTab": [
+   "Remover imagem",
+   "Voltar",
+   "Escolher arquivo"
+  ],
+  "estiloEnviando": {
+   "cursor": "not-allowed",
+   "opacidade": "0.5",
+   "contorno": "none 3px oklch(0.77 0.13 25)",
+   "altura": 36,
+   "largura": 150.265625
+  },
+  "ariaDisabled": "true"
+ },
+ "depois fechar 1280 claro": {
+  "focoAoAbrir": "Revise antes de fechar",
+  "parado": {
+   "atras": [
+    255,
+    255,
+    255
+   ],
+   "fundo": [
+    246,
+    232,
+    232
+   ],
+   "texto": [
+    165,
+    31,
+    30
+   ],
+   "contraste": 6.26
+  },
+  "estiloParado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "none 3px oklch(0.47 0.17 27)",
+   "altura": 32,
+   "largura": 312.71875
+  },
+  "comMouse": {
+   "atras": [
+    255,
+    255,
+    255
+   ],
+   "fundo": [
+    242,
+    222,
+    221
+   ],
+   "texto": [
+    165,
+    31,
+    30
+   ],
+   "contraste": 5.78
+  },
+  "estiloFocado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "solid 3px oklch(0.2 0.005 85)",
+   "altura": 32,
+   "largura": 312.71875
+  },
+  "ordemTab": [
+   "Confirmar o fechamento do atendimento",
+   "Voltar",
+   "Minha conta e permissões"
+  ],
+  "estiloEnviando": {
+   "cursor": "not-allowed",
+   "opacidade": "0.5",
+   "contorno": "none 3px oklch(0.47 0.17 27)",
+   "altura": 32,
+   "largura": 312.71875
+  },
+  "ariaDisabled": "true",
+  "appParado": {
+   "atras": [
+    255,
+    255,
+    255
+   ],
+   "fundo": [
+    246,
+    232,
+    232
+   ],
+   "texto": [
+    165,
+    31,
+    30
+   ],
+   "contraste": 6.26
+  },
+  "appComMouse": {
+   "atras": [
+    255,
+    255,
+    255
+   ],
+   "fundo": [
+    242,
+    222,
+    221
+   ],
+   "texto": [
+    165,
+    31,
+    30
+   ],
+   "contraste": 5.78
+  }
+ },
+ "depois suspender 1280 claro": {
+  "focoAoAbrir": "Revise antes de suspender",
+  "parado": {
+   "atras": [
+    255,
+    255,
+    255
+   ],
+   "fundo": [
+    246,
+    232,
+    232
+   ],
+   "texto": [
+    165,
+    31,
+    30
+   ],
+   "contraste": 6.26
+  },
+  "estiloParado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "none 3px oklch(0.47 0.17 27)",
+   "altura": 32,
+   "largura": 225.53125
+  },
+  "comMouse": {
+   "atras": [
+    255,
+    255,
+    255
+   ],
+   "fundo": [
+    242,
+    222,
+    221
+   ],
+   "texto": [
+    165,
+    31,
+    30
+   ],
+   "contraste": 5.78
+  },
+  "estiloFocado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "solid 3px oklch(0.2 0.005 85)",
+   "altura": 32,
+   "largura": 225.53125
+  },
+  "ordemTab": [
+   "Confirmar suspensão da loja",
+   "Voltar",
+   "Dar uma liberação temporária"
+  ],
+  "estiloEnviando": {
+   "cursor": "not-allowed",
+   "opacidade": "0.5",
+   "contorno": "none 3px oklch(0.47 0.17 27)",
+   "altura": 32,
+   "largura": 225.53125
+  },
+  "ariaDisabled": "true",
+  "appParado": {
+   "atras": [
+    255,
+    255,
+    255
+   ],
+   "fundo": [
+    246,
+    232,
+    232
+   ],
+   "texto": [
+    165,
+    31,
+    30
+   ],
+   "contraste": 6.26
+  },
+  "appComMouse": {
+   "atras": [
+    255,
+    255,
+    255
+   ],
+   "fundo": [
+    242,
+    222,
+    221
+   ],
+   "texto": [
+    165,
+    31,
+    30
+   ],
+   "contraste": 5.78
+  }
+ },
+ "depois reativar 1280 claro": {
+  "focoAoAbrir": "Revise antes de reativar",
+  "parado": {
+   "atras": [
+    255,
+    255,
+    255
+   ],
+   "fundo": [
+    23,
+    22,
+    19
+   ],
+   "texto": [
+    255,
+    255,
+    255
+   ],
+   "contraste": 18.09
+  },
+  "estiloParado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "none 3px oklch(1 0 0)",
+   "altura": 32,
+   "largura": 224.984375
+  },
+  "comMouse": {
+   "atras": [
+    255,
+    255,
+    255
+   ],
+   "fundo": [
+    51,
+    50,
+    48
+   ],
+   "texto": [
+    255,
+    255,
+    255
+   ],
+   "contraste": 12.81
+  },
+  "estiloFocado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "solid 3px oklch(0.2 0.005 85)",
+   "altura": 32,
+   "largura": 224.984375
+  },
+  "ordemTab": [
+   "Confirmar reativação da loja",
+   "Voltar",
+   "Dar uma liberação temporária"
+  ],
+  "estiloEnviando": {
+   "cursor": "not-allowed",
+   "opacidade": "0.5",
+   "contorno": "none 3px oklch(1 0 0)",
+   "altura": 32,
+   "largura": 224.984375
+  },
+  "ariaDisabled": "true"
+ },
+ "depois remover-imagem 1280 claro": {
+  "focoAoAbrir": "Remover a imagem 1?",
+  "parado": {
+   "atras": [
+    255,
+    255,
+    255
+   ],
+   "fundo": [
+    246,
+    232,
+    232
+   ],
+   "texto": [
+    165,
+    31,
+    30
+   ],
+   "contraste": 6.26
+  },
+  "estiloParado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "none 3px oklch(0.47 0.17 27)",
+   "altura": 32,
+   "largura": 150.265625
+  },
+  "comMouse": {
+   "atras": [
+    255,
+    255,
+    255
+   ],
+   "fundo": [
+    242,
+    222,
+    221
+   ],
+   "texto": [
+    165,
+    31,
+    30
+   ],
+   "contraste": 5.78
+  },
+  "estiloFocado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "solid 3px oklch(0.2 0.005 85)",
+   "altura": 32,
+   "largura": 150.265625
+  },
+  "ordemTab": [
+   "Remover imagem",
+   "Voltar",
+   "Escolher arquivo"
+  ],
+  "estiloEnviando": {
+   "cursor": "not-allowed",
+   "opacidade": "0.5",
+   "contorno": "none 3px oklch(0.47 0.17 27)",
+   "altura": 32,
+   "largura": 150.265625
+  },
+  "ariaDisabled": "true",
+  "appParado": {
+   "atras": [
+    255,
+    255,
+    255
+   ],
+   "fundo": [
+    246,
+    232,
+    232
+   ],
+   "texto": [
+    165,
+    31,
+    30
+   ],
+   "contraste": 6.26
+  },
+  "appComMouse": {
+   "atras": [
+    255,
+    255,
+    255
+   ],
+   "fundo": [
+    242,
+    222,
+    221
+   ],
+   "texto": [
+    165,
+    31,
+    30
+   ],
+   "contraste": 5.78
+  }
+ },
+ "depois fechar 1280 escuro": {
+  "focoAoAbrir": "Revise antes de fechar",
+  "parado": {
+   "atras": [
+    31,
+    30,
+    28
+   ],
+   "fundo": [
+    64,
+    47,
+    44
+   ],
+   "texto": [
+    252,
+    146,
+    138
+   ],
+   "contraste": 5.79
+  },
+  "estiloParado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "none 3px oklch(0.77 0.13 25)",
+   "altura": 32,
+   "largura": 312.71875
+  },
+  "comMouse": {
+   "atras": [
+    31,
+    30,
+    28
+   ],
+   "fundo": [
+    74,
+    53,
+    50
+   ],
+   "texto": [
+    252,
+    146,
+    138
+   ],
+   "contraste": 5.21
+  },
+  "estiloFocado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "solid 3px oklch(0.945 0.005 85)",
+   "altura": 32,
+   "largura": 312.71875
+  },
+  "ordemTab": [
+   "Confirmar o fechamento do atendimento",
+   "Voltar",
+   "Minha conta e permissões"
+  ],
+  "estiloEnviando": {
+   "cursor": "not-allowed",
+   "opacidade": "0.5",
+   "contorno": "none 3px oklch(0.77 0.13 25)",
+   "altura": 32,
+   "largura": 312.71875
+  },
+  "ariaDisabled": "true",
+  "appParado": {
+   "atras": [
+    31,
+    30,
+    28
+   ],
+   "fundo": [
+    64,
+    47,
+    44
+   ],
+   "texto": [
+    252,
+    146,
+    138
+   ],
+   "contraste": 5.79
+  },
+  "appComMouse": {
+   "atras": [
+    31,
+    30,
+    28
+   ],
+   "fundo": [
+    74,
+    53,
+    50
+   ],
+   "texto": [
+    252,
+    146,
+    138
+   ],
+   "contraste": 5.21
+  }
+ },
+ "depois suspender 1280 escuro": {
+  "focoAoAbrir": "Revise antes de suspender",
+  "parado": {
+   "atras": [
+    31,
+    30,
+    28
+   ],
+   "fundo": [
+    64,
+    47,
+    44
+   ],
+   "texto": [
+    252,
+    146,
+    138
+   ],
+   "contraste": 5.79
+  },
+  "estiloParado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "none 3px oklch(0.77 0.13 25)",
+   "altura": 32,
+   "largura": 225.53125
+  },
+  "comMouse": {
+   "atras": [
+    31,
+    30,
+    28
+   ],
+   "fundo": [
+    74,
+    53,
+    50
+   ],
+   "texto": [
+    252,
+    146,
+    138
+   ],
+   "contraste": 5.21
+  },
+  "estiloFocado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "solid 3px oklch(0.945 0.005 85)",
+   "altura": 32,
+   "largura": 225.53125
+  },
+  "ordemTab": [
+   "Confirmar suspensão da loja",
+   "Voltar",
+   "Dar uma liberação temporária"
+  ],
+  "estiloEnviando": {
+   "cursor": "not-allowed",
+   "opacidade": "0.5",
+   "contorno": "none 3px oklch(0.77 0.13 25)",
+   "altura": 32,
+   "largura": 225.53125
+  },
+  "ariaDisabled": "true",
+  "appParado": {
+   "atras": [
+    31,
+    30,
+    28
+   ],
+   "fundo": [
+    64,
+    47,
+    44
+   ],
+   "texto": [
+    252,
+    146,
+    138
+   ],
+   "contraste": 5.79
+  },
+  "appComMouse": {
+   "atras": [
+    31,
+    30,
+    28
+   ],
+   "fundo": [
+    74,
+    53,
+    50
+   ],
+   "texto": [
+    252,
+    146,
+    138
+   ],
+   "contraste": 5.21
+  }
+ },
+ "depois reativar 1280 escuro": {
+  "focoAoAbrir": "Revise antes de reativar",
+  "parado": {
+   "atras": [
+    31,
+    30,
+    28
+   ],
+   "fundo": [
+    233,
+    232,
+    228
+   ],
+   "texto": [
+    23,
+    22,
+    20
+   ],
+   "contraste": 14.75
+  },
+  "estiloParado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "none 3px oklch(0.2 0.0035 85)",
+   "altura": 32,
+   "largura": 224.984375
+  },
+  "comMouse": {
+   "atras": [
+    31,
+    30,
+    28
+   ],
+   "fundo": [
+    208,
+    207,
+    203
+   ],
+   "texto": [
+    23,
+    22,
+    20
+   ],
+   "contraste": 11.6
+  },
+  "estiloFocado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "solid 3px oklch(0.945 0.005 85)",
+   "altura": 32,
+   "largura": 224.984375
+  },
+  "ordemTab": [
+   "Confirmar reativação da loja",
+   "Voltar",
+   "Dar uma liberação temporária"
+  ],
+  "estiloEnviando": {
+   "cursor": "not-allowed",
+   "opacidade": "0.5",
+   "contorno": "none 3px oklch(0.2 0.0035 85)",
+   "altura": 32,
+   "largura": 224.984375
+  },
+  "ariaDisabled": "true"
+ },
+ "depois remover-imagem 1280 escuro": {
+  "focoAoAbrir": "Remover a imagem 1?",
+  "parado": {
+   "atras": [
+    31,
+    30,
+    28
+   ],
+   "fundo": [
+    64,
+    47,
+    44
+   ],
+   "texto": [
+    252,
+    146,
+    138
+   ],
+   "contraste": 5.79
+  },
+  "estiloParado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "none 3px oklch(0.77 0.13 25)",
+   "altura": 32,
+   "largura": 150.265625
+  },
+  "comMouse": {
+   "atras": [
+    31,
+    30,
+    28
+   ],
+   "fundo": [
+    74,
+    53,
+    50
+   ],
+   "texto": [
+    252,
+    146,
+    138
+   ],
+   "contraste": 5.21
+  },
+  "estiloFocado": {
+   "cursor": "default",
+   "opacidade": "1",
+   "contorno": "solid 3px oklch(0.945 0.005 85)",
+   "altura": 32,
+   "largura": 150.265625
+  },
+  "ordemTab": [
+   "Remover imagem",
+   "Voltar",
+   "Escolher arquivo"
+  ],
+  "estiloEnviando": {
+   "cursor": "not-allowed",
+   "opacidade": "0.5",
+   "contorno": "none 3px oklch(0.77 0.13 25)",
+   "altura": 32,
+   "largura": 150.265625
+  },
+  "ariaDisabled": "true",
+  "appParado": {
+   "atras": [
+    31,
+    30,
+    28
+   ],
+   "fundo": [
+    64,
+    47,
+    44
+   ],
+   "texto": [
+    252,
+    146,
+    138
+   ],
+   "contraste": 5.79
+  },
+  "appComMouse": {
+   "atras": [
+    31,
+    30,
+    28
+   ],
+   "fundo": [
+    74,
+    53,
+    50
+   ],
+   "texto": [
+    252,
+    146,
+    138
+   ],
+   "contraste": 5.21
+  }
+ }
+}
