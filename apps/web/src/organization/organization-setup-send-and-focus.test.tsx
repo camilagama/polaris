@@ -189,7 +189,7 @@ describe("what the first access holds and shows", () => {
     expect(nameField().required).toBe(true);
   });
 
-  it("offers the support address under the card", () => {
+  it("offers the support address", () => {
     render(<OrganizationSetup onOpened={vi.fn()} />);
 
     const link = screen.getByRole("link", {
