@@ -114,6 +114,15 @@ const MODES = [
   },
 ];
 
+/** A read of the file that answers only when the test says. */
+function heldRead() {
+  let arrive: () => void = noop;
+  const answer = new Promise<void>((resolve) => {
+    arrive = resolve;
+  });
+  return { answer, arrive: () => arrive() };
+}
+
 beforeEach(() => {
   // the stamp of an event is `performance.now()`: the test says how long passes between two taps
   clock = 1000;
@@ -196,12 +205,12 @@ describe.each(MODES)("Importar planilha, $title", (flow) => {
   });
 
   it("com a leitura demorada, o toque logo depois de a prévia aparecer não envia", async () => {
-    const answer = Promise.withResolvers<void>();
-    flow.holdRead(answer.promise);
+    const read = heldRead();
+    flow.holdRead(read.answer);
     const user = await open();
     await tap(user, button(PREVIEW));
     clock += 3000;
-    await act(async () => answer.resolve());
+    await act(async () => read.arrive());
     await inPreview();
     clock += 100;
     await tap(user, button(flow.send));
