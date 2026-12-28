@@ -312,6 +312,7 @@ function RequestCard({
             disabled={sending}
             onClick={handleRequest}
             ref={requestButton}
+            size="xl"
             {...requestControlProps(online, blocked)}
           >
             Pedir cópia dos dados
@@ -387,6 +388,7 @@ export function DataExportCards({
     requestClosedText === null ? (
       <RequestCard
         add={list.add}
+        key="request"
         online={online}
         outcome={outcome}
         preparing={preparing}
@@ -395,13 +397,14 @@ export function DataExportCards({
         setOutcome={setOutcome}
       />
     ) : (
-      <RequestClosedCard text={requestClosedText} />
+      <RequestClosedCard key="request" text={requestClosedText} />
     );
   const copies = (
     <DataExportList
       exports={list.exports}
       failedReads={list.failedReads}
       fileHref={fileHref}
+      key="copies"
       loadError={list.loadError}
       now={now}
       online={online}
@@ -410,13 +413,7 @@ export function DataExportCards({
       timeZone={timeZone}
     />
   );
-  // the request card keeps its slot: swapping the two would draw it again (the chosen formats lost) or move it (a
-  // focused control that moves loses the focus), so only the list changes sides
-  return (
-    <>
-      {copiesFirst === true ? copies : null}
-      {request}
-      {copiesFirst === true ? null : copies}
-    </>
-  );
+  // keyed, so changing sides draws neither block again: the chosen formats and the list stay, and React gives the focus
+  // back to a control it had to move
+  return copiesFirst === true ? [copies, request] : [request, copies];
 }
