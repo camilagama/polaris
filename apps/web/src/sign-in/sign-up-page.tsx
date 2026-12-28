@@ -19,6 +19,7 @@ import {
   challengeAlertId,
   EmailInput,
   EntryAlert,
+  EntryConnectionNotice,
   EntryGate,
   EntryScreen,
   GoogleButton,
@@ -53,6 +54,7 @@ import {
   PASSWORD_LABEL,
   SIGN_UP_BUTTON,
   SIGN_UP_BUTTON_PENDING,
+  SIGN_UP_OFFLINE,
   SIGN_UP_PAGE_TITLE,
   SIGN_UP_SUPPORT,
   SIGN_UP_TITLE,
@@ -65,6 +67,7 @@ import {
   TERMS_LINK,
 } from "./sign-in-texts";
 import { challengeToken, useChallenge } from "./turnstile";
+import { refuseSubmit, useEntryConnection } from "./use-entry-connection";
 import { NewTabHint } from "@/ui/new-tab-hint";
 import { TextLink } from "@/ui/text-link";
 
@@ -80,6 +83,7 @@ function SignUpForm({
   const challenge = useChallenge(siteKey, "signup");
   const formId = useId();
   const acceptId = `${formId}-accept`;
+  const offlineId = `${formId}-offline`;
   const google = useGoogleStart(undefined);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -90,6 +94,11 @@ function SignUpForm({
   const [passwordFlagged, setPasswordFlagged] = useState(false);
   const [acceptError, setAcceptError] = useState<string | null>(null);
   const [alert, setAlert] = useState<string | null>(null);
+  const { blockedHidden, online, watchDrops } = useEntryConnection(
+    challenge,
+    setAlert
+  );
+  const offBy = online ? undefined : offlineId;
   const [pending, setPending] = useState(false);
   // the address the confirmation was sent to: memory only, gone with a reload
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -169,7 +178,13 @@ function SignUpForm({
         return;
       }
       setPending(true);
+      const droppedSince = watchDrops();
       const challenged = await challengeToken(challenge);
+      // the connection went during the confirmation: nothing is sent, even if it is back, until the person asks again
+      if (droppedSince()) {
+        setPending(false);
+        return;
+      }
       if ("failure" in challenged) {
         setPending(false);
         setAlert(failureText(challenged.failure, "sign-up"));
@@ -206,7 +221,7 @@ function SignUpForm({
           setAlert(failureText(outcome.failure, "sign-up"));
       }
     },
-    [accepted, challenge, email, hide, password, pending]
+    [accepted, challenge, email, hide, password, pending, watchDrops]
   );
 
   if (sentTo !== null) {
@@ -237,8 +252,13 @@ function SignUpForm({
       {googleAlert ? (
         <EntryAlert key={googleAlert}>{googleAlert}</EntryAlert>
       ) : null}
+      <EntryConnectionNotice
+        id={offlineId}
+        offline={online ? null : SIGN_UP_OFFLINE}
+      />
       <GoogleButton
         disabled={!googleOn}
+        offBy={offBy}
         onClick={google.start}
         outline={progressive.open}
         pending={google.starting}
@@ -249,7 +269,7 @@ function SignUpForm({
         aria-label={SIGN_UP_TITLE}
         className="flex flex-col gap-4"
         noValidate
-        onSubmit={submit}
+        onSubmit={online ? submit : refuseSubmit}
       >
         <EmailInput
           autoComplete="username"
@@ -326,12 +346,15 @@ function SignUpForm({
           <ChallengeArea
             alertId={challengeAlertId(formId)}
             challenge={challenge}
+            hideBlocked={blockedHidden}
+            titleRef={titleRef}
           />
           <SubmitButton
             alertId={challengeAlertId(formId)}
-            challenge={challenge}
-            disabled={challenge.state === "loading"}
+            challenge={blockedHidden ? undefined : challenge}
+            disabled={online && challenge.state === "loading"}
             heldBy={heldByRequirements(`${formId}-password`, password)}
+            offBy={offBy}
             pending={pending}
             pendingText={SIGN_UP_BUTTON_PENDING}
           >

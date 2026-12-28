@@ -11,12 +11,10 @@ import {
 import {
   actionButtonLabels,
   type LinkAction,
+  OFFLINE_REASON,
 } from "./sale-customer-link-model";
 
 export type SaleAction = "cancel" | "choose" | "remove" | "return";
-
-/** The reason an item is off while the tab does not reach the server: said in the item, which stays in the menu. */
-const OFFLINE_REASON = "Precisa de conexão";
 
 export interface SaleActionsOffer {
   /** The sale can be cancelled as a whole (`cancelOffer`: not while the new state is being read). */

@@ -12,6 +12,7 @@ import { isNoAnswer } from "../lib/connection";
 import { browserStorage } from "../lib/current-organization-model";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
+import { REFRESH_FAILED_TEXT } from "../lib/refresh-failed-text";
 import {
   periodSummaryStaleVersion,
   subscribePeriodSummaryStale,
@@ -38,6 +39,8 @@ import { addDays, type Period, samePeriod } from "./result-period";
 export interface PeriodSummaryState {
   error: string | null;
   isLoading: boolean;
+  /** `error` says only that the update failed: the server's figures of the period asked are still on screen. */
+  refreshFailed?: boolean | undefined;
   /**
    * The copy stands in because the server answered with a failure (a Worker killed for CPU, a 5xx), after every try:
    * "Não deu para atualizar". False when no answer came at all (the network, a portal).
@@ -75,6 +78,13 @@ function isOlderThan(
   );
 }
 
+/** The refusals keep their own sentence over any figures: session, permission, legal acceptance and a period refused. */
+const REFUSAL_CODES: ReadonlySet<string> = new Set([
+  "BAD_REQUEST",
+  "FORBIDDEN",
+  "UNAUTHORIZED",
+]);
+
 /**
  * What the screen shows when a read failed: the copy of the device when there is one that is not older than the figures
  * already on screen, else the error. The figures of another period are never kept (AC-3), and a copy that the server's
@@ -101,12 +111,18 @@ function failedState(
       summary: copy,
     };
   }
+  const kept = current.source === "server" ? sameOnScreen : null;
+  const refreshFailed =
+    kept !== null && !REFUSAL_CODES.has(rpcErrorCode(error) ?? "");
   return {
-    error: periodSummaryErrorMessage(error, copyKept),
+    error: refreshFailed
+      ? REFRESH_FAILED_TEXT
+      : periodSummaryErrorMessage(error, copyKept),
     isLoading: false,
+    refreshFailed: refreshFailed || undefined,
     serverFailed: false,
     source: current.source,
-    summary: current.source === "cache" ? null : sameOnScreen,
+    summary: kept,
   };
 }
 

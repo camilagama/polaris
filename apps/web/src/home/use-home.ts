@@ -32,6 +32,7 @@ import {
   lowStockPage,
   rememberLargeCatalog,
   stockOf,
+  unknownCostPage,
   WIDE_LIMIT,
   type WideEntry,
   wholeCatalog,
@@ -97,7 +98,9 @@ export interface HomeChecklist {
   hasStock: boolean;
 }
 
-/** `lowStock` is there only with the warning on and read (or kept from the read before). */
+/**
+ * `lowStock` is there only with the warning on and read; it and `unknownCost` may be kept from the read before.
+ */
 interface StockLines {
   lowStock?: BalancesPage | null | undefined;
   unknownCost: BalancesPage | null;
@@ -507,34 +510,63 @@ function lowStockPart(page: BalancesPage | null): { lowStock?: BalancesPage } {
   return page === null ? {} : { lowStock: page };
 }
 
-/** The stock as read; `unread` is there when the line of "Baixo", and only it, could not be read. */
+/**
+ * The stock as read; `unread` is there when the line of "Baixo", and only it, could not be read. `costUnsaid`: without
+ * the figures, nothing read says whether there is a line of the cost.
+ */
 interface StockRead {
+  costUnsaid: boolean;
   data: StockLines;
   unread: { error: unknown } | null;
 }
 
-function stockRead(data: StockLines, low: LowStockRead): StockRead {
+function stockRead(
+  data: StockLines,
+  costUnsaid: boolean,
+  low: LowStockRead
+): StockRead {
   return "error" in low
-    ? { data, unread: low }
-    : { data: { ...data, ...lowStockPart(low.page) }, unread: null };
+    ? { costUnsaid, data, unread: low }
+    : {
+        costUnsaid,
+        data: { ...data, ...lowStockPart(low.page) },
+        unread: null,
+      };
+}
+
+/** The lines of the stock on the screen that a later read may not be able to say again. */
+interface ShownLines {
+  lowStock: BalancesPage | null;
+  unknownCost: BalancesPage | null;
+}
+
+const NO_LINES: ShownLines = { lowStock: null, unknownCost: null };
+
+/** A count of zero draws no line: there would be nothing to keep. */
+function drawn(page: BalancesPage | null | undefined): BalancesPage | null {
+  return page?.count ? page : null;
 }
 
 /**
  * S, and C only when the month sold an item without a known cost (§ 2.4): derived from the wide list when it is the
- * whole catalog, read filtered (as before) when it is not. Baixo goes with them.
+ * whole catalog, read filtered (as before) when it is not. Baixo goes with them. `withUnknownCost` is null when the
+ * figures could not be read.
  */
 async function readStock(
   organizationId: string,
   isCurrent: IsCurrent,
   catalog: Promise<WideCatalog>,
-  withUnknownCost: Promise<boolean>
+  withUnknownCost: Promise<boolean | null>
 ): Promise<StockRead> {
   const lowStock = readLowStock(organizationId, isCurrent, catalog);
   // awaited below: a failure of S or C meanwhile is not an unhandled rejection
   lowStock.catch(() => undefined);
   const wide = await catalog;
   if (wide !== null) {
-    return stockRead(stockOf(wide, await withUnknownCost), await lowStock);
+    const asked = await withUnknownCost;
+    // the whole catalog with no variant without cost says there is no line, whatever the figures would say
+    const costUnsaid = asked === null && unknownCostPage(wide).count > 0;
+    return stockRead(stockOf(wide, asked === true), costUnsaid, await lowStock);
   }
   const page = (list: { entries: unknown[]; nextCursor: string | null }) => ({
     count: list.entries.length,
@@ -554,7 +586,8 @@ async function readStock(
     { isCurrent }
   );
   withoutStock.catch(() => undefined);
-  const unknownCost = (await withUnknownCost)
+  const asked = await withUnknownCost;
+  const unknownCost = asked
     ? await readWithRetry(
         (signal) =>
           orpcClient.inventory.listBalances(
@@ -573,7 +606,7 @@ async function readStock(
     unknownCost: unknownCost && page(unknownCost),
     withoutStock: page(await withoutStock),
   };
-  return stockRead(data, await lowStock);
+  return stockRead(data, asked === null, await lowStock);
 }
 
 export function useHome(
@@ -589,8 +622,8 @@ export function useHome(
   // the tickets of the last "Atualizar": a newer read of a block makes the answer of that tap stale
   const tapped = useRef({ goals: 0, numbers: 0 });
   const lastReadAt = useRef(0);
-  // the line of "Baixo" the last read of the stock put on the screen, kept when only its read fails
-  const shownLowStock = useRef<BalancesPage | null>(null);
+  // the lines of the last read of the stock: one stays when what would say it again could not be read
+  const shownLines = useRef(NO_LINES);
   // the server's clock minus the device's, from the last answer: the turn of the day follows the server
   const skew = useRef(0);
   const [midnightAt, setMidnightAt] = useState(0);
@@ -723,6 +756,10 @@ export function useHome(
           ticket === sequence.current.numbers &&
           !(await noConnection(error))
         ) {
+          // a refused permission is an answer, not a failure to read: the line of the cost is not to be kept
+          if (refusesCopy(error)) {
+            shownLines.current = { ...shownLines.current, unknownCost: null };
+          }
           settle(ticket, "figures", { error }, keep);
         }
         return null;
@@ -812,16 +849,24 @@ export function useHome(
     [organizationId, reads.goals, reads.report, settle, timezone]
   );
 
-  /** The stock that answered: when only the read of "Baixo" failed, the line on the screen stays. */
+  /**
+   * The stock that answered. A line on the screen stays when its own read failed (Baixo) or when the figures could not
+   * say whether it exists (the cost); the rest of the block is the new one.
+   */
   const settleStock = useCallback(
-    async (ticket: number, { data, unread }: StockRead) => {
-      const line = unread && shownLowStock.current;
+    async (ticket: number, { costUnsaid, data, unread }: StockRead) => {
+      const next = costUnsaid
+        ? { ...data, unknownCost: shownLines.current.unknownCost }
+        : data;
+      const line = unread && shownLines.current.lowStock;
+      if (ticket === sequence.current.numbers) {
+        shownLines.current = {
+          lowStock: line || drawn(next.lowStock),
+          unknownCost: drawn(next.unknownCost),
+        };
+      }
       if (!line) {
-        if (ticket === sequence.current.numbers) {
-          // a count of zero draws no line: there would be nothing to keep
-          shownLowStock.current = data.lowStock?.count ? data.lowStock : null;
-        }
-        settle(ticket, "stock", { block: { data, status: "ready" } });
+        settle(ticket, "stock", { block: { data: next, status: "ready" } });
         return;
       }
       // not updated only when the person asked; without a connection the page's own notices speak
@@ -830,7 +875,7 @@ export function useHome(
         !(await noConnection(unread.error));
       if (ticket === sequence.current.numbers) {
         const stock: HomeState["stock"] = {
-          data: { ...data, lowStock: line },
+          data: { ...next, lowStock: line },
           status: "ready",
         };
         setState((now) =>
@@ -860,7 +905,7 @@ export function useHome(
           figures.then(
             (read) =>
               reads.unknownCost &&
-              (read?.month.quality.itemLinesWithUnknownCost ?? 0) > 0
+              (read ? read.month.quality.itemLinesWithUnknownCost > 0 : null)
           )
         );
         await settleStock(ticket, answer);
@@ -870,8 +915,8 @@ export function useHome(
           !(await noConnection(error))
         ) {
           if (!keep) {
-            // the block in error takes the line with it
-            shownLowStock.current = null;
+            // the block in error takes the lines with it
+            shownLines.current = NO_LINES;
           }
           settle(ticket, "stock", { error }, keep);
         }
@@ -1008,7 +1053,7 @@ export function useHome(
     (keep: boolean, force = false) => {
       // an opening (of this store or another) has no line from before to keep
       if (!keep) {
-        shownLowStock.current = null;
+        shownLines.current = NO_LINES;
       }
       // no read without a connection: the copy is on the screen, and the return of the connection reads
       if (!browserConnection.isOnline()) {

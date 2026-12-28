@@ -308,7 +308,7 @@ describe("Pendências: os itens da venda recusada", () => {
     render(tree(ORG));
 
     await waitFor(() => expect(cards()).toHaveLength(1));
-    expect(rowsAsked).toHaveBeenCalled();
+    await waitFor(() => expect(rowsAsked).toHaveBeenCalled());
     expect(lists()).toEqual([]);
     expect(buttonsOfCard()).toEqual([
       "Detalhes",

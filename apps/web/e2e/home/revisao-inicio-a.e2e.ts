@@ -45,7 +45,7 @@ test.describe("Início: carregando", () => {
     { height: 740, width: 360 },
     { height: 800, width: 1280 },
   ]) {
-    test(`o gráfico espera com a grade parada e o ranking com cinco linhas da forma da linha, e a caixa do gráfico não muda de altura quando ele chega (${size.width} px)`, async ({
+    test(`o gráfico espera com a grade no lugar e o ranking com cinco linhas da forma da linha, e a caixa do gráfico não muda de altura quando ele chega (${size.width} px)`, async ({
       page,
     }) => {
       await page.setViewportSize(size);
