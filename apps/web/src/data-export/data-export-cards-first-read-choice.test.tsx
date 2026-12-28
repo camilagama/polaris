@@ -16,7 +16,9 @@ const CSV_LABEL = "Planilha (abre no Excel)";
 const ready: DataExportItem = {
   errorCode: null,
   expiresAt: new Date(NOW.getTime() + 86_400_000).toISOString(),
-  files: [{ name: "polaris-dados-2026-11-20.zip", ordinal: 0, sizeBytes: 1024 }],
+  files: [
+    { name: "polaris-dados-2026-11-20.zip", ordinal: 0, sizeBytes: 1024 },
+  ],
   formats: ["json"],
   id: "pronta",
   requestedAt: new Date(NOW.getTime() - 60_000).toISOString(),
