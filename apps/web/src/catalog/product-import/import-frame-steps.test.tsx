@@ -28,10 +28,11 @@ describe("importStepText", () => {
 });
 
 describe("StepFrame", () => {
-  it("puts the offline notice before the content of the step", () => {
+  it("starts the focused body with the offline notice, then the content", () => {
+    const bodyRef = createRef<HTMLDivElement>();
     render(
       <StepFrame
-        bodyRef={createRef<HTMLDivElement>()}
+        bodyRef={bodyRef}
         footer={null}
         offline={<p>aviso de conexão</p>}
       >
@@ -39,6 +40,7 @@ describe("StepFrame", () => {
       </StepFrame>
     );
     const notice = screen.getByText("aviso de conexão");
+    expect(bodyRef.current?.firstElementChild).toBe(notice);
     expect(notice.nextElementSibling?.textContent).toBe("conteúdo do passo");
   });
 });

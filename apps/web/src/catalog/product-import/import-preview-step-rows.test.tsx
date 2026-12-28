@@ -9,7 +9,7 @@ import { ImportPreviewStep } from "./import-preview-step";
 
 /**
  * Step 2 with files whose numbers differ from one another: more than one row of a situation, fewer rows to send than
- * rows in the file, one single row to send. And what each line of the table says.
+ * rows in the file, one single row to send. And what each line of the table and the notices of the file say.
  */
 
 afterEach(cleanup);
