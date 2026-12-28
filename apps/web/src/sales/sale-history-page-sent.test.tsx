@@ -102,6 +102,17 @@ const official = (n: number): SaleListEntryReadModel => ({
   totalDue: "10.00",
 });
 
+/** An answer the test gives when it wants to. */
+function held<T>() {
+  let resolve: (value: T) => void = () => undefined;
+  let reject: (reason: Error) => void = () => undefined;
+  const promise = new Promise<T>((done, fail) => {
+    resolve = done;
+    reject = fail;
+  });
+  return { promise, reject, resolve };
+}
+
 /** The sales the server has: what `sale.list` and the period total answer from. */
 let server: SaleListEntryReadModel[] = [];
 
@@ -293,7 +304,7 @@ describe("o Histórico depois que a venda guardada é enviada", () => {
   it("aberto durante o envio, mostra a venda quando ele termina", async () => {
     const queue = await deviceQueue(STORE_A, 1);
     queue.publish();
-    const answer = Promise.withResolvers<void>();
+    const answer = held<void>();
     const sending = queue.send(() => "accepted", answer.promise);
     open();
     await kept(1);
@@ -344,7 +355,7 @@ describe("o Histórico depois que a venda guardada é enviada", () => {
     open(STORE_A, PERIOD);
     await kept(1);
     await waitFor(() => expect(listedSales()).toHaveLength(1));
-    const reading = Promise.withResolvers<never>();
+    const reading = held<never>();
     list.mockReturnValueOnce(reading.promise);
 
     await queue.send();
