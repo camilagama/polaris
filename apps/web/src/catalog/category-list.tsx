@@ -164,7 +164,7 @@ function CategoryRow({
   pendingAction,
   ...actions
 }: CategoryRowProps) {
-  const pending = pendingAction?.endsWith(category.id) ?? false;
+  const pending = pendingAction?.includes(category.id) ?? false;
   if (mode === "delete") {
     return (
       <ListBlock.Row data-category-id={category.id}>
@@ -222,6 +222,7 @@ interface CategoryListProps extends RowActions {
   categories: CategoryReadModel[];
   isLoading: boolean;
   online: boolean;
+  /** The commands in flight, each as `action:id`, space separated; a row waits while its id is in one. */
   pendingAction: string | null;
   pendingDeleteId: string | null;
   status: CategoryListStatus;

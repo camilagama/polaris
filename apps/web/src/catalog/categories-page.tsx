@@ -64,7 +64,18 @@ export function CategoriesPage() {
   const [error, setError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [pendingAction, setPendingAction] = useState<string | null>(null);
+  // every command in flight, as `action:id` (or "create"): each one leaves only when its own answer comes
+  const [inFlight, setInFlight] = useState<readonly string[]>([]);
+  const busy = inFlight.length > 0;
+  const start = useCallback(
+    (command: string) => setInFlight((commands) => [...commands, command]),
+    []
+  );
+  const finish = useCallback(
+    (command: string) =>
+      setInFlight((commands) => commands.filter((each) => each !== command)),
+    []
+  );
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const feedbackRef = useRef<HTMLDivElement>(null);
@@ -182,7 +193,7 @@ export function CategoriesPage() {
 
   const clearFormError = useCallback(() => setFormError(null), []);
   const form = useFormDialog<CategoryReadModel, CategoryDraft>({
-    busy: pendingAction !== null,
+    busy,
     onOpen: clearFormError,
     originOf: categoryFormOrigin,
   });
@@ -215,8 +226,9 @@ export function CategoriesPage() {
     listShown || form.open || hasNewDraft || renameDraftOf !== null
   );
 
-  const savingForm =
-    pendingAction === "create" || pendingAction?.startsWith("rename:") === true;
+  const savingForm = inFlight.some(
+    (command) => command === "create" || command.startsWith("rename:")
+  );
 
   // a rename with no answer may have been saved: until one of that category goes through, saving sends any name
   const unansweredRenames = useRef(new Set<string>());
@@ -245,7 +257,8 @@ export function CategoriesPage() {
         return;
       }
       const action = editing ? "rename" : "create";
-      setPendingAction(editing ? `rename:${editing.id}` : "create");
+      const command = editing ? `rename:${editing.id}` : "create";
+      start(command);
       setNotice(null);
       try {
         if (editing) {
@@ -273,10 +286,19 @@ export function CategoriesPage() {
         }
         setFormError(await refusalMessage(cause, action, editing?.id));
       } finally {
-        setPendingAction(null);
+        finish(command);
       }
     },
-    [editing, finishSave, form.open, online, organizationId, refusalMessage]
+    [
+      editing,
+      finish,
+      finishSave,
+      form.open,
+      online,
+      organizationId,
+      refusalMessage,
+      start,
+    ]
   );
 
   const runAction = useCallback(
@@ -284,7 +306,8 @@ export function CategoriesPage() {
       if (!online) {
         return;
       }
-      setPendingAction(`${action}:${category.id}`);
+      const command = `${action}:${category.id}`;
+      start(command);
       setError(null);
       setNotice(null);
       try {
@@ -295,7 +318,8 @@ export function CategoriesPage() {
         setNotice(
           categoryActionNotice(action, result.category.name, result.changed)
         );
-        setPendingDeleteId(null);
+        // only its own, here and on a refusal: the person may have opened another row's meanwhile
+        setPendingDeleteId((id) => (id === category.id ? null : id));
         if (action === "delete") {
           forgetDraftOf(category.id);
         }
@@ -305,21 +329,22 @@ export function CategoriesPage() {
           await refusalMessage(cause, action, category.id, category.name)
         );
         if (action === "delete" && categoryRefusalIsFinal(cause)) {
-          // only its own: the person may have opened another row's meanwhile
           setPendingDeleteId((id) => (id === category.id ? null : id));
         }
       } finally {
-        setPendingAction(null);
+        finish(command);
         focusFeedback();
       }
     },
     [
+      finish,
       focusFeedback,
       forgetDraftOf,
       online,
       organizationId,
       refresh,
       refusalMessage,
+      start,
     ]
   );
   const handleArchive = useCallback(
@@ -391,7 +416,7 @@ export function CategoriesPage() {
         data-status-line=""
       >
         <SegmentedFilter
-          disabled={pendingAction !== null}
+          disabled={busy}
           label="Estado das categorias"
           onSelect={handleStatus}
           options={STATUS_OPTIONS}
@@ -402,7 +427,7 @@ export function CategoriesPage() {
           <Button
             className="ml-auto"
             data-category-new=""
-            disabled={pendingAction !== null}
+            disabled={busy}
             onClick={handleNew}
             type="button"
             variant="outline"
@@ -414,7 +439,7 @@ export function CategoriesPage() {
       </div>
       <FormDialogFrame form={form}>
         <CategoryForm
-          disabled={pendingAction !== null}
+          disabled={busy}
           editing={editing}
           feedback={formError}
           keptDraft={form.keptDraft}
@@ -443,7 +468,7 @@ export function CategoriesPage() {
           online={online}
           onRenameStart={handleRenameStart}
           onRestore={handleRestore}
-          pendingAction={pendingAction}
+          pendingAction={inFlight.join(" ") || null}
           pendingDeleteId={pendingDeleteId}
           status={status}
         />
