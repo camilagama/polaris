@@ -32,6 +32,11 @@ export const BEFORE_WRITING = [
   "Anote a versão do app: ela fica no fim de Configurações.",
 ] as const;
 
+const COPY_SENTENCE: Record<CopyResult, string> = {
+  copied: "E-mail copiado.",
+  failed: "Não foi possível copiar. Selecione o e-mail e copie.",
+};
+
 /** A phone with no mail app does nothing on a `mailto:`: the address can be copied beside it. */
 function CopyAddress({ address }: { address: string }) {
   const [state, setState] = useState<CopyResult | null>(null);
@@ -44,12 +49,13 @@ function CopyAddress({ address }: { address: string }) {
         onResult={setState}
         text={address}
       />
+      {/* a screen reader may skip a region that enters with its text: this one is always on the page */}
       <p className="sr-only" role="status">
-        {state === "copied" ? "E-mail copiado." : null}
+        {state ? COPY_SENTENCE[state] : null}
       </p>
       {state === "failed" ? (
-        <p className={cn(SUPPORT_CLASS, "m-0 basis-full")} role="status">
-          Não foi possível copiar. Selecione o e-mail e copie.
+        <p aria-hidden="true" className={cn(SUPPORT_CLASS, "m-0 basis-full")}>
+          {COPY_SENTENCE.failed}
         </p>
       ) : null}
     </>
