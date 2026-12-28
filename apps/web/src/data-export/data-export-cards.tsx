@@ -410,15 +410,13 @@ export function DataExportCards({
       timeZone={timeZone}
     />
   );
-  return copiesFirst === true ? (
+  // the request card keeps its slot: swapping the two would draw it again (the chosen formats lost) or move it (a
+  // focused control that moves loses the focus), so only the list changes sides
+  return (
     <>
-      {copies}
+      {copiesFirst === true ? copies : null}
       {request}
-    </>
-  ) : (
-    <>
-      {request}
-      {copies}
+      {copiesFirst === true ? null : copies}
     </>
   );
 }
