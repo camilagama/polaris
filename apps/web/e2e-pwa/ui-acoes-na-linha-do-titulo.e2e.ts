@@ -1,5 +1,5 @@
 /// <reference lib="dom" />
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { SCREENS, VIEWPORTS } from "./ui-screens";
 
@@ -28,6 +28,10 @@ const METAS_TAB = /^Metas/;
 const GOALS_REFRESH = /^Atualizar metas/;
 const NEW_GOAL = /^Nova meta$/;
 const TABS_SAME_PLACE = 1;
+const SAME_ICON_PLACE = 1;
+/** The gap between the two controls of the Metas on a phone (`gap-2`). */
+const ROW_GAP = 8;
+const PHONE_CREATE_HEIGHT = 40;
 
 const ON_THE_LINE: readonly {
   action: RegExp;
@@ -431,6 +435,62 @@ for (const context of TAB_JUMP_CONTEXTS) {
         Math.abs((await tabTop()) - onResultado),
         "as abas não pulam ao voltar para o Resultado"
       ).toBeLessThanOrEqual(TABS_SAME_PLACE);
+    });
+  });
+}
+
+for (const context of CONTEXTS.slice(1)) {
+  test.describe(`Resultado e Metas · o "Atualizar" no mesmo lado · ${context.name}`, () => {
+    test.use({
+      hasTouch: context.touch,
+      isMobile: context.touch,
+      viewport: context.viewport,
+    });
+
+    test('o ícone não muda de lugar ao trocar de aba; "Nova meta" ocupa o começo da fileira e o foco segue a ordem de antes', async ({
+      page,
+    }) => {
+      await screenOf("resultado mês incompleto e gráfico de vendas").open(
+        page,
+        page.context()
+      );
+      const actions = page.locator("[data-title-actions]");
+      const boxOf = async (target: Locator) => {
+        await expect(target).toBeVisible();
+        return target.evaluate((element) => {
+          const { height, left, right } = element.getBoundingClientRect();
+          return { height, left, right };
+        });
+      };
+      const onResultado = await boxOf(
+        actions.getByRole("button", { exact: true, name: "Atualizar" })
+      );
+      await page.getByRole("tab", { name: METAS_TAB }).tap();
+      const refresh = actions.getByRole("button", {
+        exact: true,
+        name: "Atualizar metas",
+      });
+      const newGoal = actions.getByRole("button", { name: NEW_GOAL });
+      const onMetas = await boxOf(refresh);
+      expect(
+        Math.abs(onMetas.left - onResultado.left),
+        "a mesma posição horizontal nas duas abas"
+      ).toBeLessThanOrEqual(SAME_ICON_PLACE);
+      const row = await boxOf(actions);
+      const create = await boxOf(newGoal);
+      expect(create.left, '"Nova meta" no começo').toBeCloseTo(row.left, 0);
+      expect(onMetas.right, "o ícone na ponta direita").toBeCloseTo(
+        row.right,
+        0
+      );
+      expect(
+        onMetas.left - create.right,
+        '"Nova meta" ocupa o resto'
+      ).toBeCloseTo(ROW_GAP, 0);
+      expect(create.height, 'altura de "Nova meta"').toBe(PHONE_CREATE_HEIGHT);
+      await refresh.focus();
+      await page.keyboard.press("Tab");
+      await expect(newGoal, '"Nova meta" depois de "Atualizar"').toBeFocused();
     });
   });
 }
