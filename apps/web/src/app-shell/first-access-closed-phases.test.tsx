@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { CLOSURE_PHASES } from "@polaris/domain/organization/closure-deadlines";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readClosedStores } from "../organization/closed-stores-memory";
@@ -26,7 +27,7 @@ afterEach(() => {
 });
 
 describe("FirstAccess: a loja encerrada em qualquer fase ainda não apagada", () => {
-  it.each(["closing", "closed", "deletion_scheduled", "deletable"])(
+  it.each(CLOSURE_PHASES.filter((phase) => phase !== "purged"))(
     "na fase %s leva ao painel dela e fica lembrada, sem oferecer o formulário",
     async (phase) => {
       listClosed.mockResolvedValue({
