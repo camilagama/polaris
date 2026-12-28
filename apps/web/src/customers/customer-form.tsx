@@ -33,7 +33,6 @@ import {
 } from "@/ui/dialog";
 import { FORM_NOTICE_CLASS } from "@/ui/dialog-layout";
 import { FactLine } from "@/ui/fact-line";
-import { FieldGroup } from "@/ui/field-group";
 import {
   Field,
   FieldDescription,
@@ -42,7 +41,11 @@ import {
   FieldLegend,
   FieldSet,
 } from "@/ui/field";
+import { FieldGroup } from "@/ui/field-group";
 import { InputGroup, InputGroupInput } from "@/ui/input-group";
+import { ResultNotice } from "@/ui/result-notice";
+import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
+import { useGuardedDialog } from "@/ui/use-guarded-dialog";
 import {
   ProductTextAreaField,
   ProductTextField,
@@ -55,9 +58,6 @@ import {
   formatCustomerPhone,
   NAME_REQUIRED_TEXT,
 } from "./customers-model";
-import { ResultNotice } from "@/ui/result-notice";
-import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
-import { useGuardedDialog } from "@/ui/use-guarded-dialog";
 
 const NOTES_LIMIT_TEXT = `Limite de ${formatQuantity(MAX_CUSTOMER_NOTES_LENGTH)} caracteres; o que passar disso não entra.`;
 
@@ -155,6 +155,7 @@ export function ContactGroup({
 interface CandidateProps {
   customer: CustomerReadModel;
   disabled: boolean;
+  isCurrent: boolean;
   matchedBy: Array<"email" | "phone">;
   onUseExisting: (customer: CustomerReadModel) => void;
   usable: boolean;
@@ -172,6 +173,7 @@ function matchLabel(matchedBy: Array<"email" | "phone">): string {
 function DuplicateCandidate({
   customer,
   disabled,
+  isCurrent,
   matchedBy,
   onUseExisting,
   usable,
@@ -183,10 +185,10 @@ function DuplicateCandidate({
   const archived = customer.status === "archived";
   const contacts = [
     {
-      key: "phone",
       content: customer.phone ? formatCustomerPhone(customer.phone) : null,
+      key: "phone",
     },
-    { key: "email", content: customer.email },
+    { content: customer.email, key: "email" },
   ].filter((contact) => Boolean(contact.content));
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
@@ -209,6 +211,12 @@ function DuplicateCandidate({
             Selecionar este cadastro não o restaura.
           </p>
         ) : null}
+        {archived && !usable && !isCurrent ? (
+          <p className={SUPPORT_CLASS}>
+            Arquivado não recebe venda. Para usar este cadastro, restaure-o em
+            Clientes.
+          </p>
+        ) : null}
       </div>
       {usable ? (
         <Button
@@ -226,6 +234,7 @@ function DuplicateCandidate({
 
 interface DuplicatesProps {
   canUseExisting: ((customer: CustomerReadModel) => boolean) | undefined;
+  currentCustomerId: string | null | undefined;
   disabled: boolean;
   matches: CustomerDuplicateMatchReadModel[];
   onCreateAnyway: () => void;
@@ -240,6 +249,7 @@ interface DuplicatesProps {
  */
 function PossibleDuplicates({
   canUseExisting,
+  currentCustomerId,
   disabled,
   matches,
   onCreateAnyway,
@@ -262,6 +272,7 @@ function PossibleDuplicates({
           <DuplicateCandidate
             customer={customer}
             disabled={disabled}
+            isCurrent={customer.id === currentCustomerId}
             key={customer.id}
             matchedBy={matchedBy}
             onUseExisting={onUseExisting}
@@ -288,6 +299,8 @@ interface CustomerFormProps {
   canUseExisting?: (customer: CustomerReadModel) => boolean;
   /** Why the form cannot be saved yet: no phone and no e-mail (both fields marked) or an e-mail that is not one (only it marked). Shown beside the button. */
   contactError: ContactError | null;
+  /** The customer the sale already has: an archived one is not told to be restored. */
+  currentCustomerId?: string | null;
   draft: CustomerDraft;
   duplicateMatches: CustomerDuplicateMatchReadModel[];
   editingCustomer: CustomerReadModel | null;
@@ -320,6 +333,7 @@ interface CustomerFormProps {
 export function CustomerForm({
   canUseExisting,
   contactError,
+  currentCustomerId,
   draft,
   duplicateMatches,
   editingCustomer,
@@ -436,6 +450,7 @@ export function CustomerForm({
             {duplicateMatches.length > 0 ? (
               <PossibleDuplicates
                 canUseExisting={canUseExisting}
+                currentCustomerId={currentCustomerId}
                 disabled={isPending}
                 matches={duplicateMatches}
                 onCreateAnyway={onCreateAnyway}
