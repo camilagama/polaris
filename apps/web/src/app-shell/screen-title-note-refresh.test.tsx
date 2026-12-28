@@ -90,6 +90,7 @@ describe("TitleLine com o ícone de atualizar", () => {
       );
 
       expect(classes(html, REFRESH_BOX)).toContain("min-[47.5rem]:ml-auto");
+      expect(classes(html, REFRESH_BOX)).toContain("min-[47.5rem]:pl-1");
     }
   );
 
