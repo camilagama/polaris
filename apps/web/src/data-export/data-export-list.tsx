@@ -18,6 +18,8 @@ import {
 export interface DataExportListProps {
   /** Null until the first read answered. */
   exports: readonly DataExportItem[] | null;
+  /** Grows with each failed read: the alert is said again even when the sentence is the same. */
+  failedReads?: number;
   /** The address of a file: the store's route, or the closed store's (`/api/closed-exports/...`). */
   fileHref: (exportId: string, ordinal: number) => string;
   /** A failed read, already as text. */
@@ -87,11 +89,11 @@ function ExportEntry({
  * "Suas cópias": the copies the server lists, each with what is true of it now, and a link per file to the route that
  * streams it (the screen never reads a file into the tab). Used by Configurações and, with the closed store's route,
  * by the panel of a closed store. While it is read again the button is `aria-disabled`, not `disabled` (a focused
- * button that becomes `disabled` loses the focus to the body), and the wait is said once, in a status that exists only
- * during the read.
+ * button that becomes `disabled` loses the focus to the body), and the wait is said once, in a status.
  */
 export function DataExportList({
   exports,
+  failedReads,
   fileHref,
   loadError,
   now,
@@ -127,7 +129,11 @@ export function DataExportList({
         titleRef={title}
       />
       <BlockPanel className="gap-3">
-        {loadError ? <ResultAlert tone="error">{loadError}</ResultAlert> : null}
+        {loadError ? (
+          <ResultAlert key={failedReads} tone="error">
+            {loadError}
+          </ResultAlert>
+        ) : null}
         {/* the list is being read: the line of the empty list keeps its place, the case of a store with no copy */}
         {exports === null && !loadError ? (
           <div role="status">
@@ -135,8 +141,14 @@ export function DataExportList({
             <LineSkeleton />
           </div>
         ) : null}
-        {exports === null ? null : (
-          <p className="sr-only" role="status">
+        {/* a region born with its text may not be said: after a failed first read it waits in the page, empty and with no
+        role, and is a status while the list is read again */}
+        {exports === null && !loadError ? null : (
+          <p
+            aria-live="polite"
+            className="sr-only"
+            role={exports !== null || refreshing ? "status" : undefined}
+          >
             {refreshing ? LIST_REFRESHING_TEXT : ""}
           </p>
         )}
