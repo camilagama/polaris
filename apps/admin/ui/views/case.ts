@@ -649,7 +649,7 @@ export function caseView(tools: ScreenTools): HTMLElement {
     const review = () => {
       const confirm = dom.el(
         "button",
-        { type: "button" },
+        { class: "destructive", type: "button" },
         "Confirmar o fechamento do atendimento"
       );
       const back = dom.el(
