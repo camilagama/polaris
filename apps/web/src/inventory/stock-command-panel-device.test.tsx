@@ -13,6 +13,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { browserConnection } from "../lib/browser-connection";
 import type { LocalWorkspace } from "../offline/runtime/use-local-workspace";
 import { StockCommandPanel } from "./stock-command-panel";
 import type { StockTarget } from "./stock-target";
@@ -28,6 +29,7 @@ vi.mock("./queue-offline-stock", () => ({ queueOfflineStock: device.queue }));
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   device.queue.mockReset();
   rpc.inventoryCount.mockReset();
   rpc.receiveStock.mockReset();
@@ -199,6 +201,8 @@ describe("a conexão que cai com o painel aberto", () => {
     press("Revisar");
     press("Derrubar a conexão");
     screen.getByRole("region", { name: "Resumo da revisão" }).focus();
+    // the page hands the device's copy over only while the connection says it is down
+    vi.spyOn(browserConnection, "isOnline").mockReturnValue(false);
     press("Confirmar custo");
     await settle();
     const notice = screen.getByRole("alert");
