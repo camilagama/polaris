@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRef, type RefObject } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -146,8 +146,8 @@ describe("o que o cabeçalho traz", () => {
       "Loja, conta e ajuda: Mercearia da Ana"
     );
     await user.click(menuButton());
-    await screen.findByRole("menu");
-    expect(screen.getAllByText("ana@exemplo.com").length).toBeGreaterThan(0);
+    const menu = await screen.findByRole("menu");
+    expect(within(menu).getByText("ana@exemplo.com")).toBeTruthy();
   });
 });
 
