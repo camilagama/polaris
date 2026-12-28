@@ -206,7 +206,7 @@ export function StoreView({
                       a partir de <Price value={product.priceFrom} />
                     </>
                   ) : (
-                    noPriceLabel(profile)
+                    <span className="unknown">{noPriceLabel(profile)}</span>
                   )}
                 </span>
               </Link>
