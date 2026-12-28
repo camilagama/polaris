@@ -97,11 +97,13 @@ describe("o diálogo de categoria", { timeout: 30_000 }, () => {
     const user = await renderPage();
     await user.click(button("Nova categoria"));
     await screen.findByRole("dialog", { name: "Nova categoria" });
+    // the dialog gives the field its first focus a frame later: only after it can the focus be seen coming back
+    await waitFor(() => expect(document.activeElement).toBe(field()));
 
     await user.click(button("Adicionar categoria"));
 
     await screen.findByText("Informe o nome da categoria.");
-    await waitFor(() => expect(document.activeElement?.id).toBe(field().id));
+    await waitFor(() => expect(document.activeElement).toBe(field()));
     expect(api.create).not.toHaveBeenCalled();
   });
 

@@ -15,15 +15,16 @@ vi.mock("../../lib/motion-level", () => ({
 /** The side the browser gives the box of the ring. */
 let boxSide = 0;
 
-const observers = new Set<FakeResizeObserver>();
+/** The elements being watched, by observer. */
+const observers = new Map<FakeResizeObserver, Element>();
 
 class FakeResizeObserver {
   private readonly callback: () => void;
   constructor(callback: () => void) {
     this.callback = callback;
   }
-  observe() {
-    observers.add(this);
+  observe(target: Element) {
+    observers.set(this, target);
   }
   unobserve() {
     observers.delete(this);
@@ -40,8 +41,10 @@ class FakeResizeObserver {
 function resize(side: number) {
   boxSide = side;
   act(() => {
-    for (const observer of observers) {
-      observer.fire();
+    for (const [observer, target] of observers) {
+      if (target.hasAttribute("data-ring-chart")) {
+        observer.fire();
+      }
     }
   });
 }
@@ -163,6 +166,13 @@ describe("a ring that stays on the screen", () => {
 });
 
 describe("the entrance of the ring", () => {
+  it("is played at the full level of motion: the arc is not there yet", () => {
+    motion.level = "full";
+    const { host } = mount();
+    expect(radii(host)).toEqual([48, 38]);
+    expect(arc(host)).toBeNull();
+  });
+
   it.each(["essential", "none"])(
     "is not played at the %s level of motion: the arc is there at once",
     (level) => {
