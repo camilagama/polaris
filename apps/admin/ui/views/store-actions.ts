@@ -49,6 +49,7 @@ type Operation = "reactivate" | "suspend";
 interface OperationText {
   audit: string;
   confirm: string;
+  confirmLook: Readonly<Record<string, string>>;
   done: string;
   effect: (tools: ScreenTools) => Node;
   open: string;
@@ -62,6 +63,7 @@ const OPERATIONS: Readonly<Record<Operation, OperationText>> = {
   reactivate: {
     audit: REACTIVATE_AUDIT,
     confirm: "Confirmar reativação da loja",
+    confirmLook: {},
     done: "Loja reativada",
     effect: ({ dom }) => dom.el("span", {}, REACTIVATE_EFFECT),
     open: "Reativar a loja",
@@ -74,6 +76,7 @@ const OPERATIONS: Readonly<Record<Operation, OperationText>> = {
   suspend: {
     audit: SUSPEND_AUDIT,
     confirm: "Confirmar suspensão da loja",
+    confirmLook: { class: "destructive" },
     done: "Loja suspensa",
     effect: ({ dom }) =>
       dom.el(
@@ -555,7 +558,11 @@ export function storeActionsView(
       { id: "loja-revisao", tabindex: "-1" },
       text.review
     );
-    const confirm = dom.el("button", { type: "button" }, text.confirm);
+    const confirm = dom.el(
+      "button",
+      { ...text.confirmLook, type: "button" },
+      text.confirm
+    );
     const back = dom.el(
       "button",
       { class: "secondary", type: "button" },

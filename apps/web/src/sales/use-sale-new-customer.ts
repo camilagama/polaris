@@ -209,6 +209,7 @@ export function useSaleNewCustomer({
     form: {
       canUseExisting,
       contactError,
+      currentCustomerId,
       draft,
       duplicateMatches,
       editingCustomer: null,
