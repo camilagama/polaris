@@ -431,24 +431,26 @@ describe("validação das combinações", () => {
   });
 
   it(`o teto é de ${MAX_VARIANTS}: com ${MAX_VARIANTS} não se adiciona mais, e ${MAX_VARIANTS + 1} não salva`, () => {
+    // two options, so that the rows pass the limit and no option has more values than it takes
     const many = (count: number) =>
       Array.from({ length: count }, (_, index) => ({
-        values: { color: `Cor ${index}` },
+        values: {
+          color: `Cor ${Math.floor(index / 2)}`,
+          size: index % 2 ? "M" : "P",
+        },
       }));
     const colors = {
-      color: Array.from({ length: MAX_VARIANTS + 1 }, (_, i) => `Cor ${i}`),
+      color: [
+        ...new Set(many(MAX_VARIANTS + 1).map((row) => row.values.color)),
+      ],
       model: [],
-      size: [],
+      size: ["P", "M"],
     };
-    const atLimit = validateVariantDrafts(
-      ["color"],
-      colors,
-      many(MAX_VARIANTS)
-    );
+    const atLimit = validateVariantDrafts(names, colors, many(MAX_VARIANTS));
     expect(atLimit.canAdd).toBe(false);
     expect(atLimit.canSubmit).toBe(true);
     expect(
-      validateVariantDrafts(["color"], colors, many(MAX_VARIANTS + 1)).canSubmit
+      validateVariantDrafts(names, colors, many(MAX_VARIANTS + 1)).canSubmit
     ).toBe(false);
   });
 });

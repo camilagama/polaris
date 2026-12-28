@@ -74,6 +74,7 @@ import {
   missingCombinationCount,
   optionChoices,
   optionLabel,
+  optionValueCountError,
   optionValueLengthError,
   overCapMessage,
   productOptionValues,
@@ -146,11 +147,14 @@ function OptionValuesField({
     [name, onChange]
   );
   const handleBlur = useCallback(() => onBlur(name), [name, onBlur]);
+  // both carry a count rewritten while typing
+  const recounted =
+    optionValueLengthError(lines) ?? optionValueCountError(lines);
   return (
     <ProductTextAreaField
       disabled={disabled}
       error={visibleOptionValuesError(lines, revealed) ?? undefined}
-      errorLive={optionValueLengthError(lines) ? "polite" : undefined}
+      errorLive={recounted ? "polite" : undefined}
       hint="Um valor por linha. Maiúsculas e minúsculas ficam como você digitar."
       id={`product-variant-values-${name}`}
       label={`Valores de ${optionLabel(name)}`}

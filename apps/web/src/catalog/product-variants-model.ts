@@ -23,6 +23,8 @@ import { CATALOG_UNAVAILABLE_TEXT } from "./product-errors";
    validation of the combinations and the sentences of its errors. */
 
 export const MAX_VARIANTS = MAX_PRODUCT_VARIANTS;
+/** The `max` of `options[].values` in the contract of `configureVariants`, which refuses more without saying which field. */
+const MAX_OPTION_VALUES = 50;
 
 export const optionChoices: ReadonlyArray<
   readonly [ProductVariantOptionName, string]
@@ -152,9 +154,25 @@ export function optionValueLengthError(lines: string): string | null {
     : `${prefix} As linhas ${listedLines(tooLong)} passam de ${MAX_PRODUCT_OPTION_VALUE_LENGTH}.`;
 }
 
+/** The option with more values than the save takes, said at the field with the count of now; `null` within it. */
+export function optionValueCountError(lines: string): string | null {
+  const count = parseOptionValues(lines).length;
+  return count > MAX_OPTION_VALUES
+    ? `Use até ${MAX_OPTION_VALUES} valores por opção. Agora são ${formatQuantity(count)}.`
+    : null;
+}
+
 function hasRepeatedOptionValue(values: string[]): boolean {
   return (
     new Set(values.map((value) => value.toLowerCase())).size !== values.length
+  );
+}
+
+function hasInvalidOptionValue(values: string[]): boolean {
+  return (
+    hasTooLongOptionValue(values) ||
+    values.length > MAX_OPTION_VALUES ||
+    hasRepeatedOptionValue(values)
   );
 }
 
@@ -163,9 +181,10 @@ export function optionValuesError(lines: string): string | null {
   if (values.length === 0) {
     return "Informe ao menos um valor, um por linha.";
   }
-  const tooLong = optionValueLengthError(lines);
-  if (tooLong) {
-    return tooLong;
+  const overLimit =
+    optionValueLengthError(lines) ?? optionValueCountError(lines);
+  if (overLimit) {
+    return overLimit;
   }
   return hasRepeatedOptionValue(values)
     ? "Remova valores repetidos nesta opção."
@@ -222,13 +241,7 @@ function addBlocker(
   if (optionNames.some((name) => optionValues[name].length === 0)) {
     return "missing_values";
   }
-  if (
-    optionNames.some(
-      (name) =>
-        hasTooLongOptionValue(optionValues[name]) ||
-        hasRepeatedOptionValue(optionValues[name])
-    )
-  ) {
+  if (optionNames.some((name) => hasInvalidOptionValue(optionValues[name]))) {
     return "invalid_values";
   }
   return count < MAX_VARIANTS ? null : "limit";
@@ -252,8 +265,7 @@ export function validateVariantDrafts(
   const invalidOptions = optionNames.filter(
     (name) =>
       optionValues[name].length === 0 ||
-      hasTooLongOptionValue(optionValues[name]) ||
-      hasRepeatedOptionValue(optionValues[name])
+      hasInvalidOptionValue(optionValues[name])
   );
   const optionsAreReady = optionNames.length > 0 && invalidOptions.length === 0;
   const blocker = addBlocker(optionNames, optionValues, variants.length);
@@ -309,7 +321,7 @@ export function validateVariantDrafts(
     combinationsAreUnique,
     invalidOptions,
     saveBlocker,
-    // the values over their limit: the save stays off and says why, at those fields
+    // the values over their length limit: the save stays off and says why, at those fields
     tooLongOptions: optionNames.filter((name) =>
       hasTooLongOptionValue(optionValues[name])
     ),
