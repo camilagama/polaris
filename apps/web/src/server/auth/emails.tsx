@@ -44,6 +44,8 @@ function AuthActionEmail({
       <Head />
       <Preview>{preview}</Preview>
       <Body
+        dir="ltr"
+        lang="pt-BR"
         style={{
           backgroundColor: emailColors.background,
           color: emailColors.foreground,
