@@ -846,7 +846,7 @@ export const challengeAlertId = (formId: string) => `${formId}-challenge`;
  * it and a screen reader reads why, through `aria-describedby` on the alert) and a press does nothing; it goes
  * back to normal when the script loads. Every form with a challenge passes `challenge` and `alertId`, except while
  * that block is hidden (no connection). A pause or the lack of a connection (`offBy`) turns it off the same way,
- * naming its alert.
+ * naming its alert; so does `waiting`, with nothing to name.
  */
 export function SubmitButton({
   alertId,
@@ -860,6 +860,7 @@ export function SubmitButton({
   pendingText,
   ref,
   variant = "default",
+  waiting = false,
 }: {
   /** With a challenge: the id its blocked alert has (`challengeAlertId`). A form with no challenge passes neither. */
   alertId?: string;
@@ -880,9 +881,11 @@ export function SubmitButton({
   ref?: Ref<HTMLButtonElement>;
   /** "outline" where the action is not the point of the screen ("Reenviar e-mail"). */
   variant?: "default" | "outline";
+  /** The script of the challenge is being asked for again: off, and still focusable. */
+  waiting?: boolean;
 }) {
   const blocked = challenge?.state === "blocked";
-  const off = blocked || offBy !== undefined;
+  const off = blocked || waiting || offBy !== undefined;
   return (
     <Button
       aria-busy={pending || undefined}

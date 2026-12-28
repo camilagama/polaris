@@ -5,9 +5,11 @@ import type {
 import CheckIcon from "lucide-react/dist/esm/icons/check";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import {
+  type Dispatch,
   type FormEvent,
   type MouseEvent,
   type RefObject,
+  type SetStateAction,
   useCallback,
   useEffect,
   useRef,
@@ -20,6 +22,7 @@ import { MoneyText } from "@/ui/hidden-values";
 import { InsetBlock } from "@/ui/inset-block";
 import { LinkButton } from "@/ui/link-button";
 import { navigateInApp } from "../app-shell/address";
+import { browserConnection } from "../lib/browser-connection";
 import { formatBrlCents } from "../lib/format";
 import { focusIsLost, focusLater } from "../lib/focus";
 import { orpcClient } from "../lib/orpc";
@@ -38,6 +41,7 @@ import {
   discardLockedStock,
   editStockField,
   firstInvalidStockField,
+  isStockAwaitingConnection,
   isStockDraftChanged,
   mapStockError,
   markBalanceUnread,
@@ -57,8 +61,10 @@ import {
   type StockFieldName,
   type StockResult,
   startStockCommand,
+  stockAwaitsConnection,
   stockActionBlock,
   stockConfirmRoute,
+  stockConnectionReturned,
   stockFieldRefusal,
   stockQueueFailed,
   stockSubmitLabel,
@@ -219,6 +225,27 @@ function useFocusRefusedField(
       focus(refusedField);
     }
   }, [focus, refusedField]);
+}
+
+/** Takes the refusal of a confirmation without a connection off the screen once the connection is back. */
+function useRetireOfflineRefusal(
+  waiting: boolean,
+  setState: Dispatch<SetStateAction<StockCommandState>>
+) {
+  useEffect(() => {
+    if (!waiting) {
+      return;
+    }
+    const retire = () => {
+      if (browserConnection.isOnline()) {
+        setState(stockConnectionReturned);
+      }
+    };
+    const unsubscribe = browserConnection.subscribe(retire);
+    // it may have come back before this effect ran
+    retire();
+    return unsubscribe;
+  }, [waiting, setState]);
 }
 
 /**
@@ -555,7 +582,17 @@ export function StockCommandPanel({
     if (inFlight.current) {
       return;
     }
-    const route = stockConfirmRoute(state, local !== undefined);
+    // read at the touch, before an attempt is created or locked
+    const route = stockConfirmRoute(
+      state,
+      local !== undefined,
+      browserConnection.isOnline()
+    );
+    if (route === "wait") {
+      // the focus stays on the button: the notice leaves by itself when the connection is back
+      setState(stockAwaitsConnection(state));
+      return;
+    }
     if (route === "refuse") {
       setState(costRefusedOffline(state));
       focusNotice();
@@ -642,6 +679,7 @@ export function StockCommandPanel({
   const submitting = submission.phase === "submitting";
   const blocked = block !== null;
   useFocusRefusedField(submission, focus);
+  useRetireOfflineRefusal(isStockAwaitingConnection(state), setState);
   useEffect(() => {
     // The balance read after a refusal can leave nothing to act on: the field turns off, so focus moves to the panel.
     if (blocked) {

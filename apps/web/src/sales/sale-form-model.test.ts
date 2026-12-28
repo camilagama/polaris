@@ -1573,7 +1573,9 @@ describe("server errors", () => {
       []
     );
     expect(failure.discardAttempt).toBe(true);
-    expect(failure.message).toContain("nova tentativa será criada");
+    expect(failure.message).toBe(
+      "O Polaris já registrou uma venda com a identificação desta tentativa, com dados diferentes. Confira o Histórico: se a venda já está lá, não confirme de novo."
+    );
     const attempt = {
       commandId: "x",
       occurredAt: "y",

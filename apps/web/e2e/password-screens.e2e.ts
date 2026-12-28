@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 import { runClockFor } from "./run-clock-for";
 import { OFFLINE_POC_ORIGIN } from "./run-settings";
 import { SUPPORT_ADDRESS } from "./support-address";
-import { WORKER_MARK } from "./worker-mark";
+import { serveHealth, WORKER_MARK } from "./worker-mark";
 
 /**
  * The password screens behind the flag (P9, ADR 0100; AC-7, 46, 50, 51, 53, 62, 71 to 76), with the server
@@ -1222,6 +1222,7 @@ test.describe("trocar senha dentro do app (AC-57, V8)", () => {
       }
       return route.abort("internetdisconnected");
     });
+    await serveHealth(page);
     await page.goto("/conta");
   }
 

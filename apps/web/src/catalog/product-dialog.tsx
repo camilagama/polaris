@@ -33,6 +33,7 @@ import { useGuardedDialog } from "@/ui/use-guarded-dialog";
 import { useLeavingClick } from "@/ui/use-leaving-click";
 import { navigateInApp } from "../app-shell/address";
 import { OfflineNotice } from "../app-shell/offline-notice";
+import { useConnectionOnline } from "../lib/browser-connection";
 import { focusIsLost, focusLater } from "../lib/focus";
 import { leaveForReturn } from "../lib/kept-for-return";
 import { useListLeave } from "../lib/list-return-leave";
@@ -48,6 +49,7 @@ import {
 } from "./product-form";
 import { useHasKeptFields } from "./kept-variant-fields";
 import { ProductMediaPanel } from "./product-media-panel";
+import { PRODUCT_OFFLINE_REASON_ID } from "./product-variant-parts";
 import type { VariantConfigurationDraft } from "./product-variants-model";
 import { ProductVariantsPanel } from "./product-variants-panel";
 
@@ -71,9 +73,6 @@ const TAB_LABELS: Record<ProductTab, string> = {
   imagens: "Imagens",
   variantes: "Variantes",
 };
-
-/** The line the save button reads while there is no connection, above the footer. */
-const OFFLINE_REASON_ID = "product-dialog-offline-reason";
 
 interface ProductDialogProps {
   categories: CategoryReadModel[];
@@ -350,13 +349,17 @@ function ProductDialogBody({
   const [showRequired, setShowRequired] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
   const dataInvalid = showRequired && productFormHasErrors(draft, editing);
-  const offlineEdit = isOffline && editing;
+  // `isOffline` is told only with a copy on the device; the connection of the tab is known without one
+  const online = useConnectionOnline();
+  const offlineEdit = editing && (isOffline || !online);
   // the other tabs save by their own buttons: with nothing of the data to send, the footer only closes
   const closeOnly =
     product !== null &&
     tab !== "dados" &&
     !isProductDraftChanged(draft, productDraftOf(product));
   useFocusKeptOnSwap(closeOnly, bodyRef);
+  // the line over the footer; Variantes keeps it with a footer that only closes
+  const offlineReason = offlineEdit && (!closeOnly || tab === "variantes");
 
   const unsentTabs = useRef(new Map<ProductTab, readonly string[]>());
   const handleUnsent = useCallback<TabUnsentReport>(
@@ -434,7 +437,7 @@ function ProductDialogBody({
             notice={notice}
             regionRef={feedbackRef}
           />
-          {isOffline ? (
+          {isOffline || offlineReason ? (
             <OfflineNotice tryNow={editing}>
               {editing
                 ? "O que você digitou fica aqui até a janela fechar."
@@ -460,10 +463,10 @@ function ProductDialogBody({
             form
           )}
         </DialogBody>
-        {offlineEdit && !closeOnly ? (
+        {offlineReason ? (
           <p
             className={cn(FORM_NOTICE_CLASS, SUPPORT_CLASS)}
-            id={OFFLINE_REASON_ID}
+            id={PRODUCT_OFFLINE_REASON_ID}
           >
             Não dá para salvar agora.
           </p>
@@ -493,7 +496,9 @@ function ProductDialogBody({
                 Cancelar
               </Button>
               <Button
-                aria-describedby={offlineEdit ? OFFLINE_REASON_ID : undefined}
+                aria-describedby={
+                  offlineEdit ? PRODUCT_OFFLINE_REASON_ID : undefined
+                }
                 aria-disabled={offlineEdit || undefined}
                 disabled={isPending}
                 form={PRODUCT_FORM_ID}

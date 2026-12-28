@@ -60,7 +60,7 @@ function ForgotRequest({
   const [email, setEmail] = useState(initialEmail);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [alert, setAlert] = useState<string | null>(null);
-  const { blockedHidden, online, watchDrops } = useEntryConnection(
+  const { blockedHidden, loading, online, watchDrops } = useEntryConnection(
     challenge,
     setAlert
   );
@@ -132,7 +132,7 @@ function ForgotRequest({
       <form
         className="flex flex-col gap-4"
         noValidate
-        onSubmit={online ? submit : refuseSubmit}
+        onSubmit={online && loading !== "again" ? submit : refuseSubmit}
       >
         <EmailInput
           autoComplete="username"
@@ -153,10 +153,11 @@ function ForgotRequest({
         <SubmitButton
           alertId={challengeAlertId(formId)}
           challenge={blockedHidden ? undefined : challenge}
-          disabled={online && challenge.state === "loading"}
+          disabled={loading === "first"}
           offBy={online ? undefined : offlineId}
           pending={pending}
           pendingText={FORGOT_BUTTON_PENDING}
+          waiting={loading === "again"}
         >
           {FORGOT_BUTTON}
         </SubmitButton>
