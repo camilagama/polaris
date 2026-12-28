@@ -131,6 +131,9 @@ const figures = () => said().includes("1.250,00");
 const updatedAt = () =>
   UPDATED_AT.test(document.querySelector("header")?.textContent ?? "");
 const refreshButton = () => screen.getByRole("button", { name: REFRESH });
+/** What the `aria-live` region of the Resultado says to the screen reader. */
+const announced = () =>
+  document.getElementById("dashboard-updated")?.textContent ?? "";
 
 function expectAttentionTone() {
   expect(notice()?.getAttribute("role")).toBe("status");
@@ -256,6 +259,47 @@ describe("Resultado: Atualizar que falha com os números na tela", () => {
     expect(screen.getByText(sentence)).toBeTruthy();
     expectErrorTone();
     expect(said()).not.toContain(UPDATE_FAILED);
+  });
+});
+
+describe("Resultado: o que o leitor de tela ouve depois de Atualizar", () => {
+  it.each([
+    ["sem resposta", noAnswer()],
+    ["com erro 500", rpcError("INTERNAL_SERVER_ERROR")],
+    ["com a recusa FORBIDDEN", rpcError("FORBIDDEN")],
+  ])(
+    "a falha %s não é dita como Atualizado, e o horário do título fica",
+    async (_name, error) => {
+      await openYear();
+      expect(announced()).toBe("Atualizado às 12:00");
+      mocks.periodSummary.mockImplementation(rejects(error));
+
+      await refresh();
+
+      expect(figures()).toBe(true);
+      expect(retry()).not.toBeNull();
+      expect(announced()).toBe("");
+      expect(document.querySelector("header")?.textContent).toContain(
+        "Atualizado às 12:00"
+      );
+    }
+  );
+
+  it("a leitura seguinte que dá certo diz o horário novo", async () => {
+    await openYear();
+    mocks.periodSummary.mockImplementation(rejects(noAnswer()));
+    await refresh();
+    expect(announced()).toBe("");
+    mocks.periodSummary.mockImplementation((asked: Asked) =>
+      Promise.resolve({
+        ...summaryOf(asked),
+        generatedAt: "2026-10-25T15:05:00.000Z",
+      })
+    );
+
+    await refresh();
+
+    expect(announced()).toBe("Atualizado às 12:05");
   });
 });
 
