@@ -5,7 +5,7 @@ import {
   PROBLEM_TEXT,
 } from "../api";
 import type { ScreenTools } from "../app";
-import { facts, tableRow } from "../blocks";
+import { breakable, facts, tableRow } from "../blocks";
 import { labelName } from "../dom";
 import { focusAdded } from "../focus-added";
 import {
@@ -28,6 +28,7 @@ import type {
 import { isUuid } from "../uuid";
 
 const PAGE_SIZE = "25";
+const BETWEEN_WORDS = /(?<=[._-])/;
 const REFERENCE_SHOWN = 200;
 
 export const FOREVER_TEXT =
@@ -176,6 +177,7 @@ export function incidentView(tools: ScreenTools): HTMLElement {
     { class: "secondary", hidden: "", type: "button" },
     "Reler os eventos"
   );
+  const eventsTitle = dom.el("h3", { hidden: "" }, "Eventos sem entrega");
   const effect = dom.el(
     "p",
     { class: "hint", hidden: "", id: "reenviar-efeito" },
@@ -306,7 +308,11 @@ export function incidentView(tools: ScreenTools): HTMLElement {
   const row = (item: DeadEventSummary) => {
     const cells = [
       dom.el("code", {}, labelName(item.eventId, 40)),
-      dom.el("code", {}, labelName(item.eventType, 80)),
+      dom.el(
+        "code",
+        { class: "event-type" },
+        ...breakable(dom, labelName(item.eventType, 80), BETWEEN_WORDS)
+      ),
       deadEventStateText(item.state),
       String(item.occurrences),
       brasiliaMomentText(item.firstSeenAt),
@@ -387,6 +393,7 @@ export function incidentView(tools: ScreenTools): HTMLElement {
     rows.append(...added);
     shown += added.length;
     next = typeof answer.data.next === "string" ? answer.data.next : null;
+    setHidden(eventsTitle, shown === 0);
     setHidden(table, shown === 0);
     setHidden(effect, shown === 0 || !canRetry);
     setHidden(moreButton, next === null);
@@ -426,7 +433,7 @@ export function incidentView(tools: ScreenTools): HTMLElement {
     head,
     notice.element,
     rereadButton,
-    dom.el("h3", {}, "Eventos sem entrega"),
+    eventsTitle,
     effect,
     dom.el("div", { class: "results" }, table),
     moreButton
