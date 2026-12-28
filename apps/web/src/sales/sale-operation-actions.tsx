@@ -7,16 +7,16 @@ const DOUBLE_TAP_MS = 500;
 /**
  * A change of step puts another button where the pressed one was, so the second click of a double click, or the
  * second tap of a double tap, would press a button nobody has read. `changingStep` goes on the buttons that change the
- * step, `onPurpose` on the ones that take their place. A mouse is judged by the click count (`detail`); a finger only
- * by the time since the change, because Android Chrome may count a second tap as 1 and iOS may count 2 on a tap made
- * seconds after a double tap. Both kinds of button note the finger: the second tap may touch the old button and only
- * click after the new one is there. A keyboard click has `detail` 0 and always passes.
+ * step, `onPurpose` on the ones that take their place. A mouse is judged by the click count (`detail`); a finger or a
+ * pen only by the time since the change, because Android Chrome may count a second tap as 1 and iOS may count 2 on a
+ * tap made seconds after a double tap. Both kinds of button note the pointer: the second tap may touch the old button
+ * and only click after the new one is there. A keyboard click has `detail` 0 and always passes.
  */
 function useStepClicks() {
   const changedAt = useRef(Number.NEGATIVE_INFINITY);
-  const finger = useRef<boolean>(false);
+  const direct = useRef<boolean>(false);
   const onPointerDown = (event: PointerEvent) => {
-    finger.current = event.pointerType === "touch";
+    direct.current = event.pointerType !== "mouse";
   };
   return {
     changingStep: (action: () => void) => ({
@@ -28,7 +28,7 @@ function useStepClicks() {
     }),
     onPurpose: (action: () => void) => ({
       onClick: (event: MouseEvent) => {
-        const repeated = finger.current
+        const repeated = direct.current
           ? event.timeStamp - changedAt.current < DOUBLE_TAP_MS
           : event.detail > 1;
         if (event.detail === 0 || !repeated) {

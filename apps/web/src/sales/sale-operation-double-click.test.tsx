@@ -190,6 +190,41 @@ describe.each(FLOWS)(
       expect(flow.send).toHaveBeenCalledTimes(1);
     });
 
+    it("o toque vale a partir de 500 ms depois da troca, e não antes", async () => {
+      const user = await open();
+      await tap(user, screen.getByRole("button", flow.review));
+      clock += 499;
+      await tap(user, screen.getByRole("button", flow.confirm));
+      expect(flow.send).not.toHaveBeenCalled();
+
+      clock += 1;
+      await tap(user, screen.getByRole("button", flow.confirm));
+      expect(flow.send).toHaveBeenCalledTimes(1);
+    });
+
+    it("a caneta, que pode contar cada toque como um, também é julgada pelo tempo", async () => {
+      const user = await open();
+      await tap(user, screen.getByRole("button", flow.review));
+      clock += 800;
+      await tap(user, screen.getByRole("button", BACK));
+      await tap(user, screen.getByRole("button", flow.review));
+      clock += 200;
+      const confirm = screen.getByRole("button", flow.confirm);
+      fireEvent.pointerDown(confirm, { pointerType: "pen" });
+      fireEvent.click(confirm, { detail: 1 });
+      expect(flow.send).not.toHaveBeenCalled();
+    });
+
+    it("o mouse depois do dedo é julgado como mouse, sem esperar", async () => {
+      const user = await open();
+      await tap(user, screen.getByRole("button", flow.review));
+      clock += 100;
+      const confirm = screen.getByRole("button", flow.confirm);
+      fireEvent.pointerDown(confirm, { pointerType: "mouse" });
+      fireEvent.click(confirm, { detail: 1 });
+      expect(flow.send).toHaveBeenCalledTimes(1);
+    });
+
     it("o teclado confirma sem espera, também depois de um toque em 'Revisar'", async () => {
       const user = await open();
       await tap(user, screen.getByRole("button", flow.review));
