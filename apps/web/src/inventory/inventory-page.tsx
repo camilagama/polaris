@@ -126,15 +126,18 @@ interface OpenCommand {
   quantity?: number;
   /** The balance as the row showed it when the panel opened. */
   target: StockTarget;
-  /** The row the panel opened in; absent on the standalone panel. */
-  held?: StockHeldRow;
+  /**
+   * The variant as last read: the row the panel opened in, which may have to stay on the page, or what the link read.
+   * The standalone panel is never drawn as a row; it takes from here only the cost that arrives later.
+   */
+  held: StockHeldRow;
 }
 
 function withHeldRow(
   open: OpenCommand | null,
   change: (held: StockHeldRow) => StockHeldRow
 ): OpenCommand | null {
-  if (open?.held === undefined) {
+  if (open === null) {
     return open;
   }
   const held = change(open.held);
@@ -163,6 +166,35 @@ function keptRow(
     (!listed && kept === null) || heldRowSuperseded(held, asked, read);
   return { gone, kept };
 }
+
+/**
+ * The variant of the link's panel when only a read by id can bring its cost: the panel opened without it and the list
+ * the server answered with does not have the row.
+ */
+function linkedVariantToRead(
+  open: OpenCommand | null,
+  state: StockListState,
+  offline: boolean
+): string | null {
+  const answered = !(offline || state.fromDevice) && state.status === "ready";
+  if (
+    !(
+      answered &&
+      open?.standalone &&
+      open.target.costUnavailable &&
+      open.held.costUnavailable
+    )
+  ) {
+    return null;
+  }
+  const { variantId } = open.held.entry;
+  return state.entries.some((entry) => entry.variantId === variantId)
+    ? null
+    : variantId;
+}
+
+/** For the link's panel the reader of the kept row gets no rows, so a later read of the list does not ask again. */
+const NO_LIST_ENTRIES: StockListState["entries"] = [];
 
 /** Whether a search or a filter leaves variants out: without one, a row the list lacks is on a later page or gone. */
 function narrowed(read: StockFilters | null): boolean {
@@ -532,6 +564,14 @@ function useKeptStockRow({
     status: state.status,
     variantId: kept?.entry.variantId ?? null,
   });
+  useReadKeptEntry({
+    entries: NO_LIST_ENTRIES,
+    local: null,
+    onRead: handleKeptRead,
+    organizationId,
+    status: "ready",
+    variantId: linkedVariantToRead(open, state, offline),
+  });
   const listedRows = view.kind === "ready" ? view.rows : [];
   const shownRows =
     kept === null
@@ -715,6 +755,7 @@ function InventoryScreen({ opening, rememberOnLink }: InventoryScreenProps) {
       setOpen({
         action: "receive",
         fromSale: entryFromSale,
+        held: stockHeldRow(entryLink.entry, offlineRef.current),
         quantity: entryLink.quantity,
         standalone: true,
         target: stockTarget(entryLink.entry, {
@@ -964,6 +1005,7 @@ function InventoryScreen({ opening, rememberOnLink }: InventoryScreenProps) {
             onReloadList={reload}
             organizationId={organizationId}
             requestedQuantity={open.quantity}
+            serverEntry={heldRowFromServer(open.held, offline)}
             standalone
             target={open.target}
             today={today}
