@@ -4,13 +4,14 @@ import { useCallback, useMemo } from "react";
 import { useMotionLevel } from "@/lib/motion-level";
 import { cn } from "@/lib/utils";
 import { AreaSparkline } from "../bklit/charts/sparkline";
-import { type ChartColor, drawn } from "./chart-data";
+import type { ChartColor } from "./chart-data";
 
 export interface SparklineProps {
   className?: string;
   /**
    * The vertical scale: from the lowest to the highest value (`range`, the default: a mean that moves little still has
-   * a shape), or from zero (`zero`: a sum, whose drawing must not invent a fall).
+   * a shape), or from zero (`zero`: a sum, whose drawing must not invent a fall). With a value below zero, `zero` goes
+   * from the lowest value to the highest, zero included.
    */
   domain?: "range" | "zero";
   /** The color of the series: a token of the chart palette. The ink (`--chart-line-primary`) when absent. */
@@ -39,6 +40,7 @@ export interface SparklineProps {
  * finger read a point (the recipe "KPI sparklines"): the card writes the point read; its keyboard control is the
  * card's. Below the `full` level of motion (a phone,
  * `prefers-reduced-motion`), and with `still`, the entrance, the morph and the spring are off: it is drawn finished.
+ * With a value below zero there is no fill. A value that is not a finite number is drawn as zero.
  */
 export function Sparkline({
   className,
@@ -55,7 +57,8 @@ export function Sparkline({
   // the data follow the content of the values, not the identity of the array a screen builds on each render
   const signature = values.join();
   const data = useMemo(
-    () => values.map((value) => ({ value: drawn(value) })),
+    () =>
+      values.map((value) => ({ value: Number.isFinite(value) ? value : 0 })),
     [signature]
   );
   const read = useCallback((index: number | null) => onRead?.(index), [onRead]);
@@ -64,6 +67,12 @@ export function Sparkline({
   }
   // a series whose values are all equal (one point, or all zero) is a straight line: the fill under it would be a block that says nothing
   const flat = values.every((value) => value === values[0]);
+  const lowest = Math.min(0, ...data.map((point) => point.value));
+  const loss = lowest < 0;
+  // the Bklit block takes a single bound as the floor and reads the top from the data, which may be all below zero
+  const zeroScale: [number, number?] = loss
+    ? [lowest, Math.max(0, ...data.map((point) => point.value))]
+    : [0];
   return (
     <span
       aria-hidden="true"
@@ -78,14 +87,15 @@ export function Sparkline({
           data={data}
           dataKey="value"
           endDot
-          {...(flat ? { fillOpacity: 0 } : {})}
+          // below zero the block fills from zero, or from the top of the box, down to the line: it would read as a gain
+          {...(flat || loss ? { fillOpacity: 0 } : {})}
           height={height}
           hoverTransition={!still}
           interactive={onRead !== undefined}
           {...(onRead
             ? { hoverIndex: readIndex ?? null, onHoverChange: read }
             : {})}
-          {...(domain === "zero" ? { yDomain: [0] as [number] } : {})}
+          {...(domain === "zero" ? { yDomain: zeroScale } : {})}
           width={width}
         />
       </MotionConfig>
