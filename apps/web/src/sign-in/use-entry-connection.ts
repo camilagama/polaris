@@ -1,12 +1,14 @@
 import {
   type Dispatch,
   type FormEvent,
+  type RefObject,
   type SetStateAction,
   useCallback,
   useEffect,
   useRef,
   useState,
 } from "react";
+import { focusIsLost } from "@/lib/focus";
 import { CHALLENGE_BLOCKED, CHALLENGE_BLOCKED_LINK } from "./password-texts";
 import type { Challenge } from "./turnstile";
 
@@ -22,7 +24,8 @@ export function refuseSubmit(event: FormEvent) {
  * that message out of the form's alert, for good. `loading` says that the script is on its way with the connection
  * up: `again` after a drop, when the button was already focusable and `disabled` would take the focus from it.
  * `watchDrops`, called when a submit starts, answers whether the
- * connection went at any time since, even if it is already back.
+ * connection went at any time since, even if it is already back. `submitRef` goes on the submit button: an alert that
+ * a drop takes off the screen with the focus on it hands the focus to that button.
  */
 export function useEntryConnection(
   challenge: Challenge,
@@ -31,6 +34,7 @@ export function useEntryConnection(
   blockedHidden: boolean;
   loading: "again" | "first" | null;
   online: boolean;
+  submitRef: RefObject<HTMLButtonElement | null>;
   watchDrops: () => () => boolean;
 } {
   const [online, setOnline] = useState(() => navigator.onLine);
@@ -39,11 +43,16 @@ export function useEntryConnection(
   const [dropped, setDropped] = useState(() => !navigator.onLine);
   const asked = useRef<boolean>(false);
   const drops = useRef(0);
+  const submitRef = useRef<HTMLButtonElement>(null);
+  // the alert that had the focus when the connection dropped: whether it left is only known after the drop is drawn
+  const focusedAlert = useRef<Element | null>(null);
 
   useEffect(() => {
     const goOnline = () => setOnline(true);
     const goOffline = () => {
       drops.current += 1;
+      const active = document.activeElement;
+      focusedAlert.current = active?.matches('[role="alert"]') ? active : null;
       // what was asked for before this drop does not count for the next return
       asked.current = false;
       setAlert((alert) =>
@@ -62,6 +71,17 @@ export function useEntryConnection(
       window.removeEventListener("offline", goOffline);
     };
   }, [setAlert]);
+
+  useEffect(() => {
+    if (online) {
+      return;
+    }
+    const alert = focusedAlert.current;
+    focusedAlert.current = null;
+    if (alert && !alert.isConnected && focusIsLost()) {
+      submitRef.current?.focus({ preventScroll: true });
+    }
+  }, [online]);
 
   const watchDrops = useCallback(() => {
     const before = drops.current;
@@ -97,6 +117,7 @@ export function useEntryConnection(
     blockedHidden: !online || (owed && state === "blocked"),
     loading,
     online,
+    submitRef,
     watchDrops,
   };
 }
