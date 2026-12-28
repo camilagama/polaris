@@ -47,7 +47,7 @@ describe("ListTotalFooter: o rótulo com o (i)", () => {
     ["Vendas líquidas do período", "período"],
     ["Vendas", "Vendas"],
   ])(
-    "%s: lido uma vez, e só a última palavra fica presa ao (i)",
+    "%s: lido uma vez, e só a última palavra fica junto do (i)",
     (label, last) => {
       mount(
         <ListTotalFooter count="" help={help} label={label} value={null} />
@@ -86,6 +86,7 @@ describe("ListTotalFooter: o valor", () => {
       <ListTotalFooter count="" value="R$ 1.454,41" valueLoading={false} />
     );
 
+    expect(host.textContent).toContain("1.454,41");
     expect(host.textContent).not.toContain("Lendo…");
   });
 

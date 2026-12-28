@@ -157,6 +157,9 @@ describe("a lista guardada na aba", () => {
     const cart = `${SALE_DRAFT_KEY_PREFIX}${ORG}`;
     window.sessionStorage.setItem(cart, "{}");
     await leftByTheList();
+    // a second entry of the history: coming back to it spends only its own, so this one is left to the clearing
+    window.history.pushState(null, "", "/lista");
+    await leftByTheList();
     api.session.mockResolvedValue({ body: null, status: 200 });
 
     await opened();
