@@ -60,10 +60,8 @@ function ForgotRequest({
   const [email, setEmail] = useState(initialEmail);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [alert, setAlert] = useState<string | null>(null);
-  const { blockedHidden, loading, online, watchDrops } = useEntryConnection(
-    challenge,
-    setAlert
-  );
+  const { blockedHidden, loading, online, submitRef, watchDrops } =
+    useEntryConnection(challenge, setAlert);
   const [pending, setPending] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
 
@@ -157,6 +155,7 @@ function ForgotRequest({
           offBy={online ? undefined : offlineId}
           pending={pending}
           pendingText={FORGOT_BUTTON_PENDING}
+          ref={submitRef}
           waiting={loading === "again"}
         >
           {FORGOT_BUTTON}
