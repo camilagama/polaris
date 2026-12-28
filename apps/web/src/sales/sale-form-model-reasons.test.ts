@@ -114,7 +114,7 @@ const REASON_ROWS: readonly ReasonRow[] = [
     discardAttempt: true,
     kind: "conflict",
     message:
-      "Esta tentativa já tinha sido usada com outro conteúdo. Uma nova tentativa será criada automaticamente; revise a venda e confirme novamente.",
+      "O Polaris já registrou uma venda com a identificação desta tentativa, com dados diferentes. Confira o Histórico: se a venda já está lá, não confirme de novo.",
     reason: "sale_command_conflict",
     refreshData: false,
   },
