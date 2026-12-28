@@ -14,6 +14,7 @@ import type { ProductListStatus } from "./product-list";
 import {
   ScreenTitle,
   TITLE_ACTION_CLASS,
+  TITLE_CREATE_CLASS,
   TitleLine,
 } from "../app-shell/screen-title";
 import { REGISTRY_LIST_WIDTH } from "./screen-parts";
@@ -177,9 +178,10 @@ export function ProductsHeader({
         showNew ? (
           <>
             <Button
-              className={`${TITLE_ACTION_CLASS} min-[47.5rem]:order-2`}
+              className={`${TITLE_CREATE_CLASS} min-[47.5rem]:order-2`}
               onClick={onNew}
               ref={buttonRef}
+              size="xl"
               type="button"
             >
               <PlusIcon aria-hidden="true" data-icon="inline-start" />

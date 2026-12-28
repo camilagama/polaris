@@ -118,6 +118,9 @@ export function ScreenTitle({
 /** The width of the main action of a screen: the whole line under the title on a phone, its own size beside it from 760 px. */
 export const TITLE_ACTION_CLASS = "w-full min-[47.5rem]:w-auto";
 
+/** The button that creates something, with `size="xl"`: from 760 px the common height and padding come back. */
+export const TITLE_CREATE_CLASS = `${TITLE_ACTION_CLASS} min-[47.5rem]:h-ctl-md min-[47.5rem]:px-3 min-[47.5rem]:has-data-[icon=inline-start]:pl-2.5`;
+
 export interface TitleBack {
   href: string;
   /** "Voltar para o histórico": the icon is all there is to see, so the name carries the destination. */

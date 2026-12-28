@@ -80,6 +80,7 @@ describe("PaymentProfileList, the fixed fee of a rule", () => {
 });
 
 const SINGLE_TILE = /data-row-tile=""[^>]*><svg[^>]*lucide-credit-card/;
+const BADGE = /data-slot="badge" data-variant="([a-z]+)"[^>]*>([^<]*)</;
 const WALLET_TILE = /data-row-tile=""[^>]*><svg[^>]*lucide-wallet/;
 
 describe("PaymentProfileList, the row of a profile", () => {
@@ -119,6 +120,14 @@ describe("PaymentProfileList, the row of a profile", () => {
       expect(order).not.toContain(-1);
       expect(order).toEqual([...order].sort((x, y) => x - y));
     }
+  });
+
+  it.each([
+    ["active", "outline", "Ativo"],
+    ["archived", "secondary", "Arquivado"],
+  ] as const)("draws %s with the %s badge", (status, variant, text) => {
+    const badge = BADGE.exec(renderOf({ ...PROFILE, status }));
+    expect(badge?.slice(1)).toEqual([variant, text]);
   });
 
   it("draws the tile as decoration, with the icon of the only method or the wallet for several", () => {

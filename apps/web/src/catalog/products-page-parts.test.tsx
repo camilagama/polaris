@@ -15,6 +15,18 @@ import { REGISTRY_LIST_WIDTH } from "./screen-parts";
 /** The notice of the last action (drawn without a browser): "Desfazer" only where the screen hands an undo. */
 const regionRef = createRef<HTMLDivElement>();
 const noop = () => undefined;
+/** The `xl` height and padding on a phone, the common ones back from 760 px, the whole line under the title. */
+const CREATE_BUTTON = [
+  "h-ctl-xl",
+  "px-4",
+  "min-[47.5rem]:h-ctl-md",
+  "min-[47.5rem]:px-3",
+  "min-[47.5rem]:has-data-[icon=inline-start]:pl-2.5",
+  "w-full",
+  "min-[47.5rem]:w-auto",
+];
+const NEW_PRODUCT =
+  /<button[^>]*class="([^"]*)"[^>]*>(?:(?!<\/button>).)*Novo produto<\/button>/;
 const ANY_DISABLED_BUTTON = /<button[^>]*aria-disabled="true"/;
 const DISABLED_UNDO = /<button[^>]*aria-disabled="true"[^>]*>Desfazer/;
 const NATIVE_DISABLED = /<button[^>]*\sdisabled(?:=|\s|>)/;
@@ -104,6 +116,21 @@ describe("ProductsHeader (T446-5)", () => {
     expect(importAt).toBeLessThan(reasonAt);
     // the reason shares the box of its button, nothing between them
     expect(markup.slice(importAt, reasonAt)).not.toContain("<button");
+  });
+
+  it("draws Novo produto in the xl size on a phone and in the common one from 760 px", () => {
+    const markup = renderToStaticMarkup(
+      <ProductsHeader
+        buttonRef={createRef()}
+        importButtonRef={createRef()}
+        isOffline={false}
+        onImport={noop}
+        onNew={noop}
+        showNew
+      />
+    );
+    const classes = NEW_PRODUCT.exec(markup)?.[1]?.split(" ");
+    expect(classes).toEqual(expect.arrayContaining(CREATE_BUTTON));
   });
 
   it.each([true, false])(

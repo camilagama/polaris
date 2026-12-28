@@ -65,6 +65,16 @@ const ORGANIZATION = {
 const IMPORT = "Importar planilha";
 const PHONE_LABEL = /^Telefone/;
 const noop = () => undefined;
+/** The `xl` height and padding on a phone, the common ones back from 760 px, the whole line under the title. */
+const CREATE_BUTTON = [
+  "h-ctl-xl",
+  "px-4",
+  "min-[47.5rem]:h-ctl-md",
+  "min-[47.5rem]:px-3",
+  "min-[47.5rem]:has-data-[icon=inline-start]:pl-2.5",
+  "w-full",
+  "min-[47.5rem]:w-auto",
+];
 
 // The first import of the real dialog transforms and runs its whole module graph, which takes about as long as the whole wait for the dialog: it happens before the test, so that wait measures the screen.
 beforeAll(async () => {
@@ -247,5 +257,17 @@ describe("Clientes: o formulário aberto pelo aviso", () => {
         screen.getByRole("button", { name: "Novo cliente" })
       )
     );
+  });
+});
+
+describe("Novo cliente na linha do título", () => {
+  it("é xl no celular e volta à altura e ao respiro comuns a partir de 760 px", () => {
+    render(header(false, noop));
+
+    const classes = screen
+      .getByRole("button", { name: "Novo cliente" })
+      .className.split(" ");
+
+    expect(classes).toEqual(expect.arrayContaining(CREATE_BUTTON));
   });
 });
