@@ -1,11 +1,13 @@
 import CheckIcon from "lucide-react/dist/esm/icons/check";
-import { type RefObject, useCallback, useState } from "react";
+import { type RefObject, useCallback, useId, useState } from "react";
 import { Block } from "@/ui/block";
 import { Button } from "@/ui/button";
 import { MoneyText } from "@/ui/hidden-values";
 import { Separator } from "@/ui/separator";
 import { TextLink } from "@/ui/text-link";
 import { H2_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
+import { connectionControlProps } from "../app-shell/connection-required-notice";
+import { useConnectionOnline } from "../lib/browser-connection";
 import {
   ConfirmedDetails,
   ConfirmedItems,
@@ -13,7 +15,7 @@ import {
   datesWithoutSaleId,
   SaleIdDisclosure,
 } from "./confirmed-sale-parts";
-import { SaleCustomerPanel } from "./sale-customer-panel";
+import { OfflineReason, SaleCustomerPanel } from "./sale-customer-panel";
 import type { ConfirmedSaleView } from "./sale-form-model";
 import { saleDetailHref } from "./sale-history-model";
 import { LeaderRow, Perforation } from "./sale-summary-panel";
@@ -72,11 +74,14 @@ interface SaleCustomerProps {
 
 /**
  * The customer of the sale just confirmed: one button, whose touch opens the choice. Nothing about customers is read
- * before it; from the touch on it is the panel of the sale, without its own card (it is inside the sale's).
+ * before it; from the touch on it is the panel of the sale, without its own card (it is inside the sale's). Without a
+ * connection the button is off with its reason, so the touch reads nothing.
  */
 function ConfirmedSaleCustomer({ organizationId, saleId }: SaleCustomerProps) {
   const [asked, setAsked] = useState(false);
   const handleAsk = useCallback(() => setAsked(true), []);
+  const online = useConnectionOnline();
+  const offlineId = useId();
   return asked ? (
     <SaleCustomerPanel
       afterSale
@@ -85,9 +90,17 @@ function ConfirmedSaleCustomer({ organizationId, saleId }: SaleCustomerProps) {
       saleId={saleId}
     />
   ) : (
-    <Button onClick={handleAsk} type="button" variant="outline">
-      Associar cliente
-    </Button>
+    <div className="grid justify-items-start gap-2">
+      <Button
+        {...connectionControlProps(online, offlineId)}
+        onClick={online ? handleAsk : undefined}
+        type="button"
+        variant="outline"
+      >
+        Associar cliente
+      </Button>
+      {online ? null : <OfflineReason id={offlineId} />}
+    </div>
   );
 }
 

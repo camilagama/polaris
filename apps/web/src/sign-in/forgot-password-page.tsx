@@ -16,6 +16,7 @@ import {
   challengeAlertId,
   EmailInput,
   EntryAlert,
+  EntryConnectionNotice,
   EntryGate,
   EntryScreen,
   EntrySuccess,
@@ -28,6 +29,7 @@ import {
   emailText,
   FORGOT_BUTTON,
   FORGOT_BUTTON_PENDING,
+  FORGOT_OFFLINE,
   FORGOT_SENT_AFTER,
   FORGOT_SENT_BEFORE,
   FORGOT_SENT_TITLE,
@@ -37,23 +39,31 @@ import {
   failureText,
 } from "./password-texts";
 import { challengeToken, useChallenge } from "./turnstile";
+import { refuseSubmit, useEntryConnection } from "./use-entry-connection";
 
 function ForgotRequest({
   focusOnMount,
   initialEmail,
   onSent,
   siteKey,
+  titleRef,
 }: {
   focusOnMount: boolean;
   initialEmail: string;
   onSent: (email: string) => void;
   siteKey: string | null;
+  titleRef: RefObject<HTMLHeadingElement | null>;
 }) {
   const challenge = useChallenge(siteKey, "password_reset_request");
   const formId = useId();
+  const offlineId = `${formId}-offline`;
   const [email, setEmail] = useState(initialEmail);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [alert, setAlert] = useState<string | null>(null);
+  const { blockedHidden, online, watchDrops } = useEntryConnection(
+    challenge,
+    setAlert
+  );
   const [pending, setPending] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
 
@@ -84,7 +94,13 @@ function ForgotRequest({
         return;
       }
       setPending(true);
+      const droppedSince = watchDrops();
       const token = await challengeToken(challenge);
+      // the connection went during the confirmation: nothing is sent, even if it is back, until the person asks again
+      if (droppedSince()) {
+        setPending(false);
+        return;
+      }
       if ("failure" in token) {
         setPending(false);
         setAlert(failureText(token.failure, "email"));
@@ -103,13 +119,21 @@ function ForgotRequest({
       }
       setAlert(failureText(commonFailure(answer), "email"));
     },
-    [challenge, email, onSent, pending]
+    [challenge, email, onSent, pending, watchDrops]
   );
 
   return (
     <>
       {alert ? <EntryAlert>{alert}</EntryAlert> : null}
-      <form className="flex flex-col gap-4" noValidate onSubmit={submit}>
+      <EntryConnectionNotice
+        id={offlineId}
+        offline={online ? null : FORGOT_OFFLINE}
+      />
+      <form
+        className="flex flex-col gap-4"
+        noValidate
+        onSubmit={online ? submit : refuseSubmit}
+      >
         <EmailInput
           autoComplete="username"
           error={emailError}
@@ -123,11 +147,14 @@ function ForgotRequest({
         <ChallengeArea
           alertId={challengeAlertId(formId)}
           challenge={challenge}
+          hideBlocked={blockedHidden}
+          titleRef={titleRef}
         />
         <SubmitButton
           alertId={challengeAlertId(formId)}
-          challenge={challenge}
-          disabled={challenge.state === "loading"}
+          challenge={blockedHidden ? undefined : challenge}
+          disabled={online && challenge.state === "loading"}
+          offBy={online ? undefined : offlineId}
           pending={pending}
           pendingText={FORGOT_BUTTON_PENDING}
         >
@@ -205,6 +232,7 @@ function ForgotPasswordForm({
         initialEmail={draft}
         onSent={handleSent}
         siteKey={siteKey}
+        titleRef={titleRef}
       />
       <BackToSignIn />
     </EntryScreen>

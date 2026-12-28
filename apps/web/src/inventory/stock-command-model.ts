@@ -1422,6 +1422,39 @@ export function retargetStock(
   };
 }
 
+/**
+ * The server answered for a panel opened over the device's copy. Its cost is taken only for the balance the panel
+ * shows: over another one it would predict a wrong average and inform a cost for units that are not there. What was
+ * typed stays, and a send in flight or in doubt waits, so no block is drawn over it.
+ */
+export function stockCostArrived(
+  state: StockCommandState,
+  server:
+    | Pick<StockTarget, "movingAverageCost" | "quantity" | "version">
+    | undefined
+): StockCommandState {
+  const { phase } = state.submission;
+  if (
+    server === undefined ||
+    !state.target.costUnavailable ||
+    server.quantity !== state.target.quantity ||
+    server.version !== state.target.version ||
+    phase === "submitting" ||
+    phase === "locked"
+  ) {
+    return state;
+  }
+  const { costUnavailable: _device, updatedAt: _stale, ...rest } = state.target;
+  const target = { ...rest, movingAverageCost: server.movingAverageCost };
+  return {
+    ...state,
+    // a review of what can no longer be confirmed goes back to the fields
+    step:
+      stockActionBlock(state.action, target) === null ? state.step : "editing",
+    target,
+  };
+}
+
 /* -------------------------------------------------------------------------- */
 /* Submission                                                                 */
 /* -------------------------------------------------------------------------- */

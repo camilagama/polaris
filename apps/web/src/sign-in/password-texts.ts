@@ -117,6 +117,7 @@ export const SIGN_UP_SUPPORT =
   "Crie a conta e, em seguida, dê um nome à sua loja.";
 export const SIGN_UP_BUTTON = "Criar conta";
 export const SIGN_UP_BUTTON_PENDING = "Criando a conta…";
+export const SIGN_UP_OFFLINE = "Sem conexão. Conecte-se para criar a conta.";
 export const ACCEPT_PREFIX = "Li e aceito os";
 export const ACCEPT_AND = "e a";
 export const ACCEPT_REQUIRED = "Marque o aceite para criar a conta.";
@@ -147,6 +148,7 @@ export const FORGOT_SUPPORT =
   "Se o e-mail tiver conta, enviamos um link de 1 hora para criar outra senha.";
 export const FORGOT_BUTTON = "Enviar link";
 export const FORGOT_BUTTON_PENDING = "Enviando…";
+export const FORGOT_OFFLINE = "Sem conexão. Conecte-se para receber o link.";
 export const FORGOT_SENT_TITLE = "Veja seu e-mail";
 /** The address between the two halves is the one the person typed, so the typo shows where it was made; the answer is the same with or without an account (AC-49). */
 export const FORGOT_SENT_BEFORE = "Se";
