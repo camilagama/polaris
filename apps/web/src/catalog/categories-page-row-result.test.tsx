@@ -252,7 +252,7 @@ describe("com a confirmação de outra linha aberta, a linha já mostra a respos
     expect(rowOf(shirts)?.textContent).toContain("Ativa");
   });
 
-  it("a leitura pedida antes da ação, chegando depois, não traz a linha de volta", async () => {
+  it("a leitura pedida antes da ação, chegando logo atrás da resposta, não traz a linha de volta", async () => {
     const { all, caps, shirts, socks, user } = await renderPage("Ativas");
     const answerSocks = holdNext("archive");
     const answerShirts = holdNext("archive");
@@ -263,9 +263,12 @@ describe("com a confirmação de outra linha aberta, a linha já mostra a respos
     await answerSocks(socks);
     holdNextRead();
 
-    await answerShirts(shirts);
-    await older.resolve({
-      categories: all.filter((each) => each.id !== socks.id),
+    // one outer act: the old read lands before React runs any effect of the answer
+    await act(async () => {
+      await answerShirts(shirts);
+      await older.resolve({
+        categories: all.filter((each) => each.id !== socks.id),
+      });
     });
 
     expect(rowOf(shirts)).toBeNull();
