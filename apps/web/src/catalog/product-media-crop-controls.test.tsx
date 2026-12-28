@@ -69,10 +69,10 @@ describe("o recorte desenhado sobre a imagem", () => {
     render(<CropInForm />);
 
     const mark = area().querySelector<HTMLElement>("span");
-    expect(Number.parseFloat(mark?.style.left ?? "")).toBeCloseTo(20);
-    expect(Number.parseFloat(mark?.style.top ?? "")).toBeCloseTo(10);
-    expect(Number.parseFloat(mark?.style.width ?? "")).toBeCloseTo(50);
-    expect(Number.parseFloat(mark?.style.height ?? "")).toBeCloseTo(30);
+    expect(mark?.style.left).toBe("20%");
+    expect(mark?.style.top).toBe("10%");
+    expect(mark?.style.width).toBe("50%");
+    expect(mark?.style.height).toBe("30%");
   });
 
   it("é descrita pelo recorte atual e pela ajuda do tamanho guardado", () => {
