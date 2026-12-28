@@ -372,7 +372,7 @@ describe("pickGoal (AC-10, AC-11, § 5.3)", () => {
     expect(view.kind === "active" && view.goal.endsOn).toBe("2026-10-31");
   });
 
-  it("with none active, the last settled in the last 7 days of the store, never a cancelled one", () => {
+  it("with none active, of those settled in the last 7 days of the store the one whose period ends last, never a cancelled one", () => {
     const settled = goal({
       achievedValue: "1200.00",
       endsOn: "2026-09-30",

@@ -71,6 +71,7 @@ import {
   heldRowBalance,
   heldRowBusy,
   heldRowGone,
+  heldRowFromServer,
   heldRowRead,
   heldRowSuperseded,
   keepsHeldRow,
@@ -89,6 +90,7 @@ import {
   readStockLinkSearch,
   readStockReturn,
   type StockAttentionLink,
+  stockCostUnavailable,
   type StockFilters,
   type StockMoreView,
   type StockListState,
@@ -447,6 +449,8 @@ function hasFocusableControl(
 }
 
 interface KeptStockRowInput {
+  /** The rows of the list have no cost: no connection, or still the device's copy. */
+  costUnavailable: boolean;
   /** The search and filters as the inputs show them; the list may still be read for others. */
   filters: StockFilters;
   local: LocalWorkspace | null;
@@ -464,6 +468,7 @@ interface KeptStockRowInput {
  * element by key in both places, so the panel is not mounted again and keeps what it holds.
  */
 function useKeptStockRow({
+  costUnavailable,
   filters,
   local,
   lowStockThreshold,
@@ -476,8 +481,8 @@ function useKeptStockRow({
 }: KeptStockRowInput) {
   const filtersRef = useRef(filters);
   filtersRef.current = filters;
-  const offlineRef = useRef(offline);
-  offlineRef.current = offline;
+  const costUnavailableRef = useRef(costUnavailable);
+  costUnavailableRef.current = costUnavailable;
   const openEntry = state.entries.find(
     (entry) => entry.variantId === open?.held?.entry.variantId
   );
@@ -486,7 +491,7 @@ function useKeptStockRow({
       setOpen((current) =>
         withHeldRow(current, (held) =>
           held.entry.variantId === openEntry.variantId
-            ? heldRowRead(held, openEntry, offlineRef.current)
+            ? heldRowRead(held, openEntry, costUnavailableRef.current)
             : held
         )
       );
@@ -508,12 +513,12 @@ function useKeptStockRow({
     }
   }, [gone, setOpen]);
   const handleKeptRead = useCallback(
-    (entry: InventoryBalanceEntryReadModel, costUnavailable: boolean) =>
+    (entry: InventoryBalanceEntryReadModel, readFromDevice: boolean) =>
       setOpen((current) =>
         withHeldRow(current, (held) =>
           held.entry.variantId === entry.variantId
             ? // the read of one variant carries no cover: the one the row had stays
-              heldRowRead(held, { ...held.entry, ...entry }, costUnavailable)
+              heldRowRead(held, { ...held.entry, ...entry }, readFromDevice)
             : held
         )
       ),
@@ -719,7 +724,13 @@ function InventoryScreen({ opening, rememberOnLink }: InventoryScreenProps) {
     }
   }, [entryFromSale, entryLink]);
   const today = useStoreToday(organization.timezone);
-  const view = stockListView(state, filters, offline, lowStockThreshold);
+  const costUnavailable = stockCostUnavailable(state, offline);
+  const view = stockListView(
+    state,
+    filters,
+    costUnavailable,
+    lowStockThreshold
+  );
   const {
     framedState,
     handleBusyChange,
@@ -729,6 +740,7 @@ function InventoryScreen({ opening, rememberOnLink }: InventoryScreenProps) {
     panelMounted,
     shownRows,
   } = useKeptStockRow({
+    costUnavailable,
     filters,
     local: offlineWorkspace,
     lowStockThreshold,
@@ -788,7 +800,7 @@ function InventoryScreen({ opening, rememberOnLink }: InventoryScreenProps) {
     }
     return more.refreshing && !offline
       ? LIST_REFRESHING_TEXT
-      : stockCountText(state, filters, offline);
+      : stockCountText(state, filters, costUnavailable);
   })();
 
   const handleQuery = useCallback(
@@ -813,12 +825,12 @@ function InventoryScreen({ opening, rememberOnLink }: InventoryScreenProps) {
       }
       setOpen({
         action: stockAction,
-        held: stockHeldRow(entry, offline),
+        held: stockHeldRow(entry, costUnavailable),
         standalone: false,
-        target: stockTarget(entry, { costUnavailable: offline }),
+        target: stockTarget(entry, { costUnavailable }),
       });
     },
-    [offline, state]
+    [costUnavailable, state]
   );
   const handleClose = useCallback(() => {
     const current = open;
@@ -1027,6 +1039,7 @@ function InventoryScreen({ opening, rememberOnLink }: InventoryScreenProps) {
                   onInformCost={handleInformCost}
                   onReloadList={reload}
                   organizationId={organizationId}
+                  serverEntry={heldRowFromServer(open.held, offline)}
                   target={open.target}
                   today={today}
                 />

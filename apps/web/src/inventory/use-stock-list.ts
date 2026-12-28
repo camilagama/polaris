@@ -132,7 +132,8 @@ export function useStockList(
               current,
               { entries, nextCursor: null },
               listKey,
-              effective
+              effective,
+              true
             )
           );
           settleWaiters(true);

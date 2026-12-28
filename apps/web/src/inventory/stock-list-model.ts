@@ -182,6 +182,8 @@ export interface StockListState {
   entries: InventoryBalanceEntryReadModel[];
   /** A failed first load; a showing list keeps `moreError` instead. */
   error: string | null;
+  /** The rows on screen are the device's copy, which never has the cost (ADR 0031), even after the connection is back. */
+  fromDevice: boolean;
   /** The filter the rows on screen were read for; `null` while no first page has arrived. */
   listKey: string | null;
   loadingMore: boolean;
@@ -239,7 +241,7 @@ function fromCore(
 }
 
 export function initialStockListState(): StockListState {
-  return fromCore({ readFilters: null }, initialPagedList());
+  return fromCore({ fromDevice: false, readFilters: null }, initialPagedList());
 }
 
 /** Starts a (re)load of the first page; a showing list stays visible. */
@@ -252,7 +254,8 @@ export function stockLoaded(
   state: StockListState,
   page: StockPage,
   listKey: string,
-  readFilters: StockFilters | null
+  readFilters: StockFilters | null,
+  fromDevice = false
 ): StockListState {
   return {
     ...fromCore(
@@ -263,6 +266,7 @@ export function stockLoaded(
         listKey
       )
     ),
+    fromDevice,
     readFilters,
   };
 }
@@ -285,6 +289,14 @@ export function stockLoadFailed(
       listKey
     )
   );
+}
+
+/** The server may still be answering after the connection is back, or fail to: the device's rows stay without cost. */
+export function stockCostUnavailable(
+  state: StockListState,
+  offline: boolean
+): boolean {
+  return offline || state.fromDevice;
 }
 
 /** Only the next page of the list on screen, and only when that list was read for the filter in force. */

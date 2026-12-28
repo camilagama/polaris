@@ -35,6 +35,7 @@ import { browserStorage } from "../lib/current-organization-model";
 import { calendarDayInTimezone } from "../lib/dates";
 import type { StoredPeriodSummary } from "../lib/period-summary-cache";
 import { copyShownText } from "../lib/read-wait-text";
+import { REFRESH_FAILED_TEXT } from "../lib/refresh-failed-text";
 import { RETRY_TEXT } from "../lib/retry-text";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { OFFLINE_RUNTIME_ENABLED } from "../offline/runtime/enabled";
@@ -115,8 +116,6 @@ import { useHomePeriod } from "./use-home-period";
  */
 
 const REFRESHING_TEXT = "Atualizando…";
-const REFRESH_FAILED_TEXT =
-  "Não foi possível atualizar. O que está na tela pode estar desatualizado.";
 
 /**
  * "Atualizar" of the Início: reads every block again, past the copy of the day. While it reads, and without a

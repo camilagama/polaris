@@ -30,6 +30,9 @@ export interface SaleCustomerLinkChange {
 export const VALUES_UNCHANGED_NOTE =
   "Associar um cliente não altera os valores da venda: itens, preços, ajustes, pagamento e estoque continuam como foram confirmados.";
 
+/** The reason an action of the sale is off while the tab does not reach the server. */
+export const OFFLINE_REASON = "Precisa de conexão";
+
 export const actionButtonLabels: Readonly<Record<LinkAction, string>> = {
   assign: "Associar cliente",
   reassign: "Trocar cliente",
