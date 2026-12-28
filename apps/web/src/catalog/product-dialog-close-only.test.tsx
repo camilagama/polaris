@@ -110,10 +110,10 @@ describe("rodapé só com Fechar", () => {
     expect(onDismiss).not.toHaveBeenCalled();
   });
 
-  it("sem conexão, não diz que não dá para salvar", () => {
+  it("sem conexão na aba Variantes, diz que não dá para salvar", () => {
     renderDialog({ isOffline: true });
     expect(footerClose()).toBeTruthy();
-    expect(screen.queryByText(OFFLINE_LINE)).toBeNull();
+    expect(screen.getByText(OFFLINE_LINE)).toBeTruthy();
   });
 
   it("sem conexão na aba Dados, a linha e os dois botões ficam", () => {

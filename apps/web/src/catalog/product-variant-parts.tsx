@@ -18,6 +18,7 @@ import { Button } from "@/ui/button";
 import { FieldError } from "@/ui/field";
 import { ResultAlert } from "@/ui/result-notice";
 import { SUPPORT_CLASS } from "@/ui/title-class";
+import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import {
   controlPressed,
@@ -27,6 +28,25 @@ import {
 /* The two sections of the variants panel that save one value per variant (the SKU and the list price) draw the
    same three things: a block with a title and a sentence, a form of one field per variant with the one button
    that saves the section, and the line that says how the save went. */
+
+/** The line over the footer of the product dialog that says, without a connection, why its buttons are off. */
+export const PRODUCT_OFFLINE_REASON_ID = "product-dialog-offline-reason";
+
+/** The submit of a form of the variants: without a connection neither its button nor Enter in a field sends. */
+export function useOnlineSubmit(
+  online: boolean,
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void
+) {
+  return useCallback(
+    (event: FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      if (online) {
+        onSubmit(event);
+      }
+    },
+    [online, onSubmit]
+  );
+}
 
 interface VariantSectionProps {
   children: ReactNode;
@@ -72,6 +92,8 @@ interface VariantSaveFormProps {
   buttonLabel: string;
   children: ReactNode;
   disabled: boolean;
+  /** Without a connection the button is off, reading the line of the dialog, and nothing is sent. */
+  online?: boolean;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }
 
@@ -84,15 +106,19 @@ export function VariantSaveForm({
   buttonLabel,
   children,
   disabled,
+  online = true,
   onSubmit,
 }: VariantSaveFormProps) {
+  const handleSubmit = useOnlineSubmit(online, onSubmit);
   return (
-    <form className="grid gap-3" noValidate onSubmit={onSubmit}>
+    <form className="grid gap-3" noValidate onSubmit={handleSubmit}>
       {children}
       <div className="flex justify-end">
         <Button
           aria-describedby={blockedBy}
           aria-disabled={blockedBy === undefined ? undefined : true}
+          // after the field's reason: without a connection its line is the one read
+          {...connectionControlProps(online, PRODUCT_OFFLINE_REASON_ID)}
           disabled={disabled}
           size="sm"
           type="submit"

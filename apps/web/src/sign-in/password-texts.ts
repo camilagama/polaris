@@ -163,6 +163,7 @@ export const RESET_TITLE = "Nova senha";
 export const RESET_PAGE_TITLE = "Nova senha";
 export const RESET_BUTTON = "Trocar senha";
 export const RESET_BUTTON_PENDING = "Trocando…";
+export const RESET_OFFLINE = "Sem conexão. Conecte-se para trocar a senha.";
 export const RESET_DONE = "Senha trocada. Entre com a nova senha.";
 export const RESET_LINK_INVALID =
   "Este link venceu ou já foi usado. Peça outro.";
