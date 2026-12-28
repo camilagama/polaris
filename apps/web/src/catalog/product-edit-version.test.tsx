@@ -84,7 +84,7 @@ const winter: CategoryReadModel = {
   updatedAt: "2026-10-14T12:00:00.000Z",
 };
 
-// the server: every write of a product takes the version it was made on and moves it by one, and trims the texts
+// the server: a write takes the version it was made on; one that changes something moves it by one; texts are trimmed
 let jacket = product(1, "Jaqueta");
 let shirt = product(2, "Camisa");
 
@@ -136,7 +136,10 @@ function lifecycle(
   }
   return {
     changed: true,
-    product: write(input.id, input.expectedVersion, { status }),
+    product: write(input.id, input.expectedVersion, {
+      archivedAt: status === "archived" ? "2026-10-15T12:00:00.000Z" : null,
+      status,
+    }),
   };
 }
 
@@ -165,6 +168,7 @@ interface VariantInput {
   productId: string;
 }
 
+/** Only for writes that change the variant: these tests send no other. */
 const writeVariant = ({ expectedVersion, productId }: VariantInput) =>
   new Promise((resolve) => {
     const written = write(productId, expectedVersion);
@@ -191,14 +195,22 @@ const writeData = ({
   name,
 }: UpdateInput) =>
   new Promise((resolve) => {
-    resolve({
-      changed: true,
-      product: write(id, expectedVersion, {
-        categoryId,
-        description: description?.trim() || null,
-        name: name.trim(),
-      }),
-    });
+    const row = rowOf(id);
+    const data = {
+      categoryId,
+      description: description?.trim() || null,
+      name: name.trim(),
+    };
+    const unchanged =
+      expectedVersion === row.version &&
+      data.categoryId === row.categoryId &&
+      data.description === row.description &&
+      data.name === row.name;
+    resolve(
+      unchanged
+        ? { changed: false, product: row }
+        : { changed: true, product: write(id, expectedVersion, data) }
+    );
   });
 
 /** The next save of the data is written and its answer never comes. */
@@ -264,7 +276,7 @@ async function save(user: User) {
 }
 
 /** The save went out and its failure is over: the button is back. */
-async function saveWithoutAnswer(user: User, call: number) {
+async function saveAndFail(user: User, call: number) {
   await save(user);
   await waitFor(() => expect(update).toHaveBeenCalledTimes(call));
   await screen.findByRole("button", { name: "Salvar alterações" });
@@ -343,7 +355,7 @@ describe("o salvar sem resposta", () => {
     const user = renderPage();
     await openProduct(user);
     await typeName(user, "Casaco ");
-    await saveWithoutAnswer(user, 1);
+    await saveAndFail(user, 1);
     await listShows("Casaco");
 
     await save(user);
@@ -357,7 +369,7 @@ describe("o salvar sem resposta", () => {
     const user = renderPage();
     await openProduct(user);
     await typeName(user, "Casaco");
-    await saveWithoutAnswer(user, 1);
+    await saveAndFail(user, 1);
     move(jacket.id, { categoryId: winter.id, name: "Casaco" });
 
     await save(user);
@@ -371,7 +383,7 @@ describe("o salvar sem resposta", () => {
     const user = renderPage();
     await openProduct(user);
     await typeName(user, "Casaco");
-    await saveWithoutAnswer(user, 1);
+    await saveAndFail(user, 1);
     move(jacket.id);
 
     await save(user);
@@ -384,7 +396,7 @@ describe("o salvar sem resposta", () => {
     const user = renderPage();
     await openProduct(user);
     await typeName(user, "Casaco");
-    await saveWithoutAnswer(user, 1);
+    await saveAndFail(user, 1);
     await savePrice(user, "10");
     await waitFor(() => expect(jacket.version).toBe(3));
     await saveSku(user, "CAS-1");
@@ -401,7 +413,7 @@ describe("o salvar sem resposta", () => {
     const user = renderPage();
     await openProduct(user);
     await typeName(user, "Casaco");
-    await saveWithoutAnswer(user, 1);
+    await saveAndFail(user, 1);
     await savePrice(user, "10");
     await waitFor(() => expect(jacket.version).toBe(2));
     move(jacket.id, { name: "Casaco" });
@@ -436,7 +448,7 @@ describe("o salvar sem resposta", () => {
     const user = renderPage();
     await openProduct(user);
     await typeName(user, "Casaco");
-    await saveWithoutAnswer(user, 1);
+    await saveAndFail(user, 1);
     await listShows("Casaco");
     productList.mockRejectedValueOnce(refusal("BAD_REQUEST", 400));
 
@@ -451,7 +463,7 @@ describe("o salvar sem resposta", () => {
     const user = renderPage();
     await openProduct(user);
     await typeName(user, "Casaco");
-    await saveWithoutAnswer(user, 1);
+    await saveAndFail(user, 1);
     await listShows("Casaco");
     // the other device writes between the read before the second send and its arrival
     update.mockImplementationOnce(async (input: UpdateInput) => {
@@ -489,7 +501,7 @@ describe("o que não é escrita desta janela", () => {
     const user = renderPage();
     await openProduct(user);
     await typeName(user, "Casaco");
-    await saveWithoutAnswer(user, 1);
+    await saveAndFail(user, 1);
     await closeByEsc(user);
     await openProduct(user, "Camisa");
     move(shirt.id, { name: "Regata" });
@@ -531,7 +543,7 @@ describe("a releitura depois de uma recusa", () => {
     await openProduct(user);
     await typeName(user, "Parka");
     move(jacket.id, { name: "Casaco" });
-    await saveWithoutAnswer(user, 1);
+    await saveAndFail(user, 1);
 
     await save(user);
 
@@ -553,7 +565,11 @@ describe("a releitura depois de uma recusa", () => {
   });
 
   it("de um produto arquivado mostra o nome trocado e o salvar seguinte conclui", async () => {
-    jacket = { ...jacket, status: "archived" };
+    jacket = {
+      ...jacket,
+      archivedAt: "2026-10-15T12:00:00.000Z",
+      status: "archived",
+    };
     const user = renderPage();
     await user.click(await screen.findByRole("tab", { name: ARCHIVED_TAB }));
     await openProduct(user);

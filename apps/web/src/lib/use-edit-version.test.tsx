@@ -151,7 +151,10 @@ beforeEach(() => {
   }));
   api.renameCategory.mockImplementation(async (input) => renameRow(input));
   api.archiveCategory.mockImplementation(async (input) =>
-    write(input.expectedVersion, { status: "archived" })
+    write(input.expectedVersion, {
+      archivedAt: "2026-01-02T00:00:00.000Z",
+      status: "archived",
+    })
   );
 });
 
