@@ -35,6 +35,7 @@ import { SegmentedFilter } from "@/ui/segmented-filter";
 import { StatusLine } from "@/ui/status-line";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { useGuardedDialog } from "@/ui/use-guarded-dialog";
+import { useStepClicks } from "@/ui/use-step-clicks";
 import { OfflineNotice } from "../../app-shell/offline-notice";
 import {
   downloadCsv,
@@ -140,6 +141,8 @@ function FileStep({
   reading,
 }: FileStepProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  // "Voltar" of the preview stands where "Cancelar" comes to be
+  const { onPurpose } = useStepClicks({ newStep: true });
   const handlePick = useCallback(() => inputRef.current?.click(), []);
   const handleChange = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
@@ -159,7 +162,12 @@ function FileStep({
       bodyRef={bodyRef}
       footer={
         <>
-          <Button onClick={onCancel} size="xl" type="button" variant="outline">
+          <Button
+            {...onPurpose(onCancel)}
+            size="xl"
+            type="button"
+            variant="outline"
+          >
             Cancelar
           </Button>
           <div className="grid gap-1.5 md:justify-items-end">
@@ -313,6 +321,7 @@ function PreviewStep({
   online,
   plan,
 }: PreviewStepProps) {
+  const { onPurpose } = useStepClicks({ newStep: true });
   const rows = useMemo(() => customerPreviewRows(plan), [plan]);
   const counts = useMemo(() => {
     const found = new Map<Filter, number>([["all", rows.length]]);
@@ -343,7 +352,7 @@ function PreviewStep({
           <Button
             aria-describedby={off ? offReason : undefined}
             aria-disabled={off || undefined}
-            onClick={off ? undefined : onConfirm}
+            {...(off ? undefined : onPurpose(onConfirm))}
             size="xl"
             type="button"
           >
