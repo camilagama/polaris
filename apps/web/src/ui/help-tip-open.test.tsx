@@ -95,7 +95,7 @@ describe("HelpTip aberto", () => {
 });
 
 describe("HelpTip com o mouse parado em cima", () => {
-  it("não abre: só por clique, toque, Enter ou Espaço", async () => {
+  it("não abre", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const button = mount();
 
