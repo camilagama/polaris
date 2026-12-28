@@ -27,6 +27,7 @@ import {
   categoryActionNotice,
   categoryErrorMessage,
   categoryErrorRereadsList,
+  categoryRefusalIsFinal,
   categoryRefusalMessage,
   categoryWriteInDoubt,
   type CategoryFailure,
@@ -154,7 +155,12 @@ export function CategoriesPage() {
     setRenameDraftOf((of) => (of === categoryId ? null : of));
   }, []);
   const refusalMessage = useCallback(
-    async (cause: unknown, action: CategoryFailure, categoryId?: string) => {
+    async (
+      cause: unknown,
+      action: CategoryFailure,
+      categoryId?: string,
+      categoryName?: string
+    ) => {
       if (categoryWriteInDoubt(cause)) {
         // the sentence does not depend on the read, which retries for seconds when the server keeps failing
         setLoadError(null);
@@ -162,7 +168,7 @@ export function CategoriesPage() {
         return categoryErrorMessage(cause, action);
       }
       if (!categoryErrorRereadsList(cause)) {
-        return categoryErrorMessage(cause, action);
+        return categoryErrorMessage(cause, action, categoryName);
       }
       if (categoryId) {
         forgetDraftOf(categoryId);
@@ -295,7 +301,13 @@ export function CategoriesPage() {
         }
         refresh();
       } catch (cause: unknown) {
-        setError(await refusalMessage(cause, action, category.id));
+        setError(
+          await refusalMessage(cause, action, category.id, category.name)
+        );
+        if (action === "delete" && categoryRefusalIsFinal(cause)) {
+          // only its own: the person may have opened another row's meanwhile
+          setPendingDeleteId((id) => (id === category.id ? null : id));
+        }
       } finally {
         setPendingAction(null);
         focusFeedback();

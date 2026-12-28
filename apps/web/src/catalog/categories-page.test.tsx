@@ -734,7 +734,7 @@ describe("a category that changed in another place", () => {
 
     expect(
       await screen.findByText(
-        "Há produtos nesta categoria, e os excluídos também contam. Troque a categoria deles ou deixe esta arquivada."
+        "“Camisetas” não pode ser excluída: há produtos nela, e os excluídos também contam. Se não der para trocar a categoria deles, deixe-a arquivada."
       )
     ).toBeTruthy();
     expect(list).toHaveBeenCalledTimes(1);
@@ -760,11 +760,14 @@ describe("a category that changed in another place", () => {
 
     expect(
       await screen.findByText(
-        "Há produtos nesta categoria, e os excluídos também contam. Troque a categoria deles ou deixe esta arquivada."
+        "“Camisetas” não pode ser excluída: há produtos nela, e os excluídos também contam. Se não der para trocar a categoria deles, deixe-a arquivada."
       )
     ).toBeTruthy();
     expect(
-      screen.getByRole("button", { name: "Manter categoria" })
+      screen.queryByRole("button", { name: "Manter categoria" })
+    ).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Mais ações para Camisetas" })
     ).toBeTruthy();
     expect(list).toHaveBeenCalledTimes(2);
   });

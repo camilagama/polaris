@@ -11,6 +11,8 @@ import {
 import { TextLink } from "@/ui/text-link";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { navigateInApp } from "../app-shell/address";
+import { legacyAddress } from "../app-shell/navigation-model";
+import { PHONE_QUERY } from "../lib/breakpoints";
 import { isPlainClick } from "../lib/plain-click";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import {
@@ -27,6 +29,23 @@ function openUnknownCostStock(event: MouseEvent<HTMLAnchorElement>) {
   }
   event.preventDefault();
   navigateInApp(UNKNOWN_COST_STOCK_HREF);
+}
+
+const PAYMENT_METHODS_HREF = "/payment-profiles";
+
+function openPaymentMethods(event: MouseEvent<HTMLAnchorElement>) {
+  if (!isPlainClick(event)) {
+    return;
+  }
+  event.preventDefault();
+  // an old address is rewritten only on a load of the page: a click that stays in the app goes where it leads
+  const tabAddress = legacyAddress(
+    PAYMENT_METHODS_HREF,
+    "",
+    "",
+    window.matchMedia(PHONE_QUERY).matches
+  );
+  navigateInApp(tabAddress ?? PAYMENT_METHODS_HREF);
 }
 
 /**
@@ -48,6 +67,14 @@ export function QualityBanner({
   const offersStock = liveFigures && quality.missing.includes("unknown_cost");
   const stockFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
     offersStock,
+    title
+  );
+  const offersPaymentMethods =
+    liveFigures &&
+    (quality.missing.includes("unknown_processing_fee") ||
+      quality.missing.includes("unknown_anticipation_fee"));
+  const paymentMethodsFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    offersPaymentMethods,
     title
   );
   return (
@@ -96,6 +123,24 @@ export function QualityBanner({
                       onFocus={stockFocus.onFocus}
                     >
                       Ver estoque sem custo
+                    </TextLink>
+                  </>
+                ) : null}
+                {offersPaymentMethods ? (
+                  <>
+                    <p>
+                      Taxa cadastrada agora vale só para as próximas vendas:
+                      escolha a forma de receber ao vender. Onde não há taxa,
+                      como no dinheiro, informe “Nenhuma”.
+                    </p>
+                    <TextLink
+                      className="w-fit"
+                      href={PAYMENT_METHODS_HREF}
+                      onBlur={paymentMethodsFocus.onBlur}
+                      onClick={openPaymentMethods}
+                      onFocus={paymentMethodsFocus.onFocus}
+                    >
+                      Ver formas de receber
                     </TextLink>
                   </>
                 ) : null}
