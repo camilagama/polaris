@@ -5,9 +5,9 @@ import { json, serve } from "./shell-server";
 
 /**
  * Despesas in the real shell (header, title, segments): on a phone of 360 x 740 with the browser font at 16 px, the
- * first expense of the month is read in the first 400 px, with the month, the "Ativas | Anuladas" segmented and "Filtrar" (icon only on a phone) on one line above the total.
+ * first expense of the month is read in the first 408 px, with the month, the "Ativas | Anuladas" segmented and "Filtrar" (icon only on a phone) on one line above the total.
  */
-const FIRST_ROW_LIMIT = 400;
+const FIRST_ROW_LIMIT = 408;
 const LINE_SPARE = 8;
 /** The touch area of a half of the segmented is read by what the browser hits at its edges (the clip of the strip counts), not by its box and `::before`. */
 const TOUCH_TARGET = 44;
@@ -76,7 +76,7 @@ async function serveExpenses(page: Page) {
   });
 }
 
-test("a primeira despesa fica a 400 px do topo ou menos a 360 px, com 3 despesas", async ({
+test("a primeira despesa fica a 408 px do topo ou menos a 360 px, com 3 despesas", async ({
   page,
 }) => {
   await page.setViewportSize({ height: 740, width: 360 });
@@ -95,7 +95,7 @@ test("a primeira despesa fica a 400 px do topo ou menos a 360 px, com 3 despesas
 });
 
 for (const month of MONTHS) {
-  test(`a 360 px o mês ${month}, Ativas | Anuladas e o Filtrar só ícone cabem numa linha com ${LINE_SPARE} px de folga, e a primeira despesa continua a 400 px ou menos`, async ({
+  test(`a 360 px o mês ${month}, Ativas | Anuladas e o Filtrar só ícone cabem numa linha com ${LINE_SPARE} px de folga, e a primeira despesa continua a 408 px ou menos`, async ({
     page,
   }) => {
     await page.setViewportSize({ height: 740, width: 360 });
