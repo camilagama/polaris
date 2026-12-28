@@ -178,6 +178,7 @@ interface KeptEntryRead {
 /**
  * Reads the kept variant again after each read of the list that does not bring it: its balance is what the person
  * checks before discarding a movement in doubt, so it cannot stay as it was when the row left the list.
+ * The link's panel reads its cost through here too, with no rows as `entries`: once each time `variantId` appears.
  */
 export function useReadKeptEntry({
   entries,

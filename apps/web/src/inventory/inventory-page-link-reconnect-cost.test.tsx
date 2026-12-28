@@ -170,7 +170,11 @@ afterEach(() => {
 });
 
 const page = (storeId = STORE) => (
-  <StaticOrganizationProvider organization={organization(storeId)}>
+  // keyed as the app's shell keys the screens: another store mounts them again
+  <StaticOrganizationProvider
+    key={storeId}
+    organization={organization(storeId)}
+  >
     <main id="conteudo" tabIndex={-1}>
       <InventoryPage />
     </main>
@@ -344,14 +348,12 @@ describe("o painel do link da venda aberto sem conexão", () => {
     expect(panel()).toBeNull();
   });
 
-  it("com a loja trocada antes de a leitura por id responder, a resposta não muda nada", async () => {
+  it("com a loja trocada antes de a leitura por id responder, a resposta não reabre o painel", async () => {
     const view = await openLinkOffline();
     await reconnectWithLaterPage(view);
-    const before = panel();
     view.rerender(page(OTHER_STORE));
     await settle("answer");
-    await settle("answer");
-    expect(panel()).toBe(before);
+    expect(panel()).toBeNull();
   });
 });
 
