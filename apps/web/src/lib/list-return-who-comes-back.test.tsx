@@ -78,7 +78,9 @@ describe("useListReturn: a quem a lista volta", () => {
     expect(storedText()).not.toContain(SEARCH);
   });
 
-  it("o servidor recusa com 403: nada volta e o texto some", async () => {
+  it("o servidor recusa com 403: nada volta e some o que as outras entradas guardaram", async () => {
+    await leftByTheList();
+    window.history.pushState(null, "", "/lista");
     await leftByTheList();
     answeredWith(403);
 
@@ -97,7 +99,7 @@ describe("useListReturn: a quem a lista volta", () => {
     expect(seen.current?.opening).toEqual(LEFT);
   });
 
-  it("página carregada de novo e sem resposta, sem ninguém conhecido: a lista volta", async () => {
+  it("voltar numa página recém-carregada, sem resposta e sem ninguém conhecido: a lista volta", async () => {
     await leftByTheList();
     lookup.forget();
     server.fetch.mockRejectedValue(new TypeError("Failed to fetch"));

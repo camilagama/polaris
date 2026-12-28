@@ -132,6 +132,8 @@ describe("o botão enquanto o diálogo carrega", () => {
         ?.innerHTML;
     const idle = icon();
 
+    expect(idle).toBeTruthy();
+
     view.rerender(header(true, noop));
 
     expect(icon()).toBeTruthy();
@@ -149,9 +151,10 @@ describe("Clientes: abrir e fechar a importação", () => {
     const message = await screen.findByText(
       "Não foi possível abrir a importação. Recarregue a página e tente novamente."
     );
-    await waitFor(() =>
-      expect(document.activeElement?.contains(message)).toBe(true)
-    );
+    await waitFor(() => {
+      expect(document.activeElement).not.toBe(document.body);
+      expect(document.activeElement?.contains(message)).toBe(true);
+    });
   });
 
   it("fechar sem cancelar guarda o arquivo escolhido para a próxima abertura", async () => {
