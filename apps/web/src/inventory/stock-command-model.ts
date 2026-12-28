@@ -1768,34 +1768,23 @@ const NOT_SENT_OFFLINE_TEXTS: Readonly<Record<StockAction, string>> = {
 /** The reason of the refusal that only holds until the connection is back. */
 const AWAITING_CONNECTION = "awaiting_connection";
 
-function refusedOffline(
-  state: StockCommandState,
-  reason: string | null
+/**
+ * Confirmed without a connection and nothing was sent: the same step waits for it. That is every movement with no copy
+ * on the device, and a cost even with one: it is never kept there to be sent later, because the balance it names could
+ * change meanwhile.
+ */
+export function stockAwaitsConnection(
+  state: StockCommandState
 ): StockCommandState {
   return {
     ...state,
     submission: {
-      failure: stockFailure(NOT_SENT_OFFLINE_TEXTS[state.action], { reason }),
+      failure: stockFailure(NOT_SENT_OFFLINE_TEXTS[state.action], {
+        reason: AWAITING_CONNECTION,
+      }),
       phase: "failed",
     },
   };
-}
-
-/**
- * The connection dropped while the cost panel was open: a cost is never kept on the device to be sent later (the
- * balance it names could change meanwhile), so nothing was sent and the panel says so.
- */
-export function costRefusedOffline(
-  state: StockCommandState
-): StockCommandState {
-  return refusedOffline(state, null);
-}
-
-/** Confirmed without a connection and with no copy on the device: nothing was sent, and the same step waits for it. */
-export function stockAwaitsConnection(
-  state: StockCommandState
-): StockCommandState {
-  return refusedOffline(state, AWAITING_CONNECTION);
 }
 
 export function isStockAwaitingConnection(state: StockCommandState): boolean {
