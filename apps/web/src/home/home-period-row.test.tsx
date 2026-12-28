@@ -110,7 +110,7 @@ describe("Início, o seletor de período", () => {
     { disabled: false, offline: false },
     { disabled: false, offline: true },
   ])(
-    "desligado só quando não há números ($disabled), com ou sem conexão (sem conexão: $offline)",
+    "desligado só quando não há números (sem números: $disabled, sem conexão: $offline)",
     ({ disabled, offline }) => {
       picker({ disabled, offline });
       expect(trigger().disabled).toBe(disabled);
@@ -120,8 +120,11 @@ describe("Início, o seletor de período", () => {
   it("o painel marca o período escolhido, e não outro", async () => {
     picker();
     await openOn("2026-09-01");
-    expect(shortcut("Mês passado").getAttribute("aria-pressed")).toBe("true");
-    expect(shortcut("Este mês").getAttribute("aria-pressed")).toBe("false");
+    expect(
+      screen
+        .getAllByRole("button", { pressed: true })
+        .map((element) => element.textContent)
+    ).toEqual(["Mês passado"]);
   });
 
   it("um atalho escolhido é entregue à página", async () => {

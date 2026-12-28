@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { LowerBlocks } from "./home-lower-blocks";
 
-/** The height each card keeps under the KPI cards when the connection goes and there is no copy. */
+/** Which cards under the KPI cards keep their height when the connection goes and there is no copy. */
 
 const NAMES = {
   chart: "Vendas por dia",
