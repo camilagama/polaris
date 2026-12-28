@@ -82,7 +82,6 @@ const winter: CategoryReadModel = {
   organizationId,
   status: "active",
   updatedAt: "2026-10-14T12:00:00.000Z",
-  version: 1,
 };
 
 // the server: every write of a product takes the version it was made on and moves it by one, and trims the texts
