@@ -75,9 +75,8 @@ async function openOn(iso: string) {
 
 /** What the screen reader reads after the name of a shortcut that is off. */
 const reasonOf = (name: string) =>
-  document.getElementById(
-    shortcut(name).getAttribute("aria-describedby") ?? ""
-  )?.textContent ?? null;
+  document.getElementById(shortcut(name).getAttribute("aria-describedby") ?? "")
+    ?.textContent ?? null;
 
 const press = (element: Element | null) =>
   act(() => {
