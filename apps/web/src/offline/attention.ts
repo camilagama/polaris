@@ -41,6 +41,7 @@ type AttentionCause =
   | "other"
   | "profile_changed"
   | "profile_unavailable"
+  | "sale_conflict"
   | "sale_too_old"
   | "session_changed"
   | "sku_conflict"
@@ -114,6 +115,7 @@ const DATA_CAUSES: Readonly<Record<string, AttentionCause>> = {
   payment_profile_unavailable: "profile_unavailable",
   product_deleted: "unavailable",
   product_id_conflict: "id_conflict",
+  sale_command_conflict: "sale_conflict",
   sale_occurred_too_old: "sale_too_old",
   sale_product_unavailable: "unavailable",
   sku_conflict: "sku_conflict",
@@ -129,8 +131,10 @@ const RESUBMITTABLE: ReadonlySet<AttentionCause> = new Set([
   "unavailable",
 ]);
 
-function causeOf(code: string): AttentionCause {
-  return ACCOUNT_CAUSES[code] ?? DATA_CAUSES[code] ?? "other";
+function causeOf(code: string, kind: AttentionItem["kind"]): AttentionCause {
+  const cause = ACCOUNT_CAUSES[code] ?? DATA_CAUSES[code] ?? "other";
+  // only a sale has the Histórico to be checked
+  return cause === "sale_conflict" && kind !== "sale" ? "other" : cause;
 }
 
 function kindOf(command: OutboxCommand): AttentionItem["kind"] | null {
@@ -432,6 +436,8 @@ export function detailOf(
       return "A forma de receber desta venda foi arquivada ou removida. Toque em Reenviar sem forma de receber (taxas e prazo ficam desconhecidos) ou descarte e refaça a venda com outra forma de receber.";
     case "command_too_old":
       return "Este registro tem mais de 90 dias, e o Polaris já não reconhece um reenvio. Confira se ele já entrou (vendas, estoque ou cadastro) e só então descarte.";
+    case "sale_conflict":
+      return "O Polaris já registrou uma venda com a identificação desta, com dados diferentes. Confira o Histórico antes de registrar qualquer coisa de novo. Se a venda já está lá, é só descartar esta.";
     case "sale_too_old":
       return "Esta venda é mais antiga que a janela de registros retroativos e não pode ser enviada como está. Registre a venda de outra forma e descarte esta.";
     case "entitlement_changed":
@@ -541,7 +547,7 @@ export function buildAttention(
       return [];
     }
     const code = command.rejection?.code ?? "rejected";
-    const cause = causeOf(code);
+    const cause = causeOf(code, kind);
     const isRedone = kind === "sale" && redone.has(command.commandId);
     const split = kind === "sale" ? splitSaleFacts(command) : null;
     const saleLines = kind === "sale" ? saleLinesOf(command) : null;
@@ -604,6 +610,10 @@ function saleDiscardWarning({ actions, cause, redone }: AttentionItem): string {
   // too old to resend, the server cannot tell whether it already got in
   if (cause === "command_too_old") {
     return "A venda será apagada deste aparelho e os itens não ficam guardados. Confirme só se ela já está no Histórico, se você já a registrou de novo ou se ela não aconteceu.";
+  }
+  // the server already holds a sale with this identification: registering again could record it twice
+  if (cause === "sale_conflict") {
+    return "A venda será apagada deste aparelho e os itens não ficam guardados. Confira o Histórico antes: se ela já está lá, não registre de novo.";
   }
   return REGISTER_AGAIN_CAUSES.has(cause)
     ? "A venda será apagada deste aparelho e os itens não ficam guardados. Se ela aconteceu, registre a venda de novo antes de descartar."
