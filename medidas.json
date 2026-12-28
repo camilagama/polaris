@@ -1,0 +1,2078 @@
+{
+ "diferencas": [],
+ "falhas": [],
+ "resultado": {
+  "antes reembolsar 360 claro": {
+   "rotulo": "Reembolsar R$ 49,90",
+   "classe": null,
+   "cores": {
+    "atras": [
+     244,
+     242,
+     239
+    ],
+    "fundo": [
+     23,
+     22,
+     19
+    ],
+    "texto": [
+     255,
+     255,
+     255
+    ],
+    "contraste": 18.09
+   },
+   "ordemTab": [
+    "cobranca-motivo",
+    "Reembolsar R$ 49,90",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Menu"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049374/billing/refund",
+     "corpo": "{\"commandId\":\"<uuid>\",\"expectedAmount\":\"49.90\",\"reason\":\"O dono pediu por e-mail.\"}"
+    }
+   ]
+  },
+  "antes reembolsar-tentar-de-novo 360 claro": {
+   "rotulo": "Tentar de novo (mesmo pedido)",
+   "classe": null,
+   "cores": {
+    "atras": [
+     244,
+     242,
+     239
+    ],
+    "fundo": [
+     23,
+     22,
+     19
+    ],
+    "texto": [
+     255,
+     255,
+     255
+    ],
+    "contraste": 18.09
+   },
+   "ordemTab": [
+    "cobranca-motivo",
+    "Tentar de novo (mesmo pedido)",
+    "Voltar",
+    "Reler a cobrança",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049374/billing/refund",
+     "corpo": "{\"commandId\":\"<uuid>\",\"expectedAmount\":\"49.90\",\"reason\":\"O dono pediu por e-mail.\"}"
+    }
+   ]
+  },
+  "antes cancelar-renovacao 360 claro": {
+   "rotulo": "Confirmar o cancelamento da renovação",
+   "classe": null,
+   "cores": {
+    "atras": [
+     244,
+     242,
+     239
+    ],
+    "fundo": [
+     23,
+     22,
+     19
+    ],
+    "texto": [
+     255,
+     255,
+     255
+    ],
+    "contraste": 18.09
+   },
+   "ordemTab": [
+    "cobranca-motivo",
+    "Confirmar o cancelamento da renovação",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Menu"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049374/billing/cancel-renewal",
+     "corpo": "{\"commandId\":\"<uuid>\",\"reason\":\"O dono pediu por e-mail.\"}"
+    }
+   ]
+  },
+  "antes agendar-apagamento 360 claro": {
+   "rotulo": "Agendar o apagamento da Loja Horizonte (…000161)",
+   "classe": null,
+   "cores": {
+    "atras": [
+     255,
+     255,
+     255
+    ],
+    "fundo": [
+     23,
+     22,
+     19
+    ],
+    "texto": [
+     255,
+     255,
+     255
+    ],
+    "contraste": 18.09
+   },
+   "ordemTab": [
+    "purge-nome",
+    "Agendar o apagamento da Loja Horizonte (…000161)",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Menu"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049376/purge",
+     "corpo": "{\"organizationId\":\"0199a0a0-0000-7000-8000-000000000161\"}"
+    }
+   ]
+  },
+  "antes encerrar-liberacao 360 claro": {
+   "rotulo": "Confirmar encerramento da liberação temporária",
+   "classe": null,
+   "cores": {
+    "atras": [
+     255,
+     255,
+     255
+    ],
+    "fundo": [
+     23,
+     22,
+     19
+    ],
+    "texto": [
+     255,
+     255,
+     255
+    ],
+    "contraste": 18.09
+   },
+   "ordemTab": [
+    "Confirmar encerramento da liberação temporária",
+    "Voltar",
+    "Atualizar liberações temporárias",
+    "Encerrar liberação temporária",
+    "Marcar como loja interna do Polaris",
+    "Desmarcar loja interna"
+   ],
+   "pedidos": [
+    {
+     "metodo": "DELETE",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049374/entitlement-grants/0199c0c0-0000-7000-8000-0000000000a1",
+     "corpo": null
+    }
+   ]
+  },
+  "antes dispensar-aviso 360 claro": {
+   "rotulo": "Confirmar dispensa do aviso",
+   "classe": null,
+   "cores": {
+    "atras": [
+     255,
+     255,
+     255
+    ],
+    "fundo": [
+     23,
+     22,
+     19
+    ],
+    "texto": [
+     255,
+     255,
+     255
+    ],
+    "contraste": 18.09
+   },
+   "ordemTab": [
+    "Confirmar dispensa do aviso",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Menu",
+    "PolarisADMIN"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049376/closure-notice/dismiss",
+     "corpo": "{\"organizationId\":\"0199a0a0-0000-7000-8000-000000000161\",\"reason\":\"owner_account_deleted\"}"
+    }
+   ]
+  },
+  "antes reemitir-aviso 360 claro": {
+   "rotulo": "Confirmar reemissão do aviso",
+   "classe": null,
+   "cores": {
+    "atras": [
+     255,
+     255,
+     255
+    ],
+    "fundo": [
+     23,
+     22,
+     19
+    ],
+    "texto": [
+     255,
+     255,
+     255
+    ],
+    "contraste": 18.09
+   },
+   "ordemTab": [
+    "Confirmar reemissão do aviso",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Menu",
+    "PolarisADMIN"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049376/closure-notice/reissue",
+     "corpo": "{\"organizationId\":\"0199a0a0-0000-7000-8000-000000000161\"}"
+    }
+   ]
+  },
+  "antes reembolsar 360 escuro": {
+   "rotulo": "Reembolsar R$ 49,90",
+   "classe": null,
+   "cores": {
+    "atras": [
+     47,
+     46,
+     44
+    ],
+    "fundo": [
+     233,
+     232,
+     228
+    ],
+    "texto": [
+     23,
+     22,
+     20
+    ],
+    "contraste": 14.75
+   },
+   "ordemTab": [
+    "cobranca-motivo",
+    "Reembolsar R$ 49,90",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Menu"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049374/billing/refund",
+     "corpo": "{\"commandId\":\"<uuid>\",\"expectedAmount\":\"49.90\",\"reason\":\"O dono pediu por e-mail.\"}"
+    }
+   ]
+  },
+  "antes reembolsar-tentar-de-novo 360 escuro": {
+   "rotulo": "Tentar de novo (mesmo pedido)",
+   "classe": null,
+   "cores": {
+    "atras": [
+     47,
+     46,
+     44
+    ],
+    "fundo": [
+     233,
+     232,
+     228
+    ],
+    "texto": [
+     23,
+     22,
+     20
+    ],
+    "contraste": 14.75
+   },
+   "ordemTab": [
+    "cobranca-motivo",
+    "Tentar de novo (mesmo pedido)",
+    "Voltar",
+    "Reler a cobrança",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049374/billing/refund",
+     "corpo": "{\"commandId\":\"<uuid>\",\"expectedAmount\":\"49.90\",\"reason\":\"O dono pediu por e-mail.\"}"
+    }
+   ]
+  },
+  "antes cancelar-renovacao 360 escuro": {
+   "rotulo": "Confirmar o cancelamento da renovação",
+   "classe": null,
+   "cores": {
+    "atras": [
+     47,
+     46,
+     44
+    ],
+    "fundo": [
+     233,
+     232,
+     228
+    ],
+    "texto": [
+     23,
+     22,
+     20
+    ],
+    "contraste": 14.75
+   },
+   "ordemTab": [
+    "cobranca-motivo",
+    "Confirmar o cancelamento da renovação",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Menu"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049374/billing/cancel-renewal",
+     "corpo": "{\"commandId\":\"<uuid>\",\"reason\":\"O dono pediu por e-mail.\"}"
+    }
+   ]
+  },
+  "antes agendar-apagamento 360 escuro": {
+   "rotulo": "Agendar o apagamento da Loja Horizonte (…000161)",
+   "classe": null,
+   "cores": {
+    "atras": [
+     31,
+     30,
+     28
+    ],
+    "fundo": [
+     233,
+     232,
+     228
+    ],
+    "texto": [
+     23,
+     22,
+     20
+    ],
+    "contraste": 14.75
+   },
+   "ordemTab": [
+    "purge-nome",
+    "Agendar o apagamento da Loja Horizonte (…000161)",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Menu"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049376/purge",
+     "corpo": "{\"organizationId\":\"0199a0a0-0000-7000-8000-000000000161\"}"
+    }
+   ]
+  },
+  "antes encerrar-liberacao 360 escuro": {
+   "rotulo": "Confirmar encerramento da liberação temporária",
+   "classe": null,
+   "cores": {
+    "atras": [
+     31,
+     30,
+     28
+    ],
+    "fundo": [
+     233,
+     232,
+     228
+    ],
+    "texto": [
+     23,
+     22,
+     20
+    ],
+    "contraste": 14.75
+   },
+   "ordemTab": [
+    "Confirmar encerramento da liberação temporária",
+    "Voltar",
+    "Atualizar liberações temporárias",
+    "Encerrar liberação temporária",
+    "Marcar como loja interna do Polaris",
+    "Desmarcar loja interna"
+   ],
+   "pedidos": [
+    {
+     "metodo": "DELETE",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049374/entitlement-grants/0199c0c0-0000-7000-8000-0000000000a1",
+     "corpo": null
+    }
+   ]
+  },
+  "antes dispensar-aviso 360 escuro": {
+   "rotulo": "Confirmar dispensa do aviso",
+   "classe": null,
+   "cores": {
+    "atras": [
+     31,
+     30,
+     28
+    ],
+    "fundo": [
+     233,
+     232,
+     228
+    ],
+    "texto": [
+     23,
+     22,
+     20
+    ],
+    "contraste": 14.75
+   },
+   "ordemTab": [
+    "Confirmar dispensa do aviso",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Menu",
+    "PolarisADMIN"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049376/closure-notice/dismiss",
+     "corpo": "{\"organizationId\":\"0199a0a0-0000-7000-8000-000000000161\",\"reason\":\"owner_account_deleted\"}"
+    }
+   ]
+  },
+  "antes reemitir-aviso 360 escuro": {
+   "rotulo": "Confirmar reemissão do aviso",
+   "classe": null,
+   "cores": {
+    "atras": [
+     31,
+     30,
+     28
+    ],
+    "fundo": [
+     233,
+     232,
+     228
+    ],
+    "texto": [
+     23,
+     22,
+     20
+    ],
+    "contraste": 14.75
+   },
+   "ordemTab": [
+    "Confirmar reemissão do aviso",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Menu",
+    "PolarisADMIN"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049376/closure-notice/reissue",
+     "corpo": "{\"organizationId\":\"0199a0a0-0000-7000-8000-000000000161\"}"
+    }
+   ]
+  },
+  "antes reembolsar 1280 claro": {
+   "rotulo": "Reembolsar R$ 49,90",
+   "classe": null,
+   "cores": {
+    "atras": [
+     244,
+     242,
+     239
+    ],
+    "fundo": [
+     23,
+     22,
+     19
+    ],
+    "texto": [
+     255,
+     255,
+     255
+    ],
+    "contraste": 18.09
+   },
+   "ordemTab": [
+    "cobranca-motivo",
+    "Reembolsar R$ 49,90",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Polaris"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049374/billing/refund",
+     "corpo": "{\"commandId\":\"<uuid>\",\"expectedAmount\":\"49.90\",\"reason\":\"O dono pediu por e-mail.\"}"
+    }
+   ]
+  },
+  "antes reembolsar-tentar-de-novo 1280 claro": {
+   "rotulo": "Tentar de novo (mesmo pedido)",
+   "classe": null,
+   "cores": {
+    "atras": [
+     244,
+     242,
+     239
+    ],
+    "fundo": [
+     23,
+     22,
+     19
+    ],
+    "texto": [
+     255,
+     255,
+     255
+    ],
+    "contraste": 18.09
+   },
+   "ordemTab": [
+    "cobranca-motivo",
+    "Tentar de novo (mesmo pedido)",
+    "Voltar",
+    "Reler a cobrança",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049374/billing/refund",
+     "corpo": "{\"commandId\":\"<uuid>\",\"expectedAmount\":\"49.90\",\"reason\":\"O dono pediu por e-mail.\"}"
+    }
+   ]
+  },
+  "antes cancelar-renovacao 1280 claro": {
+   "rotulo": "Confirmar o cancelamento da renovação",
+   "classe": null,
+   "cores": {
+    "atras": [
+     244,
+     242,
+     239
+    ],
+    "fundo": [
+     23,
+     22,
+     19
+    ],
+    "texto": [
+     255,
+     255,
+     255
+    ],
+    "contraste": 18.09
+   },
+   "ordemTab": [
+    "cobranca-motivo",
+    "Confirmar o cancelamento da renovação",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Polaris"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049374/billing/cancel-renewal",
+     "corpo": "{\"commandId\":\"<uuid>\",\"reason\":\"O dono pediu por e-mail.\"}"
+    }
+   ]
+  },
+  "antes agendar-apagamento 1280 claro": {
+   "rotulo": "Agendar o apagamento da Loja Horizonte (…000161)",
+   "classe": null,
+   "cores": {
+    "atras": [
+     255,
+     255,
+     255
+    ],
+    "fundo": [
+     23,
+     22,
+     19
+    ],
+    "texto": [
+     255,
+     255,
+     255
+    ],
+    "contraste": 18.09
+   },
+   "ordemTab": [
+    "purge-nome",
+    "Agendar o apagamento da Loja Horizonte (…000161)",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Polaris"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049376/purge",
+     "corpo": "{\"organizationId\":\"0199a0a0-0000-7000-8000-000000000161\"}"
+    }
+   ]
+  },
+  "antes encerrar-liberacao 1280 claro": {
+   "rotulo": "Confirmar encerramento da liberação temporária",
+   "classe": null,
+   "cores": {
+    "atras": [
+     255,
+     255,
+     255
+    ],
+    "fundo": [
+     23,
+     22,
+     19
+    ],
+    "texto": [
+     255,
+     255,
+     255
+    ],
+    "contraste": 18.09
+   },
+   "ordemTab": [
+    "Confirmar encerramento da liberação temporária",
+    "Voltar",
+    "Atualizar liberações temporárias",
+    "Encerrar liberação temporária",
+    "Marcar como loja interna do Polaris",
+    "Desmarcar loja interna"
+   ],
+   "pedidos": [
+    {
+     "metodo": "DELETE",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049374/entitlement-grants/0199c0c0-0000-7000-8000-0000000000a1",
+     "corpo": null
+    }
+   ]
+  },
+  "antes dispensar-aviso 1280 claro": {
+   "rotulo": "Confirmar dispensa do aviso",
+   "classe": null,
+   "cores": {
+    "atras": [
+     255,
+     255,
+     255
+    ],
+    "fundo": [
+     23,
+     22,
+     19
+    ],
+    "texto": [
+     255,
+     255,
+     255
+    ],
+    "contraste": 18.09
+   },
+   "ordemTab": [
+    "Confirmar dispensa do aviso",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Polaris",
+    "Início"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049376/closure-notice/dismiss",
+     "corpo": "{\"organizationId\":\"0199a0a0-0000-7000-8000-000000000161\",\"reason\":\"owner_account_deleted\"}"
+    }
+   ]
+  },
+  "antes reemitir-aviso 1280 claro": {
+   "rotulo": "Confirmar reemissão do aviso",
+   "classe": null,
+   "cores": {
+    "atras": [
+     255,
+     255,
+     255
+    ],
+    "fundo": [
+     23,
+     22,
+     19
+    ],
+    "texto": [
+     255,
+     255,
+     255
+    ],
+    "contraste": 18.09
+   },
+   "ordemTab": [
+    "Confirmar reemissão do aviso",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Polaris",
+    "Início"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049376/closure-notice/reissue",
+     "corpo": "{\"organizationId\":\"0199a0a0-0000-7000-8000-000000000161\"}"
+    }
+   ]
+  },
+  "antes reembolsar 1280 escuro": {
+   "rotulo": "Reembolsar R$ 49,90",
+   "classe": null,
+   "cores": {
+    "atras": [
+     47,
+     46,
+     44
+    ],
+    "fundo": [
+     233,
+     232,
+     228
+    ],
+    "texto": [
+     23,
+     22,
+     20
+    ],
+    "contraste": 14.75
+   },
+   "ordemTab": [
+    "cobranca-motivo",
+    "Reembolsar R$ 49,90",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Polaris"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049374/billing/refund",
+     "corpo": "{\"commandId\":\"<uuid>\",\"expectedAmount\":\"49.90\",\"reason\":\"O dono pediu por e-mail.\"}"
+    }
+   ]
+  },
+  "antes reembolsar-tentar-de-novo 1280 escuro": {
+   "rotulo": "Tentar de novo (mesmo pedido)",
+   "classe": null,
+   "cores": {
+    "atras": [
+     47,
+     46,
+     44
+    ],
+    "fundo": [
+     233,
+     232,
+     228
+    ],
+    "texto": [
+     23,
+     22,
+     20
+    ],
+    "contraste": 14.75
+   },
+   "ordemTab": [
+    "cobranca-motivo",
+    "Tentar de novo (mesmo pedido)",
+    "Voltar",
+    "Reler a cobrança",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049374/billing/refund",
+     "corpo": "{\"commandId\":\"<uuid>\",\"expectedAmount\":\"49.90\",\"reason\":\"O dono pediu por e-mail.\"}"
+    }
+   ]
+  },
+  "antes cancelar-renovacao 1280 escuro": {
+   "rotulo": "Confirmar o cancelamento da renovação",
+   "classe": null,
+   "cores": {
+    "atras": [
+     47,
+     46,
+     44
+    ],
+    "fundo": [
+     233,
+     232,
+     228
+    ],
+    "texto": [
+     23,
+     22,
+     20
+    ],
+    "contraste": 14.75
+   },
+   "ordemTab": [
+    "cobranca-motivo",
+    "Confirmar o cancelamento da renovação",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Polaris"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049374/billing/cancel-renewal",
+     "corpo": "{\"commandId\":\"<uuid>\",\"reason\":\"O dono pediu por e-mail.\"}"
+    }
+   ]
+  },
+  "antes agendar-apagamento 1280 escuro": {
+   "rotulo": "Agendar o apagamento da Loja Horizonte (…000161)",
+   "classe": null,
+   "cores": {
+    "atras": [
+     31,
+     30,
+     28
+    ],
+    "fundo": [
+     233,
+     232,
+     228
+    ],
+    "texto": [
+     23,
+     22,
+     20
+    ],
+    "contraste": 14.75
+   },
+   "ordemTab": [
+    "purge-nome",
+    "Agendar o apagamento da Loja Horizonte (…000161)",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Polaris"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049376/purge",
+     "corpo": "{\"organizationId\":\"0199a0a0-0000-7000-8000-000000000161\"}"
+    }
+   ]
+  },
+  "antes encerrar-liberacao 1280 escuro": {
+   "rotulo": "Confirmar encerramento da liberação temporária",
+   "classe": null,
+   "cores": {
+    "atras": [
+     31,
+     30,
+     28
+    ],
+    "fundo": [
+     233,
+     232,
+     228
+    ],
+    "texto": [
+     23,
+     22,
+     20
+    ],
+    "contraste": 14.75
+   },
+   "ordemTab": [
+    "Confirmar encerramento da liberação temporária",
+    "Voltar",
+    "Atualizar liberações temporárias",
+    "Encerrar liberação temporária",
+    "Marcar como loja interna do Polaris",
+    "Desmarcar loja interna"
+   ],
+   "pedidos": [
+    {
+     "metodo": "DELETE",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049374/entitlement-grants/0199c0c0-0000-7000-8000-0000000000a1",
+     "corpo": null
+    }
+   ]
+  },
+  "antes dispensar-aviso 1280 escuro": {
+   "rotulo": "Confirmar dispensa do aviso",
+   "classe": null,
+   "cores": {
+    "atras": [
+     31,
+     30,
+     28
+    ],
+    "fundo": [
+     233,
+     232,
+     228
+    ],
+    "texto": [
+     23,
+     22,
+     20
+    ],
+    "contraste": 14.75
+   },
+   "ordemTab": [
+    "Confirmar dispensa do aviso",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Polaris",
+    "Início"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049376/closure-notice/dismiss",
+     "corpo": "{\"organizationId\":\"0199a0a0-0000-7000-8000-000000000161\",\"reason\":\"owner_account_deleted\"}"
+    }
+   ]
+  },
+  "antes reemitir-aviso 1280 escuro": {
+   "rotulo": "Confirmar reemissão do aviso",
+   "classe": null,
+   "cores": {
+    "atras": [
+     31,
+     30,
+     28
+    ],
+    "fundo": [
+     233,
+     232,
+     228
+    ],
+    "texto": [
+     23,
+     22,
+     20
+    ],
+    "contraste": 14.75
+   },
+   "ordemTab": [
+    "Confirmar reemissão do aviso",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Polaris",
+    "Início"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049376/closure-notice/reissue",
+     "corpo": "{\"organizationId\":\"0199a0a0-0000-7000-8000-000000000161\"}"
+    }
+   ]
+  },
+  "depois reembolsar 360 claro": {
+   "rotulo": "Reembolsar R$ 49,90",
+   "classe": "destructive",
+   "cores": {
+    "atras": [
+     244,
+     242,
+     239
+    ],
+    "fundo": [
+     236,
+     220,
+     217
+    ],
+    "texto": [
+     165,
+     31,
+     30
+    ],
+    "contraste": 5.62
+   },
+   "ordemTab": [
+    "cobranca-motivo",
+    "Reembolsar R$ 49,90",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Menu"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049374/billing/refund",
+     "corpo": "{\"commandId\":\"<uuid>\",\"expectedAmount\":\"49.90\",\"reason\":\"O dono pediu por e-mail.\"}"
+    }
+   ]
+  },
+  "depois reembolsar-tentar-de-novo 360 claro": {
+   "rotulo": "Tentar de novo (mesmo pedido)",
+   "classe": "destructive",
+   "cores": {
+    "atras": [
+     244,
+     242,
+     239
+    ],
+    "fundo": [
+     236,
+     220,
+     217
+    ],
+    "texto": [
+     165,
+     31,
+     30
+    ],
+    "contraste": 5.62
+   },
+   "ordemTab": [
+    "cobranca-motivo",
+    "Tentar de novo (mesmo pedido)",
+    "Voltar",
+    "Reler a cobrança",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049374/billing/refund",
+     "corpo": "{\"commandId\":\"<uuid>\",\"expectedAmount\":\"49.90\",\"reason\":\"O dono pediu por e-mail.\"}"
+    }
+   ]
+  },
+  "depois cancelar-renovacao 360 claro": {
+   "rotulo": "Confirmar o cancelamento da renovação",
+   "classe": "destructive",
+   "cores": {
+    "atras": [
+     244,
+     242,
+     239
+    ],
+    "fundo": [
+     236,
+     220,
+     217
+    ],
+    "texto": [
+     165,
+     31,
+     30
+    ],
+    "contraste": 5.62
+   },
+   "ordemTab": [
+    "cobranca-motivo",
+    "Confirmar o cancelamento da renovação",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Menu"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049374/billing/cancel-renewal",
+     "corpo": "{\"commandId\":\"<uuid>\",\"reason\":\"O dono pediu por e-mail.\"}"
+    }
+   ]
+  },
+  "depois agendar-apagamento 360 claro": {
+   "rotulo": "Agendar o apagamento da Loja Horizonte (…000161)",
+   "classe": "destructive",
+   "cores": {
+    "atras": [
+     255,
+     255,
+     255
+    ],
+    "fundo": [
+     246,
+     232,
+     232
+    ],
+    "texto": [
+     165,
+     31,
+     30
+    ],
+    "contraste": 6.26
+   },
+   "ordemTab": [
+    "purge-nome",
+    "Agendar o apagamento da Loja Horizonte (…000161)",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Menu"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049376/purge",
+     "corpo": "{\"organizationId\":\"0199a0a0-0000-7000-8000-000000000161\"}"
+    }
+   ]
+  },
+  "depois encerrar-liberacao 360 claro": {
+   "rotulo": "Confirmar encerramento da liberação temporária",
+   "classe": "destructive",
+   "cores": {
+    "atras": [
+     255,
+     255,
+     255
+    ],
+    "fundo": [
+     246,
+     232,
+     232
+    ],
+    "texto": [
+     165,
+     31,
+     30
+    ],
+    "contraste": 6.26
+   },
+   "ordemTab": [
+    "Confirmar encerramento da liberação temporária",
+    "Voltar",
+    "Atualizar liberações temporárias",
+    "Encerrar liberação temporária",
+    "Marcar como loja interna do Polaris",
+    "Desmarcar loja interna"
+   ],
+   "pedidos": [
+    {
+     "metodo": "DELETE",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049374/entitlement-grants/0199c0c0-0000-7000-8000-0000000000a1",
+     "corpo": null
+    }
+   ]
+  },
+  "depois dispensar-aviso 360 claro": {
+   "rotulo": "Confirmar dispensa do aviso",
+   "classe": "destructive",
+   "cores": {
+    "atras": [
+     255,
+     255,
+     255
+    ],
+    "fundo": [
+     246,
+     232,
+     232
+    ],
+    "texto": [
+     165,
+     31,
+     30
+    ],
+    "contraste": 6.26
+   },
+   "ordemTab": [
+    "Confirmar dispensa do aviso",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Menu",
+    "PolarisADMIN"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049376/closure-notice/dismiss",
+     "corpo": "{\"organizationId\":\"0199a0a0-0000-7000-8000-000000000161\",\"reason\":\"owner_account_deleted\"}"
+    }
+   ]
+  },
+  "depois reemitir-aviso 360 claro": {
+   "rotulo": "Confirmar reemissão do aviso",
+   "classe": null,
+   "cores": {
+    "atras": [
+     255,
+     255,
+     255
+    ],
+    "fundo": [
+     23,
+     22,
+     19
+    ],
+    "texto": [
+     255,
+     255,
+     255
+    ],
+    "contraste": 18.09
+   },
+   "ordemTab": [
+    "Confirmar reemissão do aviso",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Menu",
+    "PolarisADMIN"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049376/closure-notice/reissue",
+     "corpo": "{\"organizationId\":\"0199a0a0-0000-7000-8000-000000000161\"}"
+    }
+   ]
+  },
+  "depois reembolsar 360 escuro": {
+   "rotulo": "Reembolsar R$ 49,90",
+   "classe": "destructive",
+   "cores": {
+    "atras": [
+     47,
+     46,
+     44
+    ],
+    "fundo": [
+     78,
+     61,
+     58
+    ],
+    "texto": [
+     252,
+     146,
+     138
+    ],
+    "contraste": 4.69
+   },
+   "ordemTab": [
+    "cobranca-motivo",
+    "Reembolsar R$ 49,90",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Menu"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049374/billing/refund",
+     "corpo": "{\"commandId\":\"<uuid>\",\"expectedAmount\":\"49.90\",\"reason\":\"O dono pediu por e-mail.\"}"
+    }
+   ]
+  },
+  "depois reembolsar-tentar-de-novo 360 escuro": {
+   "rotulo": "Tentar de novo (mesmo pedido)",
+   "classe": "destructive",
+   "cores": {
+    "atras": [
+     47,
+     46,
+     44
+    ],
+    "fundo": [
+     78,
+     61,
+     58
+    ],
+    "texto": [
+     252,
+     146,
+     138
+    ],
+    "contraste": 4.69
+   },
+   "ordemTab": [
+    "cobranca-motivo",
+    "Tentar de novo (mesmo pedido)",
+    "Voltar",
+    "Reler a cobrança",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049374/billing/refund",
+     "corpo": "{\"commandId\":\"<uuid>\",\"expectedAmount\":\"49.90\",\"reason\":\"O dono pediu por e-mail.\"}"
+    }
+   ]
+  },
+  "depois cancelar-renovacao 360 escuro": {
+   "rotulo": "Confirmar o cancelamento da renovação",
+   "classe": "destructive",
+   "cores": {
+    "atras": [
+     47,
+     46,
+     44
+    ],
+    "fundo": [
+     78,
+     61,
+     58
+    ],
+    "texto": [
+     252,
+     146,
+     138
+    ],
+    "contraste": 4.69
+   },
+   "ordemTab": [
+    "cobranca-motivo",
+    "Confirmar o cancelamento da renovação",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Menu"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049374/billing/cancel-renewal",
+     "corpo": "{\"commandId\":\"<uuid>\",\"reason\":\"O dono pediu por e-mail.\"}"
+    }
+   ]
+  },
+  "depois agendar-apagamento 360 escuro": {
+   "rotulo": "Agendar o apagamento da Loja Horizonte (…000161)",
+   "classe": "destructive",
+   "cores": {
+    "atras": [
+     31,
+     30,
+     28
+    ],
+    "fundo": [
+     64,
+     47,
+     44
+    ],
+    "texto": [
+     252,
+     146,
+     138
+    ],
+    "contraste": 5.79
+   },
+   "ordemTab": [
+    "purge-nome",
+    "Agendar o apagamento da Loja Horizonte (…000161)",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Menu"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049376/purge",
+     "corpo": "{\"organizationId\":\"0199a0a0-0000-7000-8000-000000000161\"}"
+    }
+   ]
+  },
+  "depois encerrar-liberacao 360 escuro": {
+   "rotulo": "Confirmar encerramento da liberação temporária",
+   "classe": "destructive",
+   "cores": {
+    "atras": [
+     31,
+     30,
+     28
+    ],
+    "fundo": [
+     64,
+     47,
+     44
+    ],
+    "texto": [
+     252,
+     146,
+     138
+    ],
+    "contraste": 5.79
+   },
+   "ordemTab": [
+    "Confirmar encerramento da liberação temporária",
+    "Voltar",
+    "Atualizar liberações temporárias",
+    "Encerrar liberação temporária",
+    "Marcar como loja interna do Polaris",
+    "Desmarcar loja interna"
+   ],
+   "pedidos": [
+    {
+     "metodo": "DELETE",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049374/entitlement-grants/0199c0c0-0000-7000-8000-0000000000a1",
+     "corpo": null
+    }
+   ]
+  },
+  "depois dispensar-aviso 360 escuro": {
+   "rotulo": "Confirmar dispensa do aviso",
+   "classe": "destructive",
+   "cores": {
+    "atras": [
+     31,
+     30,
+     28
+    ],
+    "fundo": [
+     64,
+     47,
+     44
+    ],
+    "texto": [
+     252,
+     146,
+     138
+    ],
+    "contraste": 5.79
+   },
+   "ordemTab": [
+    "Confirmar dispensa do aviso",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Menu",
+    "PolarisADMIN"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049376/closure-notice/dismiss",
+     "corpo": "{\"organizationId\":\"0199a0a0-0000-7000-8000-000000000161\",\"reason\":\"owner_account_deleted\"}"
+    }
+   ]
+  },
+  "depois reemitir-aviso 360 escuro": {
+   "rotulo": "Confirmar reemissão do aviso",
+   "classe": null,
+   "cores": {
+    "atras": [
+     31,
+     30,
+     28
+    ],
+    "fundo": [
+     233,
+     232,
+     228
+    ],
+    "texto": [
+     23,
+     22,
+     20
+    ],
+    "contraste": 14.75
+   },
+   "ordemTab": [
+    "Confirmar reemissão do aviso",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Menu",
+    "PolarisADMIN"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049376/closure-notice/reissue",
+     "corpo": "{\"organizationId\":\"0199a0a0-0000-7000-8000-000000000161\"}"
+    }
+   ]
+  },
+  "depois reembolsar 1280 claro": {
+   "rotulo": "Reembolsar R$ 49,90",
+   "classe": "destructive",
+   "cores": {
+    "atras": [
+     244,
+     242,
+     239
+    ],
+    "fundo": [
+     236,
+     220,
+     217
+    ],
+    "texto": [
+     165,
+     31,
+     30
+    ],
+    "contraste": 5.62
+   },
+   "ordemTab": [
+    "cobranca-motivo",
+    "Reembolsar R$ 49,90",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Polaris"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049374/billing/refund",
+     "corpo": "{\"commandId\":\"<uuid>\",\"expectedAmount\":\"49.90\",\"reason\":\"O dono pediu por e-mail.\"}"
+    }
+   ]
+  },
+  "depois reembolsar-tentar-de-novo 1280 claro": {
+   "rotulo": "Tentar de novo (mesmo pedido)",
+   "classe": "destructive",
+   "cores": {
+    "atras": [
+     244,
+     242,
+     239
+    ],
+    "fundo": [
+     236,
+     220,
+     217
+    ],
+    "texto": [
+     165,
+     31,
+     30
+    ],
+    "contraste": 5.62
+   },
+   "ordemTab": [
+    "cobranca-motivo",
+    "Tentar de novo (mesmo pedido)",
+    "Voltar",
+    "Reler a cobrança",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049374/billing/refund",
+     "corpo": "{\"commandId\":\"<uuid>\",\"expectedAmount\":\"49.90\",\"reason\":\"O dono pediu por e-mail.\"}"
+    }
+   ]
+  },
+  "depois cancelar-renovacao 1280 claro": {
+   "rotulo": "Confirmar o cancelamento da renovação",
+   "classe": "destructive",
+   "cores": {
+    "atras": [
+     244,
+     242,
+     239
+    ],
+    "fundo": [
+     236,
+     220,
+     217
+    ],
+    "texto": [
+     165,
+     31,
+     30
+    ],
+    "contraste": 5.62
+   },
+   "ordemTab": [
+    "cobranca-motivo",
+    "Confirmar o cancelamento da renovação",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Polaris"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049374/billing/cancel-renewal",
+     "corpo": "{\"commandId\":\"<uuid>\",\"reason\":\"O dono pediu por e-mail.\"}"
+    }
+   ]
+  },
+  "depois agendar-apagamento 1280 claro": {
+   "rotulo": "Agendar o apagamento da Loja Horizonte (…000161)",
+   "classe": "destructive",
+   "cores": {
+    "atras": [
+     255,
+     255,
+     255
+    ],
+    "fundo": [
+     246,
+     232,
+     232
+    ],
+    "texto": [
+     165,
+     31,
+     30
+    ],
+    "contraste": 6.26
+   },
+   "ordemTab": [
+    "purge-nome",
+    "Agendar o apagamento da Loja Horizonte (…000161)",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Polaris"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049376/purge",
+     "corpo": "{\"organizationId\":\"0199a0a0-0000-7000-8000-000000000161\"}"
+    }
+   ]
+  },
+  "depois encerrar-liberacao 1280 claro": {
+   "rotulo": "Confirmar encerramento da liberação temporária",
+   "classe": "destructive",
+   "cores": {
+    "atras": [
+     255,
+     255,
+     255
+    ],
+    "fundo": [
+     246,
+     232,
+     232
+    ],
+    "texto": [
+     165,
+     31,
+     30
+    ],
+    "contraste": 6.26
+   },
+   "ordemTab": [
+    "Confirmar encerramento da liberação temporária",
+    "Voltar",
+    "Atualizar liberações temporárias",
+    "Encerrar liberação temporária",
+    "Marcar como loja interna do Polaris",
+    "Desmarcar loja interna"
+   ],
+   "pedidos": [
+    {
+     "metodo": "DELETE",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049374/entitlement-grants/0199c0c0-0000-7000-8000-0000000000a1",
+     "corpo": null
+    }
+   ]
+  },
+  "depois dispensar-aviso 1280 claro": {
+   "rotulo": "Confirmar dispensa do aviso",
+   "classe": "destructive",
+   "cores": {
+    "atras": [
+     255,
+     255,
+     255
+    ],
+    "fundo": [
+     246,
+     232,
+     232
+    ],
+    "texto": [
+     165,
+     31,
+     30
+    ],
+    "contraste": 6.26
+   },
+   "ordemTab": [
+    "Confirmar dispensa do aviso",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Polaris",
+    "Início"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049376/closure-notice/dismiss",
+     "corpo": "{\"organizationId\":\"0199a0a0-0000-7000-8000-000000000161\",\"reason\":\"owner_account_deleted\"}"
+    }
+   ]
+  },
+  "depois reemitir-aviso 1280 claro": {
+   "rotulo": "Confirmar reemissão do aviso",
+   "classe": null,
+   "cores": {
+    "atras": [
+     255,
+     255,
+     255
+    ],
+    "fundo": [
+     23,
+     22,
+     19
+    ],
+    "texto": [
+     255,
+     255,
+     255
+    ],
+    "contraste": 18.09
+   },
+   "ordemTab": [
+    "Confirmar reemissão do aviso",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Polaris",
+    "Início"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049376/closure-notice/reissue",
+     "corpo": "{\"organizationId\":\"0199a0a0-0000-7000-8000-000000000161\"}"
+    }
+   ]
+  },
+  "depois reembolsar 1280 escuro": {
+   "rotulo": "Reembolsar R$ 49,90",
+   "classe": "destructive",
+   "cores": {
+    "atras": [
+     47,
+     46,
+     44
+    ],
+    "fundo": [
+     78,
+     61,
+     58
+    ],
+    "texto": [
+     252,
+     146,
+     138
+    ],
+    "contraste": 4.69
+   },
+   "ordemTab": [
+    "cobranca-motivo",
+    "Reembolsar R$ 49,90",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Polaris"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049374/billing/refund",
+     "corpo": "{\"commandId\":\"<uuid>\",\"expectedAmount\":\"49.90\",\"reason\":\"O dono pediu por e-mail.\"}"
+    }
+   ]
+  },
+  "depois reembolsar-tentar-de-novo 1280 escuro": {
+   "rotulo": "Tentar de novo (mesmo pedido)",
+   "classe": "destructive",
+   "cores": {
+    "atras": [
+     47,
+     46,
+     44
+    ],
+    "fundo": [
+     78,
+     61,
+     58
+    ],
+    "texto": [
+     252,
+     146,
+     138
+    ],
+    "contraste": 4.69
+   },
+   "ordemTab": [
+    "cobranca-motivo",
+    "Tentar de novo (mesmo pedido)",
+    "Voltar",
+    "Reler a cobrança",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049374/billing/refund",
+     "corpo": "{\"commandId\":\"<uuid>\",\"expectedAmount\":\"49.90\",\"reason\":\"O dono pediu por e-mail.\"}"
+    }
+   ]
+  },
+  "depois cancelar-renovacao 1280 escuro": {
+   "rotulo": "Confirmar o cancelamento da renovação",
+   "classe": "destructive",
+   "cores": {
+    "atras": [
+     47,
+     46,
+     44
+    ],
+    "fundo": [
+     78,
+     61,
+     58
+    ],
+    "texto": [
+     252,
+     146,
+     138
+    ],
+    "contraste": 4.69
+   },
+   "ordemTab": [
+    "cobranca-motivo",
+    "Confirmar o cancelamento da renovação",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Polaris"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049374/billing/cancel-renewal",
+     "corpo": "{\"commandId\":\"<uuid>\",\"reason\":\"O dono pediu por e-mail.\"}"
+    }
+   ]
+  },
+  "depois agendar-apagamento 1280 escuro": {
+   "rotulo": "Agendar o apagamento da Loja Horizonte (…000161)",
+   "classe": "destructive",
+   "cores": {
+    "atras": [
+     31,
+     30,
+     28
+    ],
+    "fundo": [
+     64,
+     47,
+     44
+    ],
+    "texto": [
+     252,
+     146,
+     138
+    ],
+    "contraste": 5.79
+   },
+   "ordemTab": [
+    "purge-nome",
+    "Agendar o apagamento da Loja Horizonte (…000161)",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Polaris"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049376/purge",
+     "corpo": "{\"organizationId\":\"0199a0a0-0000-7000-8000-000000000161\"}"
+    }
+   ]
+  },
+  "depois encerrar-liberacao 1280 escuro": {
+   "rotulo": "Confirmar encerramento da liberação temporária",
+   "classe": "destructive",
+   "cores": {
+    "atras": [
+     31,
+     30,
+     28
+    ],
+    "fundo": [
+     64,
+     47,
+     44
+    ],
+    "texto": [
+     252,
+     146,
+     138
+    ],
+    "contraste": 5.79
+   },
+   "ordemTab": [
+    "Confirmar encerramento da liberação temporária",
+    "Voltar",
+    "Atualizar liberações temporárias",
+    "Encerrar liberação temporária",
+    "Marcar como loja interna do Polaris",
+    "Desmarcar loja interna"
+   ],
+   "pedidos": [
+    {
+     "metodo": "DELETE",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049374/entitlement-grants/0199c0c0-0000-7000-8000-0000000000a1",
+     "corpo": null
+    }
+   ]
+  },
+  "depois dispensar-aviso 1280 escuro": {
+   "rotulo": "Confirmar dispensa do aviso",
+   "classe": "destructive",
+   "cores": {
+    "atras": [
+     31,
+     30,
+     28
+    ],
+    "fundo": [
+     64,
+     47,
+     44
+    ],
+    "texto": [
+     252,
+     146,
+     138
+    ],
+    "contraste": 5.79
+   },
+   "ordemTab": [
+    "Confirmar dispensa do aviso",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Polaris",
+    "Início"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049376/closure-notice/dismiss",
+     "corpo": "{\"organizationId\":\"0199a0a0-0000-7000-8000-000000000161\",\"reason\":\"owner_account_deleted\"}"
+    }
+   ]
+  },
+  "depois reemitir-aviso 1280 escuro": {
+   "rotulo": "Confirmar reemissão do aviso",
+   "classe": null,
+   "cores": {
+    "atras": [
+     31,
+     30,
+     28
+    ],
+    "fundo": [
+     233,
+     232,
+     228
+    ],
+    "texto": [
+     23,
+     22,
+     20
+    ],
+    "contraste": 14.75
+   },
+   "ordemTab": [
+    "Confirmar reemissão do aviso",
+    "Voltar",
+    "Ir para o conteúdo\n    \n      \n        \n        \n          \n",
+    "Ir para o conteúdo",
+    "Polaris",
+    "Início"
+   ],
+   "pedidos": [
+    {
+     "metodo": "POST",
+     "caminho": "/api/support-cases/0199a0a0-0000-7000-8000-000000049376/closure-notice/reissue",
+     "corpo": "{\"organizationId\":\"0199a0a0-0000-7000-8000-000000000161\"}"
+    }
+   ]
+  }
+ }
+}
