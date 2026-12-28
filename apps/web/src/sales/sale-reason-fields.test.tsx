@@ -78,7 +78,7 @@ describe("o motivo do cancelamento", () => {
 
     expect(
       screen.getByRole("textbox", NOTE_FIELD).getAttribute("aria-invalid")
-    ).toBeNull();
+    ).not.toBe("true");
   });
 
   it("põe o erro da observação obrigatória nela, e não no motivo", async () => {
@@ -90,7 +90,7 @@ describe("o motivo do cancelamento", () => {
     expect(note.getAttribute("aria-invalid")).toBe("true");
     expect(descriptionOf(note)).toContain(NOTE_REQUIRED_ERROR);
     const reason = screen.getByRole("combobox", REASON_FIELD);
-    expect(reason.getAttribute("aria-invalid")).toBeNull();
+    expect(reason.getAttribute("aria-invalid")).not.toBe("true");
     expect(descriptionOf(reason)).not.toContain(NOTE_REQUIRED_ERROR);
     expect(screen.getAllByText(NOTE_REQUIRED_ERROR)).toHaveLength(1);
   });

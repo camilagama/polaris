@@ -37,7 +37,6 @@ const SECOND = returnLine(
   "15/06/2026, 14:45"
 );
 
-/** What each line says, and the instant its time carries. */
 const shown = () =>
   screen
     .getAllByRole("listitem")
