@@ -39,7 +39,7 @@ describe("o que o leitor de tela ouve ao copiar um e-mail da Ajuda", () => {
     expect(screen.queryByText(FAILURE)).toBeNull();
   });
 
-  it("a cópia que falha anuncia só a falha, sem dizer que copiou", async () => {
+  it("a cópia que falha põe só a falha em região de status, sem dizer que copiou", async () => {
     const card = mount(vi.fn().mockRejectedValue(new Error("recusado")));
 
     await copy(card);

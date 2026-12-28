@@ -11,6 +11,7 @@ const { AppVersionLine } = await import("./app-version-line");
 
 const NEW_VERSION = /Nova versão pronta/;
 const GOES_IN_BY_ITSELF = /Entra sozinha/;
+const WAITS_FOR_ATTENTION = /Entra depois que as pendências forem resolvidas/;
 
 const WITHOUT_WAITING: UpdateSnapshot = {
   current: {
@@ -98,6 +99,7 @@ describe("a linha da versão e a fila do aparelho", () => {
   it("aberta com uma versão esperando, já diz que um registro recusado segura a troca", () => {
     storeOf(WAITING, { rejected: 1 });
     render(<AppVersionLine />);
+    expect(screen.queryByText(WAITS_FOR_ATTENTION)).not.toBeNull();
     expect(link()).not.toBeNull();
     expect(screen.queryByText(GOES_IN_BY_ITSELF)).toBeNull();
   });
@@ -114,9 +116,9 @@ describe("a linha da versão e a fila do aparelho", () => {
     const { refreshWork } = storeOf(WAITING, { rejected: 0 });
     const { unmount } = render(<AppVersionLine />);
     pass(15_000);
+    expect(refreshWork).toHaveBeenCalledTimes(2);
     unmount();
-    const readsOnScreen = refreshWork.mock.calls.length;
     pass(60_000);
-    expect(refreshWork).toHaveBeenCalledTimes(readsOnScreen);
+    expect(refreshWork).toHaveBeenCalledTimes(2);
   });
 });
