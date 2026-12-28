@@ -66,6 +66,7 @@ const TAGS = new Set([
   "thead",
   "tr",
   "ul",
+  "wbr",
 ]);
 /**
  * The attributes the page sets on any element, and nothing else: no handler (`on*`), no style, no source, no URL but

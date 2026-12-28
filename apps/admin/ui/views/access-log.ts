@@ -1,6 +1,6 @@
 import { PROBLEM_TEXT, type Problem } from "../api";
 import type { ScreenTools } from "../app";
-import { table } from "../blocks";
+import { breakable, table } from "../blocks";
 import { hasControlCharacter, labelName } from "../dom";
 import {
   accessEventText,
@@ -29,6 +29,7 @@ const CASE_LENGTH = CASE_FORMAT.length;
 const USER_LENGTH = 64;
 const IP_LENGTH = 45;
 const DAY_TEXT = /^(\d{4})-(\d{2})-(\d{2})$/;
+const AFTER_COLON = /(?<=:)/;
 
 const HEADERS = [
   "Brasília",
@@ -311,7 +312,11 @@ export function accessLogView(tools: ScreenTools): HTMLElement {
       brasiliaSecondsText(String(entry.occurredAt)),
       utcSecondsText(String(entry.occurredAt)),
       accessEventText(String(entry.event)),
-      dom.el("code", {}, shown(entry.ip)),
+      dom.el(
+        "code",
+        { class: "ip" },
+        ...breakable(dom, shown(entry.ip), AFTER_COLON)
+      ),
       entry.userId === null ? "—" : dom.el("code", {}, shown(entry.userId)),
       dom.el("code", {}, shown(entry.requestId)),
     ] as const;

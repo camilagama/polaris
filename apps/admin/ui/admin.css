@@ -1753,6 +1753,11 @@
   .grid.incidents code {
     overflow-wrap: anywhere;
   }
+  .grid.incidents code.event-type::after {
+    display: block;
+    width: 14ch;
+    content: "";
+  }
   .access-form {
     max-width: 28rem;
   }
@@ -1768,13 +1773,56 @@
   .results .grid code {
     overflow-wrap: anywhere;
   }
+  .results .grid code.ip {
+    overflow-wrap: break-word;
+  }
   .results .grid td:not(:first-child),
   .results .grid th {
     white-space: normal;
   }
   .table-scroll {
+    display: flex;
     max-width: 100%;
     overflow-x: auto;
+  }
+  .table-scroll > .grid {
+    flex: 1 0 auto;
+  }
+  .table-scroll::after {
+    content: "";
+    position: sticky;
+    right: 0;
+    flex: none;
+    width: 2rem;
+    margin-left: -2rem;
+    pointer-events: none;
+    background:
+      linear-gradient(
+        to right,
+        transparent,
+        var(--card));
+  }
+  @supports (animation-timeline: scroll()) {
+    .table-scroll::after {
+      opacity: 0;
+      animation: funnel-edge 1ms linear both;
+      animation-timeline: scroll(nearest inline);
+      animation-range: calc(100% - 1.5rem) 100%;
+    }
+  }
+  @supports not (animation-timeline: scroll()) {
+    .grid.funnel th:last-child,
+    .grid.funnel td:last-child {
+      padding-right: 2rem;
+    }
+  }
+  @keyframes funnel-edge {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
   }
   .grid.funnel th,
   .grid.funnel td:not(:first-child) {
@@ -1811,6 +1859,9 @@
   }
   .cases > button {
     max-width: 100%;
+    height: auto;
+    min-height: var(--h-md);
+    padding-block: 0.25rem;
     white-space: normal;
   }
   .case-form {
@@ -2218,6 +2269,12 @@
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+  }
+  .area > .hint + .access-form,
+  #incidente-titulo + * > .facts + .hint,
+  .privacy-form > .field + p,
+  .step-form > .step-help-line:first-child {
+    margin-top: 0.5rem;
   }
 }
 @layer utilities {
