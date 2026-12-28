@@ -740,8 +740,9 @@ describe("the two actions of the form, off for a reason", () => {
     }
   );
 
+  // two options, so that the rows pass the limit and no option has more values than it takes
   const manyRows = Array.from({ length: MAX_VARIANTS + 1 }, (_, i) => ({
-    values: { color: `Azul${i}` },
+    values: { color: `Azul${Math.floor(i / 2)}`, size: i % 2 ? "M" : "P" },
   }));
   const saveReasons = [
     {
@@ -806,9 +807,13 @@ describe("the two actions of the form, off for a reason", () => {
     {
       draft: {
         ...withColor,
+        selectedOptions: ["color" as const, "size" as const],
         valueLines: {
           ...withColor.valueLines,
-          color: manyRows.map((row) => row.values.color).join("\n"),
+          color: [...new Set(manyRows.map((row) => row.values.color))].join(
+            "\n"
+          ),
+          size: "P\nM",
         },
         variants: manyRows,
       },
