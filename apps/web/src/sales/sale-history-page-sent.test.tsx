@@ -8,6 +8,7 @@ import {
   act,
   cleanup,
   configure,
+  fireEvent,
   render,
   screen,
   waitFor,
@@ -89,7 +90,7 @@ const uuid = (n: number) =>
 const official = (n: number): SaleListEntryReadModel => ({
   cancelledAt: null,
   confirmedAt: "2026-06-10T12:00:01.000Z",
-  customerId: null,
+  customerId: uuid(7000 + n),
   customerName: `Cliente ${n}`,
   hasReturns: false,
   id: uuid(5000 + n),
@@ -359,6 +360,55 @@ describe("o Histórico depois que a venda guardada é enviada", () => {
 
     await screen.findByText(LIST_REFRESH_FAILED_TEXT);
     expect(listedSales()).toHaveLength(1);
+  });
+});
+
+describe("o foco na releitura depois do envio", () => {
+  const rowLink = async (n: number) =>
+    (await screen.findByText(`Cliente ${n}`)).closest("a") as HTMLAnchorElement;
+
+  /** Two pages read, then a send with the focus on the row of the customer `n`: 1 is on the first page, 9 past it. */
+  async function sendWithFocusOn(n: 1 | 9) {
+    server = [official(1)];
+    list.mockImplementation((input: { offset?: number }) =>
+      Promise.resolve(
+        input.offset
+          ? { hasMore: false, sales: [official(9)] }
+          : { hasMore: true, sales: server }
+      )
+    );
+    const queue = await deviceQueue(STORE_A, 1);
+    queue.publish();
+    open();
+    await kept(1);
+    const more = await screen.findByRole("button", { name: "Carregar mais" });
+    act(() => more.focus());
+    fireEvent.click(more);
+    const older = await rowLink(9);
+    await waitFor(() => expect(document.activeElement).toBe(older));
+    const focused = await rowLink(n);
+    act(() => focused.focus());
+
+    await queue.send();
+
+    await waitFor(() => expect(screen.queryByText("Cliente 9")).toBeNull());
+    return focused;
+  }
+
+  it("a linha que continua na 1ª página guarda o foco", async () => {
+    const focused = await sendWithFocusOn(1);
+
+    expect(document.activeElement).toBe(focused);
+  });
+
+  it("a linha além da 1ª página sai e o foco vai ao título", async () => {
+    await sendWithFocusOn(9);
+
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("heading", { name: "Histórico de vendas" })
+      )
+    );
   });
 });
 

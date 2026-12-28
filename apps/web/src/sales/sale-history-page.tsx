@@ -2,6 +2,7 @@ import { hasCapabilityForRole } from "@polaris/domain/authorization/capabilities
 import ArrowRightIcon from "lucide-react/dist/esm/icons/arrow-right";
 import {
   type ReactElement,
+  type RefObject,
   useCallback,
   useEffect,
   useRef,
@@ -305,9 +306,9 @@ function useHistoryLoadMore(
 }
 
 /**
- * The server's list does not follow the device, so a kept sale that leaves the queue (the server took it) asks for
- * another read. Only the same queue is compared: its first reading, another store and a lost copy say nothing of a
- * send.
+ * The server's list does not follow the device, so a kept sale that leaves the queue (sent, or discarded elsewhere)
+ * asks for another read. Only the same queue is compared: its first reading, another store and a lost copy say nothing
+ * of a send.
  */
 function useReadAgainAfterSend(
   workspace: LocalWorkspace | null,
@@ -340,6 +341,28 @@ function useReadAgainAfterSend(
       current = false;
     };
   }, [reload, workspace]);
+}
+
+/**
+ * A new first page drops the rows past it, maybe the one with the focus: this looks when a reading ends and sends the
+ * lost focus to the title.
+ */
+function useRowFocus(
+  linkFocus: LinkFocus,
+  refreshing: boolean,
+  title: RefObject<HTMLHeadingElement | null>
+): LinkFocus {
+  const dropped = useFocusTitleWhenGone(refreshing, title);
+  return {
+    onBlur: (event) => {
+      linkFocus.onBlur(event);
+      dropped.onBlur(event);
+    },
+    onFocus: () => {
+      linkFocus.onFocus();
+      dropped.onFocus();
+    },
+  };
 }
 
 /** Newest-first list of confirmed and cancelled sales, filterable on the server. */
@@ -396,6 +419,7 @@ export function SaleHistoryPage() {
     !offline,
     focus.title
   );
+  const rowFocus = useRowFocus(linkFocus, more.refreshing, focus.title);
   const { handleLoadMore, moreFocus } = useHistoryLoadMore(
     more,
     view,
@@ -483,7 +507,7 @@ export function SaleHistoryPage() {
             footer,
             offline ? undefined : TOTAL_UNDER_VALUES
           )}
-          linkFocus={linkFocus}
+          linkFocus={rowFocus}
           loadMore={loadMoreSlots.inFrame}
           offline={offline}
           onOpen={handleOpenSale}
