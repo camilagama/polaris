@@ -81,7 +81,24 @@ export function categoryErrorRereadsList(error: unknown): boolean {
   return categoryIsGone(error) || rpcErrorCode(error) === "NOT_FOUND";
 }
 
-function conflictMessage(error: unknown, action?: CategoryFailure): string {
+/**
+ * A refusal of a removal that sending again would only repeat. No answer, a 5xx and too many requests are not one:
+ * trying again makes sense there.
+ */
+export function categoryRefusalIsFinal(error: unknown): boolean {
+  const code = rpcErrorCode(error);
+  return (
+    categoryErrorRereadsList(error) ||
+    code === "CONFLICT" ||
+    code === "FORBIDDEN"
+  );
+}
+
+function conflictMessage(
+  error: unknown,
+  action: CategoryFailure | undefined,
+  name: string
+): string {
   if (categoryIsGone(error)) {
     return GONE_ELSEWHERE_TEXT;
   }
@@ -92,7 +109,7 @@ function conflictMessage(error: unknown, action?: CategoryFailure): string {
     return "Categorias excluídas não podem ser restauradas.";
   }
   if (action === "delete") {
-    return "Há produtos nesta categoria, e os excluídos também contam. Troque a categoria deles ou deixe esta arquivada.";
+    return `“${name}” não pode ser excluída: há produtos nela, e os excluídos também contam. Se não der para trocar a categoria deles, deixe-a arquivada.`;
   }
   return "O estado da categoria mudou. Atualize a lista e tente novamente.";
 }
@@ -105,10 +122,14 @@ export function categoryWriteInDoubt(error: unknown): boolean {
   return isDirectWriteInDoubt(error);
 }
 
-/** What the screen says when a call fails: `undefined` is the failure of reading the list. */
+/**
+ * What the screen says when a call fails: `undefined` is the failure of reading the list. `name` is the one the row
+ * of a removal showed.
+ */
 export function categoryErrorMessage(
   error: unknown,
-  action?: CategoryFailure
+  action?: CategoryFailure,
+  name = ""
 ): string {
   const head = commonOrInDoubtMessage(
     error,
@@ -127,7 +148,7 @@ export function categoryErrorMessage(
     return ACCESS_DENIED_TEXT;
   }
   if (code === "CONFLICT") {
-    return conflictMessage(error, action);
+    return conflictMessage(error, action, name);
   }
   if (code === "NOT_FOUND") {
     return action === undefined
