@@ -4,8 +4,6 @@ import { useRef } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { useSalesCover } from "./sales-cover";
 
-/** The arrow of a sales card that the person already left takes no focus along when it goes away. */
-
 function Card({ open }: { open: boolean }) {
   const title = useRef<HTMLHeadingElement>(null);
   const cover = useSalesCover({
@@ -28,6 +26,17 @@ const ARROW = "Ver as 2 vendas de hoje no Histórico";
 afterEach(cleanup);
 
 describe("the arrow of the sales card", () => {
+  it("sends the focus to the title when it leaves under it", () => {
+    const view = render(<Card open />);
+    act(() => screen.getByRole("button", { name: ARROW }).focus());
+
+    view.rerender(<Card open={false} />);
+
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { name: "Resultado" })
+    );
+  });
+
   it("does not send the focus to the title after the person has left it", () => {
     const view = render(<Card open />);
     const arrow = screen.getByRole("button", { name: ARROW });

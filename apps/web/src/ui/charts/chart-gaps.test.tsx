@@ -6,14 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AreaChart } from "./area-chart";
 import { MARGIN } from "./chart-data";
 
-/**
- * Where the days of unknown cost and the known ones sit on the drawing: the hatch of each unknown day, the point of a
- * known day alone and the points of the day read, on a plot of a known size.
- */
-
 const WIDTH = 600;
 const HEIGHT = 220;
-/** The height of the plot: where a value of zero is drawn. */
 const FLOOR = HEIGHT - MARGIN.top - MARGIN.bottom;
 
 vi.mock("@visx/responsive", async (importOriginal) => ({
@@ -30,6 +24,9 @@ const motion = vi.hoisted(() => ({ level: "none" }));
 vi.mock("../../lib/motion-level", () => ({
   useMotionLevel: () => motion.level,
 }));
+
+// longer than the wait of `settled`, so a failed wait says what it waited for
+vi.setConfig({ testTimeout: 20_000 });
 
 // happy-dom rejects the animations cancelled on the way out: they finish at once
 MotionGlobalConfig.skipAnimations = true;
@@ -56,7 +53,6 @@ async function settled(check: () => void) {
   }
 }
 
-/** Sales of 100 every day, against the costs given (`null`: unknown). */
 function draw(costs: readonly (number | null)[]) {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   const host = document.createElement("div");
@@ -97,7 +93,6 @@ async function mount(costs: readonly (number | null)[]) {
 }
 
 const PLOT_LEFT = /^translate\(([\d.]+),/;
-/** The width of the plot: the box less the room of the y axis and the right margin. */
 function plotWidth(host: HTMLElement) {
   const transform = host
     .querySelector("[data-chart-area] .chart-grid")
@@ -153,8 +148,8 @@ describe("the hatch of the unknown days", () => {
 
 describe("a known day alone between unknown ones", () => {
   it("has its point on its own day, at the height of its cost", async () => {
-    const host = await mount([null, 0, null, 100, null]);
-    const day = plotWidth(host) / 4;
+    const host = await mount([null, 0, null, 100, null, 50]);
+    const day = plotWidth(host) / 5;
     const points = [...host.querySelectorAll("[data-chart-lone-day]")].map(
       (point) => ({
         x: Number(point.getAttribute("cx")),
@@ -165,10 +160,13 @@ describe("a known day alone between unknown ones", () => {
     expect(points.map((point) => point.x)).toEqual([
       expect.closeTo(day),
       expect.closeTo(day * 3),
+      expect.closeTo(day * 5),
     ]);
-    // no cost sits on the floor of the plot, a cost as high as the sales far above it
     expect(points[0]?.y).toBeCloseTo(FLOOR);
     expect(points[1]?.y).toBeLessThan(FLOOR / 2);
+    expect(FLOOR - Number(points[2]?.y)).toBeCloseTo(
+      (FLOOR - Number(points[1]?.y)) / 2
+    );
   });
 });
 
@@ -190,13 +188,12 @@ describe("the day read with the keyboard", () => {
       host.querySelector(
         `[data-chart-gaps] circle[fill='${color}']:not([data-chart-lone-day])`
       );
-    await settled(() => expect(marked("var(--chart-5)")).not.toBeNull());
+    await settled(() => expect(marked("var(--chart-context)")).not.toBeNull());
     const sales = marked("var(--chart-5)");
     const cost = marked("var(--chart-context)");
     const middle = plotWidth(host) / 2;
     expect(Number(sales?.getAttribute("cx"))).toBeCloseTo(middle);
     expect(Number(cost?.getAttribute("cx"))).toBeCloseTo(middle);
-    // half the value of the sales, half the height above the floor
     expect(FLOOR - Number(cost?.getAttribute("cy"))).toBeCloseTo(
       (FLOOR - Number(sales?.getAttribute("cy"))) / 2
     );
