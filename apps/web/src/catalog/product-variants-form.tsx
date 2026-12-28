@@ -23,7 +23,9 @@ import { FieldLegend, FieldSet } from "@/ui/field";
 import { FieldGroup } from "@/ui/field-group";
 import { Label } from "@/ui/label";
 import { ResultAlert } from "@/ui/result-notice";
+import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { canManageBilling } from "../lib/billing-access";
+import { useConnectionOnline } from "../lib/browser-connection";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { focusLater } from "../lib/focus";
 import { orpcClient } from "../lib/orpc";
@@ -48,6 +50,10 @@ import {
 import { samePriceText } from "../sales/last-prices-model";
 import { useKeptFields } from "./kept-variant-fields";
 import { useSendOwnWrite } from "./product-edit-version";
+import {
+  PRODUCT_OFFLINE_REASON_ID,
+  useOnlineSubmit,
+} from "./product-variant-parts";
 import { ProductTextAreaField } from "./product-fields";
 import { draftText } from "./product-variant-drafts";
 import { listPriceFieldText } from "./product-variant-price-model";
@@ -564,6 +570,7 @@ export function ProductVariantConfigurationForm({
   const [valueLines, setValueLines] = useState(initial.valueLines);
   const [variants, setVariants] = useState<VariantDraft[]>(initial.variants);
   const [isPending, setIsPending] = useState(false);
+  const online = useConnectionOnline();
   const [saveError, setSaveError] = useState<string | null>(null);
   // the options whose field was left, or that a tried save reached: only these say "a value is missing"
   const [revealedOptions, setRevealedOptions] = useState<
@@ -653,7 +660,8 @@ export function ProductVariantConfigurationForm({
     productId: product.id,
     typedReason,
   });
-  const saveReason = busy ? undefined : saveOff.describedBy;
+  // one reason at a time, and the missing connection comes before all of them
+  const saveReason = busy || !online ? undefined : saveOff.describedBy;
 
   const handleOptionValuesBlur = useCallback(
     (name: ProductVariantOptionName) =>
@@ -840,9 +848,11 @@ export function ProductVariantConfigurationForm({
     ]
   );
 
+  const submit = useOnlineSubmit(online, handleSubmit);
+
   /** The warning's way out: the SKU of the default variant is cleared (saved empty), and its field takes the focus. */
   const handleClearDefaultSku = useCallback(async () => {
-    if (!defaultVariant || isPending) {
+    if (!(defaultVariant && online) || isPending) {
       return;
     }
     const clearedSku = defaultVariant.sku;
@@ -887,6 +897,7 @@ export function ProductVariantConfigurationForm({
     focusClearError,
     isPending,
     onConflict,
+    online,
     onSkuCleared,
     organizationId,
     product.id,
@@ -900,7 +911,7 @@ export function ProductVariantConfigurationForm({
       noValidate
       onBlur={onBlur}
       onFocus={onFocus}
-      onSubmit={handleSubmit}
+      onSubmit={submit}
     >
       <div className="grid gap-0.5">
         <h3 className="text-section">Opções e combinações</h3>
@@ -918,6 +929,7 @@ export function ProductVariantConfigurationForm({
               configuração a substitui.
             </span>
             <Button
+              {...connectionControlProps(online, PRODUCT_OFFLINE_REASON_ID)}
               className="h-auto min-h-ctl-sm whitespace-normal py-1.5 text-start [overflow-wrap:anywhere]"
               disabled={busy}
               onClick={handleClearDefaultSku}
@@ -1072,6 +1084,7 @@ export function ProductVariantConfigurationForm({
         </Button>
         <Button
           {...offReason(saveReason)}
+          {...connectionControlProps(online, PRODUCT_OFFLINE_REASON_ID)}
           className={WRAPPING_ACTION}
           disabled={busy}
           size="xl"

@@ -1736,17 +1736,49 @@ export function stockQueueFailed(
 
 /**
  * Where a confirmation goes. Without a connection a movement is kept on the device, but a cost is refused: it names the
- * balance as read, which could change before it is sent. An attempt locked on the server (outcome unknown) is retried
- * there, as it was sent: sending it to the device with another payload could record the movement twice.
+ * balance as read, which could change before it is sent. Without a copy on the device to keep it in, nothing is sent: a
+ * request that cannot leave would fail like one with no answer and lock the attempt. An attempt locked on the server
+ * (outcome unknown) is retried there, as it was sent: sending it to the device with another payload could record the
+ * movement twice.
  */
 export function stockConfirmRoute(
   state: StockCommandState,
-  offline: boolean
-): "device" | "refuse" | "server" {
-  if (!offline || state.submission.phase === "locked") {
+  onDevice: boolean,
+  online = true
+): "device" | "refuse" | "server" | "wait" {
+  if (state.submission.phase === "locked") {
     return "server";
   }
-  return state.action === "cost" ? "refuse" : "device";
+  if (onDevice) {
+    return state.action === "cost" ? "refuse" : "device";
+  }
+  return online ? "server" : "wait";
+}
+
+const NOT_SENT_OFFLINE_TEXTS: Readonly<Record<StockAction, string>> = {
+  cost: "Sem conexão. O custo não foi gravado: confirme de novo quando a conexão voltar.",
+  count:
+    "Sem conexão. A contagem não foi registrada: confirme de novo quando a conexão voltar.",
+  receive:
+    "Sem conexão. O recebimento não foi registrado: confirme de novo quando a conexão voltar.",
+  write_off:
+    "Sem conexão. A baixa não foi registrada: confirme de novo quando a conexão voltar.",
+};
+
+/** The reason of the refusal that only holds until the connection is back. */
+const AWAITING_CONNECTION = "awaiting_connection";
+
+function refusedOffline(
+  state: StockCommandState,
+  reason: string | null
+): StockCommandState {
+  return {
+    ...state,
+    submission: {
+      failure: stockFailure(NOT_SENT_OFFLINE_TEXTS[state.action], { reason }),
+      phase: "failed",
+    },
+  };
 }
 
 /**
@@ -1756,15 +1788,30 @@ export function stockConfirmRoute(
 export function costRefusedOffline(
   state: StockCommandState
 ): StockCommandState {
-  return {
-    ...state,
-    submission: {
-      failure: stockFailure(
-        "Sem conexão. O custo não foi gravado: confirme de novo quando a conexão voltar."
-      ),
-      phase: "failed",
-    },
-  };
+  return refusedOffline(state, null);
+}
+
+/** Confirmed without a connection and with no copy on the device: nothing was sent, and the same step waits for it. */
+export function stockAwaitsConnection(
+  state: StockCommandState
+): StockCommandState {
+  return refusedOffline(state, AWAITING_CONNECTION);
+}
+
+export function isStockAwaitingConnection(state: StockCommandState): boolean {
+  return (
+    state.submission.phase === "failed" &&
+    state.submission.failure.reason === AWAITING_CONNECTION
+  );
+}
+
+/** The connection is back: the refusal that waited for it leaves the screen. Nothing is sent. */
+export function stockConnectionReturned(
+  state: StockCommandState
+): StockCommandState {
+  return isStockAwaitingConnection(state)
+    ? { ...state, submission: { phase: "idle" } }
+    : state;
 }
 
 /** First step of discarding a locked attempt: only asks for confirmation. */
