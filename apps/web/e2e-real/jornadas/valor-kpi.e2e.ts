@@ -1,6 +1,6 @@
 /// <reference lib="dom" />
 
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { addDays, localDate, monthStart } from "../calendar";
 import { seedDatedSale } from "../dated-sales";
 import { expect, type Journey, openJourney, testNow, test } from "../fixtures";
@@ -96,16 +96,27 @@ async function startedOnFigures(page: Page): Promise<Started[]> {
   return await page.evaluate(() => window.started ?? []);
 }
 
+/**
+ * A click that leaves the page where it is, on a button that is whole in the view. Refused by an element still in
+ * motion (the popup's entrance), a click of Playwright is tried again with another scroll alignment each time, and
+ * `block: "start"` scrolls the page by itself, which reads as the card jumping.
+ */
+async function clickInPlace(button: Locator): Promise<void> {
+  await expect(button).toBeInViewport({ ratio: 1 });
+  await button.click({ scroll: "none" });
+}
+
 async function openPeriod(page: Page): Promise<void> {
-  await page.getByRole("button", { name: PERIOD_BUTTON_NAME }).click();
+  await clickInPlace(page.getByRole("button", { name: PERIOD_BUTTON_NAME }));
   await expect(page.getByRole("dialog", { name: "Período" })).toBeVisible();
 }
 
 async function lastMonth(page: Page): Promise<void> {
-  await page
-    .getByRole("group", { name: "Atalhos do período" })
-    .getByRole("button", { exact: true, name: "Mês passado" })
-    .click();
+  await clickInPlace(
+    page
+      .getByRole("group", { name: "Atalhos do período" })
+      .getByRole("button", { exact: true, name: "Mês passado" })
+  );
 }
 
 /**
