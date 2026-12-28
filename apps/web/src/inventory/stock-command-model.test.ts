@@ -23,6 +23,7 @@ import {
   startStockCommand,
   stepStockQuantity,
   stockActionBlock,
+  stockAwaitsConnection,
   stockConfirmRoute,
   stockConsequence,
   stockFailed,
