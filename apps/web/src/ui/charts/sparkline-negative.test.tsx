@@ -118,6 +118,8 @@ describe("a small line with values below zero", () => {
     (domain) => {
       expect(fill(mount({ domain, values: LOSS }))).toBe(0);
       expect(fill(mount({ domain, values: CROSSING }))).toBe(0);
+      // a loss the series came back from: the last value is above zero
+      expect(fill(mount({ domain, values: [-50, 20, 80] }))).toBe(0);
     }
   );
 
@@ -134,6 +136,8 @@ describe("a small line with values below zero", () => {
     const values = [-10, Number.NaN, Number.NEGATIVE_INFINITY, -20];
     const host = mount({ values });
     expect(line(host)).toBe(line(mount({ values: [-10, 0, 0, -20] })));
+    // the values below zero around it still take the fill away
+    expect(fill(host)).toBe(0);
   });
 });
 
