@@ -61,7 +61,7 @@ afterEach(() => {
 });
 
 describe("o desenho que chega sob demanda", () => {
-  it("o minigráfico desenha a série, na altura pedida", async () => {
+  it("o minigráfico chega desenhado, na altura pedida", async () => {
     const container = render(
       <OnDemandSparkline height={48} still values={[1, 5, 2]} width={120} />
     );
@@ -84,7 +84,10 @@ describe("o desenho que chega sob demanda", () => {
       />
     );
     await vi.waitFor(() => {
-      expect(container.querySelector("svg path")).not.toBeNull();
+      // the arc has its own drawing, apart from the one of the mark
+      expect(
+        container.querySelector("svg:not([data-ring-marker]) path")
+      ).not.toBeNull();
     });
     expect(
       container.querySelector<HTMLElement>("[data-ring-chart]")?.style.width
@@ -114,8 +117,6 @@ describe("o desenho que chega sob demanda", () => {
     const labels = [...container.querySelectorAll("text")].map(
       (text) => text.textContent
     );
-    expect(labels).toEqual(
-      expect.arrayContaining(["ago", "seg", "qua", "sex"])
-    );
+    expect(labels.sort()).toEqual(["ago", "qua", "seg", "set", "sex"]);
   });
 });

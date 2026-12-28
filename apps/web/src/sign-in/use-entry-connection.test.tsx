@@ -6,7 +6,15 @@ import {
   render,
   screen,
 } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import type * as PasswordModel from "./password-model";
 import {
   CHALLENGE_BLOCKED,
@@ -91,6 +99,11 @@ const submit = () =>
 const fillEmail = () =>
   fireEvent.change(emailField(), { target: { value: "ana@loja.com" } });
 
+// the first transform of the page counts against the time limit of whichever case the shuffle puts first
+beforeAll(async () => {
+  await import("./forgot-password-page");
+}, 60_000);
+
 beforeEach(() => {
   vi.resetModules();
   window.history.replaceState(null, "", "/esqueci-a-senha");
@@ -126,6 +139,8 @@ describe("a tela aberta já sem conexão", () => {
 
   it("diz que não há conexão, desliga o envio e não pede confirmação", async () => {
     await openPage();
+    // the script can come with no connection, from the browser's cache
+    await answerScript("load");
     fillEmail();
 
     expect(screen.getByText(OFFLINE).closest("[role=status]")).not.toBeNull();
@@ -192,12 +207,13 @@ describe("a queda com a tela aberta", () => {
     await flush();
 
     expect(mocks.postAuth).not.toHaveBeenCalled();
+    // the send ended: the button is back with its own name, on the same form
+    expect(submit().getAttribute("aria-busy")).toBeNull();
+    expect(emailField().value).toBe("ana@loja.com");
   });
 
   it("na volta, o novo pedido do script bloqueado não anuncia o bloqueio antes da resposta", async () => {
     await openPage();
-    await answerScript("error");
-    await setOnline(false);
     const added: string[] = [];
     const observer = new MutationObserver((records) => {
       for (const record of records) {
@@ -207,17 +223,21 @@ describe("a queda com a tela aberta", () => {
       }
     });
     observer.observe(document.body, { childList: true, subtree: true });
+    const timesBlockedCameIn = async () => {
+      await act(async () => {
+        await new Promise<void>((resolve) => queueMicrotask(resolve));
+      });
+      return added.filter((text) => text.includes(CHALLENGE_BLOCKED)).length;
+    };
+    await answerScript("error");
+    expect(await timesBlockedCameIn()).toBe(1);
+    await setOnline(false);
 
     await setOnline(true);
-    await act(async () => {
-      await new Promise<void>((resolve) => queueMicrotask(resolve));
-    });
-    observer.disconnect();
 
     expect(scripts).toHaveLength(2);
-    expect(added.filter((text) => text.includes(CHALLENGE_BLOCKED))).toEqual(
-      []
-    );
+    expect(await timesBlockedCameIn()).toBe(1);
+    observer.disconnect();
   });
 
   it("com 'Tentar novamente' em andamento, a queda tira o bloqueio da tela e a volta o mostra ainda tentando", async () => {
