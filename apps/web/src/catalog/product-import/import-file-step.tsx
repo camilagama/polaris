@@ -16,6 +16,7 @@ import {
 } from "@/ui/collapsible";
 import { ResultAlert } from "@/ui/result-notice";
 import { SUPPORT_CLASS } from "@/ui/title-class";
+import { useStepClicks } from "@/ui/use-step-clicks";
 import { IMPORT_MAX_MEGABYTES, IMPORT_MAX_ROWS } from "../product-import-csv";
 import { downloadCsv, IMPORT_OFFLINE_ID, StepFrame } from "./import-frame";
 import { importTemplateCsv } from "./import-model";
@@ -107,6 +108,8 @@ export function ImportFileStep({
   top,
 }: ImportFileStepProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  // "Voltar" of the preview stands where "Cancelar" comes to be
+  const { onPurpose } = useStepClicks({ newStep: true });
   const handlePick = useCallback(() => inputRef.current?.click(), []);
   const handleChange = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
@@ -128,7 +131,12 @@ export function ImportFileStep({
       bodyRef={bodyRef}
       footer={
         <>
-          <Button onClick={onCancel} size="xl" type="button" variant="outline">
+          <Button
+            {...onPurpose(onCancel)}
+            size="xl"
+            type="button"
+            variant="outline"
+          >
             Cancelar
           </Button>
           <div className="grid gap-1.5 md:justify-items-end">
