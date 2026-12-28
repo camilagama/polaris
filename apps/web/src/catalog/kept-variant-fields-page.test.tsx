@@ -52,7 +52,6 @@ import { ProductsPage } from "./products-page";
 
 const organizationId = "org_1";
 const NAME_FIELD = /Nome do produto/;
-const PRICE = /^Preço de tabela ·/;
 const SKU = /^SKU/;
 const ADD_ALL = /Adicionar todas as combinações/;
 
@@ -188,9 +187,7 @@ describe("o que fica guardado das variantes de um produto", {
     await openVariants(user, "Jaqueta");
     await user.click(colorOption());
     await user.type(textbox("Valores de Cor"), "Azul{Enter}Preto");
-    await user.click(
-      screen.getByRole("button", { name: ADD_ALL })
-    );
+    await user.click(screen.getByRole("button", { name: ADD_ALL }));
     await user.click(
       await screen.findByRole("button", { name: "Salvar variantes" })
     );
