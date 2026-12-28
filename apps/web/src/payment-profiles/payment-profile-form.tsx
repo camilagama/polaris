@@ -28,6 +28,7 @@ import {
   DialogTitle,
 } from "@/ui/dialog";
 import { FieldLegend, FieldSeparator, FieldSet } from "@/ui/field";
+import { useStepClicks } from "@/ui/use-step-clicks";
 import {
   ConnectionRequiredDialogNotice,
   connectionControlProps,
@@ -339,6 +340,7 @@ export function PaymentProfileForm({
 }: PaymentProfileFormProps) {
   const editing = editingName !== null;
   const [discarding, setDiscarding] = useState(false);
+  const { changingStep, onPurpose } = useStepClicks();
   const cancelRef = useRef<HTMLButtonElement>(null);
   const keepRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -443,11 +445,13 @@ export function PaymentProfileForm({
                 >
                   Descartar o que você preencheu?
                 </p>
+                {/* a node of its own: reused as the submit button during the click, it would send the form */}
                 <Button
                   aria-describedby={DISCARD_ASK_ID}
                   className="max-md:order-2"
                   disabled={pending}
-                  onClick={handleKeepEditing}
+                  key="keep-editing"
+                  {...changingStep(handleKeepEditing)}
                   ref={keepRef}
                   size="xl"
                   type="button"
@@ -458,7 +462,7 @@ export function PaymentProfileForm({
                 <Button
                   className="max-md:order-1"
                   disabled={pending}
-                  onClick={onCancel}
+                  {...onPurpose(onCancel)}
                   size="xl"
                   type="button"
                   variant="destructive"
@@ -470,7 +474,7 @@ export function PaymentProfileForm({
               <>
                 <Button
                   disabled={pending}
-                  onClick={handleCancel}
+                  {...changingStep(handleCancel)}
                   ref={cancelRef}
                   size="xl"
                   type="button"
@@ -480,6 +484,7 @@ export function PaymentProfileForm({
                 </Button>
                 <Button
                   {...connectionControlProps(online, connectionDialogReasonId)}
+                  {...onPurpose()}
                   aria-busy={pending || undefined}
                   disabled={pending}
                   size="xl"
