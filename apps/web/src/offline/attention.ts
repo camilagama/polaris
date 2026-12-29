@@ -346,6 +346,13 @@ const REDONE_DETAIL =
 
 const PLAN_DETAIL_WITHOUT_SUBSCRIPTION = `O plano desta loja não permite mais este registro; nada foi perdido. Regularize o plano com o suporte (${SUPPORT_EMAIL}) e toque em Tentar novamente.`;
 
+/** The card of a refusal the list does not show. It writes no address: its button leads to Ajuda e contato. */
+export const UNLISTED_REFUSAL = {
+  support:
+    "Esta tela não consegue mostrar qual. Ela continua guardada neste aparelho, e o envio fica parado enquanto ela estiver aqui. Fale com o suporte antes de sair da conta.",
+  title: "Uma alteração foi recusada.",
+};
+
 function partsText(parts: readonly number[]): string {
   return parts.length === 1 ? `da parte ${parts[0]}` : "das duas partes";
 }
