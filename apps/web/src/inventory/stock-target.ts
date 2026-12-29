@@ -43,7 +43,6 @@ export function variantLabelText(entry: EntryVariant): string | null {
   return entry.isDefaultVariant ? null : "Sem opções";
 }
 
-/** The product's name, followed by the variant's when it has one to say. */
 export function itemName(
   item: Pick<StockTarget, "productName" | "variantText">,
   separator = " · "

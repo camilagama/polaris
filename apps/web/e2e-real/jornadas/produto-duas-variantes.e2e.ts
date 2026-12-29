@@ -39,7 +39,6 @@ async function ledgerBySize(sql: Sql, organizationId: string) {
   return rows;
 }
 
-/** How the stock names a row: the single default variant goes by the product's name alone. */
 const stockName = (size: string | null) =>
   size === null ? PRODUCT : `${PRODUCT}, ${size}`;
 

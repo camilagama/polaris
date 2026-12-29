@@ -100,8 +100,7 @@ const rows = () =>
   within(screen.getByRole("list", { name: "Saldos em estoque" })).getAllByRole(
     "listitem"
   );
-/** The paragraphs of the row above its values: the name, and the support line when there is one. */
-const heading = (row: HTMLElement | undefined) =>
+const paragraphs = (row: HTMLElement | undefined) =>
   [...(row?.querySelectorAll("p") ?? [])].map((line) => line.textContent);
 const press = (name: string) =>
   fireEvent.click(screen.getByRole("button", { name }));
@@ -118,13 +117,13 @@ const COST_LABEL = /^Custo de cada unidade/;
 describe("o produto simples no Estoque", () => {
   it("sem SKU tem só o nome na linha, sem linha de apoio", async () => {
     await open();
-    expect(heading(rows()[0])).toEqual(["Camiseta"]);
+    expect(paragraphs(rows()[0])).toEqual(["Camiseta"]);
   });
 
   it("com SKU tem a linha de apoio só com o código, sem ponto solto", async () => {
     world.entries = [stockEntry(SHIRT, "Camiseta", { sku: "CAM-1" })];
     await open();
-    expect(heading(rows()[0])).toEqual(["Camiseta", "SKU CAM-1"]);
+    expect(paragraphs(rows()[0])).toEqual(["Camiseta", "SKU CAM-1"]);
   });
 
   it("é anunciado só pelo nome no link, no grupo e nos botões da linha", async () => {
@@ -201,7 +200,10 @@ describe("o produto simples no Estoque", () => {
       }),
     ];
     await open();
-    expect(heading(rows()[0])).toEqual(["Camiseta", "Azul / M · SKU CAM-AZ"]);
+    expect(paragraphs(rows()[0])).toEqual([
+      "Camiseta",
+      "Azul / M · SKU CAM-AZ",
+    ]);
     expect(
       screen.getByRole("link", { name: "Camiseta, Azul / M. Abrir o produto" })
     ).toBeTruthy();
