@@ -269,7 +269,7 @@ function StockItem({
       <div className="grid gap-2 md:@3xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1.5fr)_18.5rem] md:@3xl:items-center md:@3xl:gap-6">
         <div className={thumbs ? "flex min-w-0 items-center gap-3" : "min-w-0"}>
           {thumbs ? (
-            // the 40 px box lends 1 px to the card padding on each side and takes 38 px, what a one-line name (20 px)
+            // the 40 px box lends 1 px to the row padding on each side and takes 38 px, what a one-line name (20 px)
             // and the variant or SKU line (18 px) add up to; beside a name alone, the box sets the height
             <span className="-my-px grid shrink-0">
               <ProductThumbnail
