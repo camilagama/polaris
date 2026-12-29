@@ -48,7 +48,7 @@ function summary(linkedExpenses: 0 | 1): StoredPeriodSummary {
 function lines(table: Element): string[] {
   return [...table.querySelectorAll("tbody tr")].map((line) =>
     [...line.children]
-      .map((cell) => cell.textContent?.replaceAll(" ", " "))
+      .map((cell) => cell.textContent?.replaceAll("\u00a0", " "))
       .join(" | ")
   );
 }

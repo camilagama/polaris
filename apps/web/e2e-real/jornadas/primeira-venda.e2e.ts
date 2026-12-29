@@ -112,8 +112,16 @@ test("resultado vazio: Nova venda leva à Venda e Nova despesa à tela de Despes
   await expect(page.getByText(EMPTY_PERIOD)).toBeVisible();
   await page.getByRole("link", { exact: true, name: "Nova despesa" }).click();
   await expect(page).toHaveURL(EXPENSES_URL);
+  // the open form takes the screen under it out of the accessibility tree
   await expect(
-    page.getByRole("heading", { level: 1, name: "Despesas" })
+    page.getByRole("heading", {
+      includeHidden: true,
+      level: 1,
+      name: "Despesas",
+    })
+  ).toBeVisible();
+  await expect(
+    page.getByRole("dialog", { name: "Nova despesa" })
   ).toBeVisible();
 
   await page.goto("/dashboard");

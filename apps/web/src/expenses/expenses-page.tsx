@@ -2,6 +2,7 @@ import type {
   ExpenseCategoryReadModel,
   ExpenseReadModel,
 } from "@polaris/contracts";
+import { hasCapabilityForRole } from "@polaris/domain/authorization/capabilities";
 import PlusIcon from "lucide-react/dist/esm/icons/plus";
 import {
   type MouseEvent,
@@ -46,8 +47,9 @@ import { ExpenseByCategory } from "./expense-by-category";
 import { LoadError } from "./expense-fields";
 import { ExpenseForm } from "./expense-form";
 import {
-  addressWithoutExpenseMonth,
+  addressWithoutExpenseRequest,
   requestedExpenseMonth,
+  requestsNewExpense,
 } from "./expense-month-link";
 import { ExpenseFiltersBar, focusFilterAfterClear } from "./expense-filters";
 import { ExpenseList } from "./expense-list";
@@ -214,15 +216,16 @@ export function ExpensesPage() {
   if (view === "recorrentes" && !rulesAsked) {
     setRulesAsked(true);
   }
-  // a link may ask for a month (`?mes=`): read as the screen opens and taken out of the address in place, so a reload
-  // opens as the menu does
+  // a link may ask for a month (`?mes=`) or for a new expense (`?nova=1`): read as the screen opens and taken out of
+  // the address in place, so a reload opens as the menu does
   const [choices, setChoices] = useState<ExpenseChoices>(() => ({
     categoryId: "",
     chosenMonth: requestedExpenseMonth(window.location.search),
     status: "active",
   }));
+  const newAsked = useRef(requestsNewExpense(window.location.search));
   useLayoutEffect(() => {
-    replaceAddress(addressWithoutExpenseMonth(window.location.href));
+    replaceAddress(addressWithoutExpenseRequest(window.location.href));
   }, []);
   const filters = useMemo<ExpenseFilters>(
     () => ({
@@ -535,16 +538,31 @@ export function ExpensesPage() {
     (expense: ExpenseReadModel) => handleStatusChange(expense, "restore"),
     [handleStatusChange]
   );
-  const handleNew = useCallback(
-    (event: MouseEvent<HTMLButtonElement>) => {
+  const openNew = useCallback(
+    (pressed: HTMLElement | null) => {
       if (view !== "lancamentos") {
         selectView("lancamentos");
       }
       copiedId.current = null;
-      openForm("new", event.currentTarget);
+      openForm("new", pressed);
     },
     [openForm, selectView, view]
   );
+  const handleNew = useCallback(
+    (event: MouseEvent<HTMLButtonElement>) => openNew(event.currentTarget),
+    [openNew]
+  );
+  const canCreate = hasCapabilityForRole(organization.role, "expense:create");
+  // once: the address has lost `nova` by now, and a later render must not open the form again
+  useLayoutEffect(() => {
+    if (!newAsked.current) {
+      return;
+    }
+    newAsked.current = false;
+    if (canCreate) {
+      openNew(null);
+    }
+  }, [canCreate, openNew]);
   const handleRepeat = useCallback(
     (expense: ExpenseReadModel) => {
       copiedId.current = expense.id;
