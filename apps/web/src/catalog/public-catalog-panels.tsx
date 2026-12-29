@@ -11,12 +11,13 @@ import {
 import EyeOffIcon from "lucide-react/dist/esm/icons/eye-off";
 import GlobeIcon from "lucide-react/dist/esm/icons/globe";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
-import { type FormEvent, useCallback, useState } from "react";
+import { type FormEvent, useCallback, useId, useState } from "react";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { Button } from "@/ui/button";
 import { CopyButton, type CopyResult } from "@/ui/copy-button";
 import { EmptyState } from "@/ui/empty-state";
 import { FieldLegend, FieldSeparator, FieldSet } from "@/ui/field";
+import { MoneyText } from "@/ui/hidden-values";
 import { ListBlock } from "@/ui/list-block";
 import { NoResultNotice } from "@/ui/list-notice";
 import { NewTabHint } from "@/ui/new-tab-hint";
@@ -30,6 +31,7 @@ import { pluralWord, quantityText } from "../lib/count-text";
 import { formatQuantity } from "../lib/format";
 import { SAVE_CHANGES_TEXT, SAVING_TEXT } from "../lib/save-text";
 import { listCountText } from "./list-page-model";
+import { listPriceSummary } from "./product-list-price";
 import { ProductTextAreaField, ProductTextField } from "./product-fields";
 import { filterByName, productInitials } from "./product-search-model";
 import { ProductSearch } from "./products-page-parts";
@@ -45,6 +47,7 @@ import {
 import { HIDE_ALL_ID, SHOW_ALL_ID } from "./public-catalog-command-focus";
 import { LoadMoreButton, useListPage } from "./screen-parts";
 import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
+import { MASKED_SPOKEN, maskMoney, useHiddenValues } from "@/lib/hidden-values";
 import { cn } from "@/lib/utils";
 
 /** The id of the notice of the plan: the controls it turns off point at it, so they read why. */
@@ -493,6 +496,41 @@ function offReasonId(online: boolean, planReason: boolean) {
   return planReason ? PLAN_NOTICE_ID : undefined;
 }
 
+const NONZERO_DIGIT = /[1-9]/;
+
+/** The public catalog takes 0,00 as no price (public-catalog.md), while Produtos shows it as an amount. */
+function catalogPriceSummary(variants: ProductReadModel["variants"]) {
+  return listPriceSummary(
+    variants?.map((variant) =>
+      variant.listPrice !== null && NONZERO_DIGIT.test(variant.listPrice)
+        ? variant
+        : { ...variant, listPrice: null }
+    )
+  );
+}
+
+/** The switch is described by this line: read from the markup, a masked amount would say its dots and its words. */
+function PriceLine({ id, price }: { id: string; price: string }) {
+  const [hidden] = useHiddenValues();
+  return (
+    <>
+      <span className={SUPPORT_CLASS} id={hidden ? undefined : id}>
+        {/* an amount goes whole to the next line; only one wider than the line by itself breaks inside */}
+        <MoneyText
+          amountClassName="inline-block max-w-full whitespace-normal [overflow-wrap:anywhere]"
+          inline
+          text={price}
+        />
+      </span>
+      {hidden ? (
+        <span hidden id={id}>
+          {maskMoney(price, MASKED_SPOKEN)}
+        </span>
+      ) : null}
+    </>
+  );
+}
+
 interface ProductRowProps {
   onToggle: (productId: string, show: boolean) => void;
   pending: boolean;
@@ -514,12 +552,20 @@ function ProductRow({
       onToggle(product.id, !shown);
     }
   }, [onToggle, product.id, reasonId, shown]);
+  const priceId = useId();
+  const price = catalogPriceSummary(product.variants);
+  const describedBy = [price === null ? undefined : priceId, reasonId]
+    .filter(Boolean)
+    .join(" ");
   return (
     <ListBlock.Row className="px-0 md:px-0">
       <RowInitials>{productInitials(product.name)}</RowInitials>
-      <span className={cn("min-w-0 flex-1", NAME_CLASS)}>{product.name}</span>
+      <span className="grid min-w-0 flex-1 gap-0.5">
+        <span className={NAME_CLASS}>{product.name}</span>
+        {price === null ? null : <PriceLine id={priceId} price={price} />}
+      </span>
       <Switch
-        aria-describedby={reasonId}
+        aria-describedby={describedBy || undefined}
         aria-disabled={reasonId !== undefined || pending || undefined}
         aria-label={`Mostrar ${product.name} no catálogo`}
         checked={shown}
