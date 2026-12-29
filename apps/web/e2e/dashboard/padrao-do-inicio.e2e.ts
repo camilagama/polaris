@@ -7,7 +7,9 @@ import {
   chain,
   chartRegion,
   FakeReportServer,
+  FIXTURE,
   kpiCards,
+  NO_LINKED_MONTH,
   openDashboard,
   placeOf,
   settled,
@@ -239,6 +241,7 @@ test.describe("o esqueleto tem a altura do pronto (AC-C3.5)", () => {
     test(`${size.width} px`, async ({ page }) => {
       await page.setViewportSize(size);
       const server = new FakeReportServer();
+      server.fixture = { ...FIXTURE, "2026-10": NO_LINKED_MONTH };
       const release = server.hold("2026-10");
       await openDashboard(page, server);
       await expect(page.getByText("Carregando o resultado…")).toBeAttached();

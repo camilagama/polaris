@@ -12,7 +12,7 @@ Despesas (`/expenses`) é a tela das despesas da loja, um destino do menu no gru
 
 - Desktop: link `Despesas` do menu "Principal" (grupo "Financeiro"), 1 clique; só existe para quem tem `expense:create`.
 - Celular: "Mais" e o link `Despesas` (2 toques).
-- Resultado: o link "Ver despesas", sob a linha "(−) Despesas do período (sem venda)" da cadeia (só com `expense:create`).
+- Resultado: o link "Ver despesas", sob a linha "(−) Despesas do período" da cadeia ("(sem venda)" só com despesa ligada a venda no período; só com `expense:create`).
 - Resultado vazio: o link "Nova despesa" (só com `expense:create`).
 - Endereço: `/expenses`; `/expenses?mes=AAAA-MM` abre naquele mês (lido uma vez: `mes` sai do endereço, e um valor que não é mês, ou anterior a 2000, é ignorado); `/dashboard?aba=despesas` (e `&ver=`) abre a mesma tela no próprio navegador, sem carga nova.
 
