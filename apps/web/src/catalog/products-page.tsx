@@ -1193,6 +1193,8 @@ function ProductsScreen({
    * person here kept stays for the way back to the list it came from.
    */
   const handleViewArchived = useCallback(() => {
+    // the dialog closing over this leaves the focus where it is sent here, not on the title
+    originRef.current = () => null;
     setStatus("archived");
     clearMessages();
     setTabFocus((count) => count + 1);
