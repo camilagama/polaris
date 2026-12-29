@@ -37,7 +37,7 @@ afterEach(() => {
 });
 
 describe("RowMenu aberto", () => {
-  it("a página de trás não rola enquanto o menu está aberto e volta a rolar quando ele fecha", async () => {
+  it("aberto com um clique, a página de trás não rola, e volta a rolar quando o menu fecha", async () => {
     const trigger = mount();
     expect(document.body.style.overflowY).not.toBe("hidden");
 
