@@ -21,7 +21,7 @@ describe("the Resultado of a period with no sale and no expense", () => {
       "Escolha outro período ou registre vendas e despesas."
     );
     expect(html).toContain('href="/sales"');
-    expect(html).toContain('href="/expenses"');
+    expect(html).toContain('href="/expenses?nova=1"');
     expect(html).toContain(">Nova venda</a>");
     expect(html).toContain(">Nova despesa</a>");
     expect(html.indexOf("Nova venda")).toBeLessThan(
