@@ -3,8 +3,10 @@ import { buildOfflineLeaseClaims } from "@polaris/domain/offline/offline-lease";
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import CheckIcon from "lucide-react/dist/esm/icons/check";
 import RefreshCwIcon from "lucide-react/dist/esm/icons/refresh-cw";
+import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { HELP_HREF } from "../app-shell/navigation-model";
 import { StaticOrganizationProvider } from "../lib/current-organization";
 import { signOfflineLease } from "../lib/offline-lease-token";
 import type { NamespaceKey } from "./namespace";
@@ -44,6 +46,9 @@ const TWO_WAITING =
   "2 alterações guardadas neste aparelho ainda esperam o envio. Nada foi recusado.";
 const EMPTY_TITLE = "Nenhuma pendência de envio.";
 const EMPTY_SUPPORT = "Tudo o que foi feito sem conexão foi aceito.";
+const UNLISTED_TITLE = "Uma alteração foi recusada.";
+const UNLISTED_SUPPORT =
+  "Esta tela não consegue mostrar qual. Ela continua guardada neste aparelho, e o envio fica parado enquanto ela estiver aqui. Fale com o suporte antes de sair da conta.";
 const ACCEPTED = /foi aceito/;
 const NOTHING_REFUSED = /Nada foi recusado/;
 
@@ -209,6 +214,22 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+function expectUnlistedRefusal() {
+  const region = within(card());
+  expect(region.getByText(UNLISTED_TITLE)).toBeTruthy();
+  expect(region.getByText(UNLISTED_SUPPORT)).toBeTruthy();
+  expect(
+    region.getByRole("link", { name: "Ajuda e contato" }).getAttribute("href")
+  ).toBe(HELP_HREF);
+  expect(region.getAllByRole("link")).toHaveLength(1);
+  expect(region.queryByRole("button")).toBeNull();
+  expect(cardIcon()).toBe(markupOf(TriangleAlertIcon));
+  expect(screen.queryByText(WAITING_TITLE)).toBeNull();
+  expect(screen.queryByText(EMPTY_TITLE)).toBeNull();
+  expect(document.body.textContent).not.toMatch(NOTHING_REFUSED);
+  expect(document.body.textContent).not.toMatch(ACCEPTED);
+}
+
 describe("Pendências with something still to be sent and nothing refused", () => {
   it.each([
     "sale.confirm",
@@ -276,20 +297,32 @@ describe("Pendências with nothing left to send, or with a refusal", () => {
     expect(document.body.textContent).not.toMatch(ACCEPTED);
   });
 
-  it("claims neither thing when the queue holds a refusal it does not list", async () => {
-    const unlisted = await enqueue("sale.cancel");
-    await refuse(unlisted.commandId, "sku_conflict");
-    await enqueue("customer.create");
-    await mount();
+  it.each([
+    ["with nothing behind it", 0],
+    ["with a change waiting behind it", 1],
+  ])(
+    "says a refusal it does not list was refused, %s",
+    async (_label, behind) => {
+      const unlisted = await enqueue("sale.cancel");
+      await refuse(unlisted.commandId, "sku_conflict");
+      if (behind > 0) {
+        await enqueue("customer.create");
+      }
+      await mount();
 
-    // the (i) only exists once the queue was read
-    expect(
-      screen.getByRole("button", { name: "Sobre Pendências" })
-    ).toBeTruthy();
-    expect(screen.queryByRole("status")).toBeNull();
-    expect(screen.queryByText(WAITING_TITLE)).toBeNull();
-    expect(screen.queryByText(EMPTY_TITLE)).toBeNull();
-    expect(document.body.textContent).not.toMatch(NOTHING_REFUSED);
-    expect(document.body.textContent).not.toMatch(ACCEPTED);
+      expectUnlistedRefusal();
+    }
+  );
+
+  it("says the refusal in the same status region that said it was waiting", async () => {
+    const unlisted = await enqueue("sale.cancel");
+    await mount();
+    const region = card();
+
+    await refuse(unlisted.commandId, "sku_conflict");
+    await queueChanged();
+
+    expectUnlistedRefusal();
+    expect(card()).toBe(region);
   });
 });
