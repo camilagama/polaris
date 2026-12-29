@@ -311,7 +311,7 @@ describe("Pendências: a command of one card ends after Sair e entrar de novo on
     }
   );
 
-  it("counts from the tap, before the sign-out turns the button off", async () => {
+  it("counts from the tap, while the device is still being read", async () => {
     logoutDependencies.mockReturnValue(new Promise(() => undefined));
     await mount(STOCK, REVOKED);
     await startOnFirst("resubmit");
@@ -320,7 +320,7 @@ describe("Pendências: a command of one card ends after Sair e entrar de novo on
 
     await endFirst("resubmit", "sent");
 
-    expect(signInButton(SECOND).disabled).toBe(false);
+    expect(signInButton(SECOND).disabled).toBe(true);
     expect(document.activeElement).toBe(document.body);
   });
 
