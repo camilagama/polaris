@@ -181,7 +181,7 @@ describe("the chain with no cost known", () => {
 describe("the link to the expenses in the header of the block", () => {
   it("is the action of the header, only for who can register an expense, and is no part of the line of the expenses", () => {
     const markup = chain(summary([]), true);
-    const line = row(markup, "Despesas do período (sem venda)");
+    const line = row(markup, "Despesas do período");
     expect(line).not.toContain("href=");
     expect(words(line)).not.toContain("Ver despesas");
     const header = markup.slice(
@@ -203,7 +203,7 @@ describe("the link to the expenses in the header of the block", () => {
 describe("the footer of the chain", () => {
   it("says what the expenses of the period are and that the result is an estimate", () => {
     expect(words(chain(summary([])))).toContain(
-      "Despesas do período são as que não vêm de uma venda, contadas no mês a que pertencem. O resultado é uma estimativa. Não é lucro líquido nem caixa."
+      "Despesas do período contam no mês a que pertencem. O resultado é uma estimativa. Não é lucro líquido nem caixa."
     );
   });
 });
