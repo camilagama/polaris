@@ -23,9 +23,11 @@ import {
   ORG_B,
   offlineFromTheStart,
   periodSummaryOf,
+  productCommand,
   queueOf,
   resetDevice,
   resubmit,
+  retry,
   send,
   saleCommand,
   server,
@@ -297,6 +299,59 @@ describe("o Início depois que a venda guardada é enviada", () => {
     view.goHome();
 
     await shown(0, 1);
+  });
+
+  it("venda das 23h do último dia do mês, no fuso da loja, é da janela anterior", async () => {
+    await keepSale(ORG_A, "2026-10-01T02:00:00.000Z");
+    const view = open();
+    await shown(0);
+    view.leaveHome();
+
+    await send();
+    await settled();
+    view.goHome();
+
+    await shown(0, 1);
+  });
+
+  it("produto cadastrado sem conexão com estoque inicial atualiza o bloco de estoque", async () => {
+    await queueOf(ORG_A).enqueue(await productCommand({ quantity: 9 }));
+    open();
+    await waitFor(() =>
+      expect(screen.getByText("2 variantes com saldo baixo")).toBeTruthy()
+    );
+
+    await send();
+
+    await waitFor(() =>
+      expect(screen.queryByText("2 variantes com saldo baixo")).toBeNull()
+    );
+    expect(calls.balances).toHaveBeenCalledTimes(2);
+  });
+
+  it("produto sem estoque inicial não relê", async () => {
+    await queueOf(ORG_A).enqueue(await productCommand(null));
+    open();
+    await shown(0);
+
+    await send();
+    await settled();
+
+    expect(monthReads()).toBe(1);
+  });
+
+  it("venda recusada, tentada de novo e aceita passa a contar", async () => {
+    const commandId = await keepSale();
+    open();
+    await shown(0);
+    await send(() => "rejected");
+
+    await retry(commandId);
+    await send();
+
+    await shown(1);
+    await settled();
+    expect(monthReads()).toBe(2);
   });
 
   it("movimento de estoque guardado e enviado atualiza o bloco de estoque", async () => {

@@ -1,6 +1,7 @@
 import type { PushCommandReadModel } from "@polaris/contracts";
 import { buildOfflineLeaseClaims } from "@polaris/domain/offline/offline-lease";
 import { act, useEffect, useRef, useSyncExternalStore } from "react";
+import { calendarDayInTimezone } from "../../lib/dates";
 import { signOfflineLease } from "../../lib/offline-lease-token";
 import type { OutboxCommandInput } from "../outbox/command";
 import { MemoryOutboxStorage } from "../outbox/memory-storage";
@@ -218,6 +219,16 @@ export function stockEntryCommand(organizationId = ORG_A) {
   });
 }
 
+/** A product registered without a connection, with or without its opening stock. */
+export function productCommand(initialStock: { quantity: number } | null) {
+  return keptCommand(ORG_A, "product.create", {
+    initialStock,
+    name: "Caneca",
+    productId: uuid(200),
+    variantId: uuid(100),
+  });
+}
+
 /** Waits until the reads of the queue already asked have answered. */
 async function settleQueue() {
   await Promise.all([...outboxes.values()].map((outbox) => outbox.snapshot()));
@@ -257,6 +268,12 @@ export async function resubmit(commandId: string, organizationId = ORG_A) {
     payload: refused.payload,
     type: refused.type,
   });
+  await queueCounted();
+}
+
+/** "Tentar novamente" on a refused sale: the same command goes back to the queue, which is only counted. */
+export async function retry(commandId: string, organizationId = ORG_A) {
+  await queueOf(organizationId).retry(commandId);
   await queueCounted();
 }
 
@@ -309,7 +326,9 @@ export async function send(
         if (status === "accepted") {
           if (command.type === "sale.confirm") {
             const { occurredAt } = command.payload as { occurredAt: string };
-            server.saleDays.push(occurredAt.slice(0, 10));
+            server.saleDays.push(
+              calendarDayInTimezone(new Date(occurredAt), "America/Sao_Paulo")
+            );
           } else {
             server.stockReceived += 1;
           }
