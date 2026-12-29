@@ -172,6 +172,22 @@ function saveFailureText(
   return customerErrorMessage(caughtError, action);
 }
 
+interface ListFocusState {
+  acting: boolean;
+  listIsShown: boolean;
+  loadFailed: boolean;
+}
+
+function useListFocus({ acting, listIsShown, loadFailed }: ListFocusState) {
+  const retryFocus = useFocusTitleWhenGone<HTMLHeadingElement>(loadFailed);
+  // the rows also leave for the skeleton of a reread; during an action the focus is headed to the notice
+  const listFocus = useFocusTitleWhenGone(
+    listIsShown || acting,
+    retryFocus.title
+  );
+  return { listFocus, retryFocus };
+}
+
 export function CustomersPage() {
   const { organizationId } = useCurrentOrganization();
   const { opening, remember, rememberOnLink } = useListReturn(
@@ -277,6 +293,12 @@ function CustomersScreen({
    * confirmation the person was in is gone or far away. The effect runs after the render that draws the message.
    */
   const focusFeedback = useFeedbackFocus(feedbackRef);
+  const listIsShown = !(isLoading || loadError);
+  const { listFocus, retryFocus } = useListFocus({
+    acting: pendingAction !== null,
+    listIsShown,
+    loadFailed: loadError !== null,
+  });
 
   /**
    * False only when no read of the list concluded for the screen: a read overtaken by a newer one answers with the
@@ -841,11 +863,13 @@ function CustomersScreen({
         rereadAfterCut(caughtError).catch(() => undefined);
       } finally {
         setPendingAction(null);
+        listFocus.release();
         focusFeedback();
       }
     },
     [
       focusFeedback,
+      listFocus.release,
       organizationId,
       refreshList,
       rereadAfterConflict,
@@ -951,12 +975,7 @@ function CustomersScreen({
   const isOffline = workspace !== null && !workspace.online;
   const isPending = pendingAction !== null;
   const foundCustomers = filterCustomers(customers, query);
-  const listIsShown = !(isLoading || loadError);
   useScrollBackOnce(listIsShown, opening?.scrollY ?? 0);
-  const retryFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
-    loadError !== null
-  );
-  const listFocus = useFocusTitleWhenGone(loadError === null, retryFocus.title);
   const newButton = useMemo(
     () =>
       status === "active"
@@ -1058,7 +1077,7 @@ function CustomersScreen({
           onRetry={handleRetry}
         />
       ) : (
-        // focus and blur only bubble up from the rows, to know whether the focus was on them when a failed read takes the list off
+        // focus and blur only bubble up from the rows, to know whether the focus was on them when a read takes them off
         // biome-ignore lint/a11y/noNoninteractiveElementInteractions: not an interaction of the block itself
         // biome-ignore lint/a11y/noStaticElementInteractions: see above
         <div
