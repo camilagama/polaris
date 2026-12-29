@@ -57,6 +57,8 @@ describe("o ponto entre a palavra e o detalhe", () => {
     ["uma frase sem estado", "Ainda não começou", null],
     ["a linha vazia", null, null],
   ])("sem detalhe, %s fica sem ponto", (_name, label, state) => {
-    expect(written(<PaceLine label={label} state={state} />)).toBe(label ?? "");
+    const line = <PaceLine label={label} state={state} />;
+    expect(renderToStaticMarkup(line)).toContain("<p");
+    expect(written(line)).toBe(label ?? "");
   });
 });
