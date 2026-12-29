@@ -3,11 +3,14 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import rootConfig from "../vitest.config.ts";
+import { globToRegExp } from "./check-protegidos.ts";
 
 const SOURCE = fileURLToPath(new URL("../apps/web/src/", import.meta.url));
 const SPECIFIER =
   /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["'](@base-ui\/react(?:\/[\w./-]+)?)["']/g;
 const MODULE = /\.tsx?$/;
+const TEST = /\.test\.tsx?$/;
+const WORKERD_TEST = /\.workerd(-db)?\.test\.ts$/;
 
 const specifiersOf = (source) =>
   [...source.matchAll(SPECIFIER)].map((match) => match[1]);
@@ -64,6 +67,22 @@ describe("pacote do @base-ui/react nos testes de tela", () => {
       enabled: true,
       exclude: ["react", "react-dom"],
     });
+  });
+
+  // The `web` globs count from apps/web and `protegidos:check` reads them from the repository root, so it cannot see
+  // one that drops a screen test.
+  it("o exclude do projeto web não tira nenhum teste de apps/web/src", () => {
+    const web = rootConfig.test.projects.find(
+      (project) => project.test?.name === "web"
+    );
+    const tests = readdirSync(SOURCE, { recursive: true }).filter(
+      (file) => TEST.test(file) && !WORKERD_TEST.test(file)
+    );
+    expect(tests.length).toBeGreaterThan(0);
+    const skip = web.test.exclude.map(globToRegExp);
+    expect(
+      tests.filter((file) => skip.some((re) => re.test(`src/${file}`)))
+    ).toEqual([]);
   });
 
   it("diz o que pôr e o que tirar", () => {
