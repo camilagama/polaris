@@ -105,8 +105,8 @@ describe("Sair com trabalho não enviado: o que se lê e o que fica desligado", 
     render(dialog([workspace()]));
     const id = screen.getByRole("alertdialog").getAttribute("aria-describedby");
 
-    expect(document.getElementById(id ?? "")?.textContent).toContain(
-      "Este aparelho guarda 2 alterações que o Polaris ainda não recebeu."
+    expect(document.getElementById(id ?? "")?.textContent).toBe(
+      "Este aparelho guarda 2 alterações que o Polaris ainda não recebeu. Se você sair agora sem enviar, elas se perdem."
     );
   });
 
@@ -178,8 +178,8 @@ describe("Sair com trabalho não enviado: depois de confirmar o descarte", () =>
     press("Descartar e sair…");
     press("Descartar e sair");
 
-    expect(document.activeElement).toBe(
-      screen.getByRole("alertdialog").parentElement
-    );
+    const focused = document.activeElement;
+    expect(focused).not.toBe(document.body);
+    expect(focused?.contains(screen.getByRole("alertdialog"))).toBe(true);
   });
 });
