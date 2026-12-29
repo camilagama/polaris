@@ -329,7 +329,9 @@ describe("Produtos: o foco e a ação na linha", { timeout: 30_000 }, () => {
       })
     );
     await chooseInMenu(user, "Jaqueta", "Arquivar");
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
     act(() => menuOf("Camisa")?.focus());
+    expect(document.activeElement).toBe(menuOf("Camisa"));
     const focusTitle = vi.spyOn(title(), "focus");
     const read = holdNextRead();
 
@@ -360,6 +362,7 @@ describe("Produtos: o foco e a ação na linha", { timeout: 30_000 }, () => {
     await chooseInMenu(user, "Jaqueta", "Arquivar");
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
     act(() => menuOf("Camisa")?.focus());
+    expect(document.activeElement).toBe(menuOf("Camisa"));
     await act(async () => copy.otherDeviceArchives(shirt.id));
     await waitFor(() => expect(menuOf("Camisa")).toBeNull());
     await act(async () => answerArchive());
