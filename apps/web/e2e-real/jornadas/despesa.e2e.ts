@@ -9,7 +9,7 @@ import { choose } from "../pages/venda";
 const BRL_VALUE = /R\$/;
 const FILTER_BUTTON = /^Filtrar( despesas)?$/;
 const CATEGORY_ITEM = /^Categoria/;
-const EXPENSES_OF_PERIOD = "menos Despesas do período (sem venda)";
+const EXPENSES_OF_PERIOD = "menos Despesas do período";
 
 /** The dialog "Nova categoria" of the Categorias tab, filled and not yet sent. */
 /** A category's action lives in its "…" menu: open it, then choose the item. */

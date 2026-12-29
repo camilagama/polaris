@@ -15,16 +15,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/ui/table";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { expensesAddressOfPeriod } from "../expenses/expense-month-link";
 import type { StoredPeriodSummary } from "../lib/period-summary-cache";
 import {
-  CHAIN_LINES,
   type ChainRow,
+  chainLines,
   chainRows,
   EMPTY_VALUE,
 } from "./dashboard-model";
 import { PartsBar, PartsBarSkeleton } from "./parts-bar";
-import { SUPPORT_CLASS } from "@/ui/title-class";
 
 const CHAIN_TITLE_ID = "dashboard-chain-title";
 
@@ -112,7 +112,7 @@ const COLUMNS =
 const SIDE =
   "grid gap-4 border-t pt-(--card-spacing) @min-[58rem]:content-start @min-[58rem]:border-t-0 @min-[58rem]:pt-0";
 
-const SKELETON_ROWS: readonly ChainRow[] = CHAIN_LINES.map((line) => ({
+const SKELETON_ROWS: readonly ChainRow[] = chainLines(0).map((line) => ({
   id: line.id,
   kind: line.kind,
   label: line.label,
@@ -141,13 +141,17 @@ export function ResultChain({
         : {
             expensesHref: expensesAddressOfPeriod(summary.period, storeToday),
           })}
+      linkedExpenses={summary.quality.linkedExpenses}
       parts={<PartsBar chain={summary.chain} quality={summary.quality} />}
       rows={chainRows(summary.chain, summary.quality)}
     />
   );
 }
 
-/** The card while the figures are read: the same rows and the same footer, with the figures in `Skeleton`, so nothing moves when they come. */
+/**
+ * The card while the figures are read, with the figures in `Skeleton`: the rows and the footer of a period with no expense
+ * linked to a sale, so nothing moves when such figures come.
+ */
 export function ResultChainSkeleton({
   canCreateExpense,
 }: {
@@ -181,12 +185,14 @@ function ChainValue({ loading, value }: { loading: boolean; value: string }) {
 function ChainCard({
   canCreateExpense = false,
   expensesHref = "/expenses",
+  linkedExpenses = 0,
   loading = false,
   parts,
   rows,
 }: {
   canCreateExpense?: boolean;
   expensesHref?: string;
+  linkedExpenses?: number;
   loading?: boolean;
   parts: ReactNode;
   rows: readonly ChainRow[];
@@ -288,9 +294,10 @@ function ChainCard({
           <div className={SIDE}>
             {parts}
             <p className={cn(SUPPORT_CLASS, "text-pretty")}>
-              Despesas do período são as que não vêm de uma venda, contadas no
-              mês a que pertencem. O resultado é uma estimativa. Não é lucro
-              líquido nem caixa.
+              {linkedExpenses > 0
+                ? "Despesas do período são as que não vêm de uma venda, contadas no mês a que pertencem."
+                : "Despesas do período contam no mês a que pertencem."}{" "}
+              O resultado é uma estimativa. Não é lucro líquido nem caixa.
             </p>
           </div>
         </div>
