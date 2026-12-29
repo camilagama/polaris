@@ -681,7 +681,7 @@ jobs:
       count: ${{ steps.plan.outputs.count }}
       selected: ${{ steps.plan.outputs.selected }}
     env:
-      SHARDS: 10
+      SHARDS: 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
