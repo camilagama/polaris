@@ -25,6 +25,8 @@ O commit no PR com o trailer `Protegido-Aceito-Por: Rodrigo` (última linha da m
 
 Está em `NOT_CHECKED` no script e no corpo do PR que o criou: matriz de shards e `--shard`, `--project` e `paths:` dos workflows, os filtros de job do `scripts/ci-changed.mjs`, lista de arquivos montada fora de literal, mover teste protegido para o workflow noturno, gate de banco tirado do `run-gates.ts` sem apagar o arquivo e troca de uma asserção, de um caso ou de um `.skip` por outro mais fraco ou de lugar, e pulo que o texto não mostra (`if (cond) return`). Quando um PR muda `.github/workflows/`, `scripts/ci-changed.mjs`, o script ou a lista, a saída traz um aviso para o Rodrigo ler.
 
+O projeto `web` de `vitest.config.ts` tem `root` em `apps/web`, e a checagem lê os globs a partir da raiz: ela não acusa um `include` mais estreito, um `exclude` mais largo nem a remoção dele. Quem cobre isso é `scripts/vitest-prebundle.test.mjs`, que está na lista. O caso dele que procura teste tirado pelo `exclude` lê o glob como a checagem, então não vê pasta sem `/**` (`src/sign-in`), que o Vitest também tira.
+
 ## No CI
 
 Um job leve, com `fetch-depth: 0`, executa o script **da base** (não o do PR), para que um PR não enfraqueça a checagem que o julga; no PR que a cria, a base ainda não tem o script e roda o do próprio PR. O trecho vai em `.github/workflows/ci.yml` (job irmão dos demais, em `jobs:`), e o job deve entrar entre os checks exigidos da `main`. Enquanto ele não entrar, a checagem só roda local (`bun run check`) e o `check-protegidos.test.mjs` roda no CI pelo `bun run test`.
