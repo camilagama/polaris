@@ -53,7 +53,7 @@ const ZONE = "America/Sao_Paulo";
 /** The days before the open month, the ones the Início keeps instead of reading again. */
 const BEFORE = { from: "2026-10-01", to: "2026-10-31" };
 const FRETE = "f0000000-0000-4000-8000-000000000001";
-const COMPETENCE_BUTTON = /^Data de competência,/;
+const COMPETENCE_BUTTON = /^Data da despesa,/;
 const NOVEMBER_DAY_NAME = "terça-feira, 10 de novembro de 2026";
 
 const category: ExpenseCategoryReadModel = {

@@ -46,7 +46,7 @@ const farDraft: ExpenseDraft = {
   payee: "",
 };
 
-const COMPETENCE_BUTTON = /^Data de competência,/;
+const COMPETENCE_BUTTON = /^Data da despesa,/;
 
 const noop = () => undefined;
 

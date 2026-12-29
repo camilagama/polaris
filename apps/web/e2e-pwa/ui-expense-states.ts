@@ -269,14 +269,14 @@ export const expenseStates = {
     await page
       .getByRole("button", {
         exact: true,
-        name: "Mês de competência, Outubro de 2026",
+        name: "Mês das despesas, Outubro de 2026",
       })
       .click();
-    await page.getByRole("dialog", { name: "Mês de competência" }).waitFor();
+    await page.getByRole("dialog", { name: "Mês das despesas" }).waitFor();
     await page.getByRole("button", { name: "Este mês" }).waitFor();
     // `showScreenAlone` blurs the focus: the popover stays open on a blur (it closes on Escape or a press outside)
     await showScreenAlone(page);
-    await page.getByRole("dialog", { name: "Mês de competência" }).waitFor();
+    await page.getByRole("dialog", { name: "Mês das despesas" }).waitFor();
     // the popover is not modal, so the page under it is still on screen: what is measured is the grid, not the controls
     // it covers (the checks skip what is `inert`)
     await page.evaluate(() => {

@@ -51,7 +51,7 @@ configure({ asyncUtilTimeout: 10_000 });
 const organizationId = "org_1";
 const NOW = new Date("2026-11-15T15:00:00.000Z");
 const FRETE = "f0000000-0000-4000-8000-000000000001";
-const COMPETENCE_BUTTON = /^Data de competência,/;
+const COMPETENCE_BUTTON = /^Data da despesa,/;
 const OCTOBER_DAY = "2026-10-10";
 const OCTOBER_DAY_NAME = "sábado, 10 de outubro de 2026";
 const NEW_DESCRIPTION = "Frete de outubro";

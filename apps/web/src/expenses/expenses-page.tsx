@@ -160,9 +160,9 @@ export function Heading({
         <ScreenTitle
           help={
             <HelpTip about="Despesas">
-              Cada despesa conta no mês de competência, não no dia do pagamento.
-              A despesa recorrente lança aluguel, assinaturas e outros custos
-              fixos sozinha.
+              Cada despesa conta no mês a que se refere, não no dia do
+              pagamento. A despesa recorrente lança aluguel, assinaturas e
+              outros custos fixos sozinha.
             </HelpTip>
           }
           ref={titleRef}
@@ -667,7 +667,7 @@ export function ExpensesPage() {
                 className="[&>label]:sr-only"
                 currentMonth={monthOfDay(today)}
                 id="expense-month"
-                label="Mês de competência"
+                label="Mês das despesas"
                 month={filters.month}
                 onChange={handleMonth}
               />

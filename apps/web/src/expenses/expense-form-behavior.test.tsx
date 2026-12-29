@@ -31,7 +31,7 @@ vi.mock("../lib/motion-level", async (importOriginal) => ({
 
 const SLOW_FIND = { timeout: 10_000 };
 const TODAY = "2026-11-27";
-const COMPETENCE_BUTTON = /^Data de competência,/;
+const COMPETENCE_BUTTON = /^Data da despesa,/;
 
 function makeCategory(
   id: string,
@@ -132,7 +132,7 @@ describe("editar uma despesa mostra e envia o que está gravado", () => {
 
     expect(amountInput().value).toBe("1234,50");
     expect(competence().getAttribute("aria-label")).toBe(
-      "Data de competência, 15/10/2026"
+      "Data da despesa, 15/10/2026"
     );
     expect(input("Favorecido").value).toBe("Gráfica Sol");
 
@@ -161,7 +161,7 @@ describe("despesa nova", () => {
     renderForm();
 
     expect(competence().getAttribute("aria-label")).toBe(
-      "Data de competência, 27/11/2026"
+      "Data da despesa, 27/11/2026"
     );
   });
 

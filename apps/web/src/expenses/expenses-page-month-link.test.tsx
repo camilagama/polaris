@@ -138,7 +138,7 @@ describe("Despesas opened with a month in the address", () => {
     );
     expect(
       screen.getByRole("button", {
-        name: "Data de competência, 30/11/2026",
+        name: "Data da despesa, 30/11/2026",
       })
     ).toBeTruthy();
     expect(picker()).toContain("Outubro de 2026");

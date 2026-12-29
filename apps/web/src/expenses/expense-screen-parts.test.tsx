@@ -12,7 +12,7 @@ import type { ExpenseFilters, ExpenseListState } from "./use-expense-list";
  */
 const noop = () => undefined;
 const MONTH_BUTTON =
-  /<button[^>]*aria-label="Mês de competência, Outubro de 2026"[^>]*aria-haspopup="dialog"[^>]*><svg.*<\/svg>Outubro de 2026<\/button>/;
+  /<button[^>]*aria-label="Mês das despesas, Outubro de 2026"[^>]*aria-haspopup="dialog"[^>]*><svg.*<\/svg>Outubro de 2026<\/button>/;
 const VOIDING_TEXT = /Anulando…/g;
 const VOIDING_STATUS = /<p[^>]*role="status"[^>]*>Anulando…<\/p>/;
 const RESTORING_TEXT = /Reativando…/g;
@@ -36,7 +36,7 @@ describe("MonthPicker", () => {
       <MonthPicker
         currentMonth="2026-10"
         id="m"
-        label="Mês de competência"
+        label="Mês das despesas"
         month="2026-10"
         onChange={noop}
       />

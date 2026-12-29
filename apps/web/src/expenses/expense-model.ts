@@ -254,7 +254,7 @@ export const EXPENSE_DRAFT_FIELDS: readonly ExpenseDraftField[] = [
 export const addDays = addCalendarDays;
 
 export const COMPETENCE_TOO_FAR_AHEAD_MESSAGE =
-  "A data de competência pode ser no máximo um ano à frente.";
+  "A data da despesa pode ser no máximo um ano à frente.";
 
 export const CATEGORY_REQUIRED_TEXT = "Escolha uma categoria.";
 
@@ -264,10 +264,10 @@ function competenceError(
   savedCompetenceOn: string | null
 ): string | null {
   if (!isCalendarDate(competenceOn)) {
-    return "Informe uma data de competência válida.";
+    return "Informe uma data válida para a despesa.";
   }
   if (competenceOn < EARLIEST_EXPENSE_COMPETENCE) {
-    return "A data de competência não pode ser anterior a 2000.";
+    return "A data da despesa não pode ser anterior a 2000.";
   }
   if (
     competenceOn !== savedCompetenceOn &&
@@ -392,7 +392,7 @@ export const EARLIEST_EXPENSE_MONTH = monthOfDay(EARLIEST_EXPENSE_COMPETENCE);
 /**
  * Where a key of the month grid takes the cursor from `month`: the arrows move a month or a row, PageUp and PageDown a
  * year, Home and End go to the first and the last month of the year. The cursor never goes back past the first month
- * of the calendar of the expenses (2000-01, like the Data de competência) and never forward past 9999-12; the future
+ * of the calendar of the expenses (2000-01, like the Data da despesa) and never forward past 9999-12; the future
  * is free. At the edge it stays; null for a key that is not one of the grid's, or a non-month.
  */
 export function moveMonthCursor(month: string, key: string): string | null {

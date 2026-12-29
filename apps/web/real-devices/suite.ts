@@ -637,7 +637,7 @@ async function shellFlow(
 }
 
 const EXPENSES_LAB = "/offline-screens-lab?screen=expenses";
-const COMPETENCE = "Data de competência";
+const COMPETENCE = "Data da despesa";
 const COMPETENCE_BUTTON = `button[aria-label^="${COMPETENCE},"]`;
 const POPOVER = `[role="dialog"][aria-label="${COMPETENCE}"]`;
 const CALENDAR = `${POPOVER} [role="grid"]`;
@@ -676,7 +676,7 @@ async function openExpensesLab(browser: Browser, network: boolean) {
 const competenceLabel = async (browser: Browser) =>
   (await (await browser.$(COMPETENCE_BUTTON)).getAttribute("aria-label")) ?? "";
 
-/** Toca no seletor da data de competência e espera o popover com o calendário ou com a caixa de falha. */
+/** Toca no seletor da data da despesa e espera o popover com o calendário ou com a caixa de falha. */
 async function openCompetence(
   browser: Browser,
   expect: "calendar" | "failure"
@@ -758,7 +758,7 @@ async function datePickerFlow(
   );
 
   await recorder.step(
-    'Tocar em "Data de competência": o calendário aparece',
+    'Tocar em "Data da despesa": o calendário aparece',
     async () => {
       await openCompetence(browser, "calendar");
       await screenshot(browser, "4a-calendario-aberto");
