@@ -2,10 +2,10 @@ import type { CategoryReadModel } from "@polaris/contracts";
 import PlusIcon from "lucide-react/dist/esm/icons/plus";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/ui/button";
-import { ResultNotice } from "@/ui/result-notice";
-import { useFeedbackFocus } from "@/ui/use-feedback-focus";
 import { HelpTip } from "@/ui/help-tip";
+import { ResultNotice } from "@/ui/result-notice";
 import { SegmentedFilter } from "@/ui/segmented-filter";
+import { useFeedbackFocus } from "@/ui/use-feedback-focus";
 import { useConnectionNoticeForm } from "../app-shell/connection-required-notice";
 import { ScreenTitle, TitleLine, useInTab } from "../app-shell/screen-title";
 import { FormDialogFrame } from "../expenses/form-dialog-frame";
@@ -23,6 +23,7 @@ import { useHoldSwap } from "../lib/unsent-work";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import {
   type CategoryAction,
+  type CategoryFailure,
   type CategoryListStatus,
   categoryActionNotice,
   categoryErrorMessage,
@@ -30,13 +31,12 @@ import {
   categoryRefusalIsFinal,
   categoryRefusalMessage,
   categoryWriteInDoubt,
-  type CategoryFailure,
   STATUS_OPTIONS,
 } from "./categories-model";
 import { type CategoryDraft, CategoryForm } from "./category-form";
 import { CategoryList } from "./category-list";
-import { REGISTRY_LIST_WIDTH } from "./screen-parts";
 import { LoadErrorNotice } from "./products-page-parts";
+import { REGISTRY_LIST_WIDTH } from "./screen-parts";
 
 /** The rename carries no version: sending the name the dialog opened with would undo a rename made elsewhere. */
 function keepsName(
@@ -328,9 +328,19 @@ export function CategoriesPage() {
           forgetDraftOf(category.id);
         }
         // the skeleton would mount another row's box again, and it would take the focus from the notice
-        keepRowsOnRead.current =
-          askingId.current !== null && askingId.current !== category.id;
-        refresh();
+        if (askingId.current !== null && askingId.current !== category.id) {
+          // with the rows on screen, the answer is shown before the read; starting the read here, not in the effect,
+          // leaves no gap for an older one to write the old state back
+          setCategories((rows) =>
+            rows
+              .map((row) => (row.id === category.id ? result.category : row))
+              .filter((row) => row.status === status)
+          );
+          setLoadError(null);
+          loadList();
+        } else {
+          refresh();
+        }
       } catch (cause: unknown) {
         setError(
           await refusalMessage(cause, action, category.id, category.name)
@@ -347,11 +357,13 @@ export function CategoriesPage() {
       finish,
       focusFeedback,
       forgetDraftOf,
+      loadList,
       online,
       organizationId,
       refresh,
       refusalMessage,
       start,
+      status,
     ]
   );
   const handleArchive = useCallback(
