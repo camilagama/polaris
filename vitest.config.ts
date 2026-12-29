@@ -14,8 +14,9 @@ const EXCLUDE = [
 
 // Explicit discovery: an empty or mistyped include must fail the run instead of
 // silently passing (the Phase 0 `--passWithNoTests` escape hatch is gone). The
-// `node` project keeps that guarantee; a workers project that matches no file
-// would pass silently, so scripts/workerd-harness.test.mjs checks that every
+// `node` project keeps that guarantee; scripts/vitest-prebundle.test.mjs pins the
+// files of the `web` project. A workers project that matches no file would pass
+// silently, so scripts/workerd-harness.test.mjs checks that every
 // `*.workerd.test.ts` has a workers project listed here.
 export default defineConfig({
   // Workers harness (T-121a): `pg` must load and connect inside workerd (the alias is in scripts/workerd-harness.mjs).

@@ -55,6 +55,17 @@ describe("pacote do @base-ui/react nos testes de tela", () => {
     ).toEqual([]);
   });
 
+  it("roda no projeto web os testes de apps/web/src, que o node deixa", () => {
+    const [node, web] = rootConfig.test.projects;
+    expect(web.root).toBe("apps/web");
+    expect(web.test.include).toEqual(["src/**/*.test.{ts,tsx}"]);
+    expect(node.test.exclude).toEqual([...web.test.exclude, "apps/web/src/**"]);
+    expect(web.test.deps.optimizer.client).toMatchObject({
+      enabled: true,
+      exclude: ["react", "react-dom"],
+    });
+  });
+
   it("diz o que pôr e o que tirar", () => {
     expect(
       prebundleProblems(["@base-ui/react/a"], ["@base-ui/react/b"])
