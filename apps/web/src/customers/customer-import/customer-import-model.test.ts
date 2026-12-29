@@ -26,7 +26,7 @@ import {
   summarizeCustomerImport,
 } from "./customer-import-model";
 
-const FORMULA_CELL = /(^|,)[=+\-@]/;
+const FORMULA_CELL = /(^|;)[=+\-@]/;
 const encode = (text: string) => new TextEncoder().encode(text);
 const HEADER = "Nome;Telefone;E-mail;Observações";
 
@@ -458,7 +458,7 @@ describe("AC-CD1-10: the words", () => {
 
   it("writes the template with the four columns and no example row", () => {
     expect(customerTemplateCsv()).toBe(
-      "\uFEFFNome,Telefone,E-mail,Observações\r\n"
+      "\uFEFFNome;Telefone;E-mail;Observações\r\n"
     );
   });
 

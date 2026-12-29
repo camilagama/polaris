@@ -144,7 +144,7 @@ async function importAcrossTimes(startedAt: Date, finishedAt: Date) {
     return pending.promise;
   });
   render(dialog());
-  await toPreview(user, csvFile("Camiseta,10,5,3\n"));
+  await toPreview(user, csvFile("Camiseta;10;5;3\n"));
   await user.click(screen.getByRole("button", { name: importButtonLabel(1) }));
   await screen.findByText(importStepText("running"));
 
