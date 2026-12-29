@@ -88,6 +88,7 @@ const ana = customer("0199c2d0-0000-7000-8000-000000000071", "Ana Lima");
 const bia = customer("0199c2d0-0000-7000-8000-000000000072", "Bia Souza");
 
 const ANA_ARCHIVED = "Cliente “Ana Lima” arquivado.";
+const ANA_RESTORED = "Cliente “Ana Lima” restaurado.";
 const IMPORT_DID_NOT_OPEN = /Não foi possível abrir a importação/;
 
 let rows: CustomerReadModel[] = [];
@@ -165,6 +166,9 @@ beforeEach(() => {
   api.archive.mockImplementation(({ id }: { id: string }) =>
     Promise.resolve(moved(id, "archived"))
   );
+  api.restore.mockImplementation(({ id }: { id: string }) =>
+    Promise.resolve(moved(id, "active"))
+  );
   syncNow.mockImplementation(pull);
   workerAnswers.mockResolvedValue(true);
   importChunk.waiting = new Promise<void>((resolve) => {
@@ -218,7 +222,7 @@ describe("Desfazer sem resposta: quando o aviso de arquivado sai", () => {
     expect(screen.queryByText(ANA_ARCHIVED)).toBeNull();
   });
 
-  it("quem já está digitando na busca continua nela quando o aviso sai", async () => {
+  it("quem está digitando na busca continua nela quando o aviso sai", async () => {
     let release = (): void => undefined;
     workerAnswers.mockImplementationOnce(
       () =>
@@ -235,7 +239,7 @@ describe("Desfazer sem resposta: quando o aviso de arquivado sai", () => {
     await user.click(theUndo());
     await theError();
     const search = screen.getByRole("searchbox");
-    await user.click(search);
+    await user.type(search, "Bia");
     expect(document.activeElement).toBe(search);
 
     await act(async () => release());
@@ -274,21 +278,19 @@ describe("Desfazer sem resposta: quando o aviso de arquivado sai", () => {
   });
 
   it("um aviso sem Desfazer junto de um erro fica na tela, com a lista", async () => {
-    // archived on another device first: the answer brings the notice with nothing to undo
-    api.archive.mockImplementationOnce(({ id }: { id: string }) =>
-      Promise.resolve({ ...moved(id, "archived"), changed: false })
-    );
     const user = renderPage();
     await user.click(
       await screen.findByRole("button", { name: "Importar planilha" })
     );
     await archiveAna(user);
+    await user.click(theUndo());
+    await screen.findByText(ANA_RESTORED);
     expect(undoButton()).toBeNull();
 
     await act(async () => importChunk.fail());
 
     expect(await screen.findByText(IMPORT_DID_NOT_OPEN)).toBeTruthy();
-    expect(screen.getByText(ANA_ARCHIVED)).toBeTruthy();
+    expect(screen.getByText(ANA_RESTORED)).toBeTruthy();
     expect(
       screen.getByRole("button", { name: "Editar Bia Souza" })
     ).toBeTruthy();
