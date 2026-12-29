@@ -147,6 +147,8 @@ export function useLogout(
     ) => {
       // cleared first so that the same message again is a new one, and is brought to view again
       setMessage(null);
+      // at once: while the device is read, "Ficar conectado" and a second tap must not answer
+      setBusy(true);
       let deps: LogoutFlowDependencies | null = null;
       try {
         deps = await dependencies();
@@ -160,8 +162,6 @@ export function useLogout(
         setBusy(false);
         return;
       }
-      setBusy(true);
-      setMessage(null);
       try {
         const result = await action(deps);
         if (result.status === "blocked") {
@@ -170,8 +170,6 @@ export function useLogout(
           setBlocked({
             // the queue is checked again, the sale is not asked about again
             leaveAnyway: () => {
-              // at once: "Ficar conectado" must not answer while the device is read again
-              setBusy(true);
               run(startLogout).catch(() => undefined);
             },
           });
