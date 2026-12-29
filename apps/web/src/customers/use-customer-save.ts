@@ -18,15 +18,23 @@ import {
 } from "./customers-model";
 import { findLocalDuplicates, toLocalCustomerRow } from "./local-customers";
 
-/** Writes the saved row locally, so the list read from the device shows it before the next pull. */
+/**
+ * Writes the saved row locally, so the list read from the device shows it before the next pull. A newer local row
+ * stays: the answer may arrive after a pull that brought a later change, and that pull does not bring it again.
+ */
 export async function keepLocalRow(
   workspace: LocalWorkspace | null,
   customer: CustomerReadModel
 ): Promise<void> {
-  if (workspace) {
-    await workspace.stores.writer.upsert("customers", [
-      toLocalCustomerRow(customer),
-    ]);
+  if (!workspace) {
+    return;
+  }
+  const { writer } = workspace.stores;
+  const kept = (await writer.rows("customers")).find(
+    (row) => row.id === customer.id
+  );
+  if (!kept || kept.version <= customer.version) {
+    await writer.upsert("customers", [toLocalCustomerRow(customer)]);
   }
 }
 

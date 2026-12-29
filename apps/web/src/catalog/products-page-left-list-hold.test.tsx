@@ -58,7 +58,12 @@ vi.mock("../offline/runtime/use-local-workspace", () => ({
     dataVersion: 0,
     online: true,
     runtime: { syncNow: () => Promise.resolve() },
-    stores: { writer: { upsert: () => Promise.resolve() } },
+    stores: {
+      writer: {
+        rows: () => Promise.resolve([]),
+        upsert: () => Promise.resolve(),
+      },
+    },
   }),
 }));
 

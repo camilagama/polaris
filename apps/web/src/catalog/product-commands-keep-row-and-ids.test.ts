@@ -36,7 +36,7 @@ describe("the product the server just changed, kept on the device", () => {
   it("goes into the products collection as a local row", async () => {
     const upsert = vi.fn(() => Promise.resolve());
     const workspace = {
-      stores: { writer: { upsert } },
+      stores: { writer: { rows: () => Promise.resolve([]), upsert } },
     } as unknown as Workspace;
 
     await keepLocalRow(workspace, PRODUCT);
