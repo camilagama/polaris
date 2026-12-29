@@ -21,7 +21,7 @@ describe("the closure notice writes the counts with the thousands point", () => 
     expect(counted({ rejected: 1500 })).toEqual({
       blocks: true,
       lines: [
-        "Este aparelho tem 1.500 registros recusados. Resolva em Precisa de ação antes de encerrar.",
+        "Este aparelho tem 1.500 registros recusados. Resolva em Pendências antes de encerrar.",
       ],
     });
   });
@@ -29,7 +29,7 @@ describe("the closure notice writes the counts with the thousands point", () => 
   it("keeps the singular without a point", () => {
     expect(counted({ pending: 1, rejected: 1 }).lines).toEqual([
       "Este aparelho guarda 1 alteração que o Polaris ainda não recebeu. Envie antes de encerrar.",
-      "Este aparelho tem 1 registro recusado. Resolva em Precisa de ação antes de encerrar.",
+      "Este aparelho tem 1 registro recusado. Resolva em Pendências antes de encerrar.",
     ]);
   });
 });
