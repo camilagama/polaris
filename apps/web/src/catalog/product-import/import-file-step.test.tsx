@@ -14,6 +14,8 @@ import { importTemplateCsv } from "./import-model";
 const FILE_NAME_ID = "product-import-file-name";
 const PREVIEW = "Ver a prévia";
 const READING = "Lendo o arquivo…";
+const HINT = "CSV, até 500 linhas e 1 MB. O arquivo não é guardado.";
+const ONLY_ACCEPTED_ROWS = /só as linhas aceitas/;
 
 const urlOriginals = {
   createObjectURL: URL.createObjectURL,
@@ -221,6 +223,16 @@ describe("ImportFileStep", () => {
     expect(await blob?.text()).toBe(importTemplateCsv());
     expect(onChoose).not.toHaveBeenCalled();
     expect(onRead).not.toHaveBeenCalled();
+  });
+
+  it("diz que o arquivo não é guardado, na descrição de Escolher arquivo, sem prometer que só as linhas aceitas são enviadas", () => {
+    const { container } = draw();
+    const hint = screen.getByText(HINT);
+    const pick = screen.getByRole("button", { name: "Escolher arquivo" });
+    expect(pick.getAttribute("aria-describedby")?.split(" ")).toContain(
+      hint.id
+    );
+    expect(container.textContent).not.toMatch(ONLY_ACCEPTED_ROWS);
   });
 
   it("os parágrafos de Como montar a planilha usam text-pretty para a última linha não ficar com uma palavra só", () => {
