@@ -43,7 +43,7 @@ O gate de navegador de um pull request deixa de rodar sempre os 151 arquivos de 
 
 **Alternativas rejeitadas.** Guarda nova por `page.url()` gravado na execução, para as telas que um spec só alcança por clique (a guarda por endereço literal basta enquanto a suíte completa for obrigatória e nenhum spec tem essa forma); reparto por teste em vez de por arquivo; cortar shards pelo tempo estimado em vez de um por arquivo.
 
-**De 10 para 12 shards do gate de navegador (29/12/2026).** A parte mais longa das suítes completas vinha levando em geral de 19 a 24 min, com o teto em 25 min e um run em que a mesma parte foi cortada em 2 tentativas ([medir-o-ci](../runbooks/medir-o-ci.md#reparto-dos-shards-por-tempo)). O número de partes sobe e o teto continua em 25 min. O ganho esperado na pior parte, de 2,3 a 2,8 min de teste dividido pelos workers, vem de uma simulação: é uma projeção, não uma medida. Em repositório privado, são dois preparos a mais (cerca de 1,5 min cada) nos minutos somados.
+**De 10 para 12 shards do gate de navegador (29/12/2026).** A parte mais longa das suítes completas vinha levando em geral de 19 a 24 min, com o teto em 25 min e, no run 52512005627, a parte 7 cortada no teto em 2 tentativas ([medir-o-ci](../runbooks/medir-o-ci.md#reparto-dos-shards-por-tempo)). O número de partes sobe e o teto continua em 25 min. O ganho esperado na pior parte, de 2,3 a 2,8 min de teste dividido pelos workers, vem de uma simulação: é uma projeção, não uma medida. Em repositório privado, são dois preparos a mais (cerca de 1,5 min cada) nos minutos somados.
 
 ## Emenda (16/12/2026): os testes unitários saem do job único
 
