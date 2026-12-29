@@ -36,7 +36,7 @@ afterEach(() => {
   window.history.replaceState(null, "", "/");
 });
 
-describe("o aviso de aceite pendente", () => {
+describe("o aviso de aceite pendente: o texto, a volta e o que se digita depois", () => {
   it("diz por que aparece e que o trabalho guardado continua no aparelho", () => {
     render(<LegalAcceptanceNotice />);
     expect(
