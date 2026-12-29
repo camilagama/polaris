@@ -6,10 +6,13 @@ import { Figure } from "@/ui/figure";
 import { Progress } from "@/ui/progress";
 import { ResultAlert } from "@/ui/result-notice";
 import { SUPPORT_CLASS } from "@/ui/title-class";
-import { useStepClicks } from "@/ui/use-step-clicks";
 import type { ImportRun } from "../product-import-send";
 import { summarizeImport } from "../product-import-send";
-import { IMPORT_OFFLINE_ID, StepFrame } from "./import-frame";
+import {
+  IMPORT_OFFLINE_ID,
+  StepFrame,
+  useRunFooterClicks,
+} from "./import-frame";
 import {
   answeredCount,
   busyPauseText,
@@ -78,14 +81,13 @@ function RunFooter({
   skip,
   stopping,
 }: RunFooterProps) {
-  // the stop button comes to stand where "Continuar de onde parou" or "Pular a linha" was
-  const { changingStep, onPurpose } = useStepClicks();
+  const swapping = useRunFooterClicks();
   if (pause === null && resumeAt !== null) {
     return (
       <Button
         aria-disabled={stopping || undefined}
         className={STOP_BUTTON_WIDTH}
-        {...(stopping ? undefined : onPurpose(onStop))}
+        {...(stopping ? undefined : swapping(onStop))}
         size="xl"
         type="button"
         variant="outline"
@@ -99,7 +101,7 @@ function RunFooter({
       <Button
         aria-disabled={stopping || undefined}
         className={STOP_BUTTON_WIDTH}
-        {...(stopping ? undefined : onPurpose(onStop))}
+        {...(stopping ? undefined : swapping(onStop))}
         size="xl"
         type="button"
         variant="outline"
@@ -111,14 +113,14 @@ function RunFooter({
   const reason = offline ? IMPORT_OFFLINE_ID : undefined;
   return (
     <>
-      <Button onClick={onFinish} size="xl" type="button" variant="outline">
+      <Button {...swapping(onFinish)} size="xl" type="button" variant="outline">
         Ver o resultado
       </Button>
       {skip ? (
         <Button
           aria-describedby={describedByIds(reason, SKIP_HELP_ID)}
           aria-disabled={offline || undefined}
-          {...(offline ? undefined : changingStep(onSkip))}
+          {...(offline ? undefined : swapping(onSkip))}
           size="xl"
           type="button"
           variant="outline"
@@ -129,7 +131,7 @@ function RunFooter({
       <Button
         aria-describedby={reason}
         aria-disabled={offline || undefined}
-        {...(offline ? undefined : changingStep(onContinue))}
+        {...(offline ? undefined : swapping(onContinue))}
         size="xl"
         type="button"
       >
