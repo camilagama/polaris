@@ -8,8 +8,8 @@ import { WORKER_MARK } from "./worker-mark";
 
 /**
  * The browser's "voltar" from a sale to the Histórico, over the real shell: the detail is another page load, so what
- * gives the list back is what the tab kept. Every step back here loads the page again (`expectLoadedByBack`): a page the
- * browser kept whole would come back as it was with nothing restored by the app.
+ * gives the list back is what the tab kept. A page the browser kept whole would come back as it was with nothing
+ * restored by the app: `expectLoadedByBack` says the step loaded the page again.
  */
 const NOW = "2026-10-14T12:00:00.000Z";
 const PHONE = { height: 640, width: 360 };
@@ -129,7 +129,7 @@ async function typeIn(page: Page, field: string, text: string) {
   await expect(editor).toBeHidden();
 }
 
-/** Scrolls the list and opens the sale in the middle of the screen, giving back where the scroll was at the touch. */
+/** Scrolls the list and opens a sale from the middle of the screen. */
 async function openASaleFromTheMiddle(page: Page) {
   await expect(saleLink(page, 30)).toBeAttached();
   await page.evaluate((top) => window.scrollTo({ top }), BACK_TO);
@@ -278,15 +278,27 @@ test("quem veio de um atalho com período recebe o período que escolheu depois"
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(BACK_TO);
 });
 
-test("abrir pelo menu ou recarregar depois de voltar não traz filtro antigo", async ({
-  page,
-}) => {
+test("recarregar depois de voltar não traz filtro antigo", async ({ page }) => {
   const { asked } = await serveHistory(page);
   await leftWithACustomer(page);
   await stepBack(page);
   await expect(pills(page)).toHaveCount(1);
 
   await page.reload();
+  await expect(title(page)).toBeVisible();
+
+  await expectClean(page, asked);
+});
+
+test("abrir pelo menu ou digitar o endereço não traz filtro antigo", async ({
+  page,
+}) => {
+  const { asked } = await serveHistory(page);
+  await leftASecondTime(page);
+  await page
+    .getByRole("navigation", { name: "Destinos" })
+    .getByRole("link", { name: "Histórico" })
+    .click();
   await expect(title(page)).toBeVisible();
   await expectClean(page, asked);
 

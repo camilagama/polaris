@@ -170,6 +170,7 @@ describe("o voltar do navegador de uma venda para o Histórico", () => {
     await openedASale();
     const back = show();
     await theRow();
+    expect(screen.getByRole("button", CUSTOMER_PILL)).toBeTruthy();
     back.unmount();
     scrollTo.mockClear();
 
@@ -205,7 +206,6 @@ describe("o voltar do navegador de uma venda para o Histórico", () => {
     expect(JSON.stringify({ ...sessionStorage })).not.toContain(CUSTOMER.id);
   });
 
-  // the last one: the module keeps that the session of this page was erased
   it("não devolve nada depois do que o Sair apaga", async () => {
     await openedASale();
     clearListReturns(sessionStorage);
