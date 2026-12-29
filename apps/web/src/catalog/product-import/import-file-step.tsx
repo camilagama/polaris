@@ -29,6 +29,8 @@ const TEMPLATE_NAME = "modelo-importacao-produtos.csv";
 
 /** What the step says of the file it asks for, and the template it offers: the import of products by default. */
 export interface ImportFileCopy {
+  /** What follows the format and the limits, in the same paragraph. */
+  fileUse: string;
   /** What goes under "Como montar a planilha". */
   howTo: ReactNode;
   /** The sentence on top of the step. */
@@ -40,6 +42,7 @@ export interface ImportFileCopy {
 }
 
 const PRODUCT_FILE_COPY: ImportFileCopy = {
+  fileUse: "O arquivo não é guardado.",
   howTo: (
     <>
       <p className="text-pretty">
@@ -174,7 +177,8 @@ export function ImportFileStep({
       <div className="grid gap-1">
         <p>{copy.intro}</p>
         <p className={SUPPORT_CLASS} id={FILE_HINT_ID}>
-          CSV, até {IMPORT_MAX_ROWS} linhas e {IMPORT_MAX_MEGABYTES} MB.
+          CSV, até {IMPORT_MAX_ROWS} linhas e {IMPORT_MAX_MEGABYTES} MB.{" "}
+          {copy.fileUse}
         </p>
         {copy.notes}
       </div>

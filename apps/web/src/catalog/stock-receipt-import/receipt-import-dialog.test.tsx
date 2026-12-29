@@ -14,6 +14,9 @@ import {
 const SALES_DAY = new Date("2026-12-19T15:00:00Z");
 const HEADER = "Nome;Quantidade;Custo de cada unidade";
 const RECEIPT_MODE = /^Dar entrada em produtos que já existem/;
+const PRODUCT_HINT = "CSV, até 500 linhas e 1 MB. O arquivo não é guardado.";
+const RECEIPT_HINT =
+  "CSV, até 500 linhas e 1 MB. O arquivo não é guardado: ele é lido neste aparelho e só as linhas aceitas são enviadas.";
 const PRODUCT_MODE = /^Cadastrar produtos novos/;
 const NOTHING_EXISTING_CHANGES = /Nada do que já existe muda/;
 const GIVE_IT_BY_ESTOQUE = /dê a entrada pelo Estoque/;
@@ -149,6 +152,15 @@ function radio(name: RegExp) {
 
 type User = ReturnType<typeof userEvent.setup>;
 
+function pickDescription(): string[] {
+  const ids = screen
+    .getByRole("button", { name: "Escolher arquivo" })
+    .getAttribute("aria-describedby");
+  return (ids ?? "")
+    .split(" ")
+    .map((id) => document.getElementById(id)?.textContent ?? "");
+}
+
 async function chooseReceipts(user: User) {
   await user.click(screen.getByRole("radio", { name: RECEIPT_MODE }));
 }
@@ -179,6 +191,30 @@ describe("the choice of the first step", () => {
     expect(screen.getByText(RECEIPT_RESEND_NOTE)).toBeTruthy();
     expect(screen.queryByText(NOTHING_EXISTING_CHANGES)).toBeNull();
     expect(document.getElementById(IMPORT_PICK_BUTTON_ID)).not.toBeNull();
+  });
+
+  it("says of the entry that the file is not kept and that only the accepted rows are sent, keeping the note of sending again", async () => {
+    const user = userEvent.setup();
+    render(dialog());
+    await chooseReceipts(user);
+
+    expect(screen.getByText(RECEIPT_HINT)).toBeTruthy();
+    expect(pickDescription()).toContain(RECEIPT_HINT);
+    expect(screen.getByText(RECEIPT_RESEND_NOTE)).toBeTruthy();
+  });
+
+  it("changes the line of the file with the choice, in both directions", async () => {
+    const user = userEvent.setup();
+    render(dialog());
+    expect(pickDescription()).toContain(PRODUCT_HINT);
+
+    await chooseReceipts(user);
+    expect(pickDescription()).toContain(RECEIPT_HINT);
+    expect(screen.queryByText(PRODUCT_HINT)).toBeNull();
+
+    await user.click(screen.getByRole("radio", { name: PRODUCT_MODE }));
+    expect(pickDescription()).toContain(PRODUCT_HINT);
+    expect(screen.queryByText(RECEIPT_HINT)).toBeNull();
   });
 
   it("goes back to the text of products when products is chosen again", async () => {

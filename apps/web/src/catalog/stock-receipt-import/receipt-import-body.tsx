@@ -95,6 +95,8 @@ const FAILED_FILE_NAME = "linhas-que-nao-entraram.csv";
 const STOP_BUTTON_WIDTH = "min-w-60";
 
 export const RECEIPT_FILE_COPY: ImportFileCopy = {
+  fileUse:
+    "O arquivo não é guardado: ele é lido neste aparelho e só as linhas aceitas são enviadas.",
   howTo: (
     <>
       <p className="text-pretty">
