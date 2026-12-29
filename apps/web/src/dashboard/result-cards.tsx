@@ -310,7 +310,7 @@ function MarginCard({
       entity="result"
       help={{
         about: MARGIN_TITLE,
-        text: "Resultado estimado dividido pelas vendas líquidas do período.",
+        text: "O que sobra das vendas líquidas depois das mercadorias e das taxas, em percentual. As despesas da loja, como aluguel, não entram aqui: só no Resultado estimado.",
       }}
       id="result-kpi-margin"
       {...(noCost ? { note: NO_COST_MARGIN } : {})}
