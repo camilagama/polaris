@@ -4,6 +4,7 @@ import DownloadIcon from "lucide-react/dist/esm/icons/download";
 import { type ReactNode, type Ref, useCallback, useMemo } from "react";
 import { Button } from "@/ui/button";
 import { SUPPORT_CLASS } from "@/ui/title-class";
+import { useStepClicks } from "@/ui/use-step-clicks";
 import { LimitHelp } from "../../subscription/limit-help";
 import type { LimitHelpView } from "../../subscription/limit-help-model";
 import {
@@ -69,6 +70,8 @@ export function ImportResultStep({
   const entered = run ? summarizeImport(run).entered : 0;
   const texts = resultTexts(plan, run);
   const failed = useMemo(() => resultFailedRows(plan, run), [plan, run]);
+  // "Ver o resultado" stands where these come to be
+  const { onPurpose } = useStepClicks({ newStep: true });
   const rows = useMemo(
     () =>
       failed.map(
@@ -100,10 +103,15 @@ export function ImportResultStep({
       bodyRef={bodyRef}
       footer={
         <>
-          <Button onClick={onAnother} size="xl" type="button" variant="outline">
+          <Button
+            {...onPurpose(onAnother)}
+            size="xl"
+            type="button"
+            variant="outline"
+          >
             Importar outro arquivo
           </Button>
-          <Button onClick={handleShowProducts} size="xl" type="button">
+          <Button {...onPurpose(handleShowProducts)} size="xl" type="button">
             Ver os produtos
           </Button>
         </>

@@ -615,6 +615,8 @@ function ResultStep({
   const entered = run ? summarizeCustomerImport(run).entered : 0;
   const texts = customerResultTexts(plan, run);
   const failed = useMemo(() => customerFailedRows(plan, run), [plan, run]);
+  // "Ver o resultado" stands where these come to be
+  const { onPurpose } = useStepClicks({ newStep: true });
   const rows = useMemo(
     () =>
       failed.map(
@@ -642,10 +644,15 @@ function ResultStep({
       bodyRef={bodyRef}
       footer={
         <>
-          <Button onClick={onAnother} size="xl" type="button" variant="outline">
+          <Button
+            {...onPurpose(onAnother)}
+            size="xl"
+            type="button"
+            variant="outline"
+          >
             Importar outro arquivo
           </Button>
-          <Button onClick={handleShow} size="xl" type="button">
+          <Button {...onPurpose(handleShow)} size="xl" type="button">
             Ver os clientes
           </Button>
         </>
