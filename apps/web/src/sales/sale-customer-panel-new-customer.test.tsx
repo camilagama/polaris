@@ -393,7 +393,7 @@ describe("registering a customer inside the sale's choice of customer", () => {
   });
 
   it("with the offline mode on, still checks and creates on the server, and only copies the confirmed row", async () => {
-    // a copy that only takes rows: reading or queuing through it would fail
+    // a copy with no queue: the duplicate check or a queued create on the device would fail
     device.workspace = {
       online: true,
       stores: {

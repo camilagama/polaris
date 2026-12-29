@@ -23,8 +23,7 @@ const ANSWER: CustomerReadModel = {
   version: 2,
 };
 
-/** O que outro aparelho deixou: o mesmo cliente, arquivado. */
-const archivedAt = (version: number, id = ANSWER.id) =>
+const archivedElsewhere = (version: number, id = ANSWER.id) =>
   toLocalCustomerRow({
     ...ANSWER,
     archivedAt: "2026-10-14T12:05:00.000Z",
@@ -34,7 +33,7 @@ const archivedAt = (version: number, id = ANSWER.id) =>
     version,
   });
 
-function deviceWith(...rows: ReturnType<typeof archivedAt>[]) {
+function deviceWith(...rows: ReturnType<typeof archivedElsewhere>[]) {
   const writer = new FakeWriter();
   for (const row of rows) {
     writer.data.customers.set(row.id, row);
@@ -47,15 +46,15 @@ function deviceWith(...rows: ReturnType<typeof archivedAt>[]) {
 
 describe("a resposta atrasada e a cópia do cliente no aparelho", () => {
   it("não troca uma linha mais nova: o arquivado segue arquivado", async () => {
-    const { workspace, writer } = deviceWith(archivedAt(3));
+    const { workspace, writer } = deviceWith(archivedElsewhere(3));
 
     await keepLocalRow(workspace, ANSWER);
 
-    expect(writer.customer(ANSWER.id)).toEqual(archivedAt(3));
+    expect(writer.customer(ANSWER.id)).toEqual(archivedElsewhere(3));
   });
 
   it("grava a linha que o aparelho não tem, sem olhar a versão das outras", async () => {
-    const other = archivedAt(9, "0199c2d0-0000-7000-8000-000000000002");
+    const other = archivedElsewhere(9, "0199c2d0-0000-7000-8000-000000000002");
     const { workspace, writer } = deviceWith(other);
 
     await keepLocalRow(workspace, ANSWER);
@@ -68,7 +67,7 @@ describe("a resposta atrasada e a cópia do cliente no aparelho", () => {
     ["mais velha", 1],
     ["na mesma versão", 2],
   ])("troca a linha %s pela da resposta", async (_case, version) => {
-    const { workspace, writer } = deviceWith(archivedAt(version));
+    const { workspace, writer } = deviceWith(archivedElsewhere(version));
 
     await keepLocalRow(workspace, ANSWER);
 
@@ -76,7 +75,7 @@ describe("a resposta atrasada e a cópia do cliente no aparelho", () => {
   });
 
   it("falha como a gravação quando a leitura da linha local falha, sem gravar", async () => {
-    const { workspace, writer } = deviceWith(archivedAt(1));
+    const { workspace, writer } = deviceWith(archivedElsewhere(1));
     const failure = new Error("leitura");
     vi.spyOn(writer, "rows").mockRejectedValue(failure);
     const upsert = vi.spyOn(writer, "upsert");
