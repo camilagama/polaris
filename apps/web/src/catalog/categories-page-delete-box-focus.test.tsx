@@ -48,7 +48,6 @@ const ARCHIVED = "Categoria “Camisetas” arquivada.";
 
 type User = ReturnType<typeof userEvent.setup>;
 
-/** Holds each command of `mock` until the test answers the one for that category. */
 function hold(mock: typeof api.archive) {
   const held = new Map<
     string,
@@ -145,7 +144,6 @@ async function askToDeleteCaps(user: User) {
   await waitFor(() => expect(document.activeElement).toBe(boxOfCaps()));
 }
 
-/** Camisetas is on its way to the archive, the box of Bonés is open, and the refusal of a read takes the list off. */
 async function listGoneWhileArchiving() {
   const answerOf = hold(api.archive);
   const user = await renderPage();
@@ -159,7 +157,6 @@ async function listGoneWhileArchiving() {
   return { answerOf, user };
 }
 
-/** Camisetas is archived with the box of Bonés open, and the read that follows fails. */
 async function listGoneAfterArchiving() {
   const answerOf = hold(api.archive);
   const user = await renderPage();
@@ -240,7 +237,7 @@ describe("a confirmação de excluir que a lista traz de volta", {
   });
 
   it("com a exclusão dela em envio, deixa o foco no título depois de 'Tentar novamente'", async () => {
-    api.delete.mockImplementation(() => new Promise(() => undefined));
+    const deletionOf = hold(api.delete);
     const answerOf = hold(api.archive);
     const user = await renderPage();
     await rowAction(user, shirts, "Arquivar");
@@ -259,6 +256,14 @@ describe("a confirmação de excluir que a lista traz de volta", {
       screen.getByRole("heading", { name: "Categorias" })
     );
     expect(button("Manter categoria").disabled).toBe(true);
+
+    // once that send is over, the next one from the same box takes the focus as usual
+    await deletionOf(caps).fail();
+    await waitFor(() =>
+      expect(button("Manter categoria").disabled).toBe(false)
+    );
+    await user.click(button("Excluir categoria"));
+    await waitFor(() => expect(document.activeElement).toBe(boxOfCaps()));
   });
 
   it("não volta se a categoria saiu da lista, e o foco fica no aviso", async () => {
