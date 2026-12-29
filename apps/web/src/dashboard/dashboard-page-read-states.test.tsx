@@ -198,6 +198,6 @@ describe("Resultado: período sem venda nem despesa", () => {
     expect(panel.getByRole("link", { name: "Nova venda" })).toBeTruthy();
     expect(
       panel.getByRole("link", { name: "Nova despesa" }).getAttribute("href")
-    ).toBe("/expenses");
+    ).toBe("/expenses?nova=1");
   });
 });
