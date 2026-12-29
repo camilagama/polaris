@@ -23,6 +23,7 @@ import {
   withoutDraft,
 } from "./product-variant-drafts";
 import {
+  useNoteSend,
   useSaveFocus,
   useSectionReload,
   VariantFieldRow,
@@ -183,6 +184,7 @@ export function ProductVariantPriceSection({
   productId,
 }: PriceSectionProps) {
   const sendOwnWrite = useSendOwnWrite();
+  const noteSend = useNoteSend();
   const online = useConnectionOnline();
   const [isPending, setIsPending] = useState(false);
   const [outcome, setOutcome] = useState<VariantSaveOutcome | null>(null);
@@ -287,18 +289,24 @@ export function ProductVariantPriceSection({
       );
       setIsPending(false);
       if (run.failed === null) {
+        // with nothing to send there was no answer
+        if (toSave.length > 0) {
+          noteSend(productId, "price", "saved");
+        }
         setOutcome({
           kind: "saved",
           text: savedSectionText(run.changed, "Preço salvo.", "Preços salvos."),
         });
       } else {
+        const text = priceErrorMessage(run.failed.error);
+        const inDoubt = isVariantWriteInDoubt(run.failed.error);
+        noteSend(productId, "price", inDoubt ? { said: text } : "refused");
         setOutcome({
           kind:
-            rpcErrorCode(run.failed.error) === "CONFLICT" ||
-            isVariantWriteInDoubt(run.failed.error)
+            rpcErrorCode(run.failed.error) === "CONFLICT" || inDoubt
               ? "conflict"
               : "error",
-          text: priceErrorMessage(run.failed.error),
+          text,
         });
       }
     },
@@ -308,6 +316,7 @@ export function ProductVariantPriceSection({
       drafts,
       forgetKept,
       isPending,
+      noteSend,
       onUpdated,
       organizationId,
       productId,

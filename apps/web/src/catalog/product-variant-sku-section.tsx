@@ -20,6 +20,7 @@ import {
   withoutDraft,
 } from "./product-variant-drafts";
 import {
+  useNoteSend,
   useSaveFocus,
   useSectionReload,
   VariantFieldRow,
@@ -125,6 +126,7 @@ export function ProductVariantSkuSection({
   productId,
 }: SkuSectionProps) {
   const sendOwnWrite = useSendOwnWrite();
+  const noteSend = useNoteSend();
   const online = useConnectionOnline();
   const [isPending, setIsPending] = useState(false);
   const [outcome, setOutcome] = useState<VariantSaveOutcome | null>(null);
@@ -210,24 +212,31 @@ export function ProductVariantSkuSection({
       );
       setIsPending(false);
       if (run.failed === null) {
+        // with nothing to send there was no answer
+        if (toSave.length > 0) {
+          noteSend(productId, "sku", "saved");
+        }
         setOutcome({
           kind: "saved",
           text: savedSectionText(run.changed, "SKU salvo.", "SKUs salvos."),
         });
       } else if (isDuplicateSkuError(run.failed.error)) {
+        noteSend(productId, "sku", "refused");
         saveFocus.forget();
         setFieldError({
           text: duplicateSkuMessage(run.failed.row.text),
           variantId: run.failed.row.id,
         });
       } else {
+        const text = variantSkuErrorMessage(run.failed.error);
+        const inDoubt = isVariantWriteInDoubt(run.failed.error);
+        noteSend(productId, "sku", inDoubt ? { said: text } : "refused");
         setOutcome({
           kind:
-            rpcErrorCode(run.failed.error) === "CONFLICT" ||
-            isVariantWriteInDoubt(run.failed.error)
+            rpcErrorCode(run.failed.error) === "CONFLICT" || inDoubt
               ? "conflict"
               : "error",
-          text: variantSkuErrorMessage(run.failed.error),
+          text,
         });
       }
     },
@@ -236,6 +245,7 @@ export function ProductVariantSkuSection({
       configuration.variants,
       drafts,
       isPending,
+      noteSend,
       onUpdated,
       organizationId,
       productId,
