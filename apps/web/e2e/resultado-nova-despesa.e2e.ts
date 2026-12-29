@@ -98,3 +98,23 @@ test("recarregar Despesas aberta por Nova despesa não reabre o formulário", as
   await page.goBack();
   await expect.poll(() => address(page)).toBe("/dashboard");
 });
+
+test("com o formulário aberto pelo link, o voltar do celular o fecha antes de sair de Despesas", async ({
+  isMobile,
+  page,
+}) => {
+  await openEmptyResult(page);
+  await newExpenseLink(page).click();
+  await expect(newExpenseDialog(page)).toBeVisible();
+  // only the phone's full-screen dialog has a step of its own
+  await expect.poll(() => onDialogStep(page)).toBe(isMobile);
+
+  await page.goBack();
+  if (isMobile) {
+    await expect(newExpenseDialog(page)).toHaveCount(0);
+    await expect.poll(() => address(page)).toBe("/expenses");
+    await expect.poll(() => onDialogStep(page)).toBe(false);
+    await page.goBack();
+  }
+  await expect.poll(() => address(page)).toBe("/dashboard");
+});
