@@ -25,6 +25,9 @@ const api = vi.hoisted(() => ({
   update: vi.fn(),
 }));
 const workerAnswers = vi.hoisted(() => vi.fn());
+const connection = vi.hoisted(() => ({
+  onReturn: (): void => undefined,
+}));
 const device = vi.hoisted(() => {
   const listeners = new Set<() => void>();
   let current: null | Record<string, unknown> = null;
@@ -55,6 +58,10 @@ vi.mock("../offline/runtime/use-local-workspace", async () => {
 });
 vi.mock("../lib/browser-connection", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../lib/browser-connection")>()),
+  useConnectionReturn: (onReturn: () => void) => {
+    connection.onReturn = onReturn;
+    return true;
+  },
   workerAnswers: () => workerAnswers(),
 }));
 vi.mock("../lib/read-with-retry", () => ({
@@ -440,49 +447,106 @@ describe("Clientes: falha do servidor ao salvar", () => {
   const saveButton = () =>
     screen.getByRole("button", { name: "Salvar alterações" });
 
+  const typedName = () =>
+    (screen.getByLabelText("Nome") as HTMLInputElement).value;
+
+  /** The first save answers 503; the list is read and the form is left as it was, ready to save again. */
+  async function failFirstSave(user: User, usesCopy: boolean) {
+    await screen.findByRole("button", { name: EDIT_ANA });
+    const before = reads(usesCopy);
+
+    await editAndSave(user);
+
+    await waitFor(() => expect(reads(usesCopy)).toBe(before + 1));
+    const dialog = screen.getByRole("dialog");
+    expect((await within(dialog).findByRole("alert")).textContent).toContain(
+      customerErrorMessage(unavailable(), "save")
+    );
+    expect(typedName()).toBe("Ana Lima Souza");
+    await waitFor(() =>
+      expect(saveButton().hasAttribute("disabled")).toBe(false)
+    );
+    expect(api.update).toHaveBeenCalledTimes(1);
+  }
+
+  const sentVersion = (version: number) =>
+    expect(api.update).toHaveBeenLastCalledWith(
+      expect.objectContaining({ expectedVersion: version })
+    );
+
   for (const [where, usesCopy] of COPIES) {
-    it(`editar com 503, ${where}: relê, mantém a janela e o digitado, e o próximo Salvar manda a mesma versão`, async () => {
+    it(`editar com 503 sem gravar, ${where}: relê, mantém a janela e o digitado, e o próximo Salvar manda a mesma versão`, async () => {
       if (usesCopy) {
         deviceCopy();
       }
-      const cause = unavailable();
-      api.update
-        .mockImplementationOnce(({ id }: { id: string }) => {
-          moved(id, { name: "Ana Lima Souza" });
-          return Promise.reject(cause);
-        })
-        .mockResolvedValue({
-          changed: true,
-          customer: { ...ana, name: "Ana Lima Souza", version: 5 },
-        });
+      api.update.mockRejectedValueOnce(unavailable()).mockResolvedValue({
+        changed: true,
+        customer: { ...ana, name: "Ana Lima Souza", version: 4 },
+      });
       const user = renderPage();
-      await screen.findByRole("button", { name: EDIT_ANA });
-      const before = reads(usesCopy);
-
-      await editAndSave(user);
-
-      await waitFor(() => expect(reads(usesCopy)).toBe(before + 1));
-      const dialog = screen.getByRole("dialog");
-      expect((await within(dialog).findByRole("alert")).textContent).toContain(
-        customerErrorMessage(cause, "save")
-      );
-      expect((screen.getByLabelText("Nome") as HTMLInputElement).value).toBe(
-        "Ana Lima Souza"
-      );
-      await waitFor(() =>
-        expect(saveButton().hasAttribute("disabled")).toBe(false)
-      );
-      expect(api.update).toHaveBeenCalledTimes(1);
+      await failFirstSave(user, usesCopy);
 
       await user.click(saveButton());
 
       expect(await screen.findByText(ANA_UPDATED)).toBeTruthy();
       expect(api.update).toHaveBeenCalledTimes(2);
-      expect(api.update).toHaveBeenLastCalledWith(
-        expect.objectContaining({ expectedVersion: ana.version })
+      sentVersion(ana.version);
+    });
+
+    it(`editar com 503 que gravou, ${where}: o próximo Salvar manda a versão aberta, o conflito relê uma vez e o seguinte conclui`, async () => {
+      if (usesCopy) {
+        deviceCopy();
+      }
+      api.update
+        .mockImplementationOnce(({ id }: { id: string }) => {
+          moved(id, { name: "Ana Lima Souza" });
+          return Promise.reject(unavailable());
+        })
+        .mockRejectedValueOnce(failure("CONFLICT", 409))
+        .mockResolvedValue({
+          changed: false,
+          customer: { ...ana, name: "Ana Lima Souza", version: 4 },
+        });
+      const user = renderPage();
+      await failFirstSave(user, usesCopy);
+      const before = reads(usesCopy);
+
+      await user.click(saveButton());
+
+      await waitFor(() => expect(api.update).toHaveBeenCalledTimes(2));
+      sentVersion(ana.version);
+      await waitFor(() =>
+        expect(saveButton().hasAttribute("disabled")).toBe(false)
       );
+      expect(reads(usesCopy)).toBe(before + 1);
+      expect(typedName()).toBe("Ana Lima Souza");
+
+      await user.click(saveButton());
+
+      await waitFor(() => expect(api.update).toHaveBeenCalledTimes(3));
+      sentVersion(ana.version + 1);
     });
   }
+
+  it("com o Worker sem responder depois do 503, lê só quando a conexão volta, uma vez", async () => {
+    workerAnswers.mockResolvedValue(false);
+    api.archive.mockRejectedValue(unavailable());
+    const user = renderPage();
+
+    await choose(user, "Arquivar");
+
+    await screen.findByRole("alert");
+    await settle();
+    expect(workerAnswers).toHaveBeenCalledTimes(1);
+    expect(api.list).toHaveBeenCalledTimes(1);
+
+    await act(async () => connection.onReturn());
+
+    await waitFor(() => expect(api.list).toHaveBeenCalledTimes(2));
+    await act(async () => connection.onReturn());
+    expect(api.list).toHaveBeenCalledTimes(2);
+    expect(api.archive).toHaveBeenCalledTimes(1);
+  });
 
   it("editar com recusa definitiva: não relê e manda uma vez só", async () => {
     api.update.mockRejectedValue(failure("BAD_REQUEST", 400));
