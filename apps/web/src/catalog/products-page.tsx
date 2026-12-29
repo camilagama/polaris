@@ -116,6 +116,7 @@ import {
 import { useProductDelete } from "./use-product-delete";
 import { useProductsData } from "./use-products-data";
 import { useProductsLink } from "./use-products-link";
+import { dialogEntries } from "@/ui/dialog-history";
 import { ResultNotice } from "@/ui/result-notice";
 import { useFeedbackFocus } from "@/ui/use-feedback-focus";
 import { useDropRestoredUndo } from "../lib/use-drop-restored-undo";
@@ -465,6 +466,24 @@ function useLeftListNotice({
   ]);
 }
 
+/** A send of a product's data that got no answer, with what the form said of it. */
+interface UnansweredSend {
+  message: string;
+  productId: string;
+}
+
+/** The send to remember after a failed save: this one, when it got no answer. */
+function unansweredAfter(
+  before: UnansweredSend | null,
+  cause: unknown,
+  sent: EditBase | null,
+  message: string
+): UnansweredSend | null {
+  return sent !== null && isDirectWriteInDoubt(cause)
+    ? { message, productId: sent.id }
+    : before;
+}
+
 /**
  * What the page kept when the app took the person to another screen with no load ("Conhecer o Pro"): the drafts closed
  * as by Esc, and the variants typed, back on "voltar" (corte 1.6, AC-7).
@@ -476,6 +495,8 @@ interface ProductsReturn {
   keptNew: KeptNew | null;
   /** What this window wrote, for the drafts that come back. */
   ownWrites: readonly OwnWrite[];
+  /** Comes back with the drafts: the draft it was sent from is still of unknown fate. */
+  unanswered: UnansweredSend | null;
   variantsDraft: KeptVariants | null;
 }
 
@@ -505,12 +526,18 @@ const NOTHING_KEPT: ProductsReturn = {
   keptList: null,
   keptNew: null,
   ownWrites: [],
+  unanswered: null,
   variantsDraft: null,
 };
 
 /** What the page keeps when it leaves the tree: only drafts kept by Esc, or variants typed. */
 function toKeep(state: ProductsReturn): ProductsReturn | null {
-  const { keptList: _list, ownWrites: _writes, ...drafts } = state;
+  const {
+    keptList: _list,
+    ownWrites: _writes,
+    unanswered: _unanswered,
+    ...drafts
+  } = state;
   return Object.values(drafts).every((kept) => kept === null) ? null : state;
 }
 
@@ -715,8 +742,8 @@ function ProductsScreen({
   const savedProductRef = useRef<ProductReadModel | null>(null);
   // the list has the product of the dialog, as of the last render: an answer reads it after its awaits
   const isListedRef = useRef<boolean>(false);
-  // the send of a product that left the list got no answer: the leave that follows must not say it was not saved
-  const unansweredLeftRef = useRef<boolean>(false);
+  // until a later save of the same product is answered, leaving the list must not say it was not saved
+  const unansweredRef = useRef<UnansweredSend | null>(returned.unanswered);
   const {
     baseRef: editBaseRef,
     baseToSend,
@@ -927,10 +954,7 @@ function ProductsScreen({
   /** What a failed save of the data teaches; after a conflict the form goes over the product read again. */
   const learnAndReread = useCallback(
     async (...failure: Parameters<typeof learnFromFailure>) => {
-      const [cause, sent] = failure;
       const reread = await learnFromFailure(...failure);
-      unansweredLeftRef.current =
-        sent !== null && !isListedRef.current && isDirectWriteInDoubt(cause);
       if (reread) {
         savedProductRef.current = reread.product;
         if (reread.categories) {
@@ -1009,6 +1033,10 @@ function ProductsScreen({
           });
           editBaseRef.current = editBaseOf(result.product);
           savedProductRef.current = result.product;
+          unansweredRef.current = unlessOf(
+            unansweredRef.current,
+            result.product.id
+          );
           await keepLocalRow(workspace, result.product);
           const unsent = unsentTabsRef.current;
           setNotice(editNotice(result.product, result.changed, unsent));
@@ -1045,7 +1073,14 @@ function ProductsScreen({
           newProductNames.current = null;
         }
         await learnAndReread(cause, sent, draft);
-        setError(productErrorMessage(cause, action));
+        const message = productErrorMessage(cause, action);
+        unansweredRef.current = unansweredAfter(
+          unansweredRef.current,
+          cause,
+          sent,
+          message
+        );
+        setError(message);
         showLimitHelpOn(cause, action);
         categoryRefused = isCategoryRefusal(cause, action);
         refresh();
@@ -1217,6 +1252,13 @@ function ProductsScreen({
     // what the save said takes the focus, on the notice itself
     if (noticeRef.current) {
       focusLater(() => feedbackRef.current?.focus());
+      // below 760 px the step that takes the dialog's entry out of the history puts the page back where it was
+      // scrolled, and focusing what has the focus does not scroll: the notice is brought to view after that step
+      dialogEntries().afterSteps(() =>
+        focusLater(() =>
+          feedbackRef.current?.scrollIntoView?.({ block: "nearest" })
+        )
+      );
     }
   }, []);
 
@@ -1395,9 +1437,13 @@ function ProductsScreen({
       });
       setDialogOpen(false);
       setUndoProduct(null);
-      if (unansweredLeftRef.current) {
-        // the error of the send stays: it says the change may have been saved
-        unansweredLeftRef.current = false;
+      const unanswered =
+        unansweredRef.current?.productId === productId
+          ? unansweredRef.current
+          : null;
+      if (unanswered) {
+        // only the error of that send stays: it says the change may have been saved
+        setError((shown) => (shown === unanswered.message ? shown : null));
         setNotice(leftListNotice(lastShownRef.current?.name ?? null, false));
       } else {
         setError(null);
@@ -1439,6 +1485,7 @@ function ProductsScreen({
     keptList: keptListRef.current,
     keptNew,
     ownWrites: ownWritesRef.current,
+    unanswered: unansweredRef.current,
     variantsDraft,
   });
   useEffect(
@@ -1507,6 +1554,7 @@ function ProductsScreen({
   const retryFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
     isRetryShown(loadError, dialogShown, feedbackError.onRetry)
   );
+  const listFocus = useFocusTitleWhenGone(loadError === null, retryFocus.title);
   const shownLimitHelp =
     feedbackError.message === PRODUCT_LIMIT_REACHED ? limitHelp : null;
   // the person is taken to the alert of the address when it appears (not before: the list's own may replace it)
@@ -1647,39 +1695,48 @@ function ProductsScreen({
                   onRetry={handleRetryList}
                 />
               ) : (
-                <ProductList
-                  categories={categories}
-                  count={countText(
-                    listIsShown,
-                    visibleProducts.length,
-                    products.length,
-                    query
-                  )}
-                  isLoading={isLoading}
-                  isOffline={isOffline}
-                  loadMore={
-                    page.hasMore ? (
-                      <LoadMoreButton
-                        listHeadingId={PRODUCT_LIST_TITLE_ID}
-                        onClick={page.loadMore}
-                        shown={page.items.length}
-                      />
-                    ) : null
-                  }
-                  onArchive={handleArchiveProduct}
-                  onCreateFromSearch={handleNewFromSearch}
-                  onDelete={handleDeleteProduct}
-                  onEdit={handleEdit}
-                  onManageMedia={handleManageMedia}
-                  onManageVariants={handleManageVariants}
-                  onRestore={handleRestoreProduct}
-                  pendingAction={pendingAction}
-                  products={page.items}
-                  query={query}
-                  status={status}
-                  syncStates={syncStates}
-                  total={products.length}
-                />
+                // focus and blur only bubble up from the rows, to know whether the focus was on them when a failed read takes the list off
+                // biome-ignore lint/a11y/noNoninteractiveElementInteractions: not an interaction of the block itself
+                // biome-ignore lint/a11y/noStaticElementInteractions: see above
+                <div
+                  className="min-w-0"
+                  onBlur={listFocus.onBlur}
+                  onFocus={listFocus.onFocus}
+                >
+                  <ProductList
+                    categories={categories}
+                    count={countText(
+                      listIsShown,
+                      visibleProducts.length,
+                      products.length,
+                      query
+                    )}
+                    isLoading={isLoading}
+                    isOffline={isOffline}
+                    loadMore={
+                      page.hasMore ? (
+                        <LoadMoreButton
+                          listHeadingId={PRODUCT_LIST_TITLE_ID}
+                          onClick={page.loadMore}
+                          shown={page.items.length}
+                        />
+                      ) : null
+                    }
+                    onArchive={handleArchiveProduct}
+                    onCreateFromSearch={handleNewFromSearch}
+                    onDelete={handleDeleteProduct}
+                    onEdit={handleEdit}
+                    onManageMedia={handleManageMedia}
+                    onManageVariants={handleManageVariants}
+                    onRestore={handleRestoreProduct}
+                    pendingAction={pendingAction}
+                    products={page.items}
+                    query={query}
+                    status={status}
+                    syncStates={syncStates}
+                    total={products.length}
+                  />
+                </div>
               )}
               <NearLimitNotice
                 freeable={FREEABLE_LINE[status]}
