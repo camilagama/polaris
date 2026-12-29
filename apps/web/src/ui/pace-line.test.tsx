@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import ArrowDownIcon from "lucide-react/dist/esm/icons/arrow-down";
 import ArrowUpIcon from "lucide-react/dist/esm/icons/arrow-up";
 import MinusIcon from "lucide-react/dist/esm/icons/minus";
@@ -8,19 +9,26 @@ import { PaceLine, type PaceState } from "./pace-line";
 
 const DETAIL = "deveria estar em R$ 840,00 hoje";
 
-const DRAWING = /<svg[^>]*>(.*?)<\/svg>/g;
-const OUT_OF_READING = /<(\w+)[^>]*aria-hidden="true"[^>]*>.*?<\/\1>/g;
-const TAG = /<[^>]+>/g;
+const page = (element: ReactElement) =>
+  new DOMParser().parseFromString(renderToStaticMarkup(element), "text/html")
+    .body;
 
+/** One entry per icon: the shapes it is made of. */
 const drawings = (element: ReactElement) =>
-  [...renderToStaticMarkup(element).matchAll(DRAWING)].map((match) => match[1]);
-
-const written = (element: ReactElement) =>
-  renderToStaticMarkup(element).replace(TAG, "");
+  [...page(element).querySelectorAll("svg")].map((icon) =>
+    [...icon.children].map(
+      (shape) => `${shape.tagName} ${shape.getAttribute("d")}`
+    )
+  );
 
 /** The text left for a screen reader: everything out of `aria-hidden`. */
-const spoken = (element: ReactElement) =>
-  renderToStaticMarkup(element).replace(OUT_OF_READING, "").replace(TAG, "");
+const spoken = (element: ReactElement) => {
+  const body = page(element);
+  for (const hidden of body.querySelectorAll('[aria-hidden="true"]')) {
+    hidden.remove();
+  }
+  return body.textContent;
+};
 
 describe("o ícone da linha do ritmo", () => {
   it.each<[PaceState, string, typeof ArrowUpIcon]>([
@@ -46,7 +54,7 @@ describe("o ícone da linha do ritmo", () => {
 describe("o ponto entre a palavra e o detalhe", () => {
   it("separa os dois na tela e não é lido em voz alta", () => {
     const line = <PaceLine detail={DETAIL} label="Atrasada" state="behind" />;
-    expect(written(line)).toBe(`Atrasada · ${DETAIL}`);
+    expect(page(line).textContent).toBe(`Atrasada · ${DETAIL}`);
     expect(spoken(line)).toContain("Atrasada");
     expect(spoken(line)).toContain(DETAIL);
     expect(spoken(line)).not.toContain("·");
@@ -57,8 +65,9 @@ describe("o ponto entre a palavra e o detalhe", () => {
     ["uma frase sem estado", "Ainda não começou", null],
     ["a linha vazia", null, null],
   ])("sem detalhe, %s fica sem ponto", (_name, label, state) => {
-    const line = <PaceLine label={label} state={state} />;
-    expect(renderToStaticMarkup(line)).toContain("<p");
-    expect(written(line)).toBe(label ?? "");
+    const paragraph = page(
+      <PaceLine label={label} state={state} />
+    ).querySelector("p");
+    expect(paragraph?.textContent).toBe(label ?? "");
   });
 });
