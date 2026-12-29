@@ -2,6 +2,7 @@ import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import CircleCheckIcon from "lucide-react/dist/esm/icons/circle-check";
 import DownloadIcon from "lucide-react/dist/esm/icons/download";
 import {
+  type MouseEvent,
   type ReactNode,
   type Ref,
   useCallback,
@@ -10,6 +11,7 @@ import {
 } from "react";
 import { describedByIds } from "@/lib/described-by";
 import { FILE_ROWS_LABEL } from "@/lib/import-stop-text";
+import { isPlainClick } from "@/lib/plain-click";
 import { cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
 import {
@@ -484,14 +486,27 @@ const STOCK_HREF = "/inventory";
  */
 function SeeStockButton({ onLeave }: { onLeave: () => void }) {
   const keepList = useListLeave();
-  const handleClick = useLeavingClick(onLeave, () => {
+  const leave = useLeavingClick(onLeave, () => {
     keepList();
     navigateInApp(STOCK_HREF);
   });
+  const { onPurpose } = useStepClicks({ newStep: true });
+  const { onClick: holdRepeated, onPointerDown } = onPurpose();
+  const handleClick = useCallback(
+    (event: MouseEvent<HTMLAnchorElement>) => {
+      // only the click that would leave the result is held: a held one is prevented, so `leave` ignores it
+      if (isPlainClick(event)) {
+        holdRepeated(event);
+      }
+      leave(event);
+    },
+    [holdRepeated, leave]
+  );
   return (
     <LinkButton
       href={STOCK_HREF}
       onClick={handleClick}
+      onPointerDown={onPointerDown}
       size="xl"
       variant="ghost"
     >
@@ -518,6 +533,8 @@ function ReceiptResultStep({
   const failed = useMemo(() => receiptFailedRows(plan, run), [plan, run]);
   const rows = useMemo(() => failed.map(failedTableRow), [failed]);
   const toSend = useMemo(() => receiptRowsToSend(failed), [failed]);
+  // "Ver o resultado" stands where these come to be
+  const { onPurpose } = useStepClicks({ newStep: true });
   const handleDownload = useCallback(
     () => downloadCsv(FAILED_FILE_NAME, receiptFailedCsv(failed)),
     [failed]
@@ -529,10 +546,15 @@ function ReceiptResultStep({
       footer={
         <>
           {showStock ? <SeeStockButton onLeave={onClose} /> : null}
-          <Button onClick={onAnother} size="xl" type="button" variant="outline">
+          <Button
+            {...onPurpose(onAnother)}
+            size="xl"
+            type="button"
+            variant="outline"
+          >
             Dar entrada com outro arquivo
           </Button>
-          <Button onClick={onClose} size="xl" type="button">
+          <Button {...onPurpose(onClose)} size="xl" type="button">
             Concluir
           </Button>
         </>
