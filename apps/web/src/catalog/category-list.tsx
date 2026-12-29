@@ -104,6 +104,7 @@ function CategoryMenu({
 
 interface DeleteConfirmProps {
   category: CategoryReadModel;
+  focusOnMount: boolean;
   isPending: boolean;
   onCancel: () => void;
   onConfirm: (category: CategoryReadModel) => void;
@@ -113,6 +114,7 @@ interface DeleteConfirmProps {
 /** Deleting is the one action with no way back: it asks again, in the row, and says what stays. */
 function DeleteConfirm({
   category,
+  focusOnMount,
   isPending,
   onCancel,
   onConfirm,
@@ -137,6 +139,7 @@ function DeleteConfirm({
       className="w-full"
       confirmLabel="Excluir categoria"
       confirmProps={connectionControlProps(online)}
+      focusOnMount={focusOnMount}
       keepLabel="Manter categoria"
       object={category.name}
       onConfirm={handleConfirm}
@@ -152,6 +155,7 @@ function DeleteConfirm({
 
 interface CategoryRowProps extends RowActions {
   category: CategoryReadModel;
+  focusDeleteConfirm: boolean;
   mode: RowMode;
   online: boolean;
   pendingAction: string | null;
@@ -159,6 +163,7 @@ interface CategoryRowProps extends RowActions {
 
 function CategoryRow({
   category,
+  focusDeleteConfirm,
   mode,
   online,
   pendingAction,
@@ -170,6 +175,7 @@ function CategoryRow({
       <ListBlock.Row data-category-id={category.id}>
         <DeleteConfirm
           category={category}
+          focusOnMount={focusDeleteConfirm}
           isPending={pending}
           onCancel={actions.onDeleteCancel}
           onConfirm={actions.onDelete}
@@ -220,6 +226,8 @@ const CATEGORY_LIST_TITLE = "Categorias cadastradas";
 
 interface CategoryListProps extends RowActions {
   categories: CategoryReadModel[];
+  /** Whether the delete box takes the focus when drawn: only the one the person has just asked for. */
+  focusDeleteConfirm?: boolean;
   isLoading: boolean;
   online: boolean;
   /** The commands in flight, `action:id` (or "create"), space separated; a row waits while its id is in one. */
@@ -230,6 +238,7 @@ interface CategoryListProps extends RowActions {
 
 export function CategoryList({
   categories,
+  focusDeleteConfirm = true,
   isLoading,
   online,
   pendingAction,
@@ -263,6 +272,7 @@ export function CategoryList({
         <CategoryRow
           {...actions}
           category={category}
+          focusDeleteConfirm={focusDeleteConfirm}
           key={category.id}
           mode={modeOf(category.id)}
           online={online}
