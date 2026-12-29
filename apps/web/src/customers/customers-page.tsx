@@ -83,6 +83,7 @@ import {
 } from "./customers-page-parts";
 import { ResultNotice } from "@/ui/result-notice";
 import { useFeedbackFocus } from "@/ui/use-feedback-focus";
+import { useDropRestoredUndo } from "../lib/use-drop-restored-undo";
 
 const CUSTOMER_NOUN = ["cliente", "clientes"] as const;
 const OFFLINE_NOTICE_ID = "customers-offline-notice";
@@ -135,6 +136,10 @@ function versionToSend(
 function undoIsStale(cause: unknown): boolean {
   const code = rpcErrorCode(cause);
   return code === "CONFLICT" || code === "NOT_FOUND";
+}
+
+function offeredUndo(offer: NoticeOffer | null): CustomerReadModel | null {
+  return offer?.kind === "undo" ? offer.customer : null;
 }
 
 function offerProps(
@@ -933,6 +938,16 @@ function CustomersScreen({
   }, [refreshList]);
 
   noticeRef.current = notice;
+  const dropNotice = useCallback(() => showNotice(null), [showNotice]);
+  useDropRestoredUndo({
+    archived: offeredUndo(noticeOffer),
+    drop: dropNotice,
+    error,
+    feedbackRef,
+    focusFeedback,
+    notice,
+    rows: customers,
+  });
   const isOffline = workspace !== null && !workspace.online;
   const isPending = pendingAction !== null;
   const foundCustomers = filterCustomers(customers, query);
