@@ -304,6 +304,11 @@ export function CategoriesPage() {
     ]
   );
 
+  const retryFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    loadError !== null
+  );
+  const listFocus = useFocusTitleWhenGone(loadError === null, retryFocus.title);
+
   // read when an answer comes: the box open then may not be the one open at the send
   const askingId = useRef<string | null>(null);
   askingId.current = pendingDeleteId;
@@ -353,6 +358,8 @@ export function CategoriesPage() {
         }
       } finally {
         finish(command);
+        // the focus goes to the notice: a row no longer has it, even if its control left without a blur
+        listFocus.release();
         focusFeedback();
       }
     },
@@ -360,6 +367,7 @@ export function CategoriesPage() {
       finish,
       focusFeedback,
       forgetDraftOf,
+      listFocus.release,
       loadList,
       online,
       organizationId,
@@ -396,10 +404,6 @@ export function CategoriesPage() {
   const handleDeleteCancel = useCallback(() => setPendingDeleteId(null), []);
 
   const inTab = useInTab();
-  const retryFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
-    loadError !== null
-  );
-  const listFocus = useFocusTitleWhenGone(loadError === null, retryFocus.title);
 
   const handleStatus = useCallback((next: CategoryListStatus) => {
     setStatus(next);
