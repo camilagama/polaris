@@ -44,7 +44,7 @@ async function registerExpense(
   const form = page.getByRole("dialog", { name: "Nova despesa" });
   await form.getByLabel("Valor", { exact: true }).fill(values.amount);
   await choose(page, form, "Categoria", CATEGORY);
-  await pickDate(form, "Data de competência", values.competenceOn);
+  await pickDate(form, "Data da despesa", values.competenceOn);
   await form.getByLabel("Descrição").fill(DESCRIPTION);
   await form.getByRole("button", { name: "Registrar despesa" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);

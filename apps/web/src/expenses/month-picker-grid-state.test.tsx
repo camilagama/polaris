@@ -15,7 +15,7 @@ import { MonthPicker } from "./month-picker";
  * grid opens, the arrow keys carrying the focus, the arrows of the year leaving it where it is, a choice closing
  * the grid, and a grid closed without a choice reopening on the month on screen.
  */
-const MONTH_BUTTON = /Mês de competência/;
+const MONTH_BUTTON = /Mês das despesas/;
 const MONTH = "2026-03";
 
 const cell = (month: string): HTMLElement => {
@@ -31,7 +31,7 @@ function renderPicker(onChange: (month: string) => void = () => undefined) {
     <MonthPicker
       currentMonth="2026-10"
       id="m"
-      label="Mês de competência"
+      label="Mês das despesas"
       month={MONTH}
       onChange={onChange}
     />

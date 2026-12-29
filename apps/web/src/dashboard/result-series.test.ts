@@ -768,7 +768,7 @@ describe("the sentence that supports the chart (AC-11, texto do Petković de 26/
 
   it("5. no known day: the count and the competence only, with no equality (there are no two lines)", () => {
     const text =
-      "25 de 25 dias sem custo informado. Despesas do período entram no dia da competência.";
+      "25 de 25 dias sem custo informado. Despesas do período entram na data de cada uma.";
     expect(supportText(drawnNone, chain)).toBe(text);
     expect(supportText(drawnNone, withFreight)).toBe(text);
   });
@@ -799,7 +799,7 @@ describe("the sentence that supports the chart (AC-11, texto do Petković de 26/
         chain
       )
     ).toBe(
-      "1 de 1 dia sem custo informado. Despesas do período entram no dia da competência."
+      "1 de 1 dia sem custo informado. Despesas do período entram na data de cada uma."
     );
   });
 

@@ -1127,12 +1127,10 @@ function DatePickerStates() {
             <Input id="galeria-apelido" />
           </Field>
           <Field>
-            <FieldLabel htmlFor="galeria-data-vazia">
-              Data da despesa
-            </FieldLabel>
+            <FieldLabel htmlFor="galeria-data-vazia">Data da compra</FieldLabel>
             <DatePicker
               id="galeria-data-vazia"
-              label="Data da despesa"
+              label="Data da compra"
               onValueChange={setEmpty}
               today={TODAY}
               value={empty}
@@ -1140,11 +1138,11 @@ function DatePickerStates() {
           </Field>
           <Field>
             <FieldLabel htmlFor="galeria-data-escolhida">
-              Data de competência
+              Data da despesa
             </FieldLabel>
             <DatePicker
               id="galeria-data-escolhida"
-              label="Data de competência"
+              label="Data da despesa"
               onValueChange={setChosen}
               today={TODAY}
               value={chosen}

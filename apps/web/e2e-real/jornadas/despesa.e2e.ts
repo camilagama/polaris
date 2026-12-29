@@ -88,7 +88,7 @@ test("despesa avulsa: entra na lista e no Resultado do mês; a de outro mês nã
       .click();
     await form.getByLabel("Valor", { exact: true }).fill(amount);
     await choose(page, form, "Categoria", categoryName);
-    await pickDate(form, "Data de competência", competenceOn);
+    await pickDate(form, "Data da despesa", competenceOn);
     await form.getByLabel("Descrição").fill(description);
     await form.getByRole("button", { name: "Registrar despesa" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -251,7 +251,7 @@ test("despesa registrada em Despesas aparece no Resultado ao voltar, sem Atualiz
     const form = page.getByRole("dialog", { name: "Nova despesa" });
     await form.getByLabel("Valor", { exact: true }).fill(amount);
     await choose(page, form, "Categoria", categoryName);
-    await pickDate(form, "Data de competência", today);
+    await pickDate(form, "Data da despesa", today);
     await form.getByLabel("Descrição").fill(description);
     await form.getByRole("button", { name: "Registrar despesa" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);

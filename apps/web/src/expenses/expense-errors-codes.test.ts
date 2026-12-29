@@ -24,7 +24,7 @@ const RULE_LOAD_FALLBACK =
   "Não foi possível carregar as despesas recorrentes. Tente novamente.";
 
 const SAVE_BAD_REQUEST =
-  "Confira o valor, a descrição e a data de competência. A data precisa estar entre 2000 e um ano à frente.";
+  "Confira o valor, a descrição e a data da despesa. A data precisa estar entre 2000 e um ano à frente.";
 const RULE_SAVE_BAD_REQUEST =
   "Confira o valor, a descrição e as datas. O início precisa estar entre 2000 e um ano à frente, e o fim não pode ser antes do início.";
 const CATEGORY_NAME_BAD_REQUEST =

@@ -207,7 +207,7 @@ describe("the sentence of support of the chart, in its five cases (AC-11)", () =
   it("5. no day known: the count and the competence, no equality", () => {
     for (const surcharges of ["0.00", "12.00"]) {
       expect(support(october(ALL_UNKNOWN, surcharges))).toBe(
-        "25 de 25 dias sem custo informado. Despesas do período entram no dia da competência."
+        "25 de 25 dias sem custo informado. Despesas do período entram na data de cada uma."
       );
     }
   });
