@@ -30,6 +30,7 @@ const flow = vi.hoisted(() => ({
   startLogout: vi.fn(),
 }));
 const postAuth = vi.hoisted(() => vi.fn());
+const dependencies = vi.hoisted(() => vi.fn());
 
 vi.mock("../../lib/orpc", () => ({ orpcClient: {} }));
 vi.mock("../../sign-in/password-model", async (importOriginal) => ({
@@ -47,7 +48,7 @@ vi.mock("./runtime-context", () => ({
 }));
 vi.mock("./logout-dependencies", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./logout-dependencies")>()),
-  logoutDependencies: () => Promise.resolve({}),
+  logoutDependencies: dependencies,
 }));
 vi.mock("./logout-flow", () => flow);
 
@@ -153,11 +154,18 @@ async function answer(
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const panelBox = () => screen.getByRole("alertdialog").parentElement;
 
-// the browser lets go of a control that turns disabled; happy-dom keeps the focus on it, so the first ask lets go
-// of it while the send starts, before the button is disabled
+// the browser lets go of a control that turns disabled; happy-dom keeps the focus on it and ignores `blur` on it
+function letGo() {
+  const active = document.activeElement as HTMLButtonElement;
+  const { disabled } = active;
+  active.disabled = false;
+  active.blur();
+  active.disabled = disabled;
+}
+
 function askLettingGo(pending: ReturnType<typeof deferred>) {
   flow.startLogout.mockImplementationOnce(() => {
-    (document.activeElement as HTMLElement).blur();
+    letGo();
     return pending.promise;
   });
 }
@@ -177,6 +185,7 @@ beforeEach(() => {
   flow.discardAndLeave.mockReset();
   flow.startLogout.mockReset();
   postAuth.mockReset();
+  dependencies.mockReset().mockResolvedValue({});
 });
 
 afterEach(() => {
@@ -233,6 +242,27 @@ describe.each([devicesScreen, passwordScreen])(
       await answer(asking, { status: "sign_out_failed" });
 
       expect(document.activeElement).toBe(trigger);
+    });
+
+    it("a fila que não abre devolve o foco ao botão que pediu", async () => {
+      await target.mount();
+      const trigger = button(target.trigger) as HTMLButtonElement;
+      let open: (deps: null) => void = () => undefined;
+      dependencies.mockReturnValueOnce(
+        new Promise<null>((done) => {
+          open = done;
+        })
+      );
+      await click(trigger);
+      expect(trigger.disabled).toBe(true);
+      act(letGo);
+      expect(document.activeElement).toBe(document.body);
+
+      await settleLateRead(() => open(null));
+
+      expect(trigger.disabled).toBe(false);
+      expect(document.activeElement).toBe(trigger);
+      expect(flow.startLogout).not.toHaveBeenCalled();
     });
 
     it("falha ao sair que chega com o foco em outro controle não o move", async () => {
