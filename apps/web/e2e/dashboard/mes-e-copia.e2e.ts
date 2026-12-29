@@ -641,7 +641,7 @@ test("sem conexão, o mês vazio guardado mostra o estado vazio com a cópia dit
     name: "Nova despesa",
   });
   await expect(newSale).toHaveAttribute("href", "/sales");
-  await expect(newExpense).toHaveAttribute("href", "/expenses");
+  await expect(newExpense).toHaveAttribute("href", "/expenses?nova=1");
 
   server.networkDown = true;
   await signIn(page, user);
@@ -654,7 +654,7 @@ test("sem conexão, o mês vazio guardado mostra o estado vazio com a cópia dit
   await expect(newSale).toBeVisible();
   await expect(newSale).toHaveAttribute("href", "/sales");
   await expect(newExpense).toBeVisible();
-  await expect(newExpense).toHaveAttribute("href", "/expenses");
+  await expect(newExpense).toHaveAttribute("href", "/expenses?nova=1");
 });
 
 test("uma recusa do servidor nunca cai na cópia, mas uma indisponibilidade cai", async ({
