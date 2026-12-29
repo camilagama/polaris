@@ -595,6 +595,26 @@ function useUnlessAwaitingProduct(
   }, [onClosed]);
 }
 
+/**
+ * The list's row of the product of the dialog. While the send of its data is on the way, a list read again without it
+ * does not take it from the dialog: what becomes of the form is decided by the answer. The dialog is modal, so no other
+ * product opens under that answer.
+ */
+function useRowKeptWhileSending(
+  listed: ProductReadModel | undefined,
+  productId: string | null,
+  isSending: boolean
+): ProductReadModel | undefined {
+  const last = useRef<ProductReadModel | null>(null);
+  if (listed) {
+    last.current = listed;
+  }
+  if (listed || !isSending) {
+    return listed;
+  }
+  return last.current?.id === productId ? last.current : undefined;
+}
+
 /** Already in "Arquivados" the second line has no link to it. */
 const FREEABLE_LINE: Record<
   ProductListStatus,
@@ -691,6 +711,8 @@ function ProductsScreen({
   const lastShownRef = useRef<LastShown | null>(null);
   // the newest product the save of the data brought (its answer, or the read after a conflict), until the list has it
   const savedProductRef = useRef<ProductReadModel | null>(null);
+  // the list has the product of the dialog, as of the last render: an answer reads it after its awaits
+  const isListedRef = useRef<boolean>(false);
   const {
     baseRef: editBaseRef,
     baseToSend,
@@ -913,6 +935,30 @@ function ProductsScreen({
     [learnFromFailure, takeCategories]
   );
 
+  /**
+   * After a save of the data: the variants or the images typed in another tab are not sent by that button, so the dialog
+   * stays over them. A product that left the list while it was sent has no dialog to stay in: it closes on what the save
+   * said, and the variants kept for it still count as not sent.
+   */
+  const staysAfterSave = useCallback(
+    (product: ProductReadModel, unsent: readonly UnsentTab[]): boolean => {
+      if (!keepsDialogOpen(unsent, variantsDraft, product.id)) {
+        return false;
+      }
+      if (isListedRef.current) {
+        setDraft(productDraftOf(product));
+        return true;
+      }
+      setKeptEdit({
+        base: editBaseRef.current,
+        draft: null,
+        productId: product.id,
+      });
+      return false;
+    },
+    [editBaseRef, variantsDraft]
+  );
+
   const handleSubmit = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
@@ -959,9 +1005,7 @@ function ProductsScreen({
           await keepLocalRow(workspace, result.product);
           const unsent = unsentTabsRef.current;
           setNotice(editNotice(result.product, result.changed, unsent));
-          if (keepsDialogOpen(unsent, variantsDraft, editingProduct.id)) {
-            // the variants or the images typed in another tab are not sent by this button: the dialog stays
-            setDraft(productDraftOf(result.product));
+          if (staysAfterSave(result.product, unsent)) {
             refresh();
             return;
           }
@@ -1012,6 +1056,7 @@ function ProductsScreen({
       variantsDraft,
       showLimitHelpOn,
       focusAfterSave,
+      staysAfterSave,
       organization.timezone,
       organizationId,
       products,
@@ -1314,8 +1359,14 @@ function ProductsScreen({
   const listedProduct = products.find(
     (product) => product.id === dialogProductId
   );
-  const dialogProduct = listedProduct
-    ? newestOf(listedProduct, savedProductRef.current)
+  isListedRef.current = listedProduct !== undefined;
+  const dialogRow = useRowKeptWhileSending(
+    listedProduct,
+    dialogProductId,
+    pendingAction === "update"
+  );
+  const dialogProduct = dialogRow
+    ? newestOf(dialogRow, savedProductRef.current)
     : null;
   const dialogStockHref = productStockHref(dialogProduct, organization.role);
   const dialogShown =
