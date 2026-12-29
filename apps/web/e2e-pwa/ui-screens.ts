@@ -435,7 +435,7 @@ const expenseScreen = (
 });
 
 const FILTER_BUTTON = /^Filtrar( despesas)?$/;
-const MONTH_BUTTON = /^Mês de competência, /;
+const MONTH_BUTTON = /^Mês das despesas, /;
 
 /** The menu of "Filtrar" (named "Filtrar despesas" while it is only the icon, below 760 px) and the grid of months (the popover of the month picker), each opened and closed. */
 async function exerciseExpenseFilters(page: Page) {
@@ -447,7 +447,7 @@ async function exerciseExpenseFilters(page: Page) {
   await openAndClose(
     page,
     { name: MONTH_BUTTON, role: "button" },
-    { name: "Mês de competência", role: "dialog" }
+    { name: "Mês das despesas", role: "dialog" }
   );
 }
 

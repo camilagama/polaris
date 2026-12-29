@@ -200,7 +200,7 @@ export function ExpenseForm({
           error={errors.competenceOn}
           hint="O mês a que a despesa se refere, não o dia do pagamento."
           id={fieldId("competenceOn")}
-          label="Data de competência"
+          label="Data da despesa"
           min={EARLIEST_EXPENSE_COMPETENCE}
           onChange={handleCompetence}
           today={today}

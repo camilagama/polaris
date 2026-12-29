@@ -46,8 +46,8 @@ const focusIsInside = (popup: Locator) =>
   popup.evaluate((dialog) => dialog.contains(document.activeElement));
 
 const PICKERS = [
-  { button: "Data de competência,", label: "Data de competência" },
   { button: "Data da despesa,", label: "Data da despesa" },
+  { button: "Data da compra,", label: "Data da compra" },
   { button: "Período,", label: "Período" },
   { button: "Período das vendas,", label: "Período das vendas" },
 ] as const;
@@ -118,8 +118,8 @@ test.describe("DatePicker, o dia no calendário", () => {
     await openGallery(page);
     const popup = await openWithKeyboard(
       page,
-      "Data de competência,",
-      "Data de competência"
+      "Data da despesa,",
+      "Data da despesa"
     );
     await expect(day(popup, "2026-10-24")).toBeFocused();
     await page.keyboard.press("ArrowLeft");
@@ -127,8 +127,8 @@ test.describe("DatePicker, o dia no calendário", () => {
     await expect(popup).toBeHidden();
     const again = await openWithKeyboard(
       page,
-      "Data de competência,",
-      "Data de competência"
+      "Data da despesa,",
+      "Data da despesa"
     );
     const chosen = day(again, "2026-10-23");
     await expect(cellOf(chosen)).toHaveAttribute("aria-selected", "true");
@@ -148,15 +148,15 @@ test.describe("DatePicker, o dia no calendário", () => {
     await openGallery(page);
     const popup = await openWithKeyboard(
       page,
-      "Data da despesa,",
-      "Data da despesa"
+      "Data da compra,",
+      "Data da compra"
     );
     await day(popup, "2026-10-24").click();
     await expect(popup).toBeHidden();
     const again = await openWithKeyboard(
       page,
-      "Data da despesa,",
-      "Data da despesa"
+      "Data da compra,",
+      "Data da compra"
     );
     await expect(day(again, "2026-10-24")).toHaveAccessibleName(
       "Hoje, sábado, 24 de outubro de 2026, selecionado"

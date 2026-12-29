@@ -49,7 +49,7 @@ export type DatePickerProps = DateLimits & {
   /** The error under the button; `true` is the default text, "Escolha uma data". */
   error?: boolean | string | undefined;
   id?: string | undefined;
-  /** The name of the field, in the accessible name of the button: "Data de competência, 24/10/2026". */
+  /** The name of the field, in the accessible name of the button: "Data da despesa, 24/10/2026". */
   label: string;
   onValueChange: (value: IsoDate | null) => void;
   /** `"field"` is the trigger of a form field: the height of a text field and its border, for the button that stands where an input would. */
@@ -87,7 +87,7 @@ export function DatePicker({
   const today = todayOr(todayProp);
   const value = validDay(valueProp);
   const selected = parseIsoDate(value);
-  // the accessible name holds the text the button shows (WCAG 2.5.3): "Data de competência, 24/10/2026"
+  // the accessible name holds the text the button shows (WCAG 2.5.3): "Data da despesa, 24/10/2026"
   const text = value ? formatDate(value) : "Escolher data";
   const todayDate = parseIsoDate(today) as Date;
   // the month that opens: the chosen day's, or today's brought inside the allowed days
