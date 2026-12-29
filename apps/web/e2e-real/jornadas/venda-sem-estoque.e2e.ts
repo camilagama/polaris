@@ -6,6 +6,7 @@ import { fillSale } from "../pages/venda";
 import { seedProduct, seedStock } from "../seed";
 
 const MUG = /Caneca esmaltada/;
+const PANEL_PRODUCT_LINE = /^Caneca esmaltada\. Saldo atual: /;
 const ENTRY_LINK = /^Dar entrada no estoque/;
 const CONFIRMED = /Venda registrada|já estava confirmada/;
 const REFUSAL = "A venda não foi registrada";
@@ -112,7 +113,9 @@ test("venda sem estoque: a recusa leva à entrada, a venda em andamento volta e 
     page.getByRole("heading", { name: "Receber estoque" })
   ).toBeVisible();
   await expect(
-    page.getByText("Caneca esmaltada · Variante padrão")
+    page
+      .getByRole("region", { name: "Receber estoque" })
+      .getByText(PANEL_PRODUCT_LINE)
   ).toBeVisible();
   expect(new URL(page.url()).search).toBe("");
   await expect(page.getByLabel("Quantidade recebida")).toHaveValue("2");

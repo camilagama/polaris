@@ -125,6 +125,7 @@ const browserHistory = { state: null as unknown };
 function openWith(navigationState: unknown) {
   browserHistory.state = navigationState;
   vi.stubGlobal("window", {
+    addEventListener: () => undefined,
     clearInterval: () => undefined,
     history: {
       replaceState: (state: unknown) => {
@@ -134,6 +135,7 @@ function openWith(navigationState: unknown) {
         return browserHistory.state;
       },
     },
+    removeEventListener: () => undefined,
     setInterval: () => 0,
   });
   vi.stubGlobal("document", {

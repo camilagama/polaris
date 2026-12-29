@@ -229,6 +229,8 @@ describe('"Ver compras" abre o Histórico daquele cliente', () => {
     fireEvent.click(await screen.findByRole("link"));
     cleanup();
     armHistoryReturn(window.sessionStorage, SALE_ID);
+    // the "Voltar" of the detail is a new step of the history, not the one the sale was opened from
+    window.history.pushState(null, "", "/sales/history");
     api.sales.mockClear();
 
     inStore(<SaleHistoryPage />);
