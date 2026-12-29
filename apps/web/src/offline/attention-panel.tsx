@@ -45,6 +45,7 @@ import {
   type CardLine,
   discardWarning,
   soleVariantOf,
+  UNLISTED_REFUSAL,
 } from "./attention";
 import {
   isBrowserFailure,
@@ -582,8 +583,8 @@ function NothingListed({ summary }: { summary: AttentionSummary }) {
       <EmptyState
         afterRead
         icon={TriangleAlertIcon}
-        support="Esta tela não consegue mostrar qual. Ela continua guardada neste aparelho, e o envio fica parado enquanto ela estiver aqui. Fale com o suporte antes de sair da conta."
-        title="Uma alteração foi recusada."
+        support={UNLISTED_REFUSAL.support}
+        title={UNLISTED_REFUSAL.title}
       >
         <LinkButton href={HELP_HREF} variant="outline">
           Ajuda e contato
