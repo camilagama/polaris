@@ -1062,7 +1062,7 @@ function CustomersScreen({
         // biome-ignore lint/a11y/noNoninteractiveElementInteractions: not an interaction of the block itself
         // biome-ignore lint/a11y/noStaticElementInteractions: see above
         <div
-          className="contents"
+          className="min-w-0"
           onBlur={listFocus.onBlur}
           onFocus={listFocus.onFocus}
         >
