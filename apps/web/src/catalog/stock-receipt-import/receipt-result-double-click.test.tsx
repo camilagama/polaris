@@ -69,8 +69,8 @@ vi.mock("../../lib/browser-connection", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/browser-connection")>()),
   useConnectionOnline: () => true,
 }));
-// a run that pauses at once, with its row not sent: the footer then has "Ver o resultado", and "Ver o estoque" comes
-// with the result only when something may have entered
+// a run that pauses right after its one row enters: the footer then has "Ver o resultado", and the entered row is what
+// brings "Ver o estoque" to the result
 vi.mock("../product-import-send", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../product-import-send")>()),
   runImport: (run: {
