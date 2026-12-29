@@ -187,6 +187,7 @@ describe("Importar clientes, o toque duplo no botão que começa o envio", () =>
     await vi.waitFor(() => expect(api.create).toHaveBeenCalledTimes(1));
     clock += 200;
     await tap(user, button(STOP));
+    expect(button(STOP).getAttribute("aria-disabled")).toBeNull();
     expect(api.create).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("button", { name: CONTINUE })).toBeNull();
 
