@@ -1,42 +1,26 @@
-// @vitest-environment happy-dom
-import { cleanup, render } from "@testing-library/react";
 import ArrowDownIcon from "lucide-react/dist/esm/icons/arrow-down";
 import ArrowUpIcon from "lucide-react/dist/esm/icons/arrow-up";
 import MinusIcon from "lucide-react/dist/esm/icons/minus";
 import type { ReactElement } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
 import { PaceLine, type PaceState } from "./pace-line";
-
-afterEach(cleanup);
 
 const DETAIL = "deveria estar em R$ 840,00 hoje";
 
-function line(element: ReactElement) {
-  const { container } = render(element);
-  const paragraph = container.querySelector("p");
-  if (!paragraph) {
-    throw new Error("no pace line");
-  }
-  return paragraph;
-}
+const DRAWING = /<svg[^>]*>(.*?)<\/svg>/g;
+const OUT_OF_READING = /<(\w+)[^>]*aria-hidden="true"[^>]*>.*?<\/\1>/g;
+const TAG = /<[^>]+>/g;
+
+const drawings = (element: ReactElement) =>
+  [...renderToStaticMarkup(element).matchAll(DRAWING)].map((match) => match[1]);
+
+const written = (element: ReactElement) =>
+  renderToStaticMarkup(element).replace(TAG, "");
 
 /** The text left for a screen reader: everything out of `aria-hidden`. */
-function spoken(element: Element) {
-  const copy = element.cloneNode(true) as Element;
-  for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) {
-    hidden.remove();
-  }
-  return copy.textContent;
-}
-
-function drawingOf(Icon: typeof ArrowUpIcon) {
-  const drawing = render(<Icon />).container.querySelector("svg")?.innerHTML;
-  cleanup();
-  if (!drawing) {
-    throw new Error("no drawing");
-  }
-  return drawing;
-}
+const spoken = (element: ReactElement) =>
+  renderToStaticMarkup(element).replace(OUT_OF_READING, "").replace(TAG, "");
 
 describe("o ícone da linha do ritmo", () => {
   it.each<[PaceState, string, typeof ArrowUpIcon]>([
@@ -44,33 +28,28 @@ describe("o ícone da linha do ritmo", () => {
     ["behind", "Atrasada", ArrowDownIcon],
     ["on_pace", "No ritmo", MinusIcon],
   ])("em %s (%s) desenha o sinal desse estado", (state, label, Icon) => {
-    const expected = drawingOf(Icon);
-    const icons = line(
-      <PaceLine label={label} state={state} />
-    ).querySelectorAll("svg");
-    expect(icons).toHaveLength(1);
-    expect(icons[0]?.innerHTML).toBe(expected);
+    const expected = drawings(<Icon />);
+    expect(expected).toHaveLength(1);
+    expect(drawings(<PaceLine label={label} state={state} />)).toEqual(
+      expected
+    );
   });
 
   it.each([
     ["na linha vazia", null],
     ["na frase sem estado", "Ainda não começou"],
   ])("não há ícone %s", (_name, label) => {
-    expect(
-      line(<PaceLine label={label} state={null} />).querySelector("svg")
-    ).toBeNull();
+    expect(drawings(<PaceLine label={label} state={null} />)).toEqual([]);
   });
 });
 
 describe("o ponto entre a palavra e o detalhe", () => {
   it("separa os dois na tela e não é lido em voz alta", () => {
-    const paragraph = line(
-      <PaceLine detail={DETAIL} label="Atrasada" state="behind" />
-    );
-    expect(paragraph.textContent).toBe(`Atrasada · ${DETAIL}`);
-    expect(spoken(paragraph)).toContain("Atrasada");
-    expect(spoken(paragraph)).toContain(DETAIL);
-    expect(spoken(paragraph)).not.toContain("·");
+    const line = <PaceLine detail={DETAIL} label="Atrasada" state="behind" />;
+    expect(written(line)).toBe(`Atrasada · ${DETAIL}`);
+    expect(spoken(line)).toContain("Atrasada");
+    expect(spoken(line)).toContain(DETAIL);
+    expect(spoken(line)).not.toContain("·");
   });
 
   it.each<[string, string | null, PaceState | null]>([
@@ -78,8 +57,6 @@ describe("o ponto entre a palavra e o detalhe", () => {
     ["uma frase sem estado", "Ainda não começou", null],
     ["a linha vazia", null, null],
   ])("sem detalhe, %s fica sem ponto", (_name, label, state) => {
-    expect(line(<PaceLine label={label} state={state} />).textContent).toBe(
-      label ?? ""
-    );
+    expect(written(<PaceLine label={label} state={state} />)).toBe(label ?? "");
   });
 });
