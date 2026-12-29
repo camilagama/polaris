@@ -19,6 +19,7 @@ import {
   readNavigationState,
 } from "../app-shell/address";
 import { OfflineNotice } from "../app-shell/offline-notice";
+import { PageLoading } from "../app-shell/page-loading";
 import { ScreenTitle, TitleLine } from "../app-shell/screen-title";
 import {
   HISTORY_PERIOD_STATE,
@@ -34,7 +35,8 @@ import {
   LIST_REFRESH_FAILED_TEXT,
   LIST_REFRESHING_TEXT,
 } from "../lib/list-refresh-text";
-import { useScrollBackOnce } from "../lib/list-return";
+import { useListReturn, useScrollBackOnce } from "../lib/list-return";
+import type { ListOpening } from "../lib/list-return-storage";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { useLoadMoreFocus } from "../lib/use-load-more-focus";
 import { useStoreToday } from "../lib/use-store-today";
@@ -47,6 +49,8 @@ import { pendingSales } from "../offline/sale-confirm";
 import {
   clearHistoryReturn,
   type HistoryReturn,
+  historyFromListOpening,
+  historyListChoice,
   readHistoryReturn,
   rememberHistoryReturn,
 } from "./history-return";
@@ -238,15 +242,21 @@ function returnedFilters(
 
 /**
  * The filters the Histórico opens with: what "Voltar" of the detail gives back or "Ver compras" of a customer left,
+ * else what the browser's "voltar" finds in this step of the history,
  * else the period (and, from the Resultado, the situation) left in the entry, else none. What was given back is dropped once the page is on screen, as the
  * navigation state is: a reload opens the page as the menu opens it.
  */
-function useOpeningHistory(organizationId: string): {
+function useOpeningHistory(
+  organizationId: string,
+  steppedBack: ListOpening | null
+): {
   filters: HistoryFilters;
   scrollY: number;
 } {
   const [opening] = useState(() => {
-    const returned = readHistoryReturn(sessionStorageOrNull(), organizationId);
+    const returned =
+      readHistoryReturn(sessionStorageOrNull(), organizationId) ??
+      historyFromListOpening(steppedBack);
     const period = periodFromState(readNavigationState(HISTORY_PERIOD_STATE));
     const status = statusFromState(readNavigationState(HISTORY_STATUS_STATE));
     return {
@@ -268,17 +278,20 @@ function useOpeningHistory(organizationId: string): {
 
 function useRememberHistoryOnOpen(
   organizationId: string,
-  filters: HistoryFilters
+  filters: HistoryFilters,
+  remember: ListReturn["remember"]
 ): (saleId: string) => void {
   const filtersNow = useRef(filters);
   filtersNow.current = filters;
   return useCallback(
-    (saleId: string) =>
+    (saleId: string) => {
       rememberHistoryReturn(sessionStorageOrNull(), organizationId, saleId, {
         filters: filtersNow.current,
         scrollY: window.scrollY,
-      }),
-    [organizationId]
+      });
+      remember(historyListChoice(filtersNow.current));
+    },
+    [organizationId, remember]
   );
 }
 
@@ -365,8 +378,26 @@ function useRowFocus(
   };
 }
 
+type ListReturn = ReturnType<typeof useListReturn>;
+
 /** Newest-first list of confirmed and cancelled sales, filterable on the server. */
 export function SaleHistoryPage() {
+  const { organizationId } = useCurrentOrganization();
+  const { opening, remember } = useListReturn("sale-history", organizationId);
+  // only a step back to a list that was left waits, for the server to say who is signed in
+  if (opening === undefined) {
+    return <PageLoading />;
+  }
+  return <SaleHistoryScreen remember={remember} steppedBack={opening} />;
+}
+
+function SaleHistoryScreen({
+  remember,
+  steppedBack,
+}: {
+  remember: ListReturn["remember"];
+  steppedBack: ListOpening | null;
+}) {
   const { organization, organizationId } = useCurrentOrganization();
   const today = useStoreToday(organization.timezone);
   const workspace = useLocalWorkspace(organizationId);
@@ -375,7 +406,7 @@ export function SaleHistoryPage() {
   const offlineWorkspace =
     workspace !== null && !workspace.online ? workspace : null;
   const offline = offlineWorkspace !== null;
-  const opening = useOpeningHistory(organizationId);
+  const opening = useOpeningHistory(organizationId, steppedBack);
   const {
     filters,
     listKey,
@@ -410,7 +441,11 @@ export function SaleHistoryPage() {
   );
   const more = loadMoreView(state, listKey);
   const refreshingList = more.refreshing && !offline;
-  const handleOpenSale = useRememberHistoryOnOpen(organizationId, filters);
+  const handleOpenSale = useRememberHistoryOnOpen(
+    organizationId,
+    filters,
+    remember
+  );
   useScrollBackOnce(view.kind === "ready", opening.scrollY);
   const focus = useFocusTitleWhenGone<HTMLHeadingElement>(
     hasFocusableControl(more, view.kind === "error")

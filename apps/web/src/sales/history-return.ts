@@ -1,8 +1,11 @@
+import type { ListChoice, ListOpening } from "../lib/list-return-storage";
+
 /**
  * How the Histórico was when a sale was opened from it: the filters and the scroll, kept in `sessionStorage` (the
- * detail is another page load, and the tab's own storage ends with it) and handed back only when the person leaves
- * the detail by its "Voltar", and only for the sale it was opened from. A snapshot nobody armed is one the person walked
- * away from: the Histórico opens as the menu opens it. "Ver compras" of a customer leaves its filter in the same place,
+ * detail is another page load, and the tab's own storage ends with it) and handed back when the person leaves
+ * the detail by its "Voltar", and only for the sale it was opened from. That "Voltar" is a new step in the history, so a
+ * snapshot nobody armed is not read: the browser's own "voltar" returns to the step that was left, and `lib/list-return.ts`
+ * keeps the choice of that one. "Ver compras" of a customer leaves its filter in the same place,
  * already armed, so neither the name nor the ID is in the address. Both can be here, so `leave-browser.ts` clears it
  * with the session.
  */
@@ -38,18 +41,30 @@ function text(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
-function parse(raw: string | null): Stored | null {
-  if (raw === null) {
-    return null;
-  }
-  let value: unknown;
+function parsedObject(raw: string): object | null {
   try {
-    value = JSON.parse(raw);
+    const value: unknown = JSON.parse(raw);
+    return typeof value === "object" && value !== null ? value : null;
   } catch {
     // corrupted value
     return null;
   }
-  if (typeof value !== "object" || value === null) {
+}
+
+function storedFilters(filters: object): StoredFilters {
+  return {
+    customer: text(Reflect.get(filters, "customer")),
+    customerId: text(Reflect.get(filters, "customerId")) || undefined,
+    from: text(Reflect.get(filters, "from")),
+    query: text(Reflect.get(filters, "query")),
+    status: text(Reflect.get(filters, "status")),
+    to: text(Reflect.get(filters, "to")),
+  };
+}
+
+function parse(raw: string | null): Stored | null {
+  const value = raw === null ? null : parsedObject(raw);
+  if (value === null) {
     return null;
   }
   const organizationId: unknown = Reflect.get(value, "organizationId");
@@ -64,14 +79,7 @@ function parse(raw: string | null): Stored | null {
   }
   return {
     armed: Reflect.get(value, "armed") === true,
-    filters: {
-      customer: text(Reflect.get(filters, "customer")),
-      customerId: text(Reflect.get(filters, "customerId")) || undefined,
-      from: text(Reflect.get(filters, "from")),
-      query: text(Reflect.get(filters, "query")),
-      status: text(Reflect.get(filters, "status")),
-      to: text(Reflect.get(filters, "to")),
-    },
+    filters: storedFilters(filters),
     organizationId,
     saleId: text(Reflect.get(value, "saleId")),
     scrollY:
@@ -96,6 +104,24 @@ function write(store: Store | null, stored: Stored): void {
   } catch {
     // storage blocked or full
   }
+}
+
+/** The filters as `lib/list-return.ts` keeps them: the item search is its `query`, the others go in its `filter`. */
+export function historyListChoice(filters: StoredFilters): ListChoice {
+  const { query, ...others } = filters;
+  return { filter: JSON.stringify(others), query };
+}
+
+export function historyFromListOpening(
+  opening: ListOpening | null
+): HistoryReturn | null {
+  const others = opening === null ? null : parsedObject(opening.filter);
+  return opening === null || others === null
+    ? null
+    : {
+        filters: storedFilters({ ...others, query: opening.query }),
+        scrollY: opening.scrollY,
+      };
 }
 
 export function rememberHistoryReturn(
