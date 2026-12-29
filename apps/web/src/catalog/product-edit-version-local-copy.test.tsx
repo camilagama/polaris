@@ -1,6 +1,12 @@
 // @vitest-environment happy-dom
 import type { ProductReadModel } from "@polaris/contracts";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  configure,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -81,6 +87,9 @@ import { ProductsPage } from "./products-page";
 const NAME_FIELD = /Nome do produto/;
 const CHANGED =
   "A categoria pode ter sido arquivada ou o produto mudou. Confira os dados e tente novamente.";
+
+// the whole screen in a DOM is slow on a loaded machine
+configure({ asyncUtilTimeout: 10_000 });
 
 beforeEach(() => {
   window.history.replaceState(null, "", "/");

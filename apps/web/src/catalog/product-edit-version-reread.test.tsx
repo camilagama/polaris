@@ -210,7 +210,8 @@ describe("dois envios seguidos sem resposta", () => {
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(screen.queryByText(CHANGED)).toBeNull();
-    expect(server.name).toBe("Casaco de lã");
+    // the third save went out over what the second one left
+    expect(update.mock.calls[2]?.[0]).toMatchObject({ expectedVersion: 3 });
   });
 });
 
