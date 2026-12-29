@@ -69,6 +69,7 @@ import {
   keptWithConfiguration,
   keptWithFields,
   keptWithoutField,
+  type VariantFieldName,
 } from "./kept-variant-fields";
 import {
   isCategoryUnavailable,
@@ -92,6 +93,7 @@ import {
 } from "./product-list";
 import { validateOpening } from "./product-opening-model";
 import { filterProducts } from "./product-search-model";
+import { type NoteSend, SendNoteScope } from "./product-variant-parts";
 import type { VariantConfigurationDraft } from "./product-variants-model";
 import {
   type ProductLinkFailure,
@@ -473,22 +475,60 @@ function useLeftListNotice({
   ]);
 }
 
-/** A send of a product's data that got no answer, with what the form said of it. */
+/** A send of a product that got no answer: of its data, of its SKUs or of its prices. */
 interface UnansweredSend {
-  message: string;
+  /** What was said of it; `null` once a section had a later refusal, or once the dialog was opened again. */
+  message: string | null;
   productId: string;
+  send: "data" | VariantFieldName;
 }
 
-/** The send to remember after a failed save: this one, when it got no answer. */
+/** The marks left once a send is answered: one per product and kind of send. */
+function withoutSend(
+  marks: readonly UnansweredSend[],
+  productId: string,
+  send: UnansweredSend["send"]
+): readonly UnansweredSend[] {
+  return marks.filter(
+    (mark) => mark.productId !== productId || mark.send !== send
+  );
+}
+
+/** The newest mark goes last. */
+function withUnanswered(
+  marks: readonly UnansweredSend[],
+  next: UnansweredSend
+): readonly UnansweredSend[] {
+  return [...withoutSend(marks, next.productId, next.send), next];
+}
+
+/** The marks to remember after a failed save of the data: with this one, when it got no answer. */
 function unansweredAfter(
-  before: UnansweredSend | null,
+  before: readonly UnansweredSend[],
   cause: unknown,
   sent: EditBase | null,
   message: string
-): UnansweredSend | null {
+): readonly UnansweredSend[] {
   return sent !== null && isDirectWriteInDoubt(cause)
-    ? { message, productId: sent.id }
+    ? withUnanswered(before, { message, productId: sent.id, send: "data" })
     : before;
+}
+
+/**
+ * The error left on the page once the product is gone: the one on screen when it is of a send with no answer, else what
+ * a section said of its own, which left the page with the dialog.
+ */
+function errorOfUnanswered(
+  marks: readonly UnansweredSend[],
+  shown: string | null
+): string | null {
+  if (shown !== null && marks.some((mark) => mark.message === shown)) {
+    return shown;
+  }
+  const said = marks.filter(
+    (mark) => mark.send !== "data" && mark.message !== null
+  );
+  return said.at(-1)?.message ?? null;
 }
 
 /**
@@ -502,8 +542,8 @@ interface ProductsReturn {
   keptNew: KeptNew | null;
   /** What this window wrote, for the drafts that come back. */
   ownWrites: readonly OwnWrite[];
-  /** Comes back with the drafts: the draft it was sent from is still of unknown fate. */
-  unanswered: UnansweredSend | null;
+  /** Comes back with the drafts: what they were sent from is still of unknown fate. */
+  unanswered: readonly UnansweredSend[];
   variantsDraft: KeptVariants | null;
 }
 
@@ -533,7 +573,7 @@ const NOTHING_KEPT: ProductsReturn = {
   keptList: null,
   keptNew: null,
   ownWrites: [],
-  unanswered: null,
+  unanswered: [],
   variantsDraft: null,
 };
 
@@ -749,9 +789,9 @@ function ProductsScreen({
   const savedProductRef = useRef<ProductReadModel | null>(null);
   // the list has the product of the dialog, as of the last render: an answer reads it after its awaits
   const isListedRef = useRef<boolean>(false);
-  // until a later save of the same product succeeds or the form is thrown away, leaving the list must not say that
-  // what was sent was not saved
-  const unansweredRef = useRef<UnansweredSend | null>(returned.unanswered);
+  // until a later save of the same product and kind succeeds or the form is thrown away, leaving the list must not say
+  // that what was sent was not saved
+  const unansweredRef = useRef(returned.unanswered);
   const {
     baseRef: editBaseRef,
     baseToSend,
@@ -910,6 +950,11 @@ function ProductsScreen({
       tab: ProductTab,
       fromSearch?: ProductDraft
     ) => {
+      // what an earlier send said left the screen with the dialog it was said in
+      unansweredRef.current = unansweredRef.current.map((mark) => ({
+        ...mark,
+        message: null,
+      }));
       if (product) {
         const newest = newestOf(product, savedProductRef.current);
         const kept = keptEdit?.productId === product.id ? keptEdit : null;
@@ -1043,9 +1088,10 @@ function ProductsScreen({
           });
           editBaseRef.current = editBaseOf(result.product);
           savedProductRef.current = result.product;
-          unansweredRef.current = unlessOf(
+          unansweredRef.current = withoutSend(
             unansweredRef.current,
-            result.product.id
+            result.product.id,
+            "data"
           );
           await keepLocalRow(workspace, result.product);
           const unsent = unsentTabsRef.current;
@@ -1216,7 +1262,9 @@ function ProductsScreen({
     if (dialogProductId !== null) {
       setVariantsDraft(null);
       // what is typed from here on was not sent
-      unansweredRef.current = unlessOf(unansweredRef.current, dialogProductId);
+      unansweredRef.current = unansweredRef.current.filter(
+        (mark) => mark.productId !== dialogProductId
+      );
     }
     setDialogOpen(false);
     setError(null);
@@ -1309,6 +1357,24 @@ function ProductsScreen({
     },
     []
   );
+  const noteSend = useCallback<NoteSend>((productId, send, end) => {
+    const marks = unansweredRef.current;
+    if (end === "saved") {
+      unansweredRef.current = withoutSend(marks, productId, send);
+    } else if (end === "refused") {
+      unansweredRef.current = marks.map((mark) =>
+        mark.productId === productId && mark.send === send
+          ? { ...mark, message: null }
+          : mark
+      );
+    } else {
+      unansweredRef.current = withUnanswered(marks, {
+        message: end.said,
+        productId,
+        send,
+      });
+    }
+  }, []);
   const keptFields =
     variantsDraft !== null && variantsDraft.productId === dialogProductId
       ? variantsDraft.fields
@@ -1457,13 +1523,12 @@ function ProductsScreen({
       });
       setDialogOpen(false);
       setUndoProduct(null);
-      const unanswered =
-        unansweredRef.current?.productId === productId
-          ? unansweredRef.current
-          : null;
-      if (unanswered) {
-        // only the error of that send stays: it says the change may have been saved
-        setError((shown) => (shown === unanswered.message ? shown : null));
+      const unanswered = unansweredRef.current.filter(
+        (mark) => mark.productId === productId
+      );
+      if (unanswered.length > 0) {
+        // only the error of such a send stays: it says the change may have been saved
+        setError((shown) => errorOfUnanswered(unanswered, shown));
         setNotice(leftListNotice(lastShownRef.current?.name ?? null, false));
       } else {
         setError(null);
@@ -1509,7 +1574,14 @@ function ProductsScreen({
     variantsDraft,
   });
   useEffect(
-    () => () => keepForReturn(returnKey(organizationId), toReturn.current),
+    () => () => {
+      const kept = toReturn.current;
+      // the marks are read now: a section's answer draws nothing on the page
+      keepForReturn(
+        returnKey(organizationId),
+        kept && { ...kept, unanswered: unansweredRef.current }
+      );
+    },
     [organizationId]
   );
   const visibleProducts = filterProducts(products, query);
@@ -1630,38 +1702,40 @@ function ProductsScreen({
               <LimitLeaveScope value={handleDismissDialog}>
                 <KeptFieldsScope value={fieldKeeper}>
                   <OwnWriteScope value={sendOwnWrite}>
-                    <ProductDialog
-                      categories={categories}
-                      categoryRefusal={categoryRefusal}
-                      draft={draft}
-                      error={dialogShown ? feedbackError.message : null}
-                      errorExtra={<LimitHelp help={shownLimitHelp} />}
-                      feedbackRef={feedbackRef}
-                      finalFocus={finalFocus}
-                      focusPrice={focusPrice}
-                      focusVariantId={focusVariantId}
-                      isOffline={isOffline}
-                      isPending={isSaving}
-                      notice={dialogShown ? notice : null}
-                      onCancel={handleCancelDialog}
-                      onChange={handleDraftChange}
-                      onClosed={onDialogClosed}
-                      onDismiss={handleDismissDialog}
-                      onProductUpdated={handleVariantsUpdated}
-                      onSubmit={handleSubmit}
-                      onTabChange={setDialogTab}
-                      onUnsentTabsChange={handleUnsentTabs}
-                      onVariantsDraftChange={handleVariantsDraftChange}
-                      open={dialogShown}
-                      organizationId={organizationId}
-                      product={dialogProduct}
-                      stockHref={dialogStockHref}
-                      tab={dialogTab}
-                      variantsDraft={keptConfigurationOf(
-                        variantsDraft,
-                        dialogProductId
-                      )}
-                    />
+                    <SendNoteScope value={noteSend}>
+                      <ProductDialog
+                        categories={categories}
+                        categoryRefusal={categoryRefusal}
+                        draft={draft}
+                        error={dialogShown ? feedbackError.message : null}
+                        errorExtra={<LimitHelp help={shownLimitHelp} />}
+                        feedbackRef={feedbackRef}
+                        finalFocus={finalFocus}
+                        focusPrice={focusPrice}
+                        focusVariantId={focusVariantId}
+                        isOffline={isOffline}
+                        isPending={isSaving}
+                        notice={dialogShown ? notice : null}
+                        onCancel={handleCancelDialog}
+                        onChange={handleDraftChange}
+                        onClosed={onDialogClosed}
+                        onDismiss={handleDismissDialog}
+                        onProductUpdated={handleVariantsUpdated}
+                        onSubmit={handleSubmit}
+                        onTabChange={setDialogTab}
+                        onUnsentTabsChange={handleUnsentTabs}
+                        onVariantsDraftChange={handleVariantsDraftChange}
+                        open={dialogShown}
+                        organizationId={organizationId}
+                        product={dialogProduct}
+                        stockHref={dialogStockHref}
+                        tab={dialogTab}
+                        variantsDraft={keptConfigurationOf(
+                          variantsDraft,
+                          dialogProductId
+                        )}
+                      />
+                    </SendNoteScope>
                   </OwnWriteScope>
                 </KeptFieldsScope>
               </LimitLeaveScope>

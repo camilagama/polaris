@@ -8,7 +8,7 @@ Itens marcados como "decidido na revisão do checkpoint Gate 4 (13/10/2026)" sã
 
 - Venda confirmada é snapshot econômico imutável: itens, variantes, quantidades, preços, custos, ajustes, fatos de pagamento e data econômica não são editados depois da confirmação.
 - O banco persiste somente vendas confirmadas. `pending`, `syncing`, `rejected` e `needs_attention` pertencem à outbox local; uma transação do servidor grava o cabeçalho confirmado e todos os itens juntos. A V1 não persiste rascunhos de venda.
-- Cada item da venda preserva UUID da variante, UUID do produto, rótulo do produto, posição e quantidade inteira positiva. Preço de tabela e preço cobrado são informados no comando da venda; produto e variante não têm preço de catálogo nesta etapa.
+- Cada item da venda preserva UUID da variante, UUID do produto, rótulo do produto, posição e quantidade inteira positiva. Preço de tabela e preço cobrado são informados no comando da venda; o [preço de tabela da variante](products.md) apenas sugere: a venda guarda os preços informados no comando, e mudar o preço de tabela depois não a altera.
 - Venda pode não ter cliente. Atribuição de cliente é separada e pode ser reconciliada depois sem mudar a economia da venda.
 - Quando necessário, preservar um rótulo do comprador capturado na venda; não copiar telefone e email do cliente para toda venda por padrão.
 - Venda offline permanece um command pendente local até o servidor validar e confirmar. Rejeição preserva o trabalho local para correção.
