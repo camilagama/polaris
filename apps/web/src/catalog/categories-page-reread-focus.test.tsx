@@ -47,9 +47,7 @@ function leaveEveryControl() {
   expect(document.activeElement).toBe(document.body);
 }
 
-/**
- * "Arquivar" from the row's menu, answered only once the menu closed, until what it ended with has the focus.
- */
+/** Answered only once the menu closed: an answer before that lets the closing menu take the focus off the notice. */
 async function archiveShirts(refusal: Error | null, said: RegExp | string) {
   let answer: () => void = () => undefined;
   api.archive.mockImplementation(
@@ -91,7 +89,6 @@ async function archiveShirts(refusal: Error | null, said: RegExp | string) {
   return user;
 }
 
-/** The person leaves the list, changes the filter, clicks on the blank page, and the read fails. */
 async function failTheReadOfArchivedAwayFromTheList(
   user: ReturnType<typeof userEvent.setup>
 ) {

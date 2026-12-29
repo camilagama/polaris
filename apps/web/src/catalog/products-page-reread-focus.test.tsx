@@ -16,7 +16,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const archive = vi.fn();
 const productList = vi.fn();
 const setVariantSku = vi.fn();
-/** The copy of the device: none, unless a test puts one. */
 const device = vi.hoisted(() => ({ useCopy: (): unknown => null }));
 
 vi.mock("../offline/runtime/use-local-workspace", () => ({
@@ -237,8 +236,7 @@ function deviceCopy() {
   };
   let workspace = { online: true, runtime, stores };
   return {
-    /** The next reads stay open until the returned function fails them. */
-    holdReads: () => {
+    holdReadsUntilFailed: () => {
       let fail: () => void = () => undefined;
       const failed = new Promise<never>((_, reject) => {
         fail = () => reject(new Error("falha"));
@@ -372,7 +370,7 @@ describe("Produtos: o foco e a ação na linha", { timeout: 30_000 }, () => {
     await waitFor(() => expect(menuOf("Jaqueta")).toBeNull());
     leaveEveryControl();
 
-    const failReads = copy.holdReads();
+    const failReads = copy.holdReadsUntilFailed();
     await user.click(tab("Arquivados"));
     leaveEveryControl();
     await failReads();
