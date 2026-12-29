@@ -17,8 +17,8 @@ import { type Period, storeToday } from "./home-model";
  * The copy lives in the page's memory (the runtime off, as in production today) and, with the runtime on, on the
  * device in the Início's own copy (`home-copy.ts`). A return or a cancellation made on this device of a sale from
  * before the open month, an expense written, edited, voided or restored on this device with a competence from before
- * it, or a recurring expense changed on this device (whatever it launched), takes it back at once
- * (`invalidatePreviousWindow`); one made on another device, or in another tab, shows only the next day, or on
+ * it, a recurring expense changed on this device (whatever it launched), or a sale from before it sent from the queue
+ * of this device, takes it back at once (`invalidatePreviousWindow`); one made on another device, or in another tab, shows only the next day, or on
  * "Atualizar".
  */
 

@@ -8,6 +8,7 @@ import { useIsMobile } from "../lib/use-mobile";
 import { isLegalAcceptancePath } from "../lib/legal-acceptance";
 import { withoutTrailingSlashes } from "../lib/pathname";
 import { OfflineRuntimeProvider } from "../offline/runtime/runtime-provider";
+import { SentFromQueueWatch } from "../offline/runtime/sent-from-queue-watch";
 import { forgetForgotEmail } from "../sign-in/forgot-email-memory";
 import { legacyCheckoutReturnPath } from "../subscription/plan-notice";
 import { ExpensesLoading } from "../expenses/expenses-loading";
@@ -255,6 +256,7 @@ function StoreApp() {
     <ErrorBoundary fullPage message={APP_FAILED_TO_OPEN_TEXT}>
       <OrganizationProvider>
         <OfflineRuntimeProvider>
+          <SentFromQueueWatch />
           <RouteContent route={route} />
         </OfflineRuntimeProvider>
       </OrganizationProvider>
