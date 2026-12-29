@@ -14,16 +14,23 @@ export type Workspace = ReturnType<typeof useLocalWorkspace>;
 /**
  * After the server changed a product, the same row goes into the local
  * collection (when the runtime is on), so the list read from the device shows
- * it at once instead of waiting for the next pull.
+ * it at once instead of waiting for the next pull. A newer local row stays:
+ * the answer may arrive after a pull that brought a later change, and that pull
+ * does not bring it again.
  */
 export async function keepLocalRow(
   workspace: Workspace,
   product: ProductReadModel
 ): Promise<void> {
-  if (workspace) {
-    await workspace.stores.writer.upsert("products", [
-      toLocalProductRow(product),
-    ]);
+  if (!workspace) {
+    return;
+  }
+  const { writer } = workspace.stores;
+  const kept = (await writer.rows("products")).find(
+    (row) => row.id === product.id
+  );
+  if (!kept || kept.version <= product.version) {
+    await writer.upsert("products", [toLocalProductRow(product)]);
   }
 }
 

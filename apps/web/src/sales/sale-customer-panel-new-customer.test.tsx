@@ -396,7 +396,9 @@ describe("registering a customer inside the sale's choice of customer", () => {
     // a copy that only takes rows: reading or queuing through it would fail
     device.workspace = {
       online: true,
-      stores: { writer: { upsert: upsertLocal } },
+      stores: {
+        writer: { rows: () => Promise.resolve([]), upsert: upsertLocal },
+      },
     };
     upsertLocal.mockRejectedValue(new Error("the copy cannot be written"));
     const { dialog, user } = await openChoice();

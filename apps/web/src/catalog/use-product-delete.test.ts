@@ -567,7 +567,10 @@ describe("Excluir produto nunca vira comando guardado no aparelho (AC-2.7)", () 
     );
     const upsert = vi.fn(() => Promise.resolve());
     const workspace = {
-      stores: { outbox: queue, writer: { upsert } },
+      stores: {
+        outbox: queue,
+        writer: { rows: () => Promise.resolve([]), upsert },
+      },
     } as unknown as Parameters<typeof keepLocalRow>[0];
     await keepLocalRow(workspace, {
       id: "p1",
