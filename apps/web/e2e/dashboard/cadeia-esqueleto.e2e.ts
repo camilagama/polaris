@@ -11,6 +11,12 @@ import {
   settled,
 } from "./shared";
 
+/** The skeleton has the lines of a period with no expense linked to a sale. */
+const NO_LINKED_MONTH = {
+  ...COMPLETE_MONTH,
+  expenses: COMPLETE_MONTH.expenses.filter((expense) => !expense.linked),
+};
+
 const COSTS_TITLE = "Para onde vão os custos";
 const TOLERANCE = 1;
 const CLS_CEILING = 0.01;
@@ -137,7 +143,7 @@ async function openHeld(page: Page) {
     }).observe({ buffered: true, type: "layout-shift" });
   });
   const server = new FakeReportServer();
-  server.fixture = { "2026-10": COMPLETE_MONTH };
+  server.fixture = { "2026-10": NO_LINKED_MONTH };
   const release = server.hold("2026-10");
   await openDashboard(page, server);
   await expect(page.getByText("Carregando o resultado…")).toBeAttached();
@@ -167,7 +173,7 @@ test.describe("o esqueleto do cartão da cadeia tem as caixas do pronto (loja co
       await page.setViewportSize(size);
       const release = await openHeld(page);
       const skeleton = await skeletonPlaces(page);
-      expect(skeleton.rows.length).toBeGreaterThanOrEqual(13);
+      expect(skeleton.rows.length).toBeGreaterThanOrEqual(12);
 
       const ready = await openReady(page, release);
       expectSameChain(ready, skeleton);
