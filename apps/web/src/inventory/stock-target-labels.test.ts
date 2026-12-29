@@ -19,10 +19,8 @@ describe("variantLabelText", () => {
     );
   });
 
-  it("names the default variant when it has no values", () => {
-    expect(variantLabelText({ isDefaultVariant: true, values: [] })).toBe(
-      "Variante padrão"
-    );
+  it("gives no name to the default variant without values", () => {
+    expect(variantLabelText({ isDefaultVariant: true, values: [] })).toBeNull();
   });
 
   it("says there are no options on a non-default variant without values", () => {

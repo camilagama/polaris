@@ -78,7 +78,12 @@ import {
   LockedNotice,
   stockFieldId,
 } from "./stock-panel-fields";
-import { type StockTarget, targetBalanceText, unitsText } from "./stock-target";
+import {
+  itemName,
+  type StockTarget,
+  targetBalanceText,
+  unitsText,
+} from "./stock-target";
 import { cn } from "@/lib/utils";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 
@@ -751,7 +756,7 @@ export function StockCommandPanel({
           <p className={SUPPORT_CLASS}>
             <MoneyText
               inline
-              text={`${state.target.productName} · ${state.target.variantText}. ${balanceText}`}
+              text={`${itemName(state.target)}. ${balanceText}`}
             />
           </p>
         ) : null}
@@ -775,7 +780,7 @@ export function StockCommandPanel({
             </p>
             {informCost ? (
               <Button
-                aria-label={`Informar custo de ${state.target.productName}, ${state.target.variantText}`}
+                aria-label={`Informar custo de ${itemName(state.target, ", ")}`}
                 onClick={handleInformCost}
                 size="sm"
                 type="button"

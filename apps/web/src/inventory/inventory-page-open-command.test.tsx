@@ -195,10 +195,9 @@ const panel = (name: string) => screen.getByRole("region", { name });
 
 const openProductLink = (name: string) =>
   screen.queryByRole("link", {
-    name: `${name}, Variante padrão. Abrir o produto`,
+    name: `${name}. Abrir o produto`,
   });
-const rowButton = (verb: string, name: string) =>
-  `${verb} ${name}, Variante padrão`;
+const rowButton = (verb: string, name: string) => `${verb} ${name}`;
 
 async function fromTheSale(quantity = 3) {
   world.entries = [

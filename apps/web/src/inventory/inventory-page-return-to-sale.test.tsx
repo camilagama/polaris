@@ -166,8 +166,7 @@ const press = (name: string) => fireEvent.click(button(name));
 const type = (label: string | RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const panel = (name: string) => screen.getByRole("region", { name });
-const rowButton = (verb: string, name: string) =>
-  `${verb} ${name}, Variante padrão`;
+const rowButton = (verb: string, name: string) => `${verb} ${name}`;
 
 const sent = (variantId: string, quantity: number) => ({
   balance: balance(variantId, quantity),

@@ -3,6 +3,7 @@ import { Button } from "@/ui/button";
 import { ButtonGroup } from "@/ui/button-group";
 import type { StockAction } from "./stock-command-model";
 import { type StockRow, stockRowActions } from "./stock-list-model";
+import { itemName } from "./stock-target";
 
 /** Names the line, in the open panel, that says why the row buttons are off while a panel is open. */
 export const PANEL_OPEN_REASON_ID = "stock-panel-open-reason";
@@ -32,7 +33,7 @@ const STACKED_BUTTON =
 export function RowActions({ disabled, onOpen, row }: RowActionsProps) {
   return (
     <ButtonGroup
-      aria-label={`Movimentos de ${row.productName}, ${row.variantText}`}
+      aria-label={`Movimentos de ${itemName(row, ", ")}`}
       className={`w-full md:@3xl:w-fit md:@3xl:justify-self-end ${STACKED_GROUP}`}
     >
       {stockRowActions(row.target).map(({ action, label, name }) => (

@@ -106,7 +106,7 @@ test("estoque: contagem aberta sobre saldo que mudou é recusada e só a segunda
   await page
     .getByRole("button", {
       exact: true,
-      name: `Contar estoque de ${product.productName}, Variante padrão`,
+      name: `Contar estoque de ${product.productName}`,
     })
     .click();
   await expect(page.getByLabel("Quantidade contada")).toBeVisible();
@@ -182,7 +182,7 @@ test("estoque: custo informado sobre saldo que mudou é recusado e só o segundo
   await page
     .getByRole("button", {
       exact: true,
-      name: `Informar custo de ${product.productName}, Variante padrão`,
+      name: `Informar custo de ${product.productName}`,
     })
     .click();
   await expect(
