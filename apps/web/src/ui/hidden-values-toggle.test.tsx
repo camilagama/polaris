@@ -44,6 +44,10 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // the choice lives in the module for the whole file: clearing the storage does not show the values again
+  if (toggle()?.getAttribute("aria-pressed") === "true") {
+    press();
+  }
   act(() => root.unmount());
   container.remove();
   window.localStorage.clear();
