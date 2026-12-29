@@ -293,7 +293,11 @@ describe("a divisão dos testes no ci.yml", () => {
         "a guarda do agregador lê 6 shards, a matriz tem 2",
       ])
     );
-    const gap = plant(workflow, "shard: [1, 2, 3, 4, 5, 6]", "shard: [1, 3, 4]");
+    const gap = plant(
+      workflow,
+      "shard: [1, 2, 3, 4, 5, 6]",
+      "shard: [1, 3, 4]"
+    );
     expect(workflowProblems(gap)).toContain(
       "a matriz do unit-tests não é exatamente 1..n: [1,3,4]"
     );
