@@ -116,7 +116,8 @@ export const alertSignals = [
     windowMinutes: 60,
   },
   {
-    // the event is answered 200, so the provider never sends it again: the fact is lost unless a person reads it
+    // nothing tries again, neither a resource never found (answered 200) nor an event out of attempts with no store:
+    // the fact has no effect unless a person reads it
     id: "webhook-de-cobranca-abandonado",
     notify: "wake",
     severity: "critical",
