@@ -9,10 +9,12 @@ import { ProductImportDialog } from "./product-import-dialog";
 const CONTINUE = "Continuar de onde parou";
 const SKIP = /^Pular a linha \d+$/;
 const STOP = "Parar depois desta linha";
+const STOP_AT_ONCE = "Parar a importação";
 const STOPPED = /^Importação parada\./;
 
 /** Whether the server still fails the row; once it does not, a run stays on its row until told to stop. */
 const server = vi.hoisted(() => ({
+  busy: false,
   failing: true,
   held: [] as AbortSignal[],
 }));
@@ -46,11 +48,20 @@ vi.mock("../../lib/browser-connection", async (importOriginal) => ({
 // a row with no answer pauses the run with "Pular a linha" and "Continuar de onde parou" in the footer
 vi.mock("../product-import-send", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../product-import-send")>()),
-  runImport: (_run: unknown, { signal }: { signal: AbortSignal }) => {
+  runImport: (
+    _run: unknown,
+    {
+      onPause,
+      signal,
+    }: { onPause: (resumeAt: number) => void; signal: AbortSignal }
+  ) => {
     if (server.failing) {
       return Promise.resolve({ kind: "interrupted" });
     }
     server.held.push(signal);
+    if (server.busy) {
+      onPause(Date.now() + 60_000);
+    }
     return new Promise((resolve) => {
       signal.addEventListener("abort", () => resolve({ kind: "aborted" }));
     });
@@ -118,6 +129,7 @@ beforeEach(() => {
   // the stamp of an event is `performance.now()`: the test says how long passes between two taps
   clock = 1000;
   vi.spyOn(performance, "now").mockImplementation(() => clock);
+  server.busy = false;
   server.failing = true;
   server.held = [];
 });
@@ -167,3 +179,16 @@ describe.each([
     });
   }
 );
+
+describe("Importar produtos, a pausa do regime logo depois de continuar", () => {
+  it("o segundo clique em 'Parar a importação' não para; o clique seguinte para", async () => {
+    const user = await toPaused();
+    server.busy = true;
+    await user.click(button(CONTINUE));
+    secondClick(button(STOP_AT_ONCE));
+    expect(server.held[0]?.aborted).toBe(false);
+
+    await user.click(button(STOP_AT_ONCE));
+    await expectStopped();
+  });
+});
