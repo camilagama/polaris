@@ -477,7 +477,7 @@ function useLeftListNotice({
 
 /** A send of a product that got no answer: of its data, of its SKUs or of its prices. */
 interface UnansweredSend {
-  /** What was said of it; `null` once that left the screen (a later refusal, or the dialog opened again). */
+  /** What was said of it; `null` once a section had a later refusal, or once the dialog was opened again. */
   message: string | null;
   productId: string;
   send: "data" | VariantFieldName;

@@ -441,6 +441,45 @@ describe.each([PRICE, SKU])(
   }
 );
 
+describe("duas dúvidas do mesmo produto e 'Cancelar'", () => {
+  it.each([PRICE, SKU])(
+    "preço e SKU sem resposta, só o $name salvo depois: o outro segue sem resposta",
+    async (saved) => {
+      const user = userEvent.setup();
+      renderPage();
+      await openVariants(user, "Jaqueta");
+      await sendWithoutAnswer(user, PRICE);
+      SKU.mock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+      await send(user, SKU);
+      await vi.waitFor(() =>
+        expect(screen.getAllByText(MAY_BE_SAVED)).toHaveLength(2)
+      );
+      await sendAndSave(user, saved);
+
+      listWithout(jacket);
+
+      await expectNoClaim("Jaqueta");
+      saidMayBeSaved();
+    }
+  );
+
+  it("'Cancelar' descarta o que foi enviado: o que se digita depois conta como não salvo", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await openVariants(user, "Jaqueta");
+    await sendWithoutAnswer(user, PRICE);
+    await user.click(screen.getByRole("tab", { name: "Dados" }));
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await openVariants(user, "Jaqueta");
+    await user.type(screen.getByRole("textbox", { name: PRICE.field }), "9");
+
+    listWithout(jacket);
+
+    await expectClaim("Jaqueta");
+  });
+});
+
 describe("os Dados sem resposta e um preço salvo depois", () => {
   it("a dúvida dos Dados continua", async () => {
     const user = userEvent.setup();
