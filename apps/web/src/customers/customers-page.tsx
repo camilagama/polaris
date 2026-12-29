@@ -27,7 +27,7 @@ import { useListReturn, useScrollBackOnce } from "../lib/list-return";
 import type { ListOpening } from "../lib/list-return-storage";
 import { useStoreToday } from "../lib/use-store-today";
 import { orpcClient } from "../lib/orpc";
-import { isConnectionFailure, rpcErrorCode } from "../lib/rpc-error";
+import { isDirectWriteInDoubt, rpcErrorCode } from "../lib/rpc-error";
 import { readWithRetry } from "../lib/read-with-retry";
 import { isDraftChanged, useHoldSwap } from "../lib/unsent-work";
 import {
@@ -404,8 +404,8 @@ function CustomersScreen({
   latestRefreshList.current = refreshList;
 
   /**
-   * A write whose answer the connection cut may be saved while the list does not show it: the list is read again
-   * at once when the Worker still answers (an isolated cut), or when the connection returns. Never the write itself.
+   * A write in doubt (`isDirectWriteInDoubt`) may be saved while the list does not show it: the list is read again
+   * at once when the Worker still answers, or when the connection returns. Never the write itself.
    * The refresh is the latest one (read after the probe): the tab or the store may have changed meanwhile. With the
    * offline runtime on, the list is the device's copy, so the copy catches up with the server first.
    */
@@ -421,7 +421,7 @@ function CustomersScreen({
   const latestReadAfterCut = useRef(readAfterCut);
   latestReadAfterCut.current = readAfterCut;
   const rereadAfterCut = useCallback(async (caughtError: unknown) => {
-    if (!isConnectionFailure(caughtError)) {
+    if (!isDirectWriteInDoubt(caughtError)) {
       return;
     }
     const read =
