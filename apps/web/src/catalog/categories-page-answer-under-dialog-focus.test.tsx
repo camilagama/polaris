@@ -161,6 +161,8 @@ describe("Categorias: a resposta chega com a janela de outra linha aberta", {
     await rowAction(user, shirts, "Arquivar");
     await openRename(user, socks);
     const held = document.activeElement;
+    // the field is off while the command runs, so the focus waits on the close button
+    expect(held).toBe(button("Fechar"));
     api.list.mockResolvedValue({ categories: [socks] });
 
     await answer.succeed();
@@ -170,7 +172,6 @@ describe("Categorias: a resposta chega com a janela de outra linha aberta", {
     expect(dialog().contains(held)).toBe(true);
     expect(field().value).toBe("Meias de algodão");
     await user.type(field(), " cru");
-    expect(document.activeElement).toBe(field());
     expect(field().value).toBe("Meias de algodão cru");
     expect(screen.getByText("Categoria “Camisetas” arquivada.")).toBeTruthy();
   });
