@@ -30,7 +30,7 @@ Lê o `timeout-minutes` de cada job (o grupo é o `name` do job sem o sufixo `(s
 
 ### Conta do job `Checks (lint, types, knip, build, tests)`: 13 min
 
-Medida de 16/12/2026 (a `main` na `a4139091f`), com a API de jobs do GitHub (`filter=all`, todas as tentativas de cada execução): duração do job (`started_at` a `completed_at`), p95 por interpolação linear. O `timeout-minutes` do job único era 13 (veio de 9, que veio de 8 e de 6), e esta conta é a medida que a regra exigiu para o aumento. Depois dela o job foi dividido ([os testes unitários em 5 shards](#os-testes-unitários-em-5-shards)): o `Checks` virou o agregador, com 3 min, e esta conta fica como a base de antes da divisão.
+Medida de 16/12/2026 (a `main` na `a4139091f`), com a API de jobs do GitHub (`filter=all`, todas as tentativas de cada execução): duração do job (`started_at` a `completed_at`), p95 por interpolação linear. O `timeout-minutes` do job único era 13 (veio de 9, que veio de 8 e de 6), e esta conta é a medida que a regra exigiu para o aumento. Depois dela o job foi dividido ([os testes unitários em 6 shards](#os-testes-unitários-em-6-shards)): o `Checks` virou o agregador, com 3 min, e esta conta fica como a base de antes da divisão.
 
 | Amostra | Evento | n | p50 | p95 | p95 × 1,3 |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -66,33 +66,33 @@ As 55 amostras cortadas (conclusão `cancelled` com o job entre 9,03 e 9,30 min,
 
 O número de arquivos cresceu mais que o de testes (+59% contra +25%): vieram muitos arquivos pequenos, e cada arquivo paga a importação e o ambiente (no log de 16/12, importação 46%, testes 36%, ambiente 13% do tempo somado; em 03/12, 51%, 33% e 9%). Segue um crescimento difuso (cerca de 640 arquivos novos em 13 dias), não um arquivo lento, e nenhum teste foi mudado, apagado ou pulado. Ganho de verdade pede reduzir o custo de importação e de render por arquivo ou dividir o passo em jobs; esta conta só devolveu ao teto a folga que a regra pede, e a divisão veio depois, na seção seguinte.
 
-### Os testes unitários em 5 shards
+### Os testes unitários em 6 shards
 
 O job único `Checks` virou três peças ([ADR 0060](../adr/0060-ci-economico-em-minutos.md), emenda de 16/12/2026):
 
 | Job (grupo do `ci-timing`) | O que roda | `timeout-minutes` |
 | --- | --- | ---: |
 | `Static checks (lint, types, knip, build)` | os passos do job antigo menos `Unit tests`, na mesma ordem e condição; depois do build, `Tests that read the build` e `List every unit test file` | 3 |
-| `Unit tests` (cada shard, `Unit tests (shard n/5)`) | `bun run test --shard=n/5` com os relatores padrão do GitHub Actions e o `json` em `unit-tests-report/report.json`, artefato `unit-tests-report-shard-n` | 5 |
+| `Unit tests` (cada shard, `Unit tests (shard n/6)`) | `bun run test --shard=n/6` com os relatores padrão do GitHub Actions e o `json` em `unit-tests-report/report.json`, artefato `unit-tests-report-shard-n` | 5 |
 | `Checks (lint, types, knip, build, tests)` | o agregador: exige `success` nas duas peças e roda a guarda de cobertura | 3 |
 
-Os tetos do `Static checks` e do `Unit tests` saem da [conta dos três jobs](#conta-dos-três-jobs-depois-da-divisão), pela regra do p95 × 1,3; o do agregador fica em 3 min, acima da conta, pelo motivo escrito lá. Meta: p95 do shard até 3,5 min. Se o p95 do shard passar de 4 min, a saída é mais um shard (trocar o número na matriz, no nome, no comando e no `--shards` da guarda; o teste confere que os quatro andam juntos), não subir o teto. Foi assim que os shards passaram de 3 para 4 ([medida de 24 e 25/12](#medida-de-24-e-2512-e-a-passagem-para-4-shards)) e de 4 para 5 ([medida de 25 e 26/12](#medida-de-25-e-2612-e-a-passagem-para-5-shards)).
+Os tetos do `Static checks` e do `Unit tests` saem da [conta dos três jobs](#conta-dos-três-jobs-depois-da-divisão), pela regra do p95 × 1,3; o do agregador fica em 3 min, acima da conta, pelo motivo escrito lá. Meta: p95 do shard até 3,5 min. Se o p95 do shard passar de 4 min, a saída é mais um shard (trocar o número na matriz, no nome, no comando e no `--shards` da guarda; o teste confere que os quatro andam juntos), não subir o teto. Foi assim que os shards passaram de 3 para 4 ([medida de 24 e 25/12](#medida-de-24-e-2512-e-a-passagem-para-4-shards)), de 4 para 5 ([medida de 25 e 26/12](#medida-de-25-e-2612-e-a-passagem-para-5-shards)) e de 5 para 6 ([medida de 29/12](#medida-de-2912-e-a-passagem-para-6-shards)).
 
-O `--budget` passa a medir no grupo `Checks (lint, types, knip, build, tests)` só o agregador, que espera as duas peças; não compare essa série com a do job único acima. As séries novas são `Static checks (lint, types, knip, build)` e `Unit tests` (os 5 shards num grupo, com a tabela por shard).
+O `--budget` passa a medir no grupo `Checks (lint, types, knip, build, tests)` só o agregador, que espera as duas peças; não compare essa série com a do job único acima. As séries novas são `Static checks (lint, types, knip, build)` e `Unit tests` (os 6 shards num grupo, com a tabela por shard).
 
 O agregador roda com `always()`, então numa execução cancelada (um push novo no mesmo PR, `cancel-in-progress`) ele roda uns segundos e fica vermelho, porque os `needs` foram cancelados. É esperado: com `!cancelled()` ou sem condição ele ficaria pulado, e pulado passa no automerge e no deploy.
 
-**A guarda de cobertura.** O agregador baixa a lista (`unit-tests-list/list.json`, de `vitest list --filesOnly --json`, que ignora `--shard`) e os 5 relatórios e roda:
+**A guarda de cobertura.** O agregador baixa a lista (`unit-tests-list/list.json`, de `vitest list --filesOnly --json`, que ignora `--shard`) e os 6 relatórios e roda:
 
 ```sh
-node scripts/ci-unit-coverage.mjs --list unit-tests-list/list.json --reports unit-tests-reports --shards 5
+node scripts/ci-unit-coverage.mjs --list unit-tests-list/list.json --reports unit-tests-reports --shards 6
 ```
 
 Ela imprime arquivos, testes e pulados por shard, a linha `total da lista N, união dos shards N, faltando 0, repetidos 0, testes T, apps/admin/src/worker.workerd.test.ts presente` e a lista dos testes pulados. Reprova relatório ausente, ilegível ou vazio, arquivo da lista que nenhum shard rodou, arquivo em dois shards (ou duas vezes no mesmo), arquivo rodado que a lista não tem, shard além do número esperado e a lista ou a união sem o arquivo do `admin-workerd` (ou com ele sem nenhum teste aprovado), cujo projeto some em silêncio se não casar nenhum arquivo. `scripts/ci-unit-coverage.test.mjs` planta cada uma dessas quebras, e também confere no `ci.yml` a matriz exatamente 1..n, o mesmo n no nome, no comando e na guarda, o comando sem filtro, nenhum `continue-on-error`, os passos do job antigo e os dois passos novos no `static-checks` com o mesmo comando, condição e ordem, e o agregador com o nome exigido, os dois `needs` e `always()`.
 
 **O que só roda no job estático.** Sem build, `apps/admin/src/access-mock-confinement.test.ts` pula, `scripts/workerd-db-confinement.test.mjs` pula os dois testes de pacote (`has a web build without the simulation` e `has a catalog build without the simulation`) e `apps/web/e2e-real/confinement.test.ts` lê uma lista vazia de pacotes. Nos shards eles continuam rodando assim (3 testes pulados a mais que no job único); o passo `Tests that read the build` roda os três de novo depois do `Build`, falha com `::error::` antes do vitest se não houver `.js` em `apps/admin/dist` (nível raiz), em `apps/web/dist` ou em `apps/catalog/dist` (em qualquer nível) e passa `E2E_REQUIRE_BUNDLES=1`, que reprova a falta de `apps/web/dist/polaris_web_local`. Teste novo que pule ou leia lista vazia sem o build entra na lista `BUILT_TEST_FILES` de `scripts/ci-unit-coverage.mjs` e no comando do passo: a guarda reprova o arquivo que sair do comando do passo, e o teste dela (`BUILT_TEST_FILES` literal) reprova o que sair da lista.
 
-**Ordem aleatória.** O corte vem antes do embaralhamento: o `vitest` ordena os arquivos pelo sha1 do caminho e corta em partes iguais, sem a semente. Para repetir a ordem de um shard: `bun run test --shard=n/5 --sequence.seed=<semente>`.
+**Ordem aleatória.** O corte vem antes do embaralhamento: o `vitest` ordena os arquivos pelo sha1 do caminho e corta em partes iguais, sem a semente. Para repetir a ordem de um shard: `bun run test --shard=n/6 --sequence.seed=<semente>`.
 
 ### Conta dos três jobs depois da divisão
 
@@ -190,6 +190,12 @@ O p95 passa dos 4 min nos shards 1/4 a 3/4 de `pull_request` e `workflow_dispatc
 - Execução/tentativa com ao menos um shard verde, `pull_request` (91): 51752694560/1, 51761071642/1, 51765176298/1, 51772431754/1, 51772872235/1, 51776305958/1, 51776718243/1, 51778452350/1, 51778617290/1, 51782905978/1, 51783155288/1, 51784707656/1, 51789464133/1, 51790645751/1, 51792040358/1, 51792487258/1, 51793347701/2, 51793432442/1, 51798665308/1, 51798747503/1, 51801154149/1, 51803115304/1, 51803787961/1, 51803915074/1, 51812958387/1, 51813094922/1, 51813205500/1, 51814081804/1, 51814745341/1, 51821591075/1, 51824044307/1, 51824441362/1, 51828668662/1, 51828895923/1, 51829154792/1, 51836438565/1, 51837834406/1, 51838777340/1, 51839475083/1, 51843674212/1, 51847360653/1, 51855746774/1, 51856442726/1, 51857599821/1, 51859957386/1, 51862021947/1, 51864317802/1, 51870954284/1, 51871319867/1, 51871319867/2, 51872033225/1, 51874853544/1, 51875993912/1, 51876684708/1, 51885325915/1, 51888058219/1, 51890034773/1, 51890161482/1, 51891757412/1, 51892384971/1, 51895380725/1, 51896317805/1, 51900230763/1, 51900864762/1, 51901899962/1, 51903574100/1, 51905731198/1, 51909417843/1, 51910044601/1, 51912585881/1, 51913880358/1, 51915320272/1, 51915564906/1, 51920047356/1, 51920910214/1, 51922597832/1, 51924234911/1, 51925041969/1, 51925922821/1, 51927301095/1, 51932288575/1, 51933402539/1, 51935498283/1, 51938213679/1, 51938835944/1, 51939278371/1, 51939278371/2, 51941434802/1, 51942603811/1, 51943155450/1, 51944071285/1.
 - Execução/tentativa com ao menos um shard verde, `workflow_dispatch` (39): 51768262487/1, 51778730054/1, 51779310108/1, 51781145849/1, 51787747168/1, 51793340780/1, 51795046097/1, 51801185700/1, 51805667233/1, 51816051174/1, 51817994882/1, 51824601910/1, 51829615350/1, 51833281940/1, 51837428533/1, 51841489679/1, 51846236923/1, 51850372124/1, 51860026233/1, 51863385237/1, 51863401267/1, 51864598881/1, 51869031341/1, 51875079245/1, 51878982927/1, 51887396520/1, 51893867247/1, 51897557084/1, 51901189321/1, 51905823707/1, 51909553157/1, 51915244408/1, 51917419239/1, 51924159835/1, 51928146165/1, 51931356799/1, 51936652062/1, 51939234473/1, 51940944450/1.
 - Execução/tentativa com ao menos um shard verde, `push` (28): 51771401362/1, 51784101663/1, 51790803899/1, 51797504300/1, 51804249461/1, 51808700959/1, 51820972873/1, 51827649240/1, 51832518173/1, 51836171475/1, 51840844716/1, 51844980255/1, 51849061224/1, 51853694640/1, 51867786466/1, 51871687656/1, 51878326341/1, 51882068050/1, 51890656799/1, 51896968056/1, 51900602788/1, 51903743060/1, 51908962231/1, 51922043976/1, 51926854968/1, 51930646357/1, 51933873518/1, 51943542560/1.
+
+### Medida de 29/12 e a passagem para 6 shards
+
+Medida de 29/12/2026 com a API de jobs do GitHub, nas 60 últimas execuções completas do `ci.yml` com 5 shards (desde 28/12 19:55Z): 248 jobs `Unit tests` verdes, p95 por shard de 240 a 278 s (4,00 a 4,63 min) e de 264 s (4,40 min) no conjunto, com o teto em 300 s. A parte 2/5 do run 52383705984 foi cortada pelo teto, aos 322 s. Uma segunda coleta, em outras 14 execuções (28/12 20:55Z a 29/12 05:11Z, 70 jobs verdes), deu p50 189 s e p95 262 s, com 10 jobs acima de 240 s: o passo `Unit tests` com p95 de cerca de 235 s e o resto do job com p95 de 30 s. No job cortado, 83 s foram fora do passo de testes (só restaurar o cache levou 31 s e o `setup-node`, 20 s). O p95 do conjunto passa dos 4 min, então a regra pede 6 shards; o teto fica em 5 min.
+
+**Para 6 shards (projeção, não medida).** Se o passo de testes encolher na proporção de 5 para 6 e o resto do job ficar igual, o p95 por shard fica em cerca de 225 s (3,75 min): abaixo dos 4, mas acima da meta de 3,5. A projeção de 5 shards não se cumpriu (3,32 a 3,67 min projetados contra 4,40 medidos no conjunto), então, com 25 execuções verdes por evento em 6 shards, remeça.
 
 ### Orçamento dos jobs `e2e journeys on the real local stack` e `Offline browser gate`
 
