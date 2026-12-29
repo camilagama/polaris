@@ -22,6 +22,7 @@ import { readErrorMessage } from "../lib/rpc-error";
 import { canInformCost, type StockAction } from "./stock-command-model";
 import {
   costText,
+  itemName,
   type StockTarget,
   stockTarget,
   variantLabelText,
@@ -393,7 +394,7 @@ export interface StockRowAction {
  * the cost is not on the device, so the three stay as they are.
  */
 export function stockRowActions(target: StockTarget): StockRowAction[] {
-  const subject = `${target.productName}, ${target.variantText}`;
+  const subject = itemName(target, ", ");
   const noUnitsNoCost =
     target.quantity === 0 &&
     target.movingAverageCost === null &&
@@ -445,7 +446,7 @@ export interface StockRow {
   skuText: string | null;
   target: StockTarget;
   tone: "baixo" | "empty" | "ok";
-  variantText: string;
+  variantText: string | null;
 }
 
 function rowTone(

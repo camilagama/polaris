@@ -3,7 +3,6 @@ import type {
   InventoryBalanceReadModel,
 } from "@polaris/contracts";
 import { quantityText } from "../lib/count-text";
-import { DEFAULT_VARIANT_TEXT } from "../lib/default-variant-text";
 import { formatBrlCents, formatQuantity } from "../lib/format";
 
 /** The variant a stock command acts on, as the screen last read it. */
@@ -24,7 +23,8 @@ export interface StockTarget {
    */
   updatedAt?: string | null | undefined;
   variantId: string;
-  variantText: string;
+  /** Null for the product's single default variant: the screen calls it by the product's name. */
+  variantText: string | null;
   /** The optimistic version a count must name. */
   version: number;
 }
@@ -34,22 +34,33 @@ type EntryVariant = Pick<
   "isDefaultVariant" | "values"
 >;
 
-/** "Azul / M", or `DEFAULT_VARIANT_TEXT` for the product's single default variant. */
-export function variantLabelText(entry: EntryVariant): string {
+/** "Azul / M" or "Sem opções"; null for the product's single default variant, which the person never named. */
+export function variantLabelText(entry: EntryVariant): string | null {
   const values = entry.values.map((value) => value.optionValueName);
   if (values.length > 0) {
     return values.join(" / ");
   }
-  return entry.isDefaultVariant ? DEFAULT_VARIANT_TEXT : "Sem opções";
+  return entry.isDefaultVariant ? null : "Sem opções";
+}
+
+/** The product's name, followed by the variant's when it has one to say. */
+export function itemName(
+  item: Pick<StockTarget, "productName" | "variantText">,
+  separator = " · "
+): string {
+  return item.variantText === null
+    ? item.productName
+    : `${item.productName}${separator}${item.variantText}`;
 }
 
 /** Product and variant on one line: "Camiseta · Azul / M". */
 export function variantFullLabel(
   entry: EntryVariant & { productName: string }
 ): string {
-  return entry.isDefaultVariant && entry.values.length === 0
-    ? entry.productName
-    : `${entry.productName} · ${variantLabelText(entry)}`;
+  return itemName({
+    productName: entry.productName,
+    variantText: variantLabelText(entry),
+  });
 }
 
 export function stockTarget(

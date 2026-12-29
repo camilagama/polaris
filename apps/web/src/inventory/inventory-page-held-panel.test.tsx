@@ -193,8 +193,7 @@ const type = (label: string | RegExp, value: string) =>
 const fieldValue = (label: string | RegExp) =>
   screen.getByLabelText<HTMLInputElement>(label).value;
 const search = (query: string) => type("Buscar no estoque", query);
-const rowButton = (verb: string, name: string) =>
-  `${verb} ${name}, Variante padrão`;
+const rowButton = (verb: string, name: string) => `${verb} ${name}`;
 const off = (name: string) =>
   button(name).getAttribute("aria-disabled") === "true";
 const keptNote = () => screen.queryByText(KEPT_NOTE);

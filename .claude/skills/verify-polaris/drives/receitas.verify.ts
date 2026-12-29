@@ -136,7 +136,8 @@ test("estoque-receber", async ({ evidence, page }) => {
   const before = Number(await balance.innerText());
   await page
     .getByRole("button", {
-      name: "Receber estoque de Vela aromática, Variante padrão",
+      exact: true,
+      name: "Receber estoque de Vela aromática",
     })
     .click();
   await page.getByLabel("Quantidade recebida").fill("5");
@@ -201,7 +202,8 @@ test("estoque-contar", async ({ evidence, page }) => {
   const counted = before + 3;
   await page
     .getByRole("button", {
-      name: "Contar estoque de Camiseta básica, Variante padrão",
+      exact: true,
+      name: "Contar estoque de Camiseta básica",
     })
     .click();
   await page.getByLabel("Quantidade contada").fill(String(counted));
@@ -224,7 +226,8 @@ test("estoque-baixar", async ({ evidence, page }) => {
   const before = Number(await balance.innerText());
   await page
     .getByRole("button", {
-      name: "Baixar estoque de Camiseta básica, Variante padrão",
+      exact: true,
+      name: "Baixar estoque de Camiseta básica",
     })
     .click();
   await page.getByLabel("Quantidade a baixar").fill("2");

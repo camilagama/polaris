@@ -253,20 +253,18 @@ describe("the row buttons for each real state of a variant", () => {
     ]);
   });
 
-  it("a variant without options is named by its fallback text in the group and the buttons", () => {
+  it("the default variant without options is named by the product alone in the group and the buttons", () => {
     const { markup } = markupOf({
       isDefaultVariant: true,
       movingAverageCost: null,
       quantity: 3,
       values: [],
     });
-    expect(markup).toContain(
-      'aria-label="Movimentos de Camiseta Polaris, Variante padrão"'
-    );
+    expect(markup).toContain('aria-label="Movimentos de Camiseta Polaris"');
     expect(read(markup, BUTTON_NAME)).toEqual([
-      "Receber estoque de Camiseta Polaris, Variante padrão",
-      "Informar custo de Camiseta Polaris, Variante padrão",
-      "Baixar estoque de Camiseta Polaris, Variante padrão",
+      "Receber estoque de Camiseta Polaris",
+      "Informar custo de Camiseta Polaris",
+      "Baixar estoque de Camiseta Polaris",
     ]);
   });
 });

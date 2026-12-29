@@ -192,8 +192,7 @@ const page = () => (
 
 const button = (name: string) => screen.getByRole("button", { name });
 const press = (name: string) => fireEvent.click(button(name));
-const rowButton = (verb: string, name: string) =>
-  `${verb} ${name}, Variante padrão`;
+const rowButton = (verb: string, name: string) => `${verb} ${name}`;
 const rowOf = (name: string) => {
   const row = [
     ...document.querySelectorAll<HTMLElement>("[data-stock-row]"),
@@ -331,7 +330,7 @@ describe("o painel aberto antes de o servidor responder", () => {
     );
     expect(
       within(panel).getByRole("button", {
-        name: "Informar custo de Caneca, Variante padrão",
+        name: "Informar custo de Caneca",
       })
     ).toBeTruthy();
     expect(typed("Quantidade recebida")).toBe("8");
@@ -419,7 +418,7 @@ describe("o painel aberto antes de o servidor responder", () => {
     press("Confirmar recebimento");
     const panel = screen.getByRole("region", { name: "Receber estoque" });
     await within(panel).findByRole("button", {
-      name: "Informar custo de Caneca, Variante padrão",
+      name: "Informar custo de Caneca",
     });
   });
 

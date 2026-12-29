@@ -65,10 +65,7 @@ const press = (name: string) =>
   fireEvent.click(screen.getByRole("button", { name }));
 
 describe("um botão de linha desligado pelo painel aberto", () => {
-  it.each([
-    "Contar estoque de Caneca, Variante padrão",
-    "Contar estoque de Camiseta, Variante padrão",
-  ])(
+  it.each(["Contar estoque de Caneca", "Contar estoque de Camiseta"])(
     "acionado (%s), não troca o painel nem apaga o que foi digitado",
     async (name) => {
       render(
@@ -84,7 +81,7 @@ describe("um botão de linha desligado pelo painel aberto", () => {
         </StaticOrganizationProvider>
       );
       await screen.findByText("Camiseta");
-      press("Receber estoque de Camiseta, Variante padrão");
+      press("Receber estoque de Camiseta");
       fireEvent.change(screen.getByLabelText("Quantidade recebida"), {
         target: { value: "7" },
       });

@@ -35,6 +35,7 @@ import { trimmedCodePoints } from "../lib/trimmed-length";
 import { isDraftChanged } from "../lib/unsent-work";
 import { isOutboxFull, OUTBOX_FULL_TEXT } from "../offline/outbox/outbox-full";
 import {
+  itemName,
   retarget,
   type StockTarget,
   targetMovementText,
@@ -761,8 +762,8 @@ export function stockSummary(
 ): SummaryLine[] {
   const lines: SummaryLine[] = [
     {
-      label: "Variante",
-      value: `${target.productName} · ${target.variantText}`,
+      label: target.variantText === null ? "Produto" : "Variante",
+      value: itemName(target),
     },
   ];
   const moved = targetMovementText(target);

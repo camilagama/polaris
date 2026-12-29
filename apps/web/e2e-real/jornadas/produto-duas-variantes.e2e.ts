@@ -39,14 +39,19 @@ async function ledgerBySize(sql: Sql, organizationId: string) {
   return rows;
 }
 
+/** How the stock names a row: the single default variant goes by the product's name alone. */
+const stockName = (size: string | null) =>
+  size === null ? PRODUCT : `${PRODUCT}, ${size}`;
+
 async function receive(
   page: Page,
-  size: string,
+  size: string | null,
   quantity: string
 ): Promise<void> {
   await page
     .getByRole("button", {
-      name: `Dar entrada no estoque de ${PRODUCT}, ${size}`,
+      exact: true,
+      name: `Dar entrada no estoque de ${stockName(size)}`,
     })
     .click();
   await page.getByLabel("Quantidade recebida").fill(quantity);
@@ -59,10 +64,11 @@ async function receive(
   await page.getByRole("button", { exact: true, name: "Fechar" }).click();
 }
 
-const stockRowOf = (page: Page, size: string) =>
+const stockRowOf = (page: Page, size: string | null) =>
   stockRows(page).filter({
     has: page.getByRole("link", {
-      name: `${PRODUCT}, ${size}. Abrir o produto`,
+      exact: true,
+      name: `${stockName(size)}. Abrir o produto`,
     }),
   });
 
@@ -548,10 +554,8 @@ test("variantes: o saldo da variante padrão vindo de uma entrada pelo Estoque t
   });
 
   await page.goto("/inventory");
-  await receive(page, "Variante padrão", "4");
-  await expect(
-    termValue(stockRowOf(page, "Variante padrão"), "Saldo")
-  ).toHaveText("4");
+  await receive(page, null, "4");
+  await expect(termValue(stockRowOf(page, null), "Saldo")).toHaveText("4");
   await expect
     .poll(() => productState(sql, organizationId, PRODUCT))
     .toMatchObject({
