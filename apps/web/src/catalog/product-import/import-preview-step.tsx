@@ -7,6 +7,7 @@ import { Button } from "@/ui/button";
 import { ResultAlert } from "@/ui/result-notice";
 import { SegmentedFilter } from "@/ui/segmented-filter";
 import { SUPPORT_CLASS } from "@/ui/title-class";
+import { useStepClicks } from "@/ui/use-step-clicks";
 import { LimitHelp } from "../../subscription/limit-help";
 import type { LimitHelpView } from "../../subscription/limit-help-model";
 import { IMPORT_OFFLINE_ID, StepFrame } from "./import-frame";
@@ -98,6 +99,7 @@ export function ImportPreviewStep({
   const rows = useMemo(() => previewTableRows(plan), [plan]);
   const { counts, first, shown } = useMemo(() => filtersOf(rows), [rows]);
   const [filter, setFilter] = useState<Filter>(first);
+  const { onPurpose } = useStepClicks({ newStep: true });
   const selected = FILTERS.find(([value]) => value === filter)?.[1] ?? "";
   const limit = overLimitText(plan);
   const noCategory = noCategoryText(plan);
@@ -123,7 +125,7 @@ export function ImportPreviewStep({
           <Button
             aria-describedby={off ? offReason : undefined}
             aria-disabled={off || undefined}
-            onClick={off ? undefined : onConfirm}
+            {...(off ? undefined : onPurpose(onConfirm))}
             size="xl"
             type="button"
           >

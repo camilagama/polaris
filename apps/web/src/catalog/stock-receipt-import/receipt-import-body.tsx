@@ -28,6 +28,7 @@ import { SegmentedFilter } from "@/ui/segmented-filter";
 import { StatusLine } from "@/ui/status-line";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { useLeavingClick } from "@/ui/use-leaving-click";
+import { useStepClicks } from "@/ui/use-step-clicks";
 import { navigateInApp } from "../../app-shell/address";
 import { useListLeave } from "../../lib/list-return-leave";
 import { useCurrentOrganization } from "../../lib/current-organization";
@@ -195,6 +196,7 @@ function ReceiptPreviewStep({
   plan,
 }: PreviewStepProps) {
   const rows = useMemo(() => receiptPreviewRows(plan), [plan]);
+  const { onPurpose } = useStepClicks({ newStep: true });
   const errors = plan.refused.length;
   const [filter, setFilter] = useState<Filter>(errors > 0 ? "error" : "all");
   const count = plan.ready.length;
@@ -221,7 +223,7 @@ function ReceiptPreviewStep({
           <Button
             aria-describedby={off ? offReason : undefined}
             aria-disabled={off || undefined}
-            onClick={off ? undefined : onConfirm}
+            {...(off ? undefined : onPurpose(onConfirm))}
             size="xl"
             type="button"
           >

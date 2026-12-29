@@ -157,6 +157,8 @@ describe("the attention summary", () => {
     await sale();
     expect(buildAttention(await outbox.snapshot())).toEqual({
       items: [],
+      unlistedRefusals: 0,
+      waiting: 1,
       waitingBehind: 0,
     });
   });

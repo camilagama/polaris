@@ -117,6 +117,7 @@ import { useProductsData } from "./use-products-data";
 import { useProductsLink } from "./use-products-link";
 import { ResultNotice } from "@/ui/result-notice";
 import { useFeedbackFocus } from "@/ui/use-feedback-focus";
+import { useDropRestoredUndo } from "../lib/use-drop-restored-undo";
 import { useLazyDialog } from "@/ui/use-lazy-dialog";
 
 /** The product as saved: the list's, or the newer one the save of the data brought while the dialog stays open. */
@@ -1296,6 +1297,19 @@ function ProductsScreen({
       handleProductAction(undoProduct, "restore", true);
     }
   }, [handleProductAction, undoProduct]);
+  const dropArchivedNotice = useCallback(() => {
+    setNotice(null);
+    setUndoProduct(null);
+  }, []);
+  useDropRestoredUndo({
+    archived: undoProduct,
+    drop: dropArchivedNotice,
+    error,
+    feedbackRef,
+    focusFeedback,
+    notice,
+    rows: products,
+  });
 
   const listedProduct = products.find(
     (product) => product.id === dialogProductId
