@@ -276,7 +276,7 @@ describe("instantes da varredura", () => {
 });
 
 describe("config da varredura de datas", () => {
-  it("exclui (mais packages/db) e resolve alias como o projeto node da raiz", () => {
+  it("exclui como o projeto node da raiz (sem apps/web/src, mais packages/db) e resolve o mesmo alias", () => {
     const rootProject = rootConfig.test?.projects?.[0];
     if (typeof rootProject !== "object" || rootProject === null) {
       throw new Error("o primeiro projeto da raiz deixou de ser o node");
