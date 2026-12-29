@@ -116,8 +116,8 @@ export const alertSignals = [
     windowMinutes: 60,
   },
   {
-    // nothing tries again, neither a resource never found (answered 200) nor an event out of attempts with no store:
-    // the fact has no effect unless a person reads it
+    // a resource never found (answered 200) or an event out of attempts with no store: the retry pass will not take it,
+    // so a person has to read it
     id: "webhook-de-cobranca-abandonado",
     notify: "wake",
     severity: "critical",

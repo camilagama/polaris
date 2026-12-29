@@ -70,12 +70,12 @@ O corpo do webhook, o recurso relido e o link do checkout nunca vão para o log;
 
 ## Evento que esgotou as tentativas sem loja
 
-`billing_webhook_unresolved_given_up` com `reason` `attempts_exhausted` (e o incidente `reference_unresolved`). Ao contrário do recurso que a releitura não achou, aqui o fato **está gravado** em `billing_events` e não mudou nenhuma loja. A manutenção horária não tenta mais.
+`billing_webhook_unresolved_given_up` com `reason` `attempts_exhausted` (e o incidente `reference_unresolved`). Ao contrário do recurso que a releitura não achou, aqui o fato **está gravado** em `billing_events` e não mudou nenhuma loja. A nova tentativa horária de eventos pendentes (`retryPending`) não o pega mais; só uma nova leitura do mesmo fato o processa (passo 3).
 
 1. **Ache o evento.** Pelo `eventId` do log, só leitura, com o papel que lê o razão (o dono, na política de perfis de CLI): `provider`, `provider_ref`, `fact_type`, `occurred_at`, `status`, `attempts` em `billing_events`. Se o `status` já é `applied` ou `ignored`, uma leitura posterior o processou: acabou.
 2. **Ache a loja da referência.** Em `organization_billing`, pelo par `provider` e `provider_ref`. Se não há, procure em `billing_events` outras linhas com o mesmo `provider_ref` e com organização, e confira a referência no painel do provedor.
 3. **Conforme o que achou:**
-   - **A referência é de uma assinatura ou checkout já substituído** (a loja hoje tem outra): é esperado (ADR 0087), o fato não se aplica. Se for um pagamento (`charge_succeeded`), confira no painel que a assinatura antiga está cancelada; se ela ainda cobra, leve ao responsável.
+   - **A referência é de uma assinatura ou checkout já substituído** (a loja hoje tem outra): é esperado (ADR 0087), o fato não se aplica. Se for um pagamento (`charge_succeeded`), avise sempre o responsável, mesmo com a assinatura antiga já cancelada: o dinheiro foi cobrado sem dar acesso (reembolso ou acesso é decisão dele). Confira também no painel que ela não cobra mais.
    - **A loja está ligada a essa referência** (a ligação chegou depois da 5ª tentativa): o fato ainda pode se aplicar: a reentrega do webhook e a reconciliação, quando o leem de novo, processam o evento sem olhar o número de tentativas. A reconciliação horária é só da Woovi. Sem ela (Asaas), depende de o painel do provedor reenviar a mesma entrega; sem isso, leve ao responsável. Depois confira o `status` no razão.
    - **A loja existe no provedor, mas nenhuma organização tem a referência:** a ligação falhou ou o adaptador lê o campo errado. É correção de código ([ADR 0087](../adr/0087-referencia-do-provedor-em-todos-os-fatos-de-cobranca.md)): abra a tarefa com o `eventId` e o `factType`, sem a referência nem dados da loja. Se houve pagamento, avise o responsável já: a loja pagou e não recebeu o acesso.
    - **Nada no painel da conta do ambiente:** evento de outra conta ou de outro ambiente, é ruído.
