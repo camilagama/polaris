@@ -11,6 +11,7 @@ const SKIP = /^Pular a linha \d+$/;
 const STOP = "Parar depois desta linha";
 const STOP_AT_ONCE = "Parar a importação";
 const STOPPED = /^Importação parada\./;
+const NOW = new Date("2026-10-14T15:00:00.000Z");
 
 /** Whether the server still fails the row; once it does not, a run stays on its row until told to stop. */
 const server = vi.hoisted(() => ({
@@ -60,7 +61,7 @@ vi.mock("../product-import-send", async (importOriginal) => ({
     }
     server.held.push(signal);
     if (server.busy) {
-      onPause(Date.now() + 60_000);
+      onPause(NOW.getTime() + 60_000);
     }
     return new Promise((resolve) => {
       signal.addEventListener("abort", () => resolve({ kind: "aborted" }));
@@ -126,6 +127,7 @@ async function expectStopped() {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
   // the stamp of an event is `performance.now()`: the test says how long passes between two taps
   clock = 1000;
   vi.spyOn(performance, "now").mockImplementation(() => clock);
@@ -136,6 +138,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
