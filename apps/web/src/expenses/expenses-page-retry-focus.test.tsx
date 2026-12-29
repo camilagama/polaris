@@ -35,7 +35,7 @@ import { ExpensesPage } from "./expenses-page";
 const NOW = new Date("2026-11-15T15:00:00.000Z");
 const organizationId = "org_1";
 const RETRY = "Tentar novamente";
-const MONTH_BUTTON = /^Mês de competência/;
+const MONTH_BUTTON = /^Mês das despesas/;
 
 function deferred<T>() {
   let resolve: (value: T) => void = () => undefined;

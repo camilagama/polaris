@@ -14,7 +14,7 @@ import { MonthPicker } from "./month-picker";
  * What the grid of the month picker does beyond choosing with a click: the arrows of the year, "Este mês", the keys
  * of the grid and the ones that are not, and where the focus is when it is reopened before it has left.
  */
-const MONTH_BUTTON = /Mês de competência/;
+const MONTH_BUTTON = /Mês das despesas/;
 const MONTH = "2026-03";
 
 const cell = (month: string): HTMLElement => {
@@ -38,7 +38,7 @@ function openGrid({
     <MonthPicker
       currentMonth="2026-10"
       id="m"
-      label="Mês de competência"
+      label="Mês das despesas"
       month={month}
       onChange={onChange}
     />

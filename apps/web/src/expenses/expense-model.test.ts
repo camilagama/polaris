@@ -227,7 +227,7 @@ describe("months", () => {
     expect(moveMonthCursor("2026-10", "Home")).toBe("2026-01");
     expect(moveMonthCursor("2026-10", "End")).toBe("2026-12");
     expect(moveMonthCursor("2005-03", "Home")).toBe("2005-01");
-    // the first month of the grid is January 2000 (the floor of the Data de competência): it is reached, not passed
+    // the first month of the grid is January 2000 (the floor of the Data da despesa): it is reached, not passed
     expect(moveMonthCursor("2000-02", "ArrowLeft")).toBe("2000-01");
     expect(moveMonthCursor("2000-04", "ArrowUp")).toBe("2000-01");
     expect(moveMonthCursor("2001-01", "ArrowLeft")).toBe("2000-12");
@@ -402,7 +402,7 @@ describe("validateExpenseDraft", () => {
     expect(result.input).toBeNull();
     expect(result.errors.competenceOn).toBe(COMPETENCE_TOO_FAR_AHEAD_MESSAGE);
     expect(COMPETENCE_TOO_FAR_AHEAD_MESSAGE).toBe(
-      "A data de competência pode ser no máximo um ano à frente."
+      "A data da despesa pode ser no máximo um ano à frente."
     );
   });
 
@@ -418,10 +418,10 @@ describe("validateExpenseDraft", () => {
   it("keeps the format message first and the lower limit unchanged", () => {
     expect(
       check({ ...draft, competenceOn: "2099-02-30" }).errors.competenceOn
-    ).toBe("Informe uma data de competência válida.");
+    ).toBe("Informe uma data válida para a despesa.");
     expect(
       check({ ...draft, competenceOn: "1999-12-31" }).errors.competenceOn
-    ).toBe("A data de competência não pode ser anterior a 2000.");
+    ).toBe("A data da despesa não pode ser anterior a 2000.");
   });
 
   it("does not punish an edit that leaves the saved date alone", () => {

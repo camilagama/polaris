@@ -31,7 +31,7 @@ import { ExpensesPage } from "./expenses-page";
 
 const NOW = new Date("2026-11-15T15:00:00.000Z");
 const HELP =
-  "Cada despesa conta no mês de competência, não no dia do pagamento. A despesa recorrente lança aluguel, assinaturas e outros custos fixos sozinha.";
+  "Cada despesa conta no mês a que se refere, não no dia do pagamento. A despesa recorrente lança aluguel, assinaturas e outros custos fixos sozinha.";
 
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });

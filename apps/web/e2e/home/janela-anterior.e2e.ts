@@ -235,7 +235,7 @@ test.describe("janela anterior do Início: o que muda neste aparelho", () => {
 
 test.describe("janela anterior do Início: uma despesa neste aparelho", () => {
   const fillCompetence = async (page: Page, competenceOn: string) => {
-    await pickDate(page, "Data de competência", competenceOn);
+    await pickDate(page, "Data da despesa", competenceOn);
     await page.getByLabel("Valor", { exact: true }).fill("80");
     await page.getByLabel("Descrição").fill("Conta de luz");
   };
@@ -260,7 +260,7 @@ test.describe("janela anterior do Início: uma despesa neste aparelho", () => {
   const editExpense = async (page: Page, competenceOn: string) => {
     await page.goto("/expenses");
     await openExpenseEdit(page, "Conta de luz");
-    await pickDate(page, "Data de competência", competenceOn);
+    await pickDate(page, "Data da despesa", competenceOn);
     await page.getByRole("button", { name: "Salvar alterações" }).click();
     await expect(page.getByText("Despesa atualizada.")).toBeVisible();
   };

@@ -73,7 +73,7 @@ const openedTab = () =>
 const field = (label: string) =>
   screen.getByLabelText<HTMLInputElement>(label).value;
 const todayInForm = () =>
-  screen.queryByRole("button", { name: "Data de competência, 30/11/2026" });
+  screen.queryByRole("button", { name: "Data da despesa, 30/11/2026" });
 
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });

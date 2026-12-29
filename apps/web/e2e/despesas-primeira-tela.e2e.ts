@@ -203,7 +203,7 @@ test("a 360 px o rótulo escondido do MonthPicker não alarga a página", async 
   });
   await expect(bar.locator("#expense-month")).toBeVisible();
   const label = bar.locator("label[for='expense-month']");
-  await expect(label).toHaveText("Mês de competência");
+  await expect(label).toHaveText("Mês das despesas");
   await expect(label).toHaveCSS("position", "absolute");
   await expect(label).toHaveCSS("width", "1px");
   const overflow = await page.evaluate(

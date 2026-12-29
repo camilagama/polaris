@@ -1,5 +1,12 @@
 import type { GoalReadModel } from "@polaris/contracts";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   browserConnection,
   useConnectionReturn,
@@ -18,6 +25,10 @@ import {
 } from "../lib/period-summary-cache";
 import { readWithRetry } from "../lib/read-with-retry";
 import { isLegalAcceptanceRefusal, rpcErrorCode } from "../lib/rpc-error";
+import {
+  sentFromQueueVersion,
+  subscribeSentFromQueue,
+} from "../lib/sent-from-queue";
 import { isSigningOut } from "../lib/sign-out";
 import { OFFLINE_RUNTIME_ENABLED } from "../offline/runtime/enabled";
 import { isSessionOver } from "../offline/runtime/session-ended";
@@ -66,8 +77,8 @@ import { todaysRhythmCopy, writeRhythmCopy } from "./rhythm-copy";
  * one that fails never takes the others with it (§ 5.2), and "Nova venda" depends on none of them.
  *
  * They are read again when the tab comes back (at most once every 5 min), when the page comes back from the browser's
- * history (a sale confirmed on `/sales` is then in the figures) and at the next midnight of the store, taken from the
- * server's clock; when the month of the server is not the one asked for, the figures are read again for it (§ 5.1).
+ * history (a sale confirmed on `/sales` is then in the figures), at the next midnight of the store, taken from the
+ * server's clock, and, as "Atualizar" does, when a sale or a stock movement kept on the device is accepted; when the month of the server is not the one asked for, the figures are read again for it (§ 5.1).
  * A 401 is the shell's to say ("Entrar de novo"): the blocks say nothing more, and the copies of the results go away.
  *
  * Without a connection nothing is read (§ 7): the page shows the device's copy, which every read that worked keeps
@@ -1109,6 +1120,20 @@ export function useHome(
       tickets.numbers += 1;
     };
   }, [loadAll]);
+
+  // a kept command was accepted: what is on the screen, or on its way, may have been read before it
+  const sent = useSyncExternalStore(
+    subscribeSentFromQueue,
+    sentFromQueueVersion,
+    sentFromQueueVersion
+  );
+  const seenSent = useRef(sent);
+  useEffect(() => {
+    if (sent !== seenSent.current) {
+      seenSent.current = sent;
+      reload();
+    }
+  }, [reload, sent]);
 
   // the tab comes back, or the page comes back from the history of the browser (after a sale on /sales)
   useEffect(() => {

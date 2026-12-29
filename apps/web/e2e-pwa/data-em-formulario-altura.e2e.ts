@@ -15,7 +15,7 @@ const BAR_MOUSE = 32;
 const PERIOD_BUTTON = /^Período/;
 const GOAL_PERIOD_BUTTON = /^Período da meta,/;
 const EMPTY_PERIOD_NAME = /Escolher período$/;
-const COMPETENCE_BUTTON = /^Data de competência,/;
+const COMPETENCE_BUTTON = /^Data da despesa,/;
 
 const CONTEXTS = [
   { name: "1280 com mouse", touch: false, viewport: VIEWPORTS["1280"] },
