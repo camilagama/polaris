@@ -45,7 +45,6 @@ function summary(linkedExpenses: 0 | 1): StoredPeriodSummary {
   } as unknown as StoredPeriodSummary;
 }
 
-/** Each line of the table as it reads: the name (with the sign said aloud) and the value. */
 function lines(table: Element): string[] {
   return [...table.querySelectorAll("tbody tr")].map((line) =>
     [...line.children]
