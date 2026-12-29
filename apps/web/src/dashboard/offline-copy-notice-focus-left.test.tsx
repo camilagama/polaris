@@ -32,7 +32,18 @@ function Screen({ offered }: { offered: boolean }) {
   );
 }
 
-describe("o foco de quem já saiu de Tentar novamente", () => {
+describe("o foco quando Tentar novamente sai da tela", () => {
+  it("vai para o título se ainda estava no botão", () => {
+    const view = render(<Screen offered />);
+    act(() => screen.getByRole("button", { name: "Tentar novamente" }).focus());
+
+    view.rerender(<Screen offered={false} />);
+
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { name: "Resultado" })
+    );
+  });
+
   it("não é puxado para o título quando o botão sai da tela depois", () => {
     const view = render(<Screen offered />);
     const retry = screen.getByRole("button", { name: "Tentar novamente" });
