@@ -247,14 +247,18 @@ describe.each([devicesScreen, passwordScreen])(
     it("a fila que não abre devolve o foco ao botão que pediu", async () => {
       await target.mount();
       const trigger = button(target.trigger) as HTMLButtonElement;
-      const opening = Promise.withResolvers<null>();
-      dependencies.mockReturnValueOnce(opening.promise);
+      let open: (deps: null) => void = () => undefined;
+      dependencies.mockReturnValueOnce(
+        new Promise<null>((done) => {
+          open = done;
+        })
+      );
       await click(trigger);
       expect(trigger.disabled).toBe(true);
       act(letGo);
       expect(document.activeElement).toBe(document.body);
 
-      await settleLateRead(() => opening.resolve(null));
+      await settleLateRead(() => open(null));
 
       expect(trigger.disabled).toBe(false);
       expect(document.activeElement).toBe(trigger);

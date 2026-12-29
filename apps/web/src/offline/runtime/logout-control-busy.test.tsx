@@ -57,9 +57,14 @@ async function openPanel() {
 
 /** The device's queue still opening: it answers only when the test says so. */
 function holdOpening() {
-  const opening = Promise.withResolvers<object | null>();
-  mocks.logoutDependencies.mockReturnValueOnce(opening.promise);
-  return opening;
+  let resolve: (deps: object | null) => void = () => undefined;
+  let reject: (reason: unknown) => void = () => undefined;
+  const promise = new Promise<object | null>((done, fail) => {
+    resolve = done;
+    reject = fail;
+  });
+  mocks.logoutDependencies.mockReturnValueOnce(promise);
+  return { reject, resolve };
 }
 
 async function confirmDiscard() {
@@ -140,6 +145,9 @@ describe.each([
     await openPanel();
     const opening = holdOpening();
     await confirmDiscard();
+    for (const name of PANEL_BUTTONS) {
+      expect(button(name).disabled, name).toBe(true);
+    }
 
     await settleLateRead(() => fail(opening));
 
