@@ -180,6 +180,7 @@ function sendOnHold() {
     })
   );
   return {
+    loseAnswer: () => act(async () => reject(new TypeError("Failed to fetch"))),
     refuse: () => act(async () => reject({ code: "CONFLICT" })),
     succeed: () => act(async () => resolve({ changed: true, product: saved })),
   };
@@ -264,6 +265,26 @@ describe("o produto sai da lista relida com o envio dele a caminho", () => {
 
     await expectNoticeWithFocus(LEFT_UNSAVED);
     expect(screen.queryByRole("alert")).toBeNull();
+    expect(hasUnsentWork()).toBe(true);
+    await reopen(user, jacket);
+    expect(nameField().value).toBe("Casaco");
+  });
+
+  it("sem resposta: diz que saiu da lista e que pode ter sido salvo, sem afirmar que não foi", async () => {
+    const send = sendOnHold();
+    const user = await openEditing();
+    await typeName(user);
+    await save(user);
+
+    leaveList();
+    expectStillWaiting();
+    await send.loseAnswer();
+
+    await expectNoticeWithFocus(LEFT);
+    expect(screen.getByRole("alert").textContent).toContain(
+      "Pode ter sido salva"
+    );
+    expect(screen.queryByText(LEFT_UNSAVED)).toBeNull();
     expect(hasUnsentWork()).toBe(true);
     await reopen(user, jacket);
     expect(nameField().value).toBe("Casaco");

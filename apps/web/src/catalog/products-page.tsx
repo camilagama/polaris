@@ -22,6 +22,7 @@ import { focusLater } from "../lib/focus";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { orpcClient } from "../lib/orpc";
 import { keepForReturn, takeKept } from "../lib/kept-for-return";
+import { isDirectWriteInDoubt } from "../lib/rpc-error";
 import { useListReturn, useScrollBackOnce } from "../lib/list-return";
 import { ListLeaveScope } from "../lib/list-return-leave";
 import type { ListOpening } from "../lib/list-return-storage";
@@ -311,7 +312,7 @@ interface KeptNew {
 interface KeptEdit {
   /** What the draft was typed over: it comes back with it. */
   base: EditBase | null;
-  /** `null` for a product that left the list with its data untouched: the slot only answers for its variants. */
+  /** `null` for a product that left the list with nothing of its data to send: the slot only answers for its variants. */
   draft: ProductDraft | null;
   productId: string;
 }
@@ -399,7 +400,8 @@ interface LeftListNoticeInput {
 
 /**
  * The product left the list while its dialog was open (archived on another device and synced): the dialog closes and
- * the page says so, instead of the dialog turning into a new product. An address waiting for its product is not this.
+ * the page says so, instead of the dialog turning into a new product. An address waiting for its product is not this,
+ * and neither is a product with the send of its data on the way (`useRowKeptWhileSending`).
  */
 function useLeftListNotice({
   dialogOpen,
@@ -597,8 +599,8 @@ function useUnlessAwaitingProduct(
 
 /**
  * The list's row of the product of the dialog. While the send of its data is on the way, a list read again without it
- * does not take it from the dialog: what becomes of the form is decided by the answer. The dialog is modal, so no other
- * product opens under that answer.
+ * does not take it from the dialog: what becomes of the form is decided by the answer. No other product opens under
+ * that answer: the dialog is modal, and the address's product is ignored while saving.
  */
 function useRowKeptWhileSending(
   listed: ProductReadModel | undefined,
@@ -713,6 +715,8 @@ function ProductsScreen({
   const savedProductRef = useRef<ProductReadModel | null>(null);
   // the list has the product of the dialog, as of the last render: an answer reads it after its awaits
   const isListedRef = useRef<boolean>(false);
+  // the send of a product that left the list got no answer: the leave that follows must not say it was not saved
+  const unansweredLeftRef = useRef<boolean>(false);
   const {
     baseRef: editBaseRef,
     baseToSend,
@@ -923,7 +927,10 @@ function ProductsScreen({
   /** What a failed save of the data teaches; after a conflict the form goes over the product read again. */
   const learnAndReread = useCallback(
     async (...failure: Parameters<typeof learnFromFailure>) => {
+      const [cause, sent] = failure;
       const reread = await learnFromFailure(...failure);
+      unansweredLeftRef.current =
+        sent !== null && !isListedRef.current && isDirectWriteInDoubt(cause);
       if (reread) {
         savedProductRef.current = reread.product;
         if (reread.categories) {
@@ -1387,9 +1394,15 @@ function ProductsScreen({
         productId,
       });
       setDialogOpen(false);
-      setError(null);
       setUndoProduct(null);
-      setNotice(message);
+      if (unansweredLeftRef.current) {
+        // the error of the send stays: it says the change may have been saved
+        unansweredLeftRef.current = false;
+        setNotice(leftListNotice(lastShownRef.current?.name ?? null, false));
+      } else {
+        setError(null);
+        setNotice(message);
+      }
       focusFeedback();
     },
     [editBaseRef, focusFeedback]
