@@ -102,7 +102,7 @@ function secondClick(target: Element) {
   fireEvent.click(target, { detail: 2 });
 }
 
-async function toRunning(stop: string) {
+async function toPreview() {
   const user = userEvent.setup({ delay: null });
   render(
     <ProductImportDialog
@@ -130,6 +130,11 @@ async function toRunning(stop: string) {
   await user.click(button("Ver a prévia"));
   await screen.findByText(importStepText("preview"));
   clock += 800;
+  return user;
+}
+
+async function toRunning(stop: string) {
+  const user = await toPreview();
   await user.click(button("Dar entrada em 2 produtos"));
   await screen.findByRole("button", { name: stop });
   clock += 800;
@@ -226,3 +231,29 @@ describe.each([
     });
   }
 );
+
+describe("Entrada de estoque, o toque duplo no botão que começa o envio", () => {
+  it("não para o envio que começou; o toque depois de 500 ms para", async () => {
+    const user = await toPreview();
+    await tap(user, button("Dar entrada em 2 produtos"));
+    await screen.findByRole("button", { name: "Parar depois desta linha" });
+    clock += 200;
+    await tap(user, button("Parar depois desta linha"));
+    expect(server.held).toHaveLength(1);
+    expect(server.held[0]?.aborted).toBe(false);
+    expect(screen.queryByRole("button", { name: CONTINUE })).toBeNull();
+
+    clock += 400;
+    await tap(user, button("Parar depois desta linha"));
+    await paused();
+  });
+
+  it("para com Enter logo depois do toque", async () => {
+    const user = await toPreview();
+    await tap(user, button("Dar entrada em 2 produtos"));
+    await screen.findByRole("button", { name: "Parar depois desta linha" });
+    button("Parar depois desta linha").focus();
+    await user.keyboard("{Enter}");
+    await paused();
+  });
+});

@@ -60,7 +60,7 @@ function secondClick(target: Element) {
   fireEvent.click(target, { detail: 2 });
 }
 
-async function toRunning() {
+async function toPreview() {
   const user = userEvent.setup({ delay: null });
   render(
     <CustomerImportDialog
@@ -90,6 +90,11 @@ async function toRunning() {
   await user.click(button("Ver a prévia"));
   await screen.findByText(importStepText("preview"));
   clock += 800;
+  return user;
+}
+
+async function toRunning() {
+  const user = await toPreview();
   await user.click(button("Criar 2 clientes"));
   await vi.waitFor(() => expect(api.create).toHaveBeenCalledTimes(1));
   clock += 800;
@@ -173,3 +178,30 @@ describe.each([[SEE_RESULT], [CONTINUE]])(
     });
   }
 );
+
+describe("Importar clientes, o toque duplo no botão que começa o envio", () => {
+  it("não para o envio que começou; o toque depois de 500 ms para", async () => {
+    const user = await toPreview();
+    await tap(user, button("Criar 2 clientes"));
+    await screen.findByRole("button", { name: "Parar depois desta linha" });
+    await vi.waitFor(() => expect(api.create).toHaveBeenCalledTimes(1));
+    clock += 200;
+    await tap(user, button(STOP));
+    expect(api.create).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: CONTINUE })).toBeNull();
+
+    clock += 400;
+    await tap(user, button(STOP));
+    await paused();
+  });
+
+  it("para com Enter logo depois do toque", async () => {
+    const user = await toPreview();
+    await tap(user, button("Criar 2 clientes"));
+    await screen.findByRole("button", { name: "Parar depois desta linha" });
+    await vi.waitFor(() => expect(api.create).toHaveBeenCalledTimes(1));
+    button(STOP).focus();
+    await user.keyboard("{Enter}");
+    await paused();
+  });
+});

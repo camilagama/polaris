@@ -18,10 +18,11 @@ export const OFFLINE_DETAIL_AFTER = "Importar precisa de conexão.";
 /**
  * The footer of a run swaps the stop button for the buttons of the pause and back, one where the other was: each of
  * them arrives in the place of another and, pressed, gives its own away. A repeated click on any of them does nothing,
- * and so it does not count as a change of step either.
+ * and so it does not count as a change of step either. The footer itself arrives where the button that starts the send
+ * was (in a short window the two footers overlap), so its own appearance is a change too.
  */
 export function useRunFooterClicks() {
-  const { changingStep, onPurpose } = useStepClicks();
+  const { changingStep, onPurpose } = useStepClicks({ newStep: true });
   return (action: () => void) => {
     const held = onPurpose();
     const change = changingStep(action);
