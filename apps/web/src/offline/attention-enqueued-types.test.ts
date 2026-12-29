@@ -1,35 +1,63 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { PLAN_USAGE_NEUTRAL_COMMAND_TYPES } from "../lib/plan-usage-changes";
 import { buildAttention } from "./attention";
 import type { OutboxSnapshot } from "./outbox/outbox";
 
-const offline = new URL("./", import.meta.url);
+const SRC = new URL("../", import.meta.url);
+const SOURCE_FILE = /(?<!\.test)\.tsx?$/;
 const ENQUEUE_CALL = /\.enqueue\(/;
 /** A command type written as a literal, as the modules that enqueue name theirs. */
 const TYPE_LITERAL = /"([a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+)"/g;
+/** A `type:` of an object that names a constant. */
+const TYPE_NAME = /\btype: ([A-Za-z_]\w*),/g;
 
-const enqueuingModules = readdirSync(offline, {
-  encoding: "utf8",
-  recursive: true,
-})
-  .filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"))
-  .map((file) => ({
-    file,
-    source: readFileSync(new URL(file, offline), "utf8"),
-  }))
-  .filter(({ source }) => ENQUEUE_CALL.test(source))
-  .map(({ file, source }) => ({
-    file,
-    types: Array.from(
-      source.matchAll(TYPE_LITERAL),
-      ([, type]) => type as string
+/** The modules of the app that put commands in the queue. */
+const QUEUE_MODULES = [
+  "offline/customer-create.ts",
+  "offline/customer-update.ts",
+  "offline/product-create.ts",
+  "offline/sale-confirm.ts",
+  "offline/stock-commands.ts",
+];
+/** They call an `enqueue` too, but the labs are not the app and the server ones are streams. */
+const NOT_THE_APP_QUEUE = [
+  "offline-poc/attention-lab.tsx",
+  "offline-poc/logout-lab.tsx",
+  "offline-poc/outbox-lab.tsx",
+  "server/media-image-pipeline.ts",
+  "server/middleware/body-limit.ts",
+];
+
+interface Source {
+  file: string;
+  text: string;
+}
+
+function readQueue(sources: readonly Source[]) {
+  const enqueuing = sources.filter(
+    ({ file, text }) => SOURCE_FILE.test(file) && ENQUEUE_CALL.test(text)
+  );
+  const app = enqueuing.filter(({ file }) => !NOT_THE_APP_QUEUE.includes(file));
+  const types = app.flatMap(({ text }) =>
+    Array.from(text.matchAll(TYPE_LITERAL), ([, type]) => type as string)
+  );
+  return {
+    files: enqueuing.map(({ file }) => file).sort(),
+    types: [...new Set(types)].sort(),
+    // a type named by a constant of another file is one this reading would miss
+    unread: app.flatMap(({ file, text }) =>
+      Array.from(text.matchAll(TYPE_NAME), ([, name]) => name as string)
+        .filter((name) => !text.includes(`const ${name} = "`))
+        .map((name) => `${file}: ${name}`)
     ),
-  }));
+  };
+}
 
-const enqueuedTypes = [
-  ...new Set(enqueuingModules.flatMap(({ types }) => types)),
-].sort();
+const queue = readQueue(
+  readdirSync(SRC, { encoding: "utf8", recursive: true })
+    .filter((file) => SOURCE_FILE.test(file))
+    .map((file) => ({ file, text: readFileSync(new URL(file, SRC), "utf8") }))
+);
 
 function refused(type: string): OutboxSnapshot {
   const command = {
@@ -50,17 +78,14 @@ function refused(type: string): OutboxSnapshot {
 }
 
 describe("every type the app puts in the queue", () => {
-  // a reading of the sources that found nothing would let the test below pass empty
-  it("is read from the modules that enqueue", () => {
-    expect(enqueuingModules.filter(({ types }) => types.length === 0)).toEqual(
-      []
+  it("is read from every file that enqueues", () => {
+    expect(queue.files).toEqual(
+      [...QUEUE_MODULES, ...NOT_THE_APP_QUEUE].sort()
     );
-    expect(enqueuedTypes).toEqual(
-      expect.arrayContaining([...PLAN_USAGE_NEUTRAL_COMMAND_TYPES])
-    );
+    expect(queue.unread).toEqual([]);
   });
 
-  it.each(enqueuedTypes)(
+  it.each(queue.types)(
     "is listed by Pendências when refused: %s (if not, add it to kindOf)",
     (type) => {
       const summary = buildAttention(refused(type));
@@ -69,4 +94,27 @@ describe("every type the app puts in the queue", () => {
       expect(summary.unlistedRefusals).toBe(0);
     }
   );
+});
+
+describe("the reading of what is enqueued", () => {
+  it.each(["sales/queue-sale.ts", "offline/runtime/queue-sale.tsx"])(
+    "sees a new module that enqueues: %s",
+    (file) => {
+      const text = 'outbox.enqueue({ type: "sale.cancel" });';
+
+      expect(readQueue([{ file, text }])).toMatchObject({
+        files: [file],
+        types: ["sale.cancel"],
+      });
+    }
+  );
+
+  it("tells of a type that comes from another file", () => {
+    const text =
+      'const OWN = "sale.confirm";\noutbox.enqueue({ type: CANCEL, });';
+
+    expect(
+      readQueue([{ file: "offline/sale-confirm.ts", text }]).unread
+    ).toEqual(["offline/sale-confirm.ts: CANCEL"]);
+  });
 });
