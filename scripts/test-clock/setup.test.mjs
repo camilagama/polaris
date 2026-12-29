@@ -283,8 +283,9 @@ describe("config da varredura de datas", () => {
     }
     const rootNode = rootProject.test;
     expect(rootNode.name).toBe("node");
+    // The root's `node` project leaves apps/web/src to the `web` project; the date sweep runs it in one project.
     expect(datasConfig.test?.exclude).toEqual([
-      ...rootNode.exclude,
+      ...rootNode.exclude.filter((glob) => glob !== "apps/web/src/**"),
       "packages/db/**",
     ]);
     expect(datasConfig.resolve).toEqual(rootConfig.resolve);
