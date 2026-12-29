@@ -24,6 +24,8 @@ import type { Outbox } from "./outbox/outbox";
  */
 export interface LogoutWorkspace {
   label: string;
+  /** The store the queue belongs to, apart from the text of `label`. */
+  organizationId?: string | undefined;
   outbox: Outbox;
   /** Removes this workspace's local data; refuses queued commands unless told to discard. */
   purge: (options: { discardPending: boolean }) => Promise<void>;
@@ -50,6 +52,7 @@ export type LogoutBlockReason =
 export interface BlockedWorkspace {
   attention: AttentionSummary;
   label: string;
+  organizationId?: string | undefined;
   pending: number;
   reason: LogoutBlockReason;
   /** Commands whose answer is unknown: the server may already have applied them. */
@@ -91,6 +94,7 @@ async function settle(
   return {
     attention: buildAttention(after),
     label: workspace.label,
+    organizationId: workspace.organizationId,
     pending: after.pending,
     reason,
     sending: after.sending,
