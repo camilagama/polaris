@@ -27,8 +27,8 @@ import {
    and closes. The month is written by the screen, never by the browser's locale, so there is no native month field
    and no fallback for the browsers that lack one. The phone uses the same Popover by a UX decision: choosing a month
    is one touch on a grid of 12 that fits at 320 px with 44 px targets, and a full-screen Dialog would add a close
-   step to a choice that already closes by itself. The grid goes back to January 2000 (the same floor as the Data de
-   competência) and forward to any year: the list of the expenses reads any month, future ones included. The arrows of
+   step to a choice that already closes by itself. The grid goes back to January 2000 (the same floor as the Data da
+   despesa) and forward to any year: the list of the expenses reads any month, future ones included. The arrows of
    the year inside the grid are the panel's own navigation, like the ones inside the calendar of a period. */
 
 const MONTH_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
@@ -238,7 +238,7 @@ export function MonthPicker({
     <Field className={cn("w-auto min-w-0 max-[22.499rem]:w-full", className)}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Popover onOpenChange={handleOpenChange} open={open}>
-        {/* the accessible name holds the text the button shows (WCAG 2.5.3): "Mês de competência, Outubro de 2026" */}
+        {/* the accessible name holds the text the button shows (WCAG 2.5.3): "Mês das despesas, Outubro de 2026" */}
         <PopoverTrigger
           render={
             <Button

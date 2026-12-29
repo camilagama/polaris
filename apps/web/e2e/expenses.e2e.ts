@@ -47,8 +47,8 @@ const TODAY_BR = "14/10/2026";
 const rpcPrefix = /^\/rpc\//;
 const TABULAR_NUMS = /tabular-nums/;
 const COMPETENCE_TOO_FAR_AHEAD =
-  "A data de competência pode ser no máximo um ano à frente.";
-const COMPETENCE_LABEL = "Data de competência";
+  "A data da despesa pode ser no máximo um ano à frente.";
+const COMPETENCE_LABEL = "Data da despesa";
 const daysAfterToday = (days: number) => {
   const [year = 0, month = 1, day = 1] = TODAY.split("-").map(Number);
   return new Date(Date.UTC(year, month - 1, day + days))
@@ -695,22 +695,22 @@ for (const viewport of FORM_VIEWPORTS) {
     await openNewExpense(page);
 
     await expect(
-      datePickerButton(page, "Data de competência")
-    ).toHaveAccessibleName(`Data de competência, ${TODAY_BR}`);
-    await pickDate(page, "Data de competência", "2026-10-03");
+      datePickerButton(page, "Data da despesa")
+    ).toHaveAccessibleName(`Data da despesa, ${TODAY_BR}`);
+    await pickDate(page, "Data da despesa", "2026-10-03");
     await expect(
-      datePickerButton(page, "Data de competência")
-    ).toHaveAccessibleName("Data de competência, 03/10/2026");
+      datePickerButton(page, "Data da despesa")
+    ).toHaveAccessibleName("Data da despesa, 03/10/2026");
 
     // "Hoje" in the footer of the calendar goes back to the store's day
-    const popup = await openDatePicker(page, "Data de competência");
+    const popup = await openDatePicker(page, "Data da despesa");
     await popup.getByRole("button", { exact: true, name: "Hoje" }).click();
     await expect(popup).toBeHidden();
     await expect(
-      datePickerButton(page, "Data de competência")
-    ).toHaveAccessibleName(`Data de competência, ${TODAY_BR}`);
+      datePickerButton(page, "Data da despesa")
+    ).toHaveAccessibleName(`Data da despesa, ${TODAY_BR}`);
 
-    await pickDate(page, "Data de competência", "2026-10-03");
+    await pickDate(page, "Data da despesa", "2026-10-03");
     await fillExpense(page, {
       amount: "80",
       category: "Aluguel",
@@ -730,13 +730,13 @@ test("a data de competência a 360×600: 'Hoje' fica à vista sem rolar e tocar 
   const server = new FakeExpenseServer();
   await openExpenses(page, server);
   await openNewExpense(page);
-  await pickDate(page, "Data de competência", "2026-10-03");
+  await pickDate(page, "Data da despesa", "2026-10-03");
 
   // the field sits low in the form: little room is left for the popover
-  await datePickerButton(page, "Data de competência").evaluate((button) =>
+  await datePickerButton(page, "Data da despesa").evaluate((button) =>
     button.scrollIntoView({ block: "end" })
   );
-  const popup = await openDatePicker(page, "Data de competência");
+  const popup = await openDatePicker(page, "Data da despesa");
   const today = popup.getByRole("button", { exact: true, name: "Hoje" });
   // the popover is placed first and flipped and clamped a frame later: poll until it has settled
   await expect
@@ -765,9 +765,9 @@ test("a data de competência a 360×600: 'Hoje' fica à vista sem rolar e tocar 
 
   await today.click();
   await expect(popup).toBeHidden();
-  await expect(
-    datePickerButton(page, "Data de competência")
-  ).toHaveAccessibleName(`Data de competência, ${TODAY_BR}`);
+  await expect(datePickerButton(page, "Data da despesa")).toHaveAccessibleName(
+    `Data da despesa, ${TODAY_BR}`
+  );
 });
 
 // the popover is placed on a multiple of a device pixel: a scale such as 2.75 (the phone profile) makes that a repeating
@@ -783,10 +783,10 @@ test.describe("com pouca altura, em escala 2", () => {
     const server = new FakeExpenseServer();
     await openExpenses(page, server);
     await openNewExpense(page);
-    await datePickerButton(page, "Data de competência").evaluate((button) =>
+    await datePickerButton(page, "Data da despesa").evaluate((button) =>
       button.scrollIntoView({ block: "center" })
     );
-    const popup = await openDatePicker(page, "Data de competência");
+    const popup = await openDatePicker(page, "Data da despesa");
     await expect
       .poll(async () => {
         const box = await popup.boundingBox();
@@ -815,19 +815,19 @@ test("o calendário da data de competência: o teclado abre, as setas andam, Ent
   await openExpenses(page, server);
   await openNewExpense(page);
 
-  await datePickerButton(page, "Data de competência").focus();
+  await datePickerButton(page, "Data da despesa").focus();
   await page.keyboard.press("Enter");
-  const popup = page.getByRole("dialog", { name: "Data de competência" });
+  const popup = page.getByRole("dialog", { name: "Data da despesa" });
   await expect(popup.getByRole("grid").first()).toBeVisible();
   // the focus is on the chosen day (today), and the arrows walk the days
   await expect(popup.locator(`button[data-day="${TODAY}"]`)).toBeFocused();
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("Enter");
   await expect(popup).toBeHidden();
-  await expect(datePickerButton(page, "Data de competência")).toBeFocused();
-  await expect(
-    datePickerButton(page, "Data de competência")
-  ).toHaveAccessibleName("Data de competência, 13/10/2026");
+  await expect(datePickerButton(page, "Data da despesa")).toBeFocused();
+  await expect(datePickerButton(page, "Data da despesa")).toHaveAccessibleName(
+    "Data da despesa, 13/10/2026"
+  );
 });
 
 test("a competência além de um ano à frente é recusada no campo da data e não vai ao servidor; no último dia da janela, salva", async ({
@@ -1554,7 +1554,7 @@ test.describe("com toque", () => {
 
     await page.locator("#expense-month").click();
     const cell = page
-      .getByRole("dialog", { name: "Mês de competência" })
+      .getByRole("dialog", { name: "Mês das despesas" })
       .getByRole("button", { name: "novembro de 2026" });
     const cellBox = await cell.boundingBox();
     expect(cellBox?.height ?? 0).toBeGreaterThanOrEqual(
@@ -1586,7 +1586,7 @@ async function openExpensesWatchingMonths(page: Page) {
 /** Opens the grid of months and touches one of the year on screen; the popover closes with the choice. */
 async function chooseMonth(page: Page, name: string) {
   await page.locator("#expense-month").click();
-  const popup = page.getByRole("dialog", { name: "Mês de competência" });
+  const popup = page.getByRole("dialog", { name: "Mês das despesas" });
   await popup.getByRole("button", { name }).click();
   await expect(popup).toBeHidden();
 }
@@ -1598,7 +1598,7 @@ test("o seletor de mês mostra o mês por extenso, sem setas ao lado, e escolhe 
   // one button in the middle with the month in words, named by the label; no native month field
   const trigger = page.locator("#expense-month");
   await expect(trigger).toHaveAccessibleName(
-    "Mês de competência, Outubro de 2026"
+    "Mês das despesas, Outubro de 2026"
   );
   await expect(trigger).toHaveText("Outubro de 2026");
   await expect(page.locator('input[type="month"]')).toHaveCount(0);
@@ -1620,7 +1620,7 @@ test("o seletor de mês mostra o mês por extenso, sem setas ao lado, e escolhe 
 
   // the grid opens on the year of the month on screen, with that month pressed
   await trigger.click();
-  const popup = page.getByRole("dialog", { name: "Mês de competência" });
+  const popup = page.getByRole("dialog", { name: "Mês das despesas" });
   await expect(popup.getByText("2026", { exact: true })).toBeVisible();
   const grid = popup.getByRole("group", { name: "Meses de 2026" });
   await expect(grid.getByRole("button")).toHaveCount(12);
@@ -1677,7 +1677,7 @@ test("reabrir a grade de meses no meio da saída dela mostra o ano do mês na te
 }) => {
   await openExpensesWatchingMonths(page);
   const trigger = page.locator("#expense-month");
-  const popup = page.getByRole("dialog", { name: "Mês de competência" });
+  const popup = page.getByRole("dialog", { name: "Mês das despesas" });
 
   await trigger.click();
   await popup.getByRole("button", { name: "Próximo ano" }).click();
@@ -1774,7 +1774,7 @@ test("na virada do dia da loja, o mês que a pessoa escolheu fica onde está e a
 }) => {
   const { months, settle } = await openExpensesOnTheEveOfTheTurn(page);
   const trigger = page.locator("#expense-month");
-  const popup = page.getByRole("dialog", { name: "Mês de competência" });
+  const popup = page.getByRole("dialog", { name: "Mês das despesas" });
   await chooseMonth(page, "setembro de 2026");
   await expect(trigger).toHaveText("Setembro de 2026");
   await chooseMonth(page, "outubro de 2026");
@@ -1814,8 +1814,8 @@ test("a grade de meses não volta de janeiro de 2000, pelos botões nem pelo tec
   page,
 }) => {
   const months = await openExpensesWatchingMonths(page);
-  const trigger = page.getByRole("button", { name: "Mês de competência," });
-  const popup = page.getByRole("dialog", { name: "Mês de competência" });
+  const trigger = page.getByRole("button", { name: "Mês das despesas," });
+  const popup = page.getByRole("dialog", { name: "Mês das despesas" });
   const previousYear = popup.getByRole("button", { name: "Ano anterior" });
   const month = (name: string) => popup.getByRole("button", { name });
 
@@ -1861,8 +1861,8 @@ test("o teclado abre a grade de meses, anda por ela e escolhe o mês", async ({
   page,
 }) => {
   const months = await openExpensesWatchingMonths(page);
-  const trigger = page.getByRole("button", { name: "Mês de competência," });
-  const popup = page.getByRole("dialog", { name: "Mês de competência" });
+  const trigger = page.getByRole("button", { name: "Mês das despesas," });
+  const popup = page.getByRole("dialog", { name: "Mês das despesas" });
   const month = (name: string) => popup.getByRole("button", { name });
 
   // Enter on the button opens, and the focus goes to the month on screen
@@ -2349,7 +2349,7 @@ test("despesa no diálogo: Nova despesa e Editar abrem o formulário, Esc guarda
 
   // saved into another month, the row leaves the list: the focus goes to "Nova despesa", not to the page
   await openExpenseEdit(page, "Panfletos");
-  await pickDate(editForm, "Data de competência", "2026-09-15");
+  await pickDate(editForm, "Data da despesa", "2026-09-15");
   await editForm.getByRole("button", { name: "Salvar alterações" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(row(page, "Panfletos")).toHaveCount(0);

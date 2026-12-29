@@ -5,17 +5,17 @@ import { MonthPicker } from "./month-picker";
 
 /**
  * The arrows of the year inside the grid say, to a screen reader, that there is no year before 2000 (the floor of the
- * Data de competência) nor after 9999; in any year between them both arrows are free.
+ * Data da despesa) nor after 9999; in any year between them both arrows are free.
  */
 const noop = () => undefined;
-const MONTH_BUTTON = /Mês de competência/;
+const MONTH_BUTTON = /Mês das despesas/;
 
 function openGridOf(month: string) {
   render(
     <MonthPicker
       currentMonth="2026-10"
       id="m"
-      label="Mês de competência"
+      label="Mês das despesas"
       month={month}
       onChange={noop}
     />

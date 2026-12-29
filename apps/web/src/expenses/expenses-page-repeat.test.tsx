@@ -59,7 +59,7 @@ const FRETE = "f0000000-0000-4000-8000-000000000001";
 const EMBALAGEM = "f0000000-0000-4000-8000-000000000002";
 const DESCRIPTION = "Entrega do motoboy";
 const TRIGGER_NAME = `Mais ações para ${DESCRIPTION}`;
-const TODAY_BUTTON = /^Data de competência, 14\/11\/2026/;
+const TODAY_BUTTON = /^Data da despesa, 14\/11\/2026/;
 const NEW_DRAFT = "Rascunho do botão";
 const PAYEE_LABEL = /^Favorecido/;
 

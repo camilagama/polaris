@@ -39,7 +39,7 @@ describe("DatePicker", () => {
   it("vazio: o botão diz o rótulo e Escolher data", () => {
     const markup = html(
       <DatePicker
-        label="Data de competência"
+        label="Data da despesa"
         onValueChange={noop}
         today="2026-10-24"
         value={null}
@@ -47,7 +47,7 @@ describe("DatePicker", () => {
     );
     const button = BUTTON.exec(markup)?.[0] ?? "";
     expect(attribute(button, "aria-label")).toBe(
-      "Data de competência, Escolher data"
+      "Data da despesa, Escolher data"
     );
     expect(markup).toContain("Escolher data");
     expect(attribute(button, "aria-invalid")).toBeUndefined();
@@ -56,15 +56,13 @@ describe("DatePicker", () => {
   it("com data: 24/10/2026 no texto e no nome", () => {
     const markup = html(
       <DatePicker
-        label="Data de competência"
+        label="Data da despesa"
         onValueChange={noop}
         value="2026-10-24"
       />
     );
     const button = BUTTON.exec(markup)?.[0] ?? "";
-    expect(attribute(button, "aria-label")).toBe(
-      "Data de competência, 24/10/2026"
-    );
+    expect(attribute(button, "aria-label")).toBe("Data da despesa, 24/10/2026");
     expect(markup).toContain(">24/10/2026<");
   });
 

@@ -185,8 +185,8 @@ test("sem o chunk do calendário, com rede: o seletor abre, diz que o calendári
   await page.route(CALENDAR_CHUNK, (route) => route.abort());
   await page.goto("/ui-galeria");
   await expect(inlineBox(page)).toHaveText(`${FAILED_TEXT}Tentar novamente`);
-  await trigger(page, "Data da despesa,").click();
-  const popup = page.getByRole("dialog", { name: "Data da despesa" });
+  await trigger(page, "Data da compra,").click();
+  const popup = page.getByRole("dialog", { name: "Data da compra" });
   await expect(popup.getByRole("alert")).toContainText(FAILED_TEXT);
   await expect(
     popup.getByRole("button", { name: "Tentar novamente" })
@@ -213,8 +213,8 @@ test("sem o chunk do calendário e sem internet: diz Sem conexão, sem botão, H
   await expect(
     inlineBox(page).getByRole("button", { name: "Tentar novamente" })
   ).toHaveCount(0);
-  await trigger(page, "Data da despesa,").click();
-  const popup = page.getByRole("dialog", { name: "Data da despesa" });
+  await trigger(page, "Data da compra,").click();
+  const popup = page.getByRole("dialog", { name: "Data da compra" });
   await expect(popup.getByRole("alert")).toHaveText(OFFLINE_TEXT);
   await expect(popup.getByRole("button", { name: "Hoje" })).toBeVisible();
   await page.keyboard.press("Escape");
@@ -396,13 +396,13 @@ for (const viewport of VIEWPORTS) {
       page,
     }) => {
       await openGallery(page);
-      const button = trigger(page, "Data da despesa,");
+      const button = trigger(page, "Data da compra,");
       await expect(button).toHaveAccessibleName(
-        "Data da despesa, Escolher data"
+        "Data da compra, Escolher data"
       );
       await expect(button).toHaveText("Escolher data");
 
-      let popup = await openPicker(page, "Data da despesa,", "Data da despesa");
+      let popup = await openPicker(page, "Data da compra,", "Data da compra");
       await expect(popup.getByText("Outubro de 2026")).toBeVisible();
       await expect(
         popup.getByRole("button", { name: "Mês anterior" })
@@ -412,10 +412,10 @@ for (const viewport of VIEWPORTS) {
       ).toBeVisible();
       await day(popup, "2026-10-15").click();
       await expect(popup).toBeHidden();
-      await expect(button).toHaveAccessibleName("Data da despesa, 15/10/2026");
+      await expect(button).toHaveAccessibleName("Data da compra, 15/10/2026");
       await expect(button).toHaveText("15/10/2026");
 
-      popup = await openPicker(page, "Data da despesa,", "Data da despesa");
+      popup = await openPicker(page, "Data da compra,", "Data da compra");
       await expect(day(popup, "2026-10-15")).toHaveAttribute(
         "data-selected-single",
         "true"
@@ -429,9 +429,9 @@ for (const viewport of VIEWPORTS) {
       page,
     }) => {
       await openGallery(page);
-      await trigger(page, "Data de competência,").focus();
+      await trigger(page, "Data da despesa,").focus();
       await page.keyboard.press("Enter");
-      const popup = page.getByRole("dialog", { name: "Data de competência" });
+      const popup = page.getByRole("dialog", { name: "Data da despesa" });
       await expect(day(popup, "2026-10-24")).toBeFocused();
       await page.keyboard.press("ArrowRight");
       await expect(day(popup, "2026-10-25")).toBeFocused();
@@ -446,11 +446,11 @@ for (const viewport of VIEWPORTS) {
       expect(outline).toEqual({ style: "solid", width: "3px" });
       await page.keyboard.press("Enter");
       await expect(popup).toBeHidden();
-      await expect(trigger(page, "Data de competência,")).toHaveAccessibleName(
-        "Data de competência, 01/11/2026"
+      await expect(trigger(page, "Data da despesa,")).toHaveAccessibleName(
+        "Data da despesa, 01/11/2026"
       );
       // closing gives the focus back to the button
-      await expect(trigger(page, "Data de competência,")).toBeFocused();
+      await expect(trigger(page, "Data da despesa,")).toBeFocused();
     });
 
     test("dia fora do permitido: aria-disabled, diz o motivo e não é escolhido", async ({
@@ -758,12 +758,12 @@ test.describe("reaberto no meio da saída, a 1280 px", () => {
     page,
   }) => {
     await openGallery(page);
-    const popup = await openPicker(page, "Data da despesa,", "Data da despesa");
+    const popup = await openPicker(page, "Data da compra,", "Data da compra");
     await popup.getByRole("button", { name: "Próximo mês" }).click();
     await expect(popup.getByText("Novembro de 2026")).toBeVisible();
 
-    expect(await chooseAndReopen(page, "Data da despesa,", "Hoje")).toBe(true);
-    await expect(trigger(page, "Data da despesa,")).toHaveText("24/10/2026");
+    expect(await chooseAndReopen(page, "Data da compra,", "Hoje")).toBe(true);
+    await expect(trigger(page, "Data da compra,")).toHaveText("24/10/2026");
     await expect(popup.getByText("Outubro de 2026")).toBeVisible();
     await expect(popup.getByText("Novembro de 2026")).toBeHidden();
   });

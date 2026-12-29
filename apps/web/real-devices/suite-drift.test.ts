@@ -632,7 +632,7 @@ describe("deriva da suíte do Gate 5 (real-devices/suite.ts)", () => {
       "Aguardando envio",
       "Venda guardada neste aparelho",
       "Pode vender: a venda fica guardada neste aparelho",
-      "Data de competência",
+      "Data da despesa",
     ]) {
       expect(has("text", text), text).toBe(true);
     }
@@ -756,7 +756,7 @@ describe("deriva da suíte do Gate 5 (real-devices/suite.ts)", () => {
       ],
       [
         "aria-label do seletor",
-        'const COMPETENCE = "Data de competência"',
+        'const COMPETENCE = "Data da despesa"',
         'const COMPETENCE = "Data do gasto"',
         'text "Data do gasto"',
       ],

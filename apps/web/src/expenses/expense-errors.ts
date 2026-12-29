@@ -33,7 +33,7 @@ function subjectOf(action: ExpenseAction): ErrorSubject {
 
 function badRequestMessage(action: ExpenseAction): string | null {
   if (action === "save") {
-    return "Confira o valor, a descrição e a data de competência. A data precisa estar entre 2000 e um ano à frente.";
+    return "Confira o valor, a descrição e a data da despesa. A data precisa estar entre 2000 e um ano à frente.";
   }
   if (action === "rule-save") {
     return "Confira o valor, a descrição e as datas. O início precisa estar entre 2000 e um ano à frente, e o fim não pode ser antes do início.";

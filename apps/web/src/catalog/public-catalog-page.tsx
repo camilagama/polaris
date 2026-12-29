@@ -347,7 +347,7 @@ export function PublicCatalogPage() {
           readWithRetry(
             (signal) =>
               orpcClient.product.list(
-                { organizationId, status: "active" },
+                { organizationId, status: "active", withVariants: true },
                 { signal }
               ),
             { isCurrent }
