@@ -7,11 +7,16 @@ import { SUPPORT_CLASS } from "@/ui/title-class";
 import { useSignedInEmail } from "../../app-shell/signed-in-email";
 import { browserConnection } from "../../lib/browser-connection";
 import {
+  browserStorage,
+  readOrganizationsCache,
+} from "../../lib/current-organization-model";
+import {
   type CurrentStore,
   CurrentStoreContext,
 } from "../../lib/current-store-context";
 import { orpcClient } from "../../lib/orpc";
 import { logoutDestination, type SignInReason } from "../../lib/sign-in-path";
+import { readClosedStores } from "../../organization/closed-stores-memory";
 import {
   readSaleAttemptState,
   sessionStorageOrNull,
@@ -104,6 +109,36 @@ function hasUnansweredSale(store: CurrentStore | null): boolean {
   }
 }
 
+/**
+ * The rows of the panel by the name of each store, from what the device already holds (the store on screen, the
+ * stores listed last and the closed ones). A store with no name here is never told by its identifier.
+ */
+function namedByStore(
+  blocked: readonly BlockedWorkspace[],
+  current: CurrentStore | null
+): BlockedWorkspace[] {
+  const storage = browserStorage();
+  const remembered = [
+    ...readOrganizationsCache(storage),
+    ...readClosedStores(storage),
+  ];
+  return blocked.map((item) => {
+    const { organizationId } = item;
+    if (organizationId === undefined) {
+      return item;
+    }
+    if (organizationId === current?.organizationId) {
+      return { ...item, label: current.name };
+    }
+    const name = remembered.find(({ id }) => id === organizationId)?.name;
+    if (name === undefined) {
+      return { ...item, label: "Outra loja" };
+    }
+    // with no store on screen, there is none for this one to be other than
+    return { ...item, label: current ? `${name} (outra loja)` : name };
+  });
+}
+
 /** "Sair" stopped to ask about a sale with no answer: this is the person's yes. */
 export interface UnansweredSale {
   leaveAnyway: () => void;
@@ -165,7 +200,7 @@ export function useLogout(
       try {
         const result = await action(deps);
         if (result.status === "blocked") {
-          setBlocked(result.blocked);
+          setBlocked(namedByStore(result.blocked, store));
         } else if (result.status === "held") {
           setBlocked({
             // the queue is checked again, the sale is not asked about again
@@ -185,7 +220,7 @@ export function useLogout(
         setBusy(false);
       }
     },
-    [dependencies, endsWithoutRuntime, runtime]
+    [dependencies, endsWithoutRuntime, runtime, store]
   );
 
   const handleLogout = useCallback(() => {

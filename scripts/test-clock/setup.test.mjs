@@ -276,15 +276,16 @@ describe("instantes da varredura", () => {
 });
 
 describe("config da varredura de datas", () => {
-  it("exclui (mais packages/db) e resolve alias como o projeto node da raiz", () => {
+  it("exclui como o projeto node da raiz (sem apps/web/src, mais packages/db) e resolve o mesmo alias", () => {
     const rootProject = rootConfig.test?.projects?.[0];
     if (typeof rootProject !== "object" || rootProject === null) {
       throw new Error("o primeiro projeto da raiz deixou de ser o node");
     }
     const rootNode = rootProject.test;
     expect(rootNode.name).toBe("node");
+    // The root's `node` project leaves apps/web/src to the `web` project; the date sweep runs it in one project.
     expect(datasConfig.test?.exclude).toEqual([
-      ...rootNode.exclude,
+      ...rootNode.exclude.filter((glob) => glob !== "apps/web/src/**"),
       "packages/db/**",
     ]);
     expect(datasConfig.resolve).toEqual(rootConfig.resolve);

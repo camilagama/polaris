@@ -1,6 +1,7 @@
 import { createContext } from "react";
 
 export interface CurrentStore {
+  name: string;
   organizationId: string;
   timezone: string | null;
 }

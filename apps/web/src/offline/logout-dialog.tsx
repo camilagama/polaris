@@ -152,7 +152,10 @@ export function LogoutDialog({
     >
       <ul className="m-0 grid list-none gap-1.5 p-0 text-support">
         {blocked.map((item) => (
-          <li key={item.label}>
+          <li
+            className="[overflow-wrap:anywhere]"
+            key={item.organizationId ?? item.label}
+          >
             <strong className="font-semibold">{item.label}</strong>:{" "}
             {countText(item.total, "alteração", "alterações")}.{" "}
             {REASON_TEXT[item.reason]}

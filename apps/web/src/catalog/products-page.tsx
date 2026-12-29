@@ -22,6 +22,7 @@ import { focusLater } from "../lib/focus";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { orpcClient } from "../lib/orpc";
 import { keepForReturn, takeKept } from "../lib/kept-for-return";
+import { isDirectWriteInDoubt } from "../lib/rpc-error";
 import { useListReturn, useScrollBackOnce } from "../lib/list-return";
 import { ListLeaveScope } from "../lib/list-return-leave";
 import type { ListOpening } from "../lib/list-return-storage";
@@ -311,7 +312,7 @@ interface KeptNew {
 interface KeptEdit {
   /** What the draft was typed over: it comes back with it. */
   base: EditBase | null;
-  /** `null` for a product that left the list with its data untouched: the slot only answers for its variants. */
+  /** `null` for a product that left the list with nothing of its data to send: the slot only answers for its variants. */
   draft: ProductDraft | null;
   productId: string;
 }
@@ -399,7 +400,8 @@ interface LeftListNoticeInput {
 
 /**
  * The product left the list while its dialog was open (archived on another device and synced): the dialog closes and
- * the page says so, instead of the dialog turning into a new product. An address waiting for its product is not this.
+ * the page says so, instead of the dialog turning into a new product. An address waiting for its product is not this,
+ * and neither is a product with the send of its data on the way (`useRowKeptWhileSending`).
  */
 function useLeftListNotice({
   dialogOpen,
@@ -595,6 +597,26 @@ function useUnlessAwaitingProduct(
   }, [onClosed]);
 }
 
+/**
+ * The list's row of the product of the dialog. While the send of its data is on the way, a list read again without it
+ * does not take it from the dialog: what becomes of the form is decided by the answer. No other product opens under
+ * that answer: the dialog is modal, and the address's product is ignored while saving.
+ */
+function useRowKeptWhileSending(
+  listed: ProductReadModel | undefined,
+  productId: string | null,
+  isSending: boolean
+): ProductReadModel | undefined {
+  const last = useRef<ProductReadModel | null>(null);
+  if (listed) {
+    last.current = listed;
+  }
+  if (listed || !isSending) {
+    return listed;
+  }
+  return last.current?.id === productId ? last.current : undefined;
+}
+
 /** Already in "Arquivados" the second line has no link to it. */
 const FREEABLE_LINE: Record<
   ProductListStatus,
@@ -691,6 +713,10 @@ function ProductsScreen({
   const lastShownRef = useRef<LastShown | null>(null);
   // the newest product the save of the data brought (its answer, or the read after a conflict), until the list has it
   const savedProductRef = useRef<ProductReadModel | null>(null);
+  // the list has the product of the dialog, as of the last render: an answer reads it after its awaits
+  const isListedRef = useRef<boolean>(false);
+  // the send of a product that left the list got no answer: the leave that follows must not say it was not saved
+  const unansweredLeftRef = useRef<boolean>(false);
   const {
     baseRef: editBaseRef,
     baseToSend,
@@ -901,7 +927,10 @@ function ProductsScreen({
   /** What a failed save of the data teaches; after a conflict the form goes over the product read again. */
   const learnAndReread = useCallback(
     async (...failure: Parameters<typeof learnFromFailure>) => {
+      const [cause, sent] = failure;
       const reread = await learnFromFailure(...failure);
+      unansweredLeftRef.current =
+        sent !== null && !isListedRef.current && isDirectWriteInDoubt(cause);
       if (reread) {
         savedProductRef.current = reread.product;
         if (reread.categories) {
@@ -911,6 +940,30 @@ function ProductsScreen({
       }
     },
     [learnFromFailure, takeCategories]
+  );
+
+  /**
+   * After a save of the data: the variants or the images typed in another tab are not sent by that button, so the dialog
+   * stays over them. A product that left the list while it was sent has no dialog to stay in: it closes on what the save
+   * said, and the variants kept for it still count as not sent.
+   */
+  const staysAfterSave = useCallback(
+    (product: ProductReadModel, unsent: readonly UnsentTab[]): boolean => {
+      if (!keepsDialogOpen(unsent, variantsDraft, product.id)) {
+        return false;
+      }
+      if (isListedRef.current) {
+        setDraft(productDraftOf(product));
+        return true;
+      }
+      setKeptEdit({
+        base: editBaseRef.current,
+        draft: null,
+        productId: product.id,
+      });
+      return false;
+    },
+    [editBaseRef, variantsDraft]
   );
 
   const handleSubmit = useCallback(
@@ -959,9 +1012,7 @@ function ProductsScreen({
           await keepLocalRow(workspace, result.product);
           const unsent = unsentTabsRef.current;
           setNotice(editNotice(result.product, result.changed, unsent));
-          if (keepsDialogOpen(unsent, variantsDraft, editingProduct.id)) {
-            // the variants or the images typed in another tab are not sent by this button: the dialog stays
-            setDraft(productDraftOf(result.product));
+          if (staysAfterSave(result.product, unsent)) {
             refresh();
             return;
           }
@@ -1012,6 +1063,7 @@ function ProductsScreen({
       variantsDraft,
       showLimitHelpOn,
       focusAfterSave,
+      staysAfterSave,
       organization.timezone,
       organizationId,
       products,
@@ -1314,8 +1366,14 @@ function ProductsScreen({
   const listedProduct = products.find(
     (product) => product.id === dialogProductId
   );
-  const dialogProduct = listedProduct
-    ? newestOf(listedProduct, savedProductRef.current)
+  isListedRef.current = listedProduct !== undefined;
+  const dialogRow = useRowKeptWhileSending(
+    listedProduct,
+    dialogProductId,
+    pendingAction === "update"
+  );
+  const dialogProduct = dialogRow
+    ? newestOf(dialogRow, savedProductRef.current)
     : null;
   const dialogStockHref = productStockHref(dialogProduct, organization.role);
   const dialogShown =
@@ -1336,9 +1394,15 @@ function ProductsScreen({
         productId,
       });
       setDialogOpen(false);
-      setError(null);
       setUndoProduct(null);
-      setNotice(message);
+      if (unansweredLeftRef.current) {
+        // the error of the send stays: it says the change may have been saved
+        unansweredLeftRef.current = false;
+        setNotice(leftListNotice(lastShownRef.current?.name ?? null, false));
+      } else {
+        setError(null);
+        setNotice(message);
+      }
       focusFeedback();
     },
     [editBaseRef, focusFeedback]

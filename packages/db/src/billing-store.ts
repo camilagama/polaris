@@ -105,6 +105,27 @@ interface ProcessedBillingEvent {
   status: BillingEventStatus;
 }
 
+/** A processed event; a failed one carries the attempt's number, counted under the row's lock. */
+type CountedBillingEvent = ProcessedBillingEvent & { attempts?: number };
+
+/**
+ * Whether a failed event is only waiting for `attachProvider` to link its subscription: no store claims it yet and
+ * the retry pass still has an attempt for it (ADR 0062 and 0087).
+ */
+export function isWaitingForLink({
+  attempts,
+  outcomeCode,
+}: {
+  attempts?: number;
+  outcomeCode: string | null;
+}): boolean {
+  return (
+    outcomeCode === "unknown_organization" &&
+    attempts !== undefined &&
+    attempts < MAX_BILLING_EVENT_ATTEMPTS
+  );
+}
+
 export interface BillingSweepReport {
   failed: number;
   /** The notices of the hourly sweep recorded (E-B, the reminders of E-C2, the yearly renewal; ADR 0104). */
@@ -207,6 +228,8 @@ export interface BillingRetryReport {
   scanned: number;
   /** Events read again that still cannot apply (`trial_claim_missing`): kept for the next pass and the reconciliation. */
   unresolved: number;
+  /** Failed only because no store is linked to the subscription yet, with attempts left: not a failure. */
+  waiting: number;
 }
 
 /**
@@ -1884,7 +1907,7 @@ async function processInTransaction(
   client: PoolClient,
   eventId: string,
   now: Date
-): Promise<ProcessedBillingEvent> {
+): Promise<CountedBillingEvent> {
   const found = await client.query<EventRow>(
     "SELECT id, provider, provider_ref, provider_subscription_id, organization_id, fact, status, attempts FROM public.billing_events WHERE id = $1 FOR UPDATE",
     [eventId]
@@ -1924,6 +1947,7 @@ async function processInTransaction(
       attempts
     );
     return {
+      attempts,
       eventId,
       organizationId: knownOrganizationId,
       outcomeCode,
@@ -2932,6 +2956,25 @@ export function createBillingStore(
     })
   );
 
+  const processCounted = async (
+    eventId: string,
+    now: Date
+  ): Promise<CountedBillingEvent> => {
+    try {
+      return await inTransaction(pool, (client) =>
+        processInTransaction(client, eventId, now)
+      );
+    } catch (error: unknown) {
+      // the work was rolled back: record the failure on its own so a retry sees it
+      await inTransaction(pool, async (client) => {
+        await client.query(
+          "UPDATE public.billing_events SET status = 'failed', outcome_code = 'error', attempts = attempts + 1, processed_at = $2 WHERE id = $1 AND status IN ('received', 'failed', 'unresolved')",
+          [eventId, now]
+        );
+      }).catch(() => undefined);
+      throw error;
+    }
+  };
   const store: BillingStore = {
     async attachProvider(organizationId, provider, providerRef, terms) {
       return await inTransaction(pool, async (client) => {
@@ -3250,20 +3293,11 @@ export function createBillingStore(
       });
     },
     async processEvent(eventId, now = new Date()) {
-      try {
-        return await inTransaction(pool, (client) =>
-          processInTransaction(client, eventId, now)
-        );
-      } catch (error: unknown) {
-        // the work was rolled back: record the failure on its own so a retry sees it
-        await inTransaction(pool, async (client) => {
-          await client.query(
-            "UPDATE public.billing_events SET status = 'failed', outcome_code = 'error', attempts = attempts + 1, processed_at = $2 WHERE id = $1 AND status IN ('received', 'failed', 'unresolved')",
-            [eventId, now]
-          );
-        }).catch(() => undefined);
-        throw error;
-      }
+      const { attempts: _attempts, ...processed } = await processCounted(
+        eventId,
+        now
+      );
+      return processed;
     },
     async checkoutDiscarded(organizationId, link) {
       // the reference is the checkout's own (for Asaas, its ID): one provider's references never name another's
@@ -3788,13 +3822,14 @@ export function createBillingStore(
         processed: 0,
         scanned: pending.rows.length,
         unresolved: 0,
+        waiting: 0,
       };
       for (const { id } of pending.rows) {
         try {
           // biome-ignore lint/performance/noAwaitInLoops: One event at a time keeps the load on the billing role bounded.
-          const result = await store.processEvent(id, now);
+          const result = await processCounted(id, now);
           if (result.status === "failed") {
-            report.failed += 1;
+            report[isWaitingForLink(result) ? "waiting" : "failed"] += 1;
           } else if (result.status === "unresolved") {
             report.unresolved += 1;
           } else {
