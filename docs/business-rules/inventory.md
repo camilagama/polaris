@@ -12,7 +12,7 @@ Este arquivo é a fonte de verdade para as invariantes de estoque. Os efeitos de
 - O ledger classifica movimentos como recebimento, baixa, ajuste de contagem, venda, cancelamento de venda ou devolução de venda. O tipo não altera a regra de quantidade: o delta é explícito, inteiro e assinado.
 - Receber, baixar, contar, vender, cancelar e devolver são commands nomeados. Não existe command público genérico de estoque nem mutation direta do saldo; nenhuma mudança de quantidade é válida sem seu movimento correspondente.
 - Decidido na revisão do checkpoint Gate 4 (13/10/2026) e verificado no código: o banco reconcilia saldo e ledger (por trigger deferido, de modo que a quantidade do saldo seja a soma dos deltas), e cada movimento recebe uma sequência por variante gravada sob o lock do saldo, que define a ordem de confirmação, em vez do horário de início da transação.
-- O ledger impede remoção física de variante e organização enquanto existir histórico. A política de retenção e o caminho privilegiado de purge ficam adiados para a fase de privacidade, antes do go-live.
+- O ledger impede remoção física de variante e organização enquanto existir histórico. O histórico só é apagado pelo purge privilegiado de uma organização encerrada ([privacidade](privacy.md)).
 - Quando a validade da operação depende de vários fatos econômicos, eles são confirmados ou revertidos em conjunto.
 - Em disputa de commands offline, a primeira operação confirmada no servidor vence. A operação rejeitada permanece local para correção; não há merge silencioso.
 
