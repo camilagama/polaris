@@ -89,6 +89,12 @@ export const COMPLETE_MONTH: FixtureMonth = {
   ],
 };
 
+/** The skeleton of the chain has the lines of a period with no expense linked to a sale: height comparisons hold this one. */
+export const NO_LINKED_MONTH: FixtureMonth = {
+  ...COMPLETE_MONTH,
+  expenses: COMPLETE_MONTH.expenses.filter((expense) => !expense.linked),
+};
+
 /** September: unknown costs and fees were left out, and no expense is recorded. */
 export const PARTIAL_MONTH: FixtureMonth = {
   expenses: [],
