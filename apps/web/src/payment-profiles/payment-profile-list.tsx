@@ -108,8 +108,7 @@ function ruleTitleParts(
   if (rule.method !== "credit_card") {
     return [method];
   }
-  const plan =
-    rule.installmentPlan === "issuer" ? "emissor" : "estabelecimento";
+  const plan = rule.installmentPlan === "issuer" ? "emissor" : "lojista";
   return [method, `· ${rule.installments}x`, `· ${plan}`];
 }
 
