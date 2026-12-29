@@ -1,10 +1,10 @@
 /// <reference lib="dom" />
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
-  COMPLETE_MONTH,
   chain,
   FakeReportServer,
   kpiCards,
+  NO_LINKED_MONTH,
   openDashboard,
   placeOf,
   SIZES,
@@ -137,7 +137,7 @@ async function openHeld(page: Page) {
     }).observe({ buffered: true, type: "layout-shift" });
   });
   const server = new FakeReportServer();
-  server.fixture = { "2026-10": COMPLETE_MONTH };
+  server.fixture = { "2026-10": NO_LINKED_MONTH };
   const release = server.hold("2026-10");
   await openDashboard(page, server);
   await expect(page.getByText("Carregando o resultado…")).toBeAttached();
@@ -167,7 +167,7 @@ test.describe("o esqueleto do cartão da cadeia tem as caixas do pronto (loja co
       await page.setViewportSize(size);
       const release = await openHeld(page);
       const skeleton = await skeletonPlaces(page);
-      expect(skeleton.rows.length).toBeGreaterThanOrEqual(13);
+      expect(skeleton.rows).toHaveLength(12);
 
       const ready = await openReady(page, release);
       expectSameChain(ready, skeleton);

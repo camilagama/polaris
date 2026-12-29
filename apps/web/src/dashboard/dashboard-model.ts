@@ -281,7 +281,7 @@ interface ChainLine {
 }
 
 /** The chain in the order it is read: each "=" row follows from the rows above it. */
-export const CHAIN_LINES: readonly ChainLine[] = [
+const CHAIN_LINES: readonly ChainLine[] = [
   { id: "grossSales", kind: "line", label: "Vendas brutas" },
   { id: "discounts", kind: "line", label: "(−) Descontos" },
   { id: "returns", kind: "line", label: "(−) Devoluções" },
@@ -325,6 +325,22 @@ export const CHAIN_LINES: readonly ChainLine[] = [
   },
 ];
 
+/**
+ * The lines a period shows. No screen of the app links an expense to a sale: with none linked, their line would always be
+ * zero, and the other expenses have nothing to be told apart from.
+ */
+export function chainLines(linkedExpenses: number): readonly ChainLine[] {
+  if (linkedExpenses > 0) {
+    return CHAIN_LINES;
+  }
+  return CHAIN_LINES.filter((line) => line.id !== "linkedExpenses").map(
+    (line) =>
+      line.id === "operatingExpenses"
+        ? { ...line, label: "(−) Despesas do período" }
+        : line
+  );
+}
+
 function lineNote(
   id: keyof PeriodChain,
   quality: PeriodQuality
@@ -357,7 +373,7 @@ export function chainRows(
   quality: PeriodQuality
 ): ChainRow[] {
   const noKnownCost = cogsCoverageOf(quality) === "none";
-  return CHAIN_LINES.map((line) => {
+  return chainLines(quality.linkedExpenses).map((line) => {
     const amount = chain[line.id];
     if (noKnownCost && line.id === "cogs") {
       return {
