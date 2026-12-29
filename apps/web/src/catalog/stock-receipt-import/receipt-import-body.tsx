@@ -326,12 +326,7 @@ function RunFooter({
   const reason = offline ? IMPORT_OFFLINE_ID : undefined;
   return (
     <>
-      <Button
-        {...swapping(onFinish)}
-        size="xl"
-        type="button"
-        variant="outline"
-      >
+      <Button {...swapping(onFinish)} size="xl" type="button" variant="outline">
         Ver o resultado
       </Button>
       {skip ? (

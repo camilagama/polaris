@@ -210,7 +210,7 @@ describe.each([
         await tap(user, button(born));
         expectStillPaused();
 
-        clock += 800;
+        clock += 400;
         await tap(user, button(born));
         await expectActed(born);
       });
