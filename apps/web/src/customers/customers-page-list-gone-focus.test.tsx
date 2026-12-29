@@ -209,9 +209,10 @@ for (const [where, setUp] of COPIES) {
     it("não se move se a pessoa já está na busca", async () => {
       const read = await setUp();
       act(() => editAna().focus());
-      act(() => search().focus());
 
+      // on the server list the rows are already gone when the person moves: no blur of theirs says so
       await read.start();
+      act(() => search().focus());
       await read.fail();
 
       expect(document.activeElement).toBe(search());

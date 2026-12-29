@@ -35,6 +35,7 @@ function category(name: string, suffix: string): CategoryReadModel {
   };
 }
 
+const NAME_FIELD = /^Nome da categoria/;
 const shirts = category("Camisetas", "41");
 const caps = category("Bonés", "42");
 
@@ -104,7 +105,7 @@ async function readingWithTheDeleteBoxOpen() {
     await screen.findByRole("button", { name: "Tentar novamente" });
     await settle();
   };
-  return { fail, user };
+  return { fail, failRead: () => failRead(), user };
 }
 
 // the whole screen in a DOM is slow on a loaded machine
@@ -149,6 +150,25 @@ describe("Categorias: o foco quando a lista sai por falha de leitura", {
     await fail();
 
     expect(document.activeElement).toBe(button("Nova categoria"));
+  });
+
+  it("não se move se a pessoa está em uma janela aberta", async () => {
+    const { failRead, user } = await readingWithTheDeleteBoxOpen();
+    await user.click(button("Nova categoria"));
+    const field = await screen.findByRole("textbox", {
+      name: NAME_FIELD,
+    });
+    await waitFor(() => expect(document.activeElement).toBe(field));
+
+    await act(async () => failRead());
+    // the open dialog takes the page out of the accessibility tree
+    await screen.findByRole("button", {
+      hidden: true,
+      name: "Tentar novamente",
+    });
+    await settle();
+
+    expect(document.activeElement).toBe(field);
   });
 
   it("não se move se a pessoa saiu da lista sem ir a outro controle", async () => {
