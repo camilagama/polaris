@@ -152,6 +152,7 @@ describe("as miniaturas da loja da página", () => {
 
     expect(asked()).toEqual([{ ids: [CAP], organizationId: "loja-a" }]);
     expect(row.photo()?.getAttribute("src")).toMatch(BLOB_URL);
+    expect(row.photo()?.hasAttribute("data-loaded")).toBe(true);
   });
 
   it("sem cópia da loja no aparelho, a foto aparece e nada é guardado nele", async () => {
