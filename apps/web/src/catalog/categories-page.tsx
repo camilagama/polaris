@@ -9,7 +9,7 @@ import { useFeedbackFocus } from "@/ui/use-feedback-focus";
 import { useConnectionNoticeForm } from "../app-shell/connection-required-notice";
 import { ScreenTitle, TitleLine, useInTab } from "../app-shell/screen-title";
 import { FormDialogFrame } from "../expenses/form-dialog-frame";
-import { categoryFormOrigin, useFormDialog } from "../expenses/use-form-dialog";
+import { useFormDialog } from "../expenses/use-form-dialog";
 import {
   useConnectionOnline,
   useConnectionReturn,
@@ -194,11 +194,27 @@ export function CategoriesPage() {
     [forgetDraftOf, loadList]
   );
 
+  const retryFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    loadError !== null
+  );
+  const listFocus = useFocusTitleWhenGone(loadError === null, retryFocus.title);
+
   const clearFormError = useCallback(() => setFormError(null), []);
+  // not `categoryFormOrigin`: a row off the screen when the dialog closes (being read again, or gone) gives the title,
+  // as "Nova categoria" is not there on every tab
+  const originOf = useCallback(
+    (next: CategoryReadModel | "new") => () =>
+      document.querySelector<HTMLElement>(
+        next === "new"
+          ? "[data-category-new]"
+          : `[data-category-id="${next.id}"] [data-category-menu]`
+      ) ?? retryFocus.title.current,
+    [retryFocus.title]
+  );
   const form = useFormDialog<CategoryReadModel, CategoryDraft>({
     busy,
     onOpen: clearFormError,
-    originOf: categoryFormOrigin,
+    originOf,
   });
   const { close, editing, onDraftChange, openForm } = form;
   const renamingId = useRef<string | null>(null);
@@ -304,14 +320,11 @@ export function CategoriesPage() {
     ]
   );
 
-  const retryFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
-    loadError !== null
-  );
-  const listFocus = useFocusTitleWhenGone(loadError === null, retryFocus.title);
-
-  // read when an answer comes: the box open then may not be the one open at the send
+  // read when an answer comes: the box or the dialog open then may not be the one open at the send
   const askingId = useRef<string | null>(null);
   askingId.current = pendingDeleteId;
+  const dialogOpen = useRef<boolean>(false);
+  dialogOpen.current = form.open;
 
   const runAction = useCallback(
     async (category: CategoryReadModel, action: CategoryAction) => {
@@ -358,9 +371,12 @@ export function CategoriesPage() {
         }
       } finally {
         finish(command);
-        // the focus goes to the notice: a row no longer has it, even if its control left without a blur
+        // a row no longer has the focus, even if its control left without a blur
         listFocus.release();
-        focusFeedback();
+        // an open dialog keeps it: the notice is drawn on the page behind
+        if (!dialogOpen.current) {
+          focusFeedback();
+        }
       }
     },
     [
