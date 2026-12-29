@@ -2,6 +2,7 @@ import { hasCapabilityForRole } from "@polaris/domain/authorization/capabilities
 import ArrowRightIcon from "lucide-react/dist/esm/icons/arrow-right";
 import {
   type ReactElement,
+  type RefObject,
   useCallback,
   useEffect,
   useRef,
@@ -37,7 +38,12 @@ import { useScrollBackOnce } from "../lib/list-return";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { useLoadMoreFocus } from "../lib/use-load-more-focus";
 import { useStoreToday } from "../lib/use-store-today";
-import { useLocalWorkspace } from "../offline/runtime/use-local-workspace";
+import type { Outbox } from "../offline/outbox/outbox";
+import {
+  type LocalWorkspace,
+  useLocalWorkspace,
+} from "../offline/runtime/use-local-workspace";
+import { pendingSales } from "../offline/sale-confirm";
 import {
   clearHistoryReturn,
   type HistoryReturn,
@@ -299,6 +305,66 @@ function useHistoryLoadMore(
   return { handleLoadMore, moreFocus };
 }
 
+/**
+ * The server's list does not follow the device, so a kept sale that leaves the queue (sent, or discarded elsewhere)
+ * asks for another read. Only the same queue is compared: its first reading, another store and a lost copy say nothing
+ * of a send.
+ */
+function useReadAgainAfterSend(
+  workspace: LocalWorkspace | null,
+  reload: () => void
+): void {
+  const held = useRef<{ ids: string[]; outbox: Outbox } | null>(null);
+  useEffect(() => {
+    const outbox = workspace?.stores?.outbox;
+    if (!outbox) {
+      return;
+    }
+    let current = true;
+    pendingSales(outbox)
+      .then((found) => {
+        if (!current) {
+          return;
+        }
+        const ids = found.map((sale) => sale.commandId);
+        const before = held.current;
+        held.current = { ids, outbox };
+        if (
+          before?.outbox === outbox &&
+          before.ids.some((id) => !ids.includes(id))
+        ) {
+          reload();
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [reload, workspace]);
+}
+
+/**
+ * A new first page drops the rows past it, maybe the one with the focus: this looks when a reading ends and sends the
+ * lost focus to the title.
+ */
+function useRowFocus(
+  linkFocus: LinkFocus,
+  refreshing: boolean,
+  title: RefObject<HTMLHeadingElement | null>
+): LinkFocus {
+  const dropped = useFocusTitleWhenGone(refreshing, title);
+  return {
+    onBlur: (event) => {
+      linkFocus.onBlur(event);
+      dropped.onBlur(event);
+    },
+    onFocus: () => {
+      linkFocus.onFocus();
+      dropped.onFocus();
+    },
+  };
+}
+
 /** Newest-first list of confirmed and cancelled sales, filterable on the server. */
 export function SaleHistoryPage() {
   const { organization, organizationId } = useCurrentOrganization();
@@ -319,6 +385,7 @@ export function SaleHistoryPage() {
     setFilters,
     state,
   } = useSaleHistory(organizationId, offlineWorkspace, opening.filters);
+  useReadAgainAfterSend(workspace, reload);
   const resultPeriod =
     offline || !hasCapabilityForRole(organization.role, "report:read")
       ? null
@@ -352,6 +419,7 @@ export function SaleHistoryPage() {
     !offline,
     focus.title
   );
+  const rowFocus = useRowFocus(linkFocus, more.refreshing, focus.title);
   const { handleLoadMore, moreFocus } = useHistoryLoadMore(
     more,
     view,
@@ -439,7 +507,7 @@ export function SaleHistoryPage() {
             footer,
             offline ? undefined : TOTAL_UNDER_VALUES
           )}
-          linkFocus={linkFocus}
+          linkFocus={rowFocus}
           loadMore={loadMoreSlots.inFrame}
           offline={offline}
           onOpen={handleOpenSale}
