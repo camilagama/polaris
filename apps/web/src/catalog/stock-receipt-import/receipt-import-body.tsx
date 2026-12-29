@@ -306,13 +306,15 @@ function RunFooter({
   skip,
   stopping,
 }: RunFooterProps) {
+  // the stop button comes to stand where "Continuar de onde parou" or "Pular a linha" was
+  const { changingStep, onPurpose } = useStepClicks();
   if (pause === null) {
     const label = receiptStopLabel(resumeAt, stopping);
     return (
       <Button
         aria-disabled={stopping || undefined}
         className={STOP_BUTTON_WIDTH}
-        onClick={stopping ? undefined : onStop}
+        {...(stopping ? undefined : onPurpose(onStop))}
         size="xl"
         type="button"
         variant="outline"
@@ -331,7 +333,7 @@ function RunFooter({
         <Button
           aria-describedby={describedByIds(reason, SKIP_HELP_ID)}
           aria-disabled={offline || undefined}
-          onClick={offline ? undefined : onSkip}
+          {...(offline ? undefined : changingStep(onSkip))}
           size="xl"
           type="button"
           variant="outline"
@@ -342,7 +344,7 @@ function RunFooter({
       <Button
         aria-describedby={reason}
         aria-disabled={offline || undefined}
-        onClick={offline ? undefined : onContinue}
+        {...(offline ? undefined : changingStep(onContinue))}
         size="xl"
         type="button"
       >

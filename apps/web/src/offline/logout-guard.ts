@@ -37,17 +37,34 @@ export interface LogoutWorkspace {
    * Safe to call twice; the queue is never touched.
    */
   scrub?: () => Promise<void>;
-  /** Sends what is queued (the caller wires `syncOutbox`); rejects when there is no network. */
+  /**
+   * Sends what is queued (the caller wires `syncOutbox`); rejects when there is no network, and with
+   * `SendNotStartedError` when there is one but the send cannot even begin.
+   */
   trySync: () => Promise<unknown>;
 }
 
+/** With a connection at hand, nothing was sent: the store of this queue is not open to send it. */
+export class SendNotStartedError extends Error {
+  constructor() {
+    super("logout_send_not_started");
+    this.name = "SendNotStartedError";
+  }
+}
+
 export type LogoutBlockReason =
-  /** The sync could not reach the server. */
+  /** The sync could not reach the server, or was never started (`unsent`). */
   | "offline"
   /** The server refused something: it needs a person (see the attention panel). */
   | "refused"
   /** Sent, but commands are still waiting (the server did not take them all). */
   | "still_pending";
+
+/**
+ * Why the panel cannot say the queue was tried: `other_store` cannot be sent from the screen it is on; `not_started`
+ * can, but its store did not finish opening.
+ */
+export type LogoutUnsent = "not_started" | "other_store";
 
 export interface BlockedWorkspace {
   attention: AttentionSummary;
@@ -58,6 +75,8 @@ export interface BlockedWorkspace {
   /** Commands whose answer is unknown: the server may already have applied them. */
   sending: number;
   total: number;
+  /** Absent when the queue can be sent from here and `reason` says what happened. */
+  unsent?: LogoutUnsent | undefined;
 }
 
 export type LogoutOutcome =
@@ -75,11 +94,15 @@ async function settle(
     return null;
   }
   let reachedServer = true;
+  let unsent: LogoutUnsent | undefined;
   try {
     await workspace.trySync();
-  } catch {
-    // No network (or the server is down): the queue is untouched and safe.
+  } catch (error) {
+    // No network (or the server is down), or no send at all: the queue is untouched and safe.
     reachedServer = false;
+    if (error instanceof SendNotStartedError) {
+      unsent = "not_started";
+    }
   }
   const after = await snapshotOf(workspace);
   if (after.commands.length === 0) {
@@ -99,6 +122,7 @@ async function settle(
     reason,
     sending: after.sending,
     total: after.commands.length,
+    unsent,
   };
 }
 
