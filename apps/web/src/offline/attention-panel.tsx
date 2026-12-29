@@ -28,7 +28,7 @@ import { InlineConfirm } from "@/ui/inline-confirm";
 import { LinkButton } from "@/ui/link-button";
 import { ResultAlert } from "@/ui/result-notice";
 import { ActionStrip } from "@/ui/action-strip";
-import { SUBSCRIPTION_HREF } from "../app-shell/navigation-model";
+import { HELP_HREF, SUBSCRIPTION_HREF } from "../app-shell/navigation-model";
 import { STOCK_HREF, variantEntryHref } from "../inventory/stock-entry-link";
 import { countText, pluralWord } from "../lib/count-text";
 import { focusIsLost } from "../lib/focus";
@@ -45,6 +45,7 @@ import {
   type CardLine,
   discardWarning,
   soleVariantOf,
+  UNLISTED_REFUSAL,
 } from "./attention";
 import {
   isBrowserFailure,
@@ -576,9 +577,20 @@ const waitingText = (waiting: number) =>
 /** The card of a list with no refused record: it says all was accepted only when nothing is left to send. */
 function NothingListed({ summary }: { summary: AttentionSummary }) {
   const { unlistedRefusals = 0, waiting = 0 } = summary;
-  // a refusal the list does not show makes both sentences false
+  // a refusal the list does not show makes the other two cards false
   if (unlistedRefusals > 0) {
-    return null;
+    return (
+      <EmptyState
+        afterRead
+        icon={TriangleAlertIcon}
+        support={UNLISTED_REFUSAL.support}
+        title={UNLISTED_REFUSAL.title}
+      >
+        <LinkButton href={HELP_HREF} variant="outline">
+          Ajuda e contato
+        </LinkButton>
+      </EmptyState>
+    );
   }
   return waiting > 0 ? (
     <EmptyState
