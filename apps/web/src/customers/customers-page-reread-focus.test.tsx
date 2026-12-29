@@ -251,6 +251,25 @@ describe("Clientes: o foco quando a ação em curso relê a lista", () => {
     expect(focusTitle).not.toHaveBeenCalled();
   });
 
+  it("não deixa a marca quando a ação é recusada e a lista é relida", async () => {
+    const user = await renderPage();
+    api.archive.mockRejectedValueOnce(
+      Object.assign(new Error("CONFLICT"), { code: "CONFLICT", status: 409 })
+    );
+    const read = holdNextRead();
+    await archiveAna(user);
+    await waitFor(() => expect(api.list).toHaveBeenCalledTimes(2));
+    await read.succeed();
+
+    await leaveCreationInDoubt(user);
+    leaveEveryControl();
+    const later = holdNextRead();
+    await returnOfTheConnection();
+    await later.fail();
+
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it("não deixa a marca da linha para uma falha posterior", async () => {
     const user = await renderPage();
     api.archive.mockResolvedValueOnce({ changed: true, customer: ana });
