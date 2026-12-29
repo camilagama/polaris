@@ -956,6 +956,7 @@ function CustomersScreen({
   const retryFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
     loadError !== null
   );
+  const listFocus = useFocusTitleWhenGone(loadError === null, retryFocus.title);
   const newButton = useMemo(
     () =>
       status === "active"
@@ -1057,37 +1058,46 @@ function CustomersScreen({
           onRetry={handleRetry}
         />
       ) : (
-        <CustomerList
-          count={
-            shownListCount(
-              listIsShown,
-              foundCustomers.length,
-              customers.length,
-              query,
-              CUSTOMER_NOUN
-            ) ?? ""
-          }
-          customers={foundCustomers}
-          isLoading={isLoading}
-          isOffline={isOffline}
-          onAnonymize={handleAnonymize}
-          onArchive={handleArchive}
-          onCreateFromSearch={handleNewFromSearch}
-          onEdit={handleEdit}
-          onRestore={handleRestore}
-          onViewPurchases={
-            hasCapabilityForRole(organization.role, "sale:read")
-              ? handleViewPurchases
-              : undefined
-          }
-          pendingAction={pendingAction}
-          query={query}
-          status={status}
-          syncStates={syncStates}
-          today={today}
-          total={customers.length}
-          updateStates={updateStates}
-        />
+        // focus and blur only bubble up from the rows, to know whether the focus was on them when a failed read takes the list off
+        // biome-ignore lint/a11y/noNoninteractiveElementInteractions: not an interaction of the block itself
+        // biome-ignore lint/a11y/noStaticElementInteractions: see above
+        <div
+          className="contents"
+          onBlur={listFocus.onBlur}
+          onFocus={listFocus.onFocus}
+        >
+          <CustomerList
+            count={
+              shownListCount(
+                listIsShown,
+                foundCustomers.length,
+                customers.length,
+                query,
+                CUSTOMER_NOUN
+              ) ?? ""
+            }
+            customers={foundCustomers}
+            isLoading={isLoading}
+            isOffline={isOffline}
+            onAnonymize={handleAnonymize}
+            onArchive={handleArchive}
+            onCreateFromSearch={handleNewFromSearch}
+            onEdit={handleEdit}
+            onRestore={handleRestore}
+            onViewPurchases={
+              hasCapabilityForRole(organization.role, "sale:read")
+                ? handleViewPurchases
+                : undefined
+            }
+            pendingAction={pendingAction}
+            query={query}
+            status={status}
+            syncStates={syncStates}
+            today={today}
+            total={customers.length}
+            updateStates={updateStates}
+          />
+        </div>
       )}
     </div>
   );

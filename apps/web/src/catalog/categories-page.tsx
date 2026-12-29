@@ -399,6 +399,7 @@ export function CategoriesPage() {
   const retryFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
     loadError !== null
   );
+  const listFocus = useFocusTitleWhenGone(loadError === null, retryFocus.title);
 
   const handleStatus = useCallback((next: CategoryListStatus) => {
     setStatus(next);
@@ -481,21 +482,30 @@ export function CategoriesPage() {
           onRetry={refresh}
         />
       ) : (
-        <CategoryList
-          categories={categories}
-          focusDeleteConfirm={deleteJustAsked}
-          isLoading={isLoading}
-          onArchive={handleArchive}
-          onDelete={handleDelete}
-          onDeleteCancel={handleDeleteCancel}
-          onDeleteStart={handleDeleteStart}
-          online={online}
-          onRenameStart={handleRenameStart}
-          onRestore={handleRestore}
-          pendingAction={inFlight.join(" ") || null}
-          pendingDeleteId={pendingDeleteId}
-          status={status}
-        />
+        // focus and blur only bubble up from the rows, to know whether the focus was on them when a failed read takes the list off
+        // biome-ignore lint/a11y/noNoninteractiveElementInteractions: not an interaction of the block itself
+        // biome-ignore lint/a11y/noStaticElementInteractions: see above
+        <div
+          className="contents"
+          onBlur={listFocus.onBlur}
+          onFocus={listFocus.onFocus}
+        >
+          <CategoryList
+            categories={categories}
+            focusDeleteConfirm={deleteJustAsked}
+            isLoading={isLoading}
+            onArchive={handleArchive}
+            onDelete={handleDelete}
+            onDeleteCancel={handleDeleteCancel}
+            onDeleteStart={handleDeleteStart}
+            online={online}
+            onRenameStart={handleRenameStart}
+            onRestore={handleRestore}
+            pendingAction={inFlight.join(" ") || null}
+            pendingDeleteId={pendingDeleteId}
+            status={status}
+          />
+        </div>
       )}
     </div>
   );
