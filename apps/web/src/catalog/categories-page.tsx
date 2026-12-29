@@ -60,6 +60,8 @@ export function CategoriesPage() {
   const [status, setStatus] = useState<CategoryListStatus>("active");
   const [categories, setCategories] = useState<CategoryReadModel[]>([]);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  // false once a failed read takes the list off: the box it brings back was not asked for then
+  const [deleteJustAsked, setDeleteJustAsked] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -127,6 +129,7 @@ export function CategoriesPage() {
       (cause: unknown) => {
         if (isCurrent()) {
           setLoadError(categoryErrorMessage(cause));
+          setDeleteJustAsked(false);
           setIsLoading(false);
           return false;
         }
@@ -388,6 +391,7 @@ export function CategoriesPage() {
   );
   const handleDeleteStart = useCallback((category: CategoryReadModel) => {
     setPendingDeleteId(category.id);
+    setDeleteJustAsked(true);
   }, []);
   const handleDeleteCancel = useCallback(() => setPendingDeleteId(null), []);
 
@@ -479,6 +483,7 @@ export function CategoriesPage() {
       ) : (
         <CategoryList
           categories={categories}
+          focusDeleteConfirm={deleteJustAsked}
           isLoading={isLoading}
           onArchive={handleArchive}
           onDelete={handleDelete}
