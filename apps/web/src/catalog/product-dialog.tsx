@@ -83,7 +83,7 @@ interface ProductDialogProps {
   error: string | null;
   /** What follows the error (the way to the Pro after the plan's limit). */
   errorExtra?: ReactNode;
-  /** The focus goes here when an action ends while the dialog is open: the alert at the top of its body. */
+  /** The alert at the top of the body: what an action says while the dialog is open, and where a send of the dialog takes the focus. */
   feedbackRef: Ref<HTMLDivElement>;
   /** Where the focus goes when the dialog closes: the notice, or the control that opened it. */
   finalFocus: () => HTMLElement | boolean;
