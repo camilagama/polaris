@@ -323,7 +323,7 @@ export function CategoriesPage() {
   // read when an answer comes: the box or the dialog open then may not be the one open at the send
   const askingId = useRef<string | null>(null);
   askingId.current = pendingDeleteId;
-  const dialogOpen = useRef(false);
+  const dialogOpen = useRef<boolean>(false);
   dialogOpen.current = form.open;
 
   const runAction = useCallback(
