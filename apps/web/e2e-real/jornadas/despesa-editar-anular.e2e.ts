@@ -6,7 +6,7 @@ import { cents, numericCents } from "../oracle";
 import { chainValue } from "../pages/resultado";
 import { choose } from "../pages/venda";
 
-const EXPENSES_OF_PERIOD = "menos Despesas do período (sem venda)";
+const EXPENSES_OF_PERIOD = "menos Despesas do período";
 const BRL_VALUE = /R\$/;
 const NOTHING_IN_PERIOD = /^Sem vendas nem despesas em /;
 const DESCRIPTION = "Aluguel do galpão";

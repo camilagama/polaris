@@ -225,6 +225,13 @@ function unlessOf<Kept extends { productId: string }>(
   return kept?.productId === productId ? null : kept;
 }
 
+/** The rows also leave for the skeleton of a reread; during an action the focus is headed to the notice. */
+function useRowsFocus(listIsShown: boolean, pendingAction: string | null) {
+  return useFocusTitleWhenGone<HTMLHeadingElement>(
+    listIsShown || pendingAction !== null
+  );
+}
+
 /** The data a new product's form starts with when the search opened it: the searched text is its name. */
 function draftFromSearch(typed: string): ProductDraft {
   const name = typed.trim().slice(0, MAX_PRODUCT_NAME_LENGTH).trim();
@@ -802,6 +809,8 @@ function ProductsScreen({
    * focus moves in an effect, after the render that draws the message: a timer could run before it.
    */
   const focusFeedback = useFeedbackFocus(feedbackRef);
+  const listIsShown = !(isLoading || loadError);
+  const listFocus = useRowsFocus(listIsShown, pendingAction);
   /** After a save: the alert takes the focus, or the category when the category was refused (the form moves it). */
   const focusAfterSave = useCallback(
     (categoryRefused: boolean) => {
@@ -1374,10 +1383,18 @@ function ProductsScreen({
         });
       } finally {
         setPendingAction(null);
+        listFocus.release();
         focusFeedback();
       }
     },
-    [focusFeedback, organizationId, refresh, sendOwnWrite, workspace]
+    [
+      focusFeedback,
+      listFocus.release,
+      organizationId,
+      refresh,
+      sendOwnWrite,
+      workspace,
+    ]
   );
 
   const handleArchiveProduct = useCallback(
@@ -1498,7 +1515,6 @@ function ProductsScreen({
   const visibleProducts = filterProducts(products, query);
   const page = useListPage(visibleProducts, `${status}\n${query}`);
   const isOffline = workspace !== null && !workspace.online;
-  const listIsShown = !(isLoading || loadError);
   useScrollBackOnce(listIsShown, listStart.scrollY);
   const keepList = useCallback(
     () => remember({ filter: status, query }),
@@ -1554,10 +1570,10 @@ function ProductsScreen({
     listIsShown,
     handleRetryLink
   );
-  const retryFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
-    isRetryShown(loadError, dialogShown, feedbackError.onRetry)
+  const retryFocus = useFocusTitleWhenGone(
+    isRetryShown(loadError, dialogShown, feedbackError.onRetry),
+    listFocus.title
   );
-  const listFocus = useFocusTitleWhenGone(loadError === null, retryFocus.title);
   const shownLimitHelp =
     feedbackError.message === PRODUCT_LIMIT_REACHED ? limitHelp : null;
   // the person is taken to the alert of the address when it appears (not before: the list's own may replace it)
@@ -1698,7 +1714,7 @@ function ProductsScreen({
                   onRetry={handleRetryList}
                 />
               ) : (
-                // focus and blur only bubble up from the rows, to know whether the focus was on them when a failed read takes the list off
+                // focus and blur only bubble up from the rows, to know whether the focus was on them when a read takes them off
                 // biome-ignore lint/a11y/noNoninteractiveElementInteractions: not an interaction of the block itself
                 // biome-ignore lint/a11y/noStaticElementInteractions: see above
                 <div
