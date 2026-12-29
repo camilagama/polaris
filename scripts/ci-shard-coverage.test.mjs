@@ -494,7 +494,7 @@ describe("a linha de comando com um relatório solto na pasta", () => {
     shard: n,
   });
 
-  it("um shard só: o relatório solto vale como o dele e a guarda passa (o CI de 10 shards não passa por aqui)", () => {
+  it("um shard só: o relatório solto vale como o dele e a guarda passa (o CI com vários shards não passa por aqui)", () => {
     const result = run({ shards: [shard(7, ["a.e2e.ts"])] });
     expect(result.output).toContain(
       "shard-coverage: todo arquivo planejado uma vez, todo teste executado"
