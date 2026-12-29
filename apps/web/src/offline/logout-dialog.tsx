@@ -12,12 +12,17 @@ import { Block } from "@/ui/block";
 import { Button } from "@/ui/button";
 import { ResultAlert } from "@/ui/result-notice";
 import { useStepClicks } from "@/ui/use-step-clicks";
-import type { BlockedWorkspace, LogoutBlockReason } from "./logout-guard";
+import type {
+  BlockedWorkspace,
+  LogoutBlockReason,
+  LogoutUnsent,
+} from "./logout-guard";
 
 /**
  * What the person sees when logging out would lose work (plan PR59). It never
  * ends the session itself and has no "log out anyway": the ways out are to send
- * the queue (try again), to look at what the Polaris refused, to stay signed in,
+ * the queue (try again, only where some row can be sent from here), to look at
+ * what the Polaris refused, to stay signed in,
  * or to discard the queued changes on purpose, in two steps that say what
  * will be lost.
  *
@@ -42,6 +47,12 @@ const REASON_TEXT: Record<LogoutBlockReason, string> = {
     "O Polaris recusou alterações. Elas precisam de uma decisão sua antes de sair.",
   still_pending:
     "Ainda há alterações esperando na fila. Tente enviar novamente.",
+};
+
+const UNSENT_TEXT: Record<LogoutUnsent, string> = {
+  not_started:
+    "Não foi possível enviar agora. Recarregue a página e tente novamente.",
+  other_store: "Daqui não dá para enviar o que é desta loja.",
 };
 
 function sentText(sending: number, total: number): string {
@@ -135,7 +146,10 @@ export function LogoutDialog({
 
   const total = blocked.reduce((sum, item) => sum + item.total, 0);
   const sending = blocked.reduce((sum, item) => sum + item.sending, 0);
-  const needsAttention = blocked.some(
+  const sendable = blocked.filter((item) => item.unsent !== "other_store");
+  const canSend = sendable.length > 0;
+  // Pendências lists the store on screen only
+  const needsAttention = sendable.some(
     (item) => item.attention.items.length > 0
   );
 
@@ -144,7 +158,8 @@ export function LogoutDialog({
       description={
         <>
           Este aparelho guarda {countText(total, "alteração", "alterações")} que
-          o Polaris ainda não recebeu. Se você sair agora sem enviar,{" "}
+          o Polaris ainda não recebeu. Se você sair agora
+          {canSend ? " sem enviar" : ""},{" "}
           {pluralWord(total, "ela se perde", "elas se perdem")}.
         </>
       }
@@ -158,7 +173,7 @@ export function LogoutDialog({
           >
             <strong className="font-semibold">{item.label}</strong>:{" "}
             {countText(item.total, "alteração", "alterações")}.{" "}
-            {REASON_TEXT[item.reason]}
+            {item.unsent ? UNSENT_TEXT[item.unsent] : REASON_TEXT[item.reason]}
           </li>
         ))}
       </ul>
@@ -194,9 +209,11 @@ export function LogoutDialog({
         </div>
       ) : (
         <div className="grid gap-3">
-          <Button disabled={busy} onClick={onRetry} type="button">
-            Tentar enviar novamente
-          </Button>
+          {canSend ? (
+            <Button disabled={busy} onClick={onRetry} type="button">
+              Tentar enviar novamente
+            </Button>
+          ) : null}
           {needsAttention && onShowAttention ? (
             <Button
               disabled={busy}
@@ -211,7 +228,7 @@ export function LogoutDialog({
             disabled={busy}
             {...onPurpose(onCancel)}
             type="button"
-            variant="outline"
+            variant={canSend ? "outline" : "default"}
           >
             Ficar conectado
           </Button>
