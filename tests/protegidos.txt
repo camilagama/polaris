@@ -157,3 +157,4 @@ scripts/smoke-staging.test.mjs
 # --- A própria checagem ---
 scripts/check-protegidos.ts
 scripts/check-protegidos.test.mjs
+scripts/vitest-prebundle.test.mjs

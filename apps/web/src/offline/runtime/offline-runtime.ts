@@ -859,6 +859,7 @@ export class OfflineRuntime {
     }
     return {
       label: organizationId,
+      organizationId,
       outbox: stores.outbox,
       purge: async (options) => {
         await this.closeStores();
@@ -1018,6 +1019,7 @@ export class OfflineRuntime {
       label: options.stoppedRuntime
         ? item.organizationId
         : `${item.organizationId} (outra loja)`,
+      organizationId: item.organizationId,
       outbox: stores.outbox,
       purge: async (purgeOptions) => {
         await release();

@@ -196,7 +196,12 @@ export function OrganizationProvider({ children }: OrganizationProviderProps) {
   );
   const shown = load.status === "ready" ? load.current : null;
   const store = useMemo(
-    () => shown && { organizationId: shown.id, timezone: shown.timezone },
+    () =>
+      shown && {
+        name: shown.name,
+        organizationId: shown.id,
+        timezone: shown.timezone,
+      },
     [shown]
   );
   return createElement(
