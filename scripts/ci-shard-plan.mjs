@@ -20,7 +20,7 @@ import { pathToFileURL } from "node:url";
  * folder of each suite (`repoDirs`), which is what the guard `scripts/ci-shard-coverage.mjs` compares the list with.
  *
  * Usage:
- *   node scripts/ci-shard-plan.mjs --shards 10 --list offline-poc=list-offline-poc.json --list pwa=list-pwa.json
+ *   node scripts/ci-shard-plan.mjs --shards 12 --list offline-poc=list-offline-poc.json --list pwa=list-pwa.json
  *     [--durations ci/test-durations.json] [--workers <suite>=<n>] [--selection selection.json] [--out plan.json]
  *   node scripts/ci-shard-plan.mjs --filters plan.json --shard 2 --suite pwa
  *
@@ -136,8 +136,8 @@ export function workersOf(suite, lists, workers = {}) {
 }
 
 /**
- * LPT: the heaviest file first, to the shard with the least weight so far (the lowest number on a tie). `estimatedMs` of a shard is
- * its estimated wall: the sum of the weights of its files.
+ * LPT: the heaviest file first, to the shard with the least weight so far (on a tie, the one with fewer files, then the
+ * lowest number). `estimatedMs` of a shard is its estimated wall: the sum of the weights of its files.
  */
 const fileCount = (shard) =>
   Object.values(shard.files).reduce((n, list) => n + list.length, 0);
