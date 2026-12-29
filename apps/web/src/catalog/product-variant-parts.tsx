@@ -1,4 +1,5 @@
 import {
+  createContext,
   type Dispatch,
   type FocusEvent,
   type FormEvent,
@@ -7,6 +8,7 @@ import {
   type RefObject,
   type SetStateAction,
   useCallback,
+  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -20,6 +22,7 @@ import { ResultAlert } from "@/ui/result-notice";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
+import type { VariantFieldName } from "./kept-variant-fields";
 import {
   controlPressed,
   restoreCommandFocus,
@@ -28,6 +31,22 @@ import {
 /* The two sections of the variants panel that save one value per variant (the SKU and the list price) draw the
    same three things: a block with a title and a sentence, a form of one field per variant with the one button
    that saves the section, and the line that says how the save went. */
+
+/**
+ * How a send of a section ended: saved, refused, or with no answer (`said` is what the section says of it). A refusal
+ * answers no earlier send; it only takes the place of what was said of it.
+ */
+type SendEnd = "refused" | "saved" | { said: string };
+
+export type NoteSend = (
+  productId: string,
+  send: VariantFieldName,
+  end: SendEnd
+) => void;
+
+const SendNoteContext = createContext<NoteSend>(() => undefined);
+export const SendNoteScope = SendNoteContext.Provider;
+export const useNoteSend = () => useContext(SendNoteContext);
 
 /** The line over the footer of the product dialog that says, without a connection, why its buttons are off. */
 export const PRODUCT_OFFLINE_REASON_ID = "product-dialog-offline-reason";
