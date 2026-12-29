@@ -1,21 +1,15 @@
 /// <reference lib="dom" />
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
-  COMPLETE_MONTH,
   chain,
   FakeReportServer,
   kpiCards,
+  NO_LINKED_MONTH,
   openDashboard,
   placeOf,
   SIZES,
   settled,
 } from "./shared";
-
-/** The skeleton has the lines of a period with no expense linked to a sale. */
-const NO_LINKED_MONTH = {
-  ...COMPLETE_MONTH,
-  expenses: COMPLETE_MONTH.expenses.filter((expense) => !expense.linked),
-};
 
 const COSTS_TITLE = "Para onde vão os custos";
 const TOLERANCE = 1;
@@ -173,7 +167,7 @@ test.describe("o esqueleto do cartão da cadeia tem as caixas do pronto (loja co
       await page.setViewportSize(size);
       const release = await openHeld(page);
       const skeleton = await skeletonPlaces(page);
-      expect(skeleton.rows.length).toBeGreaterThanOrEqual(12);
+      expect(skeleton.rows).toHaveLength(12);
 
       const ready = await openReady(page, release);
       expectSameChain(ready, skeleton);
