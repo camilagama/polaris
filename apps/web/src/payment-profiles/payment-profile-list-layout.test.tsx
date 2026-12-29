@@ -60,13 +60,31 @@ describe("PaymentProfileList, the rows of the rules", () => {
     expect(parts.map((part) => part.textContent)).toEqual([
       "Cartão de crédito",
       "· 3x",
-      "· estabelecimento",
+      "· lojista",
     ]);
     expect(
       parts.every((part) => part.className.includes("whitespace-nowrap"))
     ).toBe(true);
-    expect(title?.textContent).toBe("Cartão de crédito · 3x · estabelecimento");
+    expect(title?.textContent).toBe("Cartão de crédito · 3x · lojista");
   });
+
+  it.each([
+    ["credit_card", "issuer", "Cartão de crédito · 3x · emissor"],
+    ["pix", null, "Pix"],
+  ] as const)(
+    "titles a %s rule with the plan %s as %s",
+    (method, installmentPlan, expected) => {
+      const { container } = draw({
+        ...PROFILE,
+        rules: PROFILE.rules.map((rule) => ({
+          ...rule,
+          installmentPlan,
+          method,
+        })),
+      });
+      expect(container.querySelector("li li p")?.textContent).toBe(expected);
+    }
+  );
 
   it("writes the term in days as a Figure, with the word beside it", () => {
     const { container } = draw(PROFILE);
