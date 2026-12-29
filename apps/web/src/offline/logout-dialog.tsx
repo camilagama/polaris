@@ -6,12 +6,17 @@ import {
   useRef,
   useState,
 } from "react";
+import { closedStorePath } from "@/lib/closed-store-path";
 import { countText, pluralWord } from "@/lib/count-text";
 import { escapeKeeps } from "@/lib/escape-keeps";
+import { SUPPORT_EMAIL } from "@/lib/support-contact";
 import { Block } from "@/ui/block";
 import { Button } from "@/ui/button";
 import { ResultAlert } from "@/ui/result-notice";
+import { TextLink } from "@/ui/text-link";
 import { useStepClicks } from "@/ui/use-step-clicks";
+import { SUBSCRIPTION_HREF } from "../app-shell/navigation-model";
+import { DEVICE_CLOSED_LINK } from "../organization/closed-store-model";
 import type {
   BlockedWorkspace,
   LogoutBlockReason,
@@ -49,11 +54,49 @@ const REASON_TEXT: Record<LogoutBlockReason, string> = {
     "Ainda há alterações esperando na fila. Tente enviar novamente.",
 };
 
+const CLOSED_TEXT =
+  "Esta loja foi encerrada: o que ficou neste aparelho não será enviado sozinho.";
+const PLAN_TEXT =
+  "Usar sem conexão faz parte do plano Pro, por isso o envio está parado.";
+
 const UNSENT_TEXT: Record<LogoutUnsent, string> = {
+  closed: CLOSED_TEXT,
+  closed_see: `${CLOSED_TEXT} Antes de descartar, veja a loja encerrada.`,
   not_started:
     "Não foi possível enviar agora. Recarregue a página e tente novamente.",
   other_store: "Daqui não dá para enviar o que é desta loja.",
+  plan: `${PLAN_TEXT} Escreva para o suporte: ${SUPPORT_EMAIL}.`,
+  plan_manager: `${PLAN_TEXT} Se você acabou de assinar, recarregue a página.`,
 };
+
+/** Where the row itself leads, for the reasons that sending again does not solve. */
+function rowLink({ organizationId, unsent }: BlockedWorkspace) {
+  if (unsent === "closed_see") {
+    return {
+      href: closedStorePath({ storeId: organizationId }),
+      text: DEVICE_CLOSED_LINK,
+    };
+  }
+  return unsent === "plan_manager"
+    ? { href: SUBSCRIPTION_HREF, text: "Ver Assinatura" }
+    : null;
+}
+
+function BlockedRow({ item }: { item: BlockedWorkspace }) {
+  const link = rowLink(item);
+  return (
+    <li className="[overflow-wrap:anywhere]">
+      <strong className="font-semibold">{item.label}</strong>:{" "}
+      {countText(item.total, "alteração", "alterações")}.{" "}
+      {item.unsent ? UNSENT_TEXT[item.unsent] : REASON_TEXT[item.reason]}
+      {link ? (
+        <TextLink className="block w-fit" href={link.href}>
+          {link.text}
+        </TextLink>
+      ) : null}
+    </li>
+  );
+}
 
 function sentText(sending: number, total: number): string {
   if (sending < total) {
@@ -146,7 +189,9 @@ export function LogoutDialog({
 
   const total = blocked.reduce((sum, item) => sum + item.total, 0);
   const sending = blocked.reduce((sum, item) => sum + item.sending, 0);
-  const sendable = blocked.filter((item) => item.unsent !== "other_store");
+  const sendable = blocked.filter(
+    (item) => item.unsent === undefined || item.unsent === "not_started"
+  );
   const canSend = sendable.length > 0;
   // Pendências lists the store on screen only
   const needsAttention = sendable.some(
@@ -167,14 +212,7 @@ export function LogoutDialog({
     >
       <ul className="m-0 grid list-none gap-1.5 p-0 text-support">
         {blocked.map((item) => (
-          <li
-            className="[overflow-wrap:anywhere]"
-            key={item.organizationId ?? item.label}
-          >
-            <strong className="font-semibold">{item.label}</strong>:{" "}
-            {countText(item.total, "alteração", "alterações")}.{" "}
-            {item.unsent ? UNSENT_TEXT[item.unsent] : REASON_TEXT[item.reason]}
-          </li>
+          <BlockedRow item={item} key={item.organizationId ?? item.label} />
         ))}
       </ul>
       {errorMessage ? (

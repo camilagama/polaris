@@ -61,10 +61,18 @@ export type LogoutBlockReason =
   | "still_pending";
 
 /**
- * Why the panel cannot say the queue was tried: `other_store` cannot be sent from the screen it is on; `not_started`
- * can, but its store did not finish opening.
+ * Why the panel cannot say the queue was tried. `not_started` can be sent from the screen it is on, but its store did
+ * not finish opening; no other one can. `other_store` belongs to a store that is not on screen, `closed` to a closed
+ * store (`closed_see` where its panel can be offered) and `plan` to a plan without offline use (`plan_manager` for
+ * whoever sees the Assinatura).
  */
-export type LogoutUnsent = "not_started" | "other_store";
+export type LogoutUnsent =
+  | "closed"
+  | "closed_see"
+  | "not_started"
+  | "other_store"
+  | "plan"
+  | "plan_manager";
 
 export interface BlockedWorkspace {
   attention: AttentionSummary;

@@ -5,7 +5,9 @@ import { Button } from "@/ui/button";
 import { ResultAlert } from "@/ui/result-notice";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { useSignedInEmail } from "../../app-shell/signed-in-email";
+import { canManageBilling } from "../../lib/billing-access";
 import { browserConnection } from "../../lib/browser-connection";
+import { isClosedStorePath } from "../../lib/closed-store-path";
 import {
   browserStorage,
   readOrganizationsCache,
@@ -16,14 +18,17 @@ import {
 } from "../../lib/current-store-context";
 import { orpcClient } from "../../lib/orpc";
 import { logoutDestination, type SignInReason } from "../../lib/sign-in-path";
-import { readClosedStores } from "../../organization/closed-stores-memory";
+import {
+  closedStoresBeside,
+  readClosedStores,
+} from "../../organization/closed-stores-memory";
 import {
   readSaleAttemptState,
   sessionStorageOrNull,
 } from "../../sales/sale-attempt-storage";
 import { peekSaleDraft } from "../../sales/sale-draft-storage";
 import { INLINE_LINK } from "../../sign-in/entry-ui";
-import type { BlockedWorkspace } from "../logout-guard";
+import type { BlockedWorkspace, LogoutUnsent } from "../logout-guard";
 import { type LeavePath, leaveAfterSignOut } from "./leave-browser";
 import {
   endsOnlySession,
@@ -113,25 +118,62 @@ function hasUnansweredSale(store: CurrentStore | null): boolean {
  * The rows of the panel by the name of each store, from what the device already holds (the store on screen, the
  * stores listed last and the closed ones). A store with no name here is never told by its identifier. Only the
  * store on screen can be sent from here: every other row is marked as such, all of them with no store on screen.
+ * A closed store, and a plan that stopped the send, are said as such: reloading changes neither.
  */
 function namedByStore(
   blocked: readonly BlockedWorkspace[],
-  current: CurrentStore | null
+  current: CurrentStore | null,
+  runtime: OfflineRuntime | null
 ): BlockedWorkspace[] {
   const storage = browserStorage();
-  const remembered = [
-    ...readOrganizationsCache(storage),
-    ...readClosedStores(storage),
-  ];
+  const listed = readOrganizationsCache(storage);
+  const closed = readClosedStores(storage);
+  const remembered = [...listed, ...closed];
+  // a closure the list of active stores contradicts is old news: the store was reopened
+  const stillClosed = closedStoresBeside(
+    closed,
+    listed.map(({ id }) => id)
+  );
+  const offerClosedPanel =
+    browserConnection.isOnline() &&
+    !isClosedStorePath(window.location.pathname);
+
+  const reasonKnown = (
+    organizationId: string,
+    unsent: LogoutUnsent | undefined
+  ): LogoutUnsent | undefined => {
+    const barrier = runtime?.sendBarrier(organizationId);
+    if (
+      barrier === "closed" ||
+      stillClosed.some(({ id }) => id === organizationId)
+    ) {
+      return offerClosedPanel ? "closed_see" : "closed";
+    }
+    // only a send that did not start is the plan's doing: offline and refused rows keep saying so
+    if (barrier === "plan" && unsent === "not_started" && current) {
+      return canManageBilling(current.billingSelfService, current.role)
+        ? "plan_manager"
+        : "plan";
+    }
+    return unsent;
+  };
+
   return blocked.map((item) => {
     const { organizationId } = item;
     if (organizationId === undefined) {
       return item;
     }
     if (organizationId === current?.organizationId) {
-      return { ...item, label: current.name };
+      return {
+        ...item,
+        label: current.name,
+        unsent: reasonKnown(organizationId, item.unsent),
+      };
     }
-    const other = { ...item, unsent: "other_store" as const };
+    const other = {
+      ...item,
+      unsent: reasonKnown(organizationId, "other_store"),
+    };
     const name = remembered.find(({ id }) => id === organizationId)?.name;
     if (name === undefined) {
       return { ...other, label: "Outra loja" };
@@ -202,7 +244,7 @@ export function useLogout(
       try {
         const result = await action(deps);
         if (result.status === "blocked") {
-          setBlocked(namedByStore(result.blocked, store));
+          setBlocked(namedByStore(result.blocked, store, runtime));
         } else if (result.status === "held") {
           setBlocked({
             // the queue is checked again, the sale is not asked about again

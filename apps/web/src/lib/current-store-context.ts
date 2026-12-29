@@ -1,8 +1,11 @@
 import { createContext } from "react";
 
 export interface CurrentStore {
+  /** With `role`, whether "Sair" may point at the Assinatura. */
+  billingSelfService: boolean;
   name: string;
   organizationId: string;
+  role: string;
   timezone: string | null;
 }
 

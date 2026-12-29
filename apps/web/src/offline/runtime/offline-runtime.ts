@@ -851,6 +851,20 @@ export class OfflineRuntime {
     }
   }
 
+  /**
+   * What keeps a store's queue from leaving however often the page reloads, from what this runtime already heard
+   * (nothing is asked): the store was closed, or its plan has no offline use.
+   */
+  sendBarrier(organizationId: string): "closed" | "plan" | null {
+    if (this.closedOrganizations.has(organizationId)) {
+      return "closed";
+    }
+    return this.organizationId === organizationId &&
+      this.snapshot.reason === PLAN_REFUSED_REASON
+      ? "plan"
+      : null;
+  }
+
   /** This organization's part of a logout (ADR 0039). */
   logoutWorkspace(): LogoutWorkspace | null {
     const { namespace, organizationId, stores } = this;
