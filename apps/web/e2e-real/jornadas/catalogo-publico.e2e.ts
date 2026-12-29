@@ -11,6 +11,8 @@ const LEADING_HYPHENS = /^-+/;
 const WORD_START = /(^|-)([a-z])/g;
 const PLAN_NOTICE = "Plano sem catálogo público.";
 const PLAN_NOTICE_TEXT = /^Plano sem catálogo público\./;
+// the switch of a product reads its line first, then why it is off
+const UNPRICED_PLAN_SWITCH_TEXT = /^Sem preço Plano sem catálogo público\./;
 const NOT_INCLUDED =
   "O catálogo público não está incluído no plano atual. Seus dados ficam guardados e voltam a valer quando o plano incluir.";
 const RESERVED = "Este endereço é reservado. Escolha outro.";
@@ -261,7 +263,7 @@ test("catálogo público: loja Free não configura, a tela avisa, o servidor rec
   const choose = productSwitch(page, `Chapéu ${journey.name}`);
   await expect(choose).toHaveAttribute("aria-disabled", "true");
   await expect(choose).not.toHaveAttribute("disabled");
-  await expect(choose).toHaveAccessibleDescription(PLAN_NOTICE_TEXT);
+  await expect(choose).toHaveAccessibleDescription(UNPRICED_PLAN_SWITCH_TEXT);
 
   // the Worker does not trust the screen: the same save and the same choice by the command are refused
   const refused = { code: "CONFLICT", reason: "entitlement_denied" };
