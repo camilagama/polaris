@@ -58,15 +58,15 @@ const RETRY = "Tentar enviar novamente";
 const STAY = "Ficar conectado";
 const ATTENTION = "Ver Pendências";
 
-function leaseFor(organizationId: string) {
+function leaseFor(organizationId: string, now: Date = NOW) {
   return signOfflineLease(
     buildOfflineLeaseClaims({
       capabilities: ["sale:create"],
       deviceId: DEVICE,
       epoch: 0,
-      expiresAt: new Date(NOW.getTime() + 24 * 3_600_000),
+      expiresAt: new Date(now.getTime() + 24 * 3_600_000),
       grantId: "0199c2d0-0000-7000-8000-000000000900",
-      issuedAt: new Date(NOW.getTime() - 3_600_000),
+      issuedAt: new Date(now.getTime() - 3_600_000),
       organizationId,
       userId: USER,
     }),
@@ -82,6 +82,8 @@ interface BrowserState {
   online: boolean;
   /** The first download never ends: the start stays "starting" with the stores open. */
   stillDownloading: boolean;
+  /** Time gone by since `NOW`, for the runtime and the leases it gets. */
+  laterMs: number;
 }
 
 /** A browser with the real runtime over it: what is kept survives a new page (`make`). */
@@ -91,11 +93,13 @@ function browser() {
   const server = new FakeCatalogServer();
   const state: BrowserState = {
     answers: false,
+    laterMs: 0,
     leaseFails: false,
     online: true,
     stillDownloading: false,
   };
   const sent: string[] = [];
+  const now = () => new Date(NOW.getTime() + state.laterMs);
   const api: RuntimeApi = {
     deviceIsMine: () => Promise.resolve(true),
     issueLease: async (_deviceId, organizationId) => {
@@ -105,8 +109,8 @@ function browser() {
         });
       }
       return {
-        expiresAt: new Date(NOW.getTime() + 24 * 3_600_000).toISOString(),
-        lease: await leaseFor(organizationId),
+        expiresAt: new Date(now().getTime() + 24 * 3_600_000).toISOString(),
+        lease: await leaseFor(organizationId, now()),
       };
     },
     push:
@@ -176,7 +180,7 @@ function browser() {
           organizationId,
           userId,
         }),
-      now: () => NOW,
+      now,
       openDataChannel: () => ({
         close: () => undefined,
         post: () => undefined,
@@ -435,6 +439,35 @@ describe("Sair quando o envio da loja da tela nem começa", () => {
     expect(rows()).toEqual([`Mercearia da Ana: 1 alteração. ${NOT_STARTED}`]);
     expect(button(RETRY)).not.toBeNull();
     expect(w.sent).toEqual([]);
+  });
+
+  it("com o acesso sem conexão vencido, o Sair ainda renova e envia a fila", async () => {
+    const w = browser();
+    const first = w.make();
+    await first.start(A);
+    await w.queue(A, 1);
+    await first.stop();
+    w.state.laterMs = 25 * 3_600_000;
+    w.state.leaseFails = true;
+    const runtime = w.make();
+    await runtime.start(A);
+    expect(runtime.getSnapshot().phase).toBe("expired");
+    mocks.runtime = runtime;
+    w.state.leaseFails = false;
+    w.state.answers = true;
+    const assign = vi
+      .spyOn(window.location, "assign")
+      .mockImplementation(() => undefined);
+
+    render(
+      <CurrentStoreContext.Provider value={SCREEN_STORE}>
+        <LogoutControl />
+      </CurrentStoreContext.Provider>
+    );
+    await userEvent.setup().click(screen.getByRole("button", { name: "Sair" }));
+
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/"));
+    expect(w.sent).toEqual([A]);
   });
 
   it("sem conexão, fica o texto de sem conexão", async () => {

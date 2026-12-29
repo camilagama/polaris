@@ -53,7 +53,7 @@ export class SendNotStartedError extends Error {
 }
 
 export type LogoutBlockReason =
-  /** The sync could not reach the server. */
+  /** The sync could not reach the server, or was never started (`unsent`). */
   | "offline"
   /** The server refused something: it needs a person (see the attention panel). */
   | "refused"
