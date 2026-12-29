@@ -94,7 +94,7 @@ async function openStockPanel(
   await page
     .getByRole("button", {
       exact: true,
-      name: `${verb} estoque de ${productName}, Variante padrão`,
+      name: `${verb} estoque de ${productName}`,
     })
     .click();
 }
@@ -160,7 +160,8 @@ test("estoque: entrada com custo, saída maior que o saldo recusada e saldo inta
   await page.goto("/inventory");
   await page
     .getByRole("button", {
-      name: `Dar entrada no estoque de ${product.productName}, Variante padrão`,
+      exact: true,
+      name: `Dar entrada no estoque de ${product.productName}`,
     })
     .click();
   await page.getByLabel("Quantidade recebida").fill("10");
@@ -184,7 +185,8 @@ test("estoque: entrada com custo, saída maior que o saldo recusada e saldo inta
   await page.getByRole("button", { name: CLOSE_BUTTON }).click();
   await page
     .getByRole("button", {
-      name: `Baixar estoque de ${product.productName}, Variante padrão`,
+      exact: true,
+      name: `Baixar estoque de ${product.productName}`,
     })
     .click();
   await page.getByLabel("Quantidade a baixar").fill("11");
@@ -274,20 +276,20 @@ test("estoque: informar custo do item com saldo muda a linha, a faixa e o Iníci
   await expect(strip).toHaveText("3 sem custo");
   const informCandle = page.getByRole("button", {
     exact: true,
-    name: `Informar custo de ${candle.productName}, Variante padrão`,
+    name: `Informar custo de ${candle.productName}`,
   });
   await expect(informCandle).toBeVisible();
   await expect(
     page.getByRole("button", {
       exact: true,
-      name: `Informar custo de ${soap.productName}, Variante padrão`,
+      name: `Informar custo de ${soap.productName}`,
     })
   ).toBeVisible();
   // no units: the way to a cost is the entry, which asks for it
   await expect(
     page.getByRole("button", {
       exact: true,
-      name: `Dar entrada no estoque de ${towel.productName}, Variante padrão`,
+      name: `Dar entrada no estoque de ${towel.productName}`,
     })
   ).toBeVisible();
   await expect(
@@ -329,7 +331,7 @@ test("estoque: informar custo do item com saldo muda a linha, a faixa e o Iníci
   await expect(
     candleRow.getByRole("button", {
       exact: true,
-      name: `Contar estoque de ${candle.productName}, Variante padrão`,
+      name: `Contar estoque de ${candle.productName}`,
     })
   ).toBeVisible();
   await expect(strip).toHaveText("2 sem custo");
@@ -370,7 +372,8 @@ test("estoque: o custo médio aparece ao centavo na mensagem, na linha e na Vend
   await page.goto("/inventory");
   await page
     .getByRole("button", {
-      name: `Receber estoque de ${product.productName}, Variante padrão`,
+      exact: true,
+      name: `Receber estoque de ${product.productName}`,
     })
     .click();
   await page.getByLabel("Quantidade recebida").fill("5");

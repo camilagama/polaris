@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 
-const MUG_LINK = /^Caneca esmaltada, Variante padrão\. Abrir o produto$/;
+const MUG_LINK = /^Caneca esmaltada\. Abrir o produto$/;
 const SEE_STOCK = /^Ver estoque$/;
 
 /** The rows of the list of the stock screen. */

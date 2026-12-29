@@ -106,7 +106,7 @@ import {
   STOCK_NO_VARIANTS_TITLE,
 } from "./stock-list-model";
 import { RowActions, triggerId } from "./stock-row-actions";
-import { type StockTarget, stockTarget } from "./stock-target";
+import { itemName, type StockTarget, stockTarget } from "./stock-target";
 import { useStockAttention } from "./use-stock-attention";
 import { readStockEntryRequest } from "./stock-entry-link";
 import { useStockEntryLink } from "./use-stock-entry-link";
@@ -288,7 +288,7 @@ function StockItem({
             >
               {canOpenProduct && !rowLocked ? (
                 <TextLink
-                  aria-label={`${row.productName}, ${row.variantText}. Abrir o produto`}
+                  aria-label={`${itemName(row, ", ")}. Abrir o produto`}
                   className="no-underline"
                   href={row.productHref}
                 >
@@ -302,18 +302,19 @@ function StockItem({
               ) : null}
             </p>
             {/* "SKU <code>" is one box: a code that does not fit moves to the next line whole instead of breaking at its hyphen, and only a code wider than the line itself breaks inside */}
-            <p className={cn(SUPPORT_CLASS, "[overflow-wrap:anywhere]")}>
-              {row.variantText}
-              {row.skuText ? (
-                <>
-                  {" "}
-                  ·{" "}
-                  <span className="inline-block max-w-full">
-                    SKU <span className="font-mono">{row.skuText}</span>
-                  </span>
-                </>
-              ) : null}
-            </p>
+            {row.variantText || row.skuText ? (
+              <p className={cn(SUPPORT_CLASS, "[overflow-wrap:anywhere]")}>
+                {row.variantText}
+                {row.skuText ? (
+                  <>
+                    {row.variantText ? " · " : null}
+                    <span className="inline-block max-w-full">
+                      SKU <span className="font-mono">{row.skuText}</span>
+                    </span>
+                  </>
+                ) : null}
+              </p>
+            ) : null}
           </div>
         </div>
         <dl className="grid @max-[15.999rem]:grid-cols-1 grid-cols-2 gap-x-3 gap-y-2 text-support">

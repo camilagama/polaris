@@ -192,7 +192,7 @@ const successShown = () => screen.queryByText(RECEIVED) !== null;
 async function typeReceipt(open = "Receber estoque de") {
   const view = render(page());
   await screen.findByText("Camiseta");
-  press(`${open} Camiseta, Variante padrão`);
+  press(`${open} Camiseta`);
   type("Quantidade recebida", "8");
   type(COST_LABEL, "12,50");
   return view;

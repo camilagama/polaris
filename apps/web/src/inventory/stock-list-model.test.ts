@@ -454,7 +454,7 @@ describe("stockRows", () => {
     expect(row).toMatchObject({
       archived: true,
       skuText: null,
-      variantText: "Variante padrão",
+      variantText: null,
     });
   });
 

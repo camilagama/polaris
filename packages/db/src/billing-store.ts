@@ -106,7 +106,11 @@ interface ProcessedBillingEvent {
 }
 
 /** A processed event; a failed one carries the attempt's number, counted under the row's lock. */
-type CountedBillingEvent = ProcessedBillingEvent & { attempts?: number };
+type CountedBillingEvent = ProcessedBillingEvent & {
+  attempts?: number;
+  /** Set only by the attempt that exhausts the limit with no store. */
+  givenUp?: { factType: BillingFact["type"]; provider: string };
+};
 
 /**
  * Whether a failed event is only waiting for `attachProvider` to link its subscription: no store claims it yet and
@@ -1970,11 +1974,15 @@ async function processInTransaction(
   // A fact no subscription claims yet waits for the link (the retry pass); the one
   // that is still unclaimed at its last attempt is an incident too: a provider
   // reference that never matches is a field mapped wrong, not a delay (ADR 0087).
-  const failUnresolved = async () => {
-    if (attempts === MAX_BILLING_EVENT_ATTEMPTS) {
-      await recordIncident("reference_unresolved");
+  const failUnresolved = async (): Promise<CountedBillingEvent> => {
+    if (attempts !== MAX_BILLING_EVENT_ATTEMPTS) {
+      return await fail("unknown_organization", null);
     }
-    return await fail("unknown_organization", null);
+    await recordIncident("reference_unresolved");
+    return {
+      ...(await fail("unknown_organization", null)),
+      givenUp: { factType: fact.type, provider: event.provider },
+    };
   };
   const organizationId = await resolveOrganization(client, event);
   if (!organizationId) {
@@ -2961,9 +2969,19 @@ export function createBillingStore(
     now: Date
   ): Promise<CountedBillingEvent> => {
     try {
-      return await inTransaction(pool, (client) =>
+      const processed = await inTransaction(pool, (client) =>
         processInTransaction(client, eventId, now)
       );
+      if (processed.givenUp) {
+        // after the commit: an attempt that is rolled back gave nothing up
+        logger.error("billing_webhook_unresolved_given_up", {
+          ...processed.givenUp,
+          attempt: processed.attempts,
+          eventId,
+          reason: "attempts_exhausted",
+        });
+      }
+      return processed;
     } catch (error: unknown) {
       // the work was rolled back: record the failure on its own so a retry sees it
       await inTransaction(pool, async (client) => {
@@ -3293,10 +3311,11 @@ export function createBillingStore(
       });
     },
     async processEvent(eventId, now = new Date()) {
-      const { attempts: _attempts, ...processed } = await processCounted(
-        eventId,
-        now
-      );
+      const {
+        attempts: _attempts,
+        givenUp: _givenUp,
+        ...processed
+      } = await processCounted(eventId, now);
       return processed;
     },
     async checkoutDiscarded(organizationId, link) {

@@ -1608,7 +1608,7 @@ test.describe("loja sem venda: o checklist (AC-22, AC-23)", () => {
     await expect(
       page.getByRole("button", {
         exact: true,
-        name: "Dar entrada no estoque de Produto 1, Variante padrão",
+        name: "Dar entrada no estoque de Produto 1",
       })
     ).toBeEnabled();
     // limit 50 is the list's own read: the count of the strip above it asks the same filter with limit 100

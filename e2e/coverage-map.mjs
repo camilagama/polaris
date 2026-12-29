@@ -1023,6 +1023,11 @@ export const SPEC_SCREENS = {
   "apps/web/e2e/goals.e2e.ts": ["inventory", "dashboard"],
   "apps/web/e2e/historico-mais-itens.e2e.ts": ["sale-history", "inventory"],
   "apps/web/e2e/historico-reflow.e2e.ts": ["sale-history", "inventory"],
+  "apps/web/e2e/historico-voltar-do-navegador.e2e.ts": [
+    "home",
+    "customers",
+    "sale-history",
+  ],
   "apps/web/e2e/history-period-total.e2e.ts": ["sale-history"],
   "apps/web/e2e/history-period.e2e.ts": ["sale-history"],
   "apps/web/e2e/history-total.e2e.ts": ["sale-history"],
