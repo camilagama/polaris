@@ -742,7 +742,8 @@ function ProductsScreen({
   const savedProductRef = useRef<ProductReadModel | null>(null);
   // the list has the product of the dialog, as of the last render: an answer reads it after its awaits
   const isListedRef = useRef<boolean>(false);
-  // until a later save of the same product is answered, leaving the list must not say it was not saved
+  // until a later save of the same product succeeds or the form is thrown away, leaving the list must not say that
+  // what was sent was not saved
   const unansweredRef = useRef<UnansweredSend | null>(returned.unanswered);
   const {
     baseRef: editBaseRef,
@@ -1205,6 +1206,8 @@ function ProductsScreen({
     // a new product's "Cancelar" leaves the variants typed for the product being edited
     if (dialogProductId !== null) {
       setVariantsDraft(null);
+      // what is typed from here on was not sent
+      unansweredRef.current = unlessOf(unansweredRef.current, dialogProductId);
     }
     setDialogOpen(false);
     setError(null);

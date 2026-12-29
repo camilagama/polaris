@@ -151,7 +151,6 @@ const listWithout = (gone: ProductReadModel) =>
   act(() =>
     listing.setProducts([jacket, shirt].filter((item) => item.id !== gone.id))
   );
-const listBoth = () => act(() => listing.setProducts([jacket, shirt]));
 
 const closeByEsc = async (user: User) => {
   await user.keyboard("{Escape}");
@@ -264,6 +263,22 @@ describe("sem envio pendente de resposta, o aviso da saída é o de hoje", () =>
     await screen.findByText(unsaved("Casaco"));
   });
 
+  it("'Cancelar' descarta o que foi enviado: o que se digita depois conta como não salvo", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await open(user, "Jaqueta");
+    await typeName(user, "Casaco");
+    await sendWithoutAnswer(user);
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await open(user, "Jaqueta");
+    await typeName(user, "Blusa");
+
+    listWithout(jacket);
+
+    await screen.findByText(unsaved("Jaqueta"));
+  });
+
   it("o envio sem resposta de um produto não vale para outro", async () => {
     const user = userEvent.setup();
     renderPage();
@@ -277,6 +292,5 @@ describe("sem envio pendente de resposta, o aviso da saída é o de hoje", () =>
     listWithout(shirt);
 
     await screen.findByText(unsaved("Camisa"));
-    listBoth();
   });
 });
