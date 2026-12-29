@@ -54,8 +54,8 @@ interface ImportResultStepProps {
 
 /**
  * Step 4: what entered, what did not and what already existed, said once in a status the screen reader reads; the
- * rows that did not enter, with the reason, and the CSV of them to fix and send again (written by the export's
- * writer, so a cell of the file never runs as a formula).
+ * rows that did not enter, with the reason, and the CSV of them to fix and send again (a cell that starts like a
+ * formula gets an apostrophe, as in the data export).
  */
 export function ImportResultStep({
   bodyRef,

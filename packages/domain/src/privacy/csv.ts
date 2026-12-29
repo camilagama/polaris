@@ -5,7 +5,8 @@
  * return) is written with a leading apostrophe, so opening an export never runs something a
  * customer typed into a name or a note. The JSON export keeps every value exactly as it is.
  * The data export is separated by comma. The files of the imports are separated by semicolon: a spreadsheet
- * splits the columns by the list separator of the system, which in Portuguese is not the comma.
+ * splits the columns by the list separator of the system, which in Portuguese is not the comma. The apostrophe
+ * protects a file split by its own separator: quotes only hold a cell together at the start of a field.
  */
 
 const FORMULA_START = /^[=+\-@\t\r]/;
@@ -33,7 +34,6 @@ function separatedCell(value: unknown, separator: CsvSeparator): string {
   if (isText && FORMULA_START.test(text) && !PLAIN_NUMBER.test(text)) {
     text = `'${text}`;
   }
-  // a comma is quoted whatever the separator: a spreadsheet that splits by comma does not cut the cell
   const needsQuotes = NEEDS_QUOTES.test(text) || text.includes(separator);
   return needsQuotes ? `"${text.replaceAll('"', '""')}"` : text;
 }
