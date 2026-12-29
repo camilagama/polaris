@@ -3,6 +3,7 @@ import ShoppingBagIcon from "lucide-react/dist/esm/icons/shopping-bag";
 import WalletIcon from "lucide-react/dist/esm/icons/wallet";
 import { LinkButton } from "@/ui/link-button";
 import { EMPTY_TITLE_MAX, EmptyState } from "@/ui/empty-state";
+import { NEW_EXPENSE_ADDRESS } from "../expenses/expense-month-link";
 
 const RESULT_ICONS = [ShoppingBagIcon, WalletIcon, ChartColumnIcon];
 
@@ -36,7 +37,7 @@ export function EmptyResult({ canCreateExpense, period }: EmptyResultProps) {
     <EmptyState afterRead icon={RESULT_ICONS} support={support} title={title}>
       <LinkButton href="/sales">Nova venda</LinkButton>
       {canCreateExpense ? (
-        <LinkButton href="/expenses" variant="outline">
+        <LinkButton href={NEW_EXPENSE_ADDRESS} variant="outline">
           Nova despesa
         </LinkButton>
       ) : null}
