@@ -36,6 +36,9 @@ export default defineConfig({
     // left behind. The seed is printed on every run; replay a failure with
     // `bun run test --sequence.seed=<seed>`.
     sequence: { shuffle: { files: true, tests: true } },
+    // In a run, Vitest's default leaves one CPU free: 3 workers on the 4 vCPU CI runner. On a developer's machine the
+    // default stays. Set here, it reaches every project, the file ones included.
+    ...(process.env.CI ? { maxWorkers: 4 } : {}),
     projects: [
       {
         extends: true,
