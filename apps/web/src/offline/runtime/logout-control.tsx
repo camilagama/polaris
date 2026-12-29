@@ -111,7 +111,8 @@ function hasUnansweredSale(store: CurrentStore | null): boolean {
 
 /**
  * The rows of the panel by the name of each store, from what the device already holds (the store on screen, the
- * stores listed last and the closed ones). A store with no name here is never told by its identifier.
+ * stores listed last and the closed ones). A store with no name here is never told by its identifier. Only the
+ * store on screen can be sent from here: every other row is marked as such, all of them with no store on screen.
  */
 function namedByStore(
   blocked: readonly BlockedWorkspace[],
@@ -130,12 +131,13 @@ function namedByStore(
     if (organizationId === current?.organizationId) {
       return { ...item, label: current.name };
     }
+    const other = { ...item, unsent: "other_store" as const };
     const name = remembered.find(({ id }) => id === organizationId)?.name;
     if (name === undefined) {
-      return { ...item, label: "Outra loja" };
+      return { ...other, label: "Outra loja" };
     }
     // with no store on screen, there is none for this one to be other than
-    return { ...item, label: current ? `${name} (outra loja)` : name };
+    return { ...other, label: current ? `${name} (outra loja)` : name };
   });
 }
 

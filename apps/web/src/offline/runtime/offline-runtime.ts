@@ -21,7 +21,7 @@ import {
   pullLocalChanges,
 } from "../bootstrap";
 import { restorePendingCustomers } from "../customer-create";
-import type { LogoutWorkspace } from "../logout-guard";
+import { type LogoutWorkspace, SendNotStartedError } from "../logout-guard";
 import type { LocalNamespace, NamespaceKey } from "../namespace";
 import type { OutboxCommand } from "../outbox/command";
 import type { Outbox } from "../outbox/outbox";
@@ -869,8 +869,21 @@ export class OfflineRuntime {
         this.forgetSessionCopy();
         this.set({ ...this.snapshot, counts: EMPTY_COUNTS, phase: "off" });
       },
-      trySync: () => this.trySend(),
+      // stores open before the start is over, and a send asked then returns without leaving
+      trySync: () => {
+        const { phase } = this.snapshot;
+        return phase === "ready" || phase === "expired"
+          ? this.trySend()
+          : this.sendNotStarted();
+      },
     };
+  }
+
+  /** A send that cannot begin: with no network it is `offline`, as any other (ADR 0039). */
+  private sendNotStarted(): Promise<never> {
+    return Promise.reject(
+      this.mayTry() ? new SendNotStartedError() : new Error("offline")
+    );
   }
 
   /**
@@ -1041,7 +1054,7 @@ export class OfflineRuntime {
             },
           }
         : {}),
-      trySync: () => Promise.reject(new Error("switch_organization")),
+      trySync: () => this.sendNotStarted(),
     };
   }
 

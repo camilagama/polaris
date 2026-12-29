@@ -6,6 +6,7 @@ import { Figure } from "@/ui/figure";
 import { Progress } from "@/ui/progress";
 import { ResultAlert } from "@/ui/result-notice";
 import { SUPPORT_CLASS } from "@/ui/title-class";
+import { useStepClicks } from "@/ui/use-step-clicks";
 import type { ImportRun } from "../product-import-send";
 import { summarizeImport } from "../product-import-send";
 import { IMPORT_OFFLINE_ID, StepFrame } from "./import-frame";
@@ -77,12 +78,14 @@ function RunFooter({
   skip,
   stopping,
 }: RunFooterProps) {
+  // the stop button comes to stand where "Continuar de onde parou" or "Pular a linha" was
+  const { changingStep, onPurpose } = useStepClicks();
   if (pause === null && resumeAt !== null) {
     return (
       <Button
         aria-disabled={stopping || undefined}
         className={STOP_BUTTON_WIDTH}
-        onClick={stopping ? undefined : onStop}
+        {...(stopping ? undefined : onPurpose(onStop))}
         size="xl"
         type="button"
         variant="outline"
@@ -96,7 +99,7 @@ function RunFooter({
       <Button
         aria-disabled={stopping || undefined}
         className={STOP_BUTTON_WIDTH}
-        onClick={stopping ? undefined : onStop}
+        {...(stopping ? undefined : onPurpose(onStop))}
         size="xl"
         type="button"
         variant="outline"
@@ -115,7 +118,7 @@ function RunFooter({
         <Button
           aria-describedby={describedByIds(reason, SKIP_HELP_ID)}
           aria-disabled={offline || undefined}
-          onClick={offline ? undefined : onSkip}
+          {...(offline ? undefined : changingStep(onSkip))}
           size="xl"
           type="button"
           variant="outline"
@@ -126,7 +129,7 @@ function RunFooter({
       <Button
         aria-describedby={reason}
         aria-disabled={offline || undefined}
-        onClick={offline ? undefined : onContinue}
+        {...(offline ? undefined : changingStep(onContinue))}
         size="xl"
         type="button"
       >
