@@ -108,11 +108,11 @@ describe("the queue of this device (AC-3)", () => {
       blocks: true,
       lines: [
         "Este aparelho guarda 3 alterações que o Polaris ainda não recebeu. Envie antes de encerrar.",
-        "Este aparelho tem 2 registros recusados. Resolva em Precisa de ação antes de encerrar.",
+        "Este aparelho tem 2 registros recusados. Resolva em Pendências antes de encerrar.",
       ],
     });
     expect(queueNotice(queueOf(0, 0, 1)).lines).toEqual([
-      "Este aparelho tem 1 registro recusado. Resolva em Precisa de ação antes de encerrar.",
+      "Este aparelho tem 1 registro recusado. Resolva em Pendências antes de encerrar.",
     ]);
   });
 

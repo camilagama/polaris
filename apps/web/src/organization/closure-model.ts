@@ -124,7 +124,7 @@ export function queueNotice(queue: QueueState): QueueNotice {
   }
   if (rejected > 0) {
     lines.push(
-      `Este aparelho tem ${quantityText(rejected, "registro recusado", "registros recusados")}. Resolva em Precisa de ação antes de encerrar.`
+      `Este aparelho tem ${quantityText(rejected, "registro recusado", "registros recusados")}. Resolva em Pendências antes de encerrar.`
     );
   }
   return { blocks: lines.length > 0, lines };

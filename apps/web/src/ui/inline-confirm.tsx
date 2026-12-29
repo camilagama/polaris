@@ -20,6 +20,11 @@ interface InlineConfirmProps {
     React.ComponentProps<typeof Button>,
     "children" | "onClick" | "type" | "variant"
   >;
+  /**
+   * `false` when the screen draws again a box that was already open (its list left and came back): nobody asked for it
+   * now, so the focus stays where it is. Read once, when the box is drawn.
+   */
+  focusOnMount?: boolean;
   /** "Manter <object>": what is left as it is. */
   keepLabel: string;
   /** What the box names, as in "Confirmar <action> de <object>". */
@@ -47,6 +52,7 @@ function InlineConfirm({
   className,
   confirmLabel,
   confirmProps,
+  focusOnMount = true,
   keepLabel,
   object,
   onConfirm,
@@ -55,11 +61,17 @@ function InlineConfirm({
 }: InlineConfirmProps) {
   const phraseId = useId();
   const boxRef = useRef<HTMLDivElement>(null);
+  const entersOnMount = useRef(focusOnMount);
+  const drawnAgainBusy = useRef(busy && !focusOnMount);
   useEffect(() => {
-    focusLater(() => boxRef.current?.focus());
+    if (entersOnMount.current) {
+      focusLater(() => boxRef.current?.focus());
+    }
   }, []);
   useEffect(() => {
-    if (busy) {
+    if (!busy) {
+      drawnAgainBusy.current = false;
+    } else if (!drawnAgainBusy.current) {
       boxRef.current?.focus();
     }
   }, [busy]);

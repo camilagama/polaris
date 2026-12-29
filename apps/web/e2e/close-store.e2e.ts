@@ -433,7 +433,7 @@ test("com trabalho guardado neste aparelho o botão fica desligado mesmo com o n
   await openButton(page).click();
   await nameField(page).fill("Loja do teste");
   await expect(dialog(page)).toContainText(
-    "Este aparelho tem 1 registro recusado. Resolva em Precisa de ação antes de encerrar.",
+    "Este aparelho tem 1 registro recusado. Resolva em Pendências antes de encerrar.",
     { timeout: 20_000 }
   );
   await expect(confirmButton(page)).toBeDisabled();
