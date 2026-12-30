@@ -97,7 +97,6 @@ export function ScreenTitle({
     base = `${base} sr-only`;
   }
   const merged = className ? `${base} ${className}` : base;
-  // the slot is what the panel of the tab looks for to draw the ring that this title cannot show (`ui/tabs.tsx`)
   const title = inTab ? (
     <h2
       className={merged}

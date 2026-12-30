@@ -4,11 +4,7 @@ import { expect, test } from "@playwright/test";
 import { activateByKeyboard, expectFocusRing } from "./focus-ring";
 import { serveHealth, WORKER_MARK } from "./worker-mark";
 
-/**
- * The ring of a title that a tab hides (DESIGN.md "Foco que o código move"): when "Tentar novamente" goes away and the
- * code takes the focus to the title that only a screen reader sees, the panel of the open tab draws the outline it
- * already draws for Tab. The real route, with the API answered by the test.
- */
+/** The real route with the API answered by the test: the read has to fail for "Tentar novamente" to exist. */
 const ORGANIZATION = {
   id: "0199c2d0-0000-7000-8000-00000000a001",
   name: "Loja do teste",
@@ -81,15 +77,12 @@ const PLAN = {
 };
 
 interface Screen {
-  /** The read that fails until the person tries again, and what it then answers. */
   answer: unknown;
-  /** The name of the hidden title and of the tab that hides it. */
+  /** The hidden title, its tab and the panel all carry it. */
   name: string;
   path: string;
   procedure: string;
-  /** What shows once the read came back. */
   ready: (page: Page) => Locator;
-  tab: string;
 }
 
 const PRODUCTS: Screen = {
@@ -98,7 +91,6 @@ const PRODUCTS: Screen = {
   path: "/products",
   procedure: "product/list",
   ready: (page) => page.getByText("Camiseta do teste"),
-  tab: "Produtos",
 };
 const CATEGORIES: Screen = {
   answer: { categories: [CATEGORY] },
@@ -106,7 +98,6 @@ const CATEGORIES: Screen = {
   path: "/products?aba=categorias",
   procedure: "category/list",
   ready: (page) => page.getByText("Camisetas"),
-  tab: "Categorias",
 };
 const PAYMENT_PROFILES: Screen = {
   answer: { profiles: [] },
@@ -114,7 +105,6 @@ const PAYMENT_PROFILES: Screen = {
   path: "/configuracoes?aba=formas-de-receber",
   procedure: "paymentProfile/list",
   ready: (page) => page.getByText("Nenhuma forma de receber cadastrada"),
-  tab: "Formas de receber",
 };
 const STOCK_ALERT: Screen = {
   answer: { lowStockThreshold: 3 },
@@ -122,7 +112,6 @@ const STOCK_ALERT: Screen = {
   path: "/configuracoes?aba=estoque",
   procedure: "stockSettings/get",
   ready: (page) => page.getByLabel("Avisar quando restarem até"),
-  tab: "Estoque",
 };
 const SUBSCRIPTION: Screen = {
   answer: PLAN,
@@ -130,10 +119,8 @@ const SUBSCRIPTION: Screen = {
   path: "/configuracoes?aba=assinatura",
   procedure: "billing/readPlan",
   ready: (page) => page.locator("#subscription-plan-title"),
-  tab: "Assinatura",
 };
 
-/** Opens the screen with its read failing, and waits for "Tentar novamente"; `recover` makes the next read answer. */
 async function openFailing(page: Page, screen: Screen) {
   const server: { up: boolean } = { up: false };
   await page.clock.setFixedTime(NOW);
@@ -183,9 +170,9 @@ async function openFailing(page: Page, screen: Screen) {
 const titleOf = (page: Page, screen: Screen) =>
   page.getByRole("heading", { exact: true, level: 2, name: screen.name });
 const tabOf = (page: Page, screen: Screen) =>
-  page.getByRole("tab", { exact: true, name: screen.tab });
+  page.getByRole("tab", { exact: true, name: screen.name });
 const panelOf = (page: Page, screen: Screen) =>
-  page.getByRole("tabpanel", { exact: true, name: screen.tab });
+  page.getByRole("tabpanel", { exact: true, name: screen.name });
 
 const outlineOf = (target: Locator) =>
   target.evaluate((element) => {
@@ -205,7 +192,6 @@ const focusedMarkup = (page: Page) =>
 /** How far the outline reaches past the box of the panel: 3 px of line and 2 px of offset. */
 const RING_REACH = 5;
 
-/** The whole ring is inside the window and it did not make the page scroll sideways. */
 async function expectRingInsideWindow(panel: Locator) {
   const room = await panel.evaluate((element) => {
     const box = element.getBoundingClientRect();
@@ -221,7 +207,6 @@ async function expectRingInsideWindow(panel: Locator) {
   expect(room.sideways).toBe(0);
 }
 
-/** The retry by keyboard: the focus lands on the hidden title and the panel of its tab draws the ring of Tab. */
 async function expectRingOnPanel(page: Page, screen: Screen) {
   const { recover, retry } = await openFailing(page, screen);
   recover();
@@ -231,17 +216,15 @@ async function expectRingOnPanel(page: Page, screen: Screen) {
   const title = titleOf(page, screen);
   const panel = panelOf(page, screen);
   await expect(title).toBeFocused();
-  await expectRing(panel);
+  await expectRingWithoutFocus(panel);
   const fromTitle = await outlineOf(panel);
   await expectRingInsideWindow(panel);
-  // the title stays for a screen reader only, and the tab of the strip has no ring
   expect((await title.boundingBox())?.width).toBeLessThanOrEqual(1);
   await expect(tabOf(page, screen)).toHaveCSS("outline-style", "none");
   await page.keyboard.press("Tab");
   const afterTitle = await focusedMarkup(page);
   await expect(panel).toHaveCSS("outline-style", "none");
 
-  // the same ring and the same next stop as a panel reached with Tab from its own tab
   await tabOf(page, screen).focus();
   await page.keyboard.press("Tab");
   await expectFocusRing(panel);
@@ -250,8 +233,7 @@ async function expectRingOnPanel(page: Page, screen: Screen) {
   expect(await focusedMarkup(page)).toBe(afterTitle);
 }
 
-/** The ring of a panel that does not hold the focus itself. */
-async function expectRing(panel: Locator) {
+async function expectRingWithoutFocus(panel: Locator) {
   await expect(panel).not.toBeFocused();
   await expect(panel).toHaveCSS("outline-style", "solid");
   await expect(panel).toHaveCSS("outline-width", "3px");
@@ -282,14 +264,14 @@ for (const screen of [PRODUCTS, CATEGORIES]) {
 }
 
 for (const screen of [PAYMENT_PROFILES, STOCK_ALERT, SUBSCRIPTION]) {
-  test(`Configurações, ${screen.tab}, a 1280 px: o painel da aba mostra o anel do título escondido`, async ({
+  test(`Configurações, ${screen.name}, a 1280 px: o painel da aba mostra o anel do título escondido`, async ({
     page,
   }) => {
     await page.setViewportSize({ height: 800, width: 1280 });
     await expectRingOnPanel(page, screen);
   });
 
-  test(`Configurações, ${screen.tab}, a 360 px: o anel fica no título visível, não no painel`, async ({
+  test(`Configurações, ${screen.name}, a 360 px: o anel fica no título visível, não no painel`, async ({
     page,
   }) => {
     await page.setViewportSize({ height: 740, width: 360 });
@@ -300,7 +282,7 @@ for (const screen of [PAYMENT_PROFILES, STOCK_ALERT, SUBSCRIPTION]) {
     const title = titleOf(page, screen);
     await expect(title).toBeFocused();
     expect((await title.boundingBox())?.width).toBeGreaterThan(1);
-    // the visible title draws the outline it always drew, on itself
+    // the visible title has no `focus-ring`: its outline is the browser's own
     expect(
       await title.evaluate((element) => element.matches(":focus-visible"))
     ).toBe(true);
@@ -325,9 +307,10 @@ test("outro controle do painel com o foco do teclado não acende o anel do paine
 });
 
 for (const screen of [PRODUCTS, CATEGORIES, PAYMENT_PROFILES]) {
-  test(`${screen.tab} depois de "Tentar novamente" com o mouse: o foco vai ao título e não há anel`, async ({
+  test(`${screen.name} depois de "Tentar novamente" com o mouse: o foco vai ao título e não há anel`, async ({
     page,
   }) => {
+    await page.setViewportSize({ height: 800, width: 1280 });
     const { recover, retry } = await openFailing(page, screen);
     recover();
     await retry.click();
