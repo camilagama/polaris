@@ -809,7 +809,7 @@ test("o corte da plataforma pausa a importação, diz a hora em que ela continua
   await chooseFile(page, ["Nome", "Alfa", "Beta", "Gama"]);
   await dialog.getByRole("button", { name: "Ver a prévia" }).click();
   const start = dialog.getByRole("button", { name: "Importar 3 produtos" });
-  await expect(start).toBeVisible();
+  await start.waitFor();
   // stopped before the first send: the pace between rows and the pause of the cut pass only when the test moves them
   await page.clock.pauseAt(new Date(NOW.getTime() + 10 * 60_000));
   await start.click();
