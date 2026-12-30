@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { extraCellsMessage } from "../../catalog/product-import-rows";
 import {
   CONTACT_REQUIRED_TEXT,
   CUSTOMER_EMAIL_INVALID_TEXT,
@@ -17,7 +18,6 @@ import {
   customerTemplateCsv,
   EMAIL_TOO_LONG,
   EXISTS_ARCHIVED_IN_PREVIEW,
-  EXTRA_CELLS,
   NAME_TOO_LONG,
   PHONE_TOO_LONG,
   planCustomerImport,
@@ -146,7 +146,7 @@ describe("AC-CD1-1: each row passes through the rules of the form", () => {
   it("refuses a row with more cells than the header, and keeps the rows around it", () => {
     const plan = planOf(`${HEADER}\nAna;1;;;sobrou\nBia;2;;\n`);
     expect(plan.refused.map((row) => [row.rowNumber, row.errors])).toEqual([
-      [2, [{ column: null, message: EXTRA_CELLS }]],
+      [2, [{ column: null, message: extraCellsMessage(";") }]],
     ]);
     expect(plan.toSend.map((row) => row.rowNumber)).toEqual([3]);
   });

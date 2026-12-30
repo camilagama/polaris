@@ -89,7 +89,7 @@ describe("what the shopkeeper reads when a row is refused", () => {
     ambiguous:
       "Valor ambíguo: escreva 1234 ou 1.234,00 (a vírgula separa os centavos).",
     extraCells:
-      "A linha tem mais colunas que o cabeçalho. Confira se um valor com vírgula está entre aspas.",
+      "A linha tem mais colunas que o cabeçalho. Confira se um valor com ponto e vírgula está entre aspas.",
     forbidden:
       "Tem um caractere que não pode ser usado (de controle ou que inverte o texto).",
     lineBreak: "O nome não pode ter quebra de linha nem tabulação.",

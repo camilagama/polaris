@@ -60,7 +60,7 @@ export function decodeSpreadsheet(bytes: Uint8Array): DecodedSpreadsheet {
   }
 }
 
-type CsvSeparator = "," | ";";
+export type CsvSeparator = "," | ";";
 
 interface CsvRecord {
   cells: string[];
