@@ -50,13 +50,13 @@ afterEach(() => {
 const cases = [
   {
     reason: "inventory_variant_not_found",
-    refusal: "Esta variante não existe mais nesta loja.",
+    refusal: "Este item não existe mais nesta loja.",
     title: "a variante que não existe mais",
   },
   {
     reason: "product_deleted",
     refusal:
-      "O produto desta variante foi removido; o estoque não pode mais ser alterado.",
+      "O produto deste item foi removido; o estoque não pode mais ser alterado.",
     title: "o produto removido",
   },
 ] as const;

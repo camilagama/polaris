@@ -132,7 +132,7 @@ const SCREENS = [
   {
     path: "/inventory",
     search: "Buscar no estoque",
-    sentence: `Nenhuma variante com “${LONG_QUERY}”.`,
+    sentence: `Nenhum item com “${LONG_QUERY}”.`,
   },
   {
     path: "/products",

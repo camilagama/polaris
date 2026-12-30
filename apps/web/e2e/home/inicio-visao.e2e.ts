@@ -312,8 +312,8 @@ test.describe("loja com venda", () => {
 
     const attention = region(page, "Precisa de ação");
     await expect(attention.getByRole("link")).toHaveText([
-      "1 variante sem custoInforme para as próximas vendas.",
-      "3 variantes sem saldo",
+      "1 item sem custoInforme para as próximas vendas.",
+      "3 itens sem saldo",
     ]);
     await expect(attention.getByRole("link").first()).toHaveAttribute(
       "href",
@@ -796,7 +796,7 @@ test.describe("loja com venda", () => {
       await openHome(page, new FakeServer(ONE_LINE));
       const attention = region(page, "Precisa de ação");
       const link = attention.getByRole("link");
-      await expect(link).toHaveText("3 variantes sem saldo");
+      await expect(link).toHaveText("3 itens sem saldo");
       const measure = () =>
         link.evaluate((anchor) => {
           const card = anchor.closest<HTMLElement>("[data-slot=card]");

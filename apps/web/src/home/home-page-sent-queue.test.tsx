@@ -318,13 +318,13 @@ describe("o Início depois que a venda guardada é enviada", () => {
     await queueOf(ORG_A).enqueue(await productCommand({ quantity: 9 }));
     open();
     await waitFor(() =>
-      expect(screen.getByText("2 variantes com saldo baixo")).toBeTruthy()
+      expect(screen.getByText("2 itens com saldo baixo")).toBeTruthy()
     );
 
     await send();
 
     await waitFor(() =>
-      expect(screen.queryByText("2 variantes com saldo baixo")).toBeNull()
+      expect(screen.queryByText("2 itens com saldo baixo")).toBeNull()
     );
     expect(calls.balances).toHaveBeenCalledTimes(2);
   });
@@ -358,13 +358,13 @@ describe("o Início depois que a venda guardada é enviada", () => {
     await keepStockEntry();
     open();
     await waitFor(() =>
-      expect(screen.getByText("2 variantes com saldo baixo")).toBeTruthy()
+      expect(screen.getByText("2 itens com saldo baixo")).toBeTruthy()
     );
 
     await send();
 
     await waitFor(() =>
-      expect(screen.queryByText("2 variantes com saldo baixo")).toBeNull()
+      expect(screen.queryByText("2 itens com saldo baixo")).toBeNull()
     );
     expect(calls.balances).toHaveBeenCalledTimes(2);
   });

@@ -134,7 +134,7 @@ const OFFLINE = {
 
 const COST_LABEL = /^Custo de cada unidade/;
 const UNKNOWN_COST = /sem\scusto/;
-const WITHOUT_STOCK = /1\svariante\ssem\ssaldo/;
+const WITHOUT_STOCK = /1\sitem\ssem\ssaldo/;
 const UNKNOWN_COST_BLOCK =
   "Antes de receber, informe o custo das unidades que você já tem.";
 const ZERO_BALANCE = /^0(?!\d)/;
@@ -392,6 +392,6 @@ describe("o Estoque sem conexão", () => {
     press("Atualizar");
     await waitFor(() => expect(world.localReads).toBe(2));
     expect(screen.queryByText(LIST_REFRESHING_TEXT)).toBeNull();
-    expect(screen.getByText("2 variantes")).toBeTruthy();
+    expect(screen.getByText("2 itens")).toBeTruthy();
   });
 });

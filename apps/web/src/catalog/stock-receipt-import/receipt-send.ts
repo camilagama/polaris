@@ -1,5 +1,10 @@
 import { PRODUCT_IMPORT_BATCH_MAX_ROWS } from "@polaris/contracts";
-import { mapStockError } from "../../inventory/stock-command-model";
+import { MAX_INVENTORY_QUANTITY } from "@polaris/domain/inventory/inventory";
+import {
+  ITEM_REFUSALS,
+  mapStockError,
+} from "../../inventory/stock-command-model";
+import { formatQuantity } from "../../lib/format";
 import { orpcClient } from "../../lib/orpc";
 import {
   isDefiniteRpcRejection,
@@ -121,6 +126,24 @@ type ReceiveCall = (input: {
 
 const ROW_REFUSAL_CODES = new Set(["BAD_REQUEST", "CONFLICT", "NOT_FOUND"]);
 
+/** Em Produtos a linha da planilha é uma variante, não o "item" do Estoque. */
+const VARIANT_REFUSALS = new Map([
+  [
+    ITEM_REFUSALS.deleted,
+    "O produto desta variante foi removido; o estoque não pode mais ser alterado.",
+  ],
+  [ITEM_REFUSALS.gone, "Esta variante não existe mais nesta loja."],
+  [
+    ITEM_REFUSALS.limit,
+    `A quantidade ultrapassa o limite de ${formatQuantity(MAX_INVENTORY_QUANTITY)} unidades por variante. Reduza a quantidade.`,
+  ],
+]);
+
+function rowRefusalText(error: unknown): string {
+  const { message } = mapStockError("receive", error);
+  return VARIANT_REFUSALS.get(message) ?? message;
+}
+
 /**
  * Whether an answer of the server is of this row alone (the entry was refused, nothing went in) and the run goes on
  * to the next. The session, the permission and the legal acceptance are not: they stop the run, as for products.
@@ -176,7 +199,7 @@ export async function sendReceipts(
       }
       results.push({
         code: rpcErrorReason(error) ?? rpcErrorCode(error) ?? "refused",
-        message: mapStockError("receive", error).message,
+        message: rowRefusalText(error),
         rowNumber: row.rowNumber,
         status: "refused",
       });

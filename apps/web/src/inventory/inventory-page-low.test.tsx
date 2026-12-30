@@ -173,15 +173,15 @@ describe("o filtro Baixo na barra do Estoque", () => {
     stock.filters = { stock: "low" };
     stock.state = ready([1, 2]);
     render(page());
-    expect(screen.getByText("2 variantes")).toBeTruthy();
+    expect(screen.getByText("2 itens")).toBeTruthy();
   });
 
-  it("o filtro Baixo sem resultado diz que nenhuma variante está baixa", () => {
+  it("o filtro Baixo sem resultado diz que nenhum item está baixo", () => {
     stock.threshold = { lowStockThreshold: 3, read: true, settled: true };
     stock.filters = { stock: "low" };
     stock.state = ready([]);
     render(page());
-    expect(screen.getByText("Nenhuma variante com saldo baixo.")).toBeTruthy();
+    expect(screen.getByText("Nenhum item com saldo baixo.")).toBeTruthy();
   });
 });
 
