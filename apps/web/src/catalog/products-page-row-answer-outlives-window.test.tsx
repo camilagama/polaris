@@ -344,6 +344,47 @@ describe("Produtos: o salvar do formulário depois da resposta não a apaga", ()
   }, 30_000);
 });
 
+describe("Produtos: o que volta à página é o que a linha diz por último", () => {
+  const REREAD =
+    "Arquivar “Jaqueta”: O produto mudou em outro lugar. A lista foi atualizada.";
+
+  it("a frase relida com a janela aberta volta já relida", async () => {
+    const held = hold(api.archive, archivedJacket);
+    const user = await renderPage();
+    await rowAction(user, jacket, "Arquivar");
+    await openEdit(user);
+    await held.refuse(new ORPCError("CONFLICT"));
+    await within(screen.getByRole("dialog")).findByText(REREAD);
+
+    await close(user, "Cancelar");
+
+    expect(said(REREAD)).not.toBeNull();
+  }, 30_000);
+
+  it("o Desfazer descartado porque o produto voltou não reaparece ao fechar", async () => {
+    const archive = hold(api.archive, archivedJacket);
+    const other = hold(api.archive, cap);
+    const user = await renderPage();
+    await rowAction(user, jacket, "Arquivar");
+    await rowAction(user, cap, "Arquivar");
+    await openEdit(user);
+    await archive.succeed();
+    await settle();
+    // restored on another device: the read after the other row's refusal shows it active, newer than the archive
+    api.list.mockResolvedValue({
+      products: [{ ...jacket, version: 3 }, shirt, cap],
+    });
+    await other.refuse();
+    await waitFor(() => expect(said(ARCHIVED)).toBeNull());
+
+    await close(user, "Cancelar");
+
+    expect(said(ARCHIVED)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Desfazer" })).toBeNull();
+    expect(said(`Arquivar “Boné”: ${GONE}`)).not.toBeNull();
+  }, 30_000);
+});
+
 describe("Produtos: a recusa diz a ação e o produto", () => {
   it.each([
     ["não existe", new ORPCError("NOT_FOUND"), GONE],

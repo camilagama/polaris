@@ -1595,11 +1595,6 @@ function ProductsScreen({
     }
   }, [handleProductAction, undoProduct]);
   const dropArchivedNotice = useCallback(() => {
-    rowAnswersRef.current = {
-      ...rowAnswersRef.current,
-      notice: null,
-      undo: null,
-    };
     setNotice(null);
     setUndoProduct(null);
   }, []);
