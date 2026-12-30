@@ -2667,8 +2667,21 @@ export class OfflineRuntime {
     if (standing === "revoked") {
       this.lastOutcome = "answered";
       await this.dropLocalCopy(run, { forgetDevice: true });
+    } else if (standing === "plan") {
+      await this.stayOnlineByPlanAfterPush(run);
     }
     return standing !== "kept";
+  }
+
+  /** The push already changed the queue: it is counted again before the state changes, and the other tabs are told. */
+  private async stayOnlineByPlanAfterPush(run: RunScope): Promise<void> {
+    await this.refreshCounts();
+    if (run.generation !== this.generation) {
+      return;
+    }
+    this.lastOutcome = "answered";
+    this.stayOnlineByPlan();
+    this.channel?.post();
   }
 
   /**
@@ -2677,16 +2690,17 @@ export class OfflineRuntime {
    * sync dying proves the device is no longer valid. For an older one, a lease the server issues right now (never the
    * cached one standing in) proves it: the store is active, the epoch is current and the device is alive.
    * `kept`: the refusal was only the command's old lease and the copy stays; `revoked`: the copy and the device go;
-   * `stale`: another organization or user took over meanwhile and this run has nothing left to do. A device the
-   * server refuses (revoked or unknown) is `revoked`; any other refusal or failure goes to the sync's own failure
-   * handling, which keeps everything unless the session itself ended. Asked once per command and lease: the grant
+   * `stale`: another organization or user took over meanwhile and this run has nothing left to do; `plan`: the
+   * plan no longer includes offline use, which says nothing against the device. A device the server refuses
+   * (revoked or unknown) is `revoked`; any other refusal or failure goes to the sync's own failure handling, which
+   * keeps everything unless the session itself ended. Asked once per command and lease: the grant
    * that was issued is not repeated on every refusal.
    */
   private async refusalStanding(
     run: RunScope,
     blocked: OutboxCommand,
     current: string
-  ): Promise<"kept" | "revoked" | "stale"> {
+  ): Promise<"kept" | "plan" | "revoked" | "stale"> {
     if (blocked.lease === current) {
       return "revoked";
     }
@@ -2704,6 +2718,10 @@ export class OfflineRuntime {
         { expired: false, usable: null }
       );
     } catch (error) {
+      // before the code: the server sends the plan as a CONFLICT too
+      if (isPlanRefusal(error)) {
+        return "plan";
+      }
       const code = rpcErrorCode(error);
       if (code === "CONFLICT" || code === "NOT_FOUND") {
         return "revoked";
