@@ -9,6 +9,7 @@ import {
 } from "@polaris/domain/customers/customer";
 import { importCsv } from "@polaris/domain/privacy/csv";
 import {
+  type CsvSeparator,
   decodeSpreadsheet,
   IMPORT_MAX_BYTES,
   IMPORT_MAX_COLUMNS,
@@ -16,7 +17,11 @@ import {
   IMPORT_MAX_ROWS,
   parseCsv,
 } from "../../catalog/product-import-csv";
-import { hasExtraCells, headerKey } from "../../catalog/product-import-rows";
+import {
+  extraCellsMessage,
+  hasExtraCells,
+  headerKey,
+} from "../../catalog/product-import-rows";
 import { countText, pluralWord } from "../../lib/count-text";
 import { SERVER_EMAIL_PATTERN } from "../../lib/email-pattern";
 import { formatQuantity } from "../../lib/format";
@@ -88,8 +93,6 @@ export const NAME_TOO_LONG = `O nome pode ter até ${formatQuantity(MAX_CUSTOMER
 export const PHONE_TOO_LONG = `O telefone pode ter até ${formatQuantity(MAX_CUSTOMER_PHONE_LENGTH)} caracteres.`;
 export const EMAIL_TOO_LONG = `O e-mail pode ter até ${formatQuantity(MAX_CUSTOMER_EMAIL_LENGTH)} caracteres.`;
 const NOTES_TOO_LONG = `As observações podem ter até ${formatQuantity(MAX_CUSTOMER_NOTES_LENGTH)} caracteres.`;
-export const EXTRA_CELLS =
-  "A linha tem mais colunas que o cabeçalho. Confira se um valor com vírgula está entre aspas.";
 const UNKNOWN_ROW_PROBLEM = "Confira os dados desta linha.";
 const PHONE_ABBREVIATED =
   "O Excel abreviou este telefone e parte dos dígitos se perdeu. Formate a coluna Telefone como Texto, digite o número de novo e salve a planilha.";
@@ -124,7 +127,12 @@ interface FileRow {
 }
 
 export type CustomerFileRead =
-  | { ignoredHeaders: string[]; kind: "ok"; rows: FileRow[] }
+  | {
+      ignoredHeaders: string[];
+      kind: "ok";
+      rows: FileRow[];
+      separator: CsvSeparator | null;
+    }
   | { kind: "problem"; problem: CustomerImportFileProblem };
 
 function mapHeader(
@@ -199,6 +207,7 @@ export function readCustomerFile(bytes: Uint8Array): CustomerFileRead {
         phone: cell(cells, "phone"),
       },
     })),
+    separator: parsed.separator,
   };
 }
 
@@ -338,7 +347,10 @@ export function planCustomerImport(
   for (const { extraCells, rowNumber, source } of read.rows) {
     const errors = customerRowErrors(source);
     if (extraCells) {
-      errors.push({ column: null, message: EXTRA_CELLS });
+      errors.push({
+        column: null,
+        message: extraCellsMessage(read.separator),
+      });
     }
     const profile = errors.length === 0 ? profileOf(source) : null;
     if (profile === null) {
