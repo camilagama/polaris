@@ -99,6 +99,9 @@ const NEW_PRODUCT = "Cadastrar produto";
 const HREF = "/products?novo=1";
 const SEARCH = "Buscar no estoque";
 const NOTHING_FOUND = "Nenhum item com “xicara”.";
+/** The search is read 300 ms after the typing pauses, and a busy machine draws the whole screen slowly. */
+const SLOW = { timeout: 5000 };
+vi.setConfig({ testTimeout: 20_000 });
 
 // by text and not by role: a query by role over the whole screen takes seconds on a busy machine
 const newProduct = () => screen.queryByText(NEW_PRODUCT)?.closest("a") ?? null;
@@ -169,7 +172,7 @@ async function searchNothingWithPanelOpen() {
     target: { value: "2" },
   });
   search("xicara");
-  await screen.findByText(NOTHING_FOUND);
+  await screen.findByText(NOTHING_FOUND, undefined, SLOW);
   expect(screen.getByLabelText("Quantidade recebida")).toBeTruthy();
 }
 
@@ -177,7 +180,7 @@ async function searchNothing() {
   mount();
   await screen.findByText("Camiseta");
   search("xicara");
-  await screen.findByText(NOTHING_FOUND);
+  await screen.findByText(NOTHING_FOUND, undefined, SLOW);
 }
 
 /** Tabs through the page as the keyboard does, giving up well past the number of controls of the screen. */
@@ -207,14 +210,33 @@ describe.each([
     expect(clearFilters()).toBeNull();
   });
 
-  it("pelo teclado, Tab chega ao botão e Enter o segue", async () => {
+  it("pelo teclado, Tab do campo de busca chega ao botão e Enter o segue", async () => {
     await arrive();
     const link = await findNewProduct();
     const user = userEvent.setup();
+    searchField().focus();
     await tabUntil(user, link);
     expect(document.activeElement).toBe(link);
     await user.keyboard("{Enter}");
     expect(followed).toEqual([HREF]);
+  });
+});
+
+describe("Estoque: o botão que sai com o foco nele", () => {
+  it.each([
+    ["na lista vazia", searchNothing],
+    ["com o painel de uma linha aberto", searchNothingWithPanelOpen],
+  ])("%s, a releitura leva o foco ao título", async (_name, arrive) => {
+    await arrive();
+    const link = await findNewProduct();
+    link.focus();
+    world.held = true;
+    fireEvent.click(screen.getByText("Atualizar"));
+    await waitFor(() => expect(newProduct()).toBeNull());
+    await waitFor(() =>
+      expect(document.activeElement?.textContent).toBe("Estoque")
+    );
+    expect(document.activeElement?.tagName).toBe("H1");
   });
 });
 

@@ -521,7 +521,10 @@ export function CatalogNotice({
 export function NewProductLink({
   href,
   ...props
-}: Pick<ComponentProps<typeof LinkButton>, "href" | "onKeyDown" | "ref">) {
+}: Pick<
+  ComponentProps<typeof LinkButton>,
+  "href" | "onBlur" | "onFocus" | "onKeyDown" | "ref"
+>) {
   return (
     <LinkButton {...props} href={href} variant="outline">
       {NEW_PRODUCT_LABEL}
