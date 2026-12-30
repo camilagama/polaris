@@ -15,8 +15,10 @@ import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { RefreshButton } from "@/ui/refresh-button";
 import { deviceSaleKept } from "../app-shell/first-steps";
 import { ScreenTitle } from "../app-shell/screen-title";
+import { invalidatePreviousWindow } from "../home/previous-window-copy";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { browserStorage } from "../lib/current-organization-model";
+import { calendarDayInTimezone } from "../lib/dates";
 import { focusLater } from "../lib/focus";
 import { isSigningOut } from "../lib/sign-out";
 import { useHoldSwap } from "../lib/unsent-work";
@@ -68,7 +70,6 @@ import {
   writeSaleAttempt,
 } from "./sale-attempt-storage";
 import { ConfirmedSalePanel } from "./sale-confirmed-panel";
-import { useSaleDraftStamps } from "./use-sale-draft-stamps";
 import { SaleDraftBar } from "./sale-draft-bar";
 import {
   chosenSaleCount,
@@ -161,6 +162,7 @@ import {
   PICKER_RESULT_LIMIT,
 } from "./sale-variant-picker-model";
 import { useSaleCatalog } from "./use-sale-catalog";
+import { useSaleDraftStamps } from "./use-sale-draft-stamps";
 
 const newId = () => crypto.randomUUID();
 
@@ -975,6 +977,18 @@ export function SalePage() {
         return;
       }
       const outcome = await confirmOnServer(prepared);
+      // with no answer the server may have the sale all the same
+      if (outcome.completed || outcome.submission.phase === "locked") {
+        invalidatePreviousWindow(
+          browserStorage(),
+          organizationId,
+          outcome.prices?.day ??
+            calendarDayInTimezone(
+              new Date(prepared.request.occurredAt),
+              organization.timezone
+            )
+        );
+      }
       applyOutcome(
         {
           ...outcome,
@@ -991,7 +1005,15 @@ export function SalePage() {
         null
       );
     },
-    [applyOutcome, canAdjustStock, catalog.stock, form.items, offlineWorkspace]
+    [
+      applyOutcome,
+      canAdjustStock,
+      catalog.stock,
+      form.items,
+      offlineWorkspace,
+      organization.timezone,
+      organizationId,
+    ]
   );
 
   const handleSubmit = useCallback(
@@ -1242,7 +1264,6 @@ export function SalePage() {
         <div className="grid min-w-0 gap-4">
           <Block aria-labelledby="sale-items-title" className="gap-4">
             <BlockHeader
-              aside={<ItemsCount count={chosen} />}
               action={
                 <RefreshButton
                   disabled={locked}
@@ -1250,6 +1271,7 @@ export function SalePage() {
                   onClick={handleRefresh}
                 />
               }
+              aside={<ItemsCount count={chosen} />}
               id="sale-items-title"
               title="Itens"
             />
