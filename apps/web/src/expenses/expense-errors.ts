@@ -146,7 +146,7 @@ export function expenseErrorMessage(
   action: ExpenseAction,
   read = true
 ): string {
-  // "as regras" is the internal name: a lost connection names what the screen lists
+  // a lost connection names what the screen lists, not "as regras"
   const subject =
     action === "rule-load" && isConnectionFailure(error)
       ? "as despesas recorrentes"
