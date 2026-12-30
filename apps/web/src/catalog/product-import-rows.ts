@@ -8,6 +8,7 @@ import {
 import { UNIT_COST_LABEL } from "../lib/cost-field-text";
 import { formatQuantity } from "../lib/format";
 import {
+  type CsvSeparator,
   decodeSpreadsheet,
   IMPORT_MAX_COLUMNS,
   IMPORT_MAX_MEGABYTES,
@@ -190,8 +191,6 @@ export const FORBIDDEN_CHARACTER =
   "Tem um caractere que não pode ser usado (de controle ou que inverte o texto).";
 export const NAME_LINE_BREAK =
   "O nome não pode ter quebra de linha nem tabulação.";
-export const EXTRA_CELLS =
-  "A linha tem mais colunas que o cabeçalho. Confira se um valor com vírgula está entre aspas.";
 export const AMBIGUOUS_VALUE =
   "Valor ambíguo: escreva 1234 ou 1.234,00 (a vírgula separa os centavos).";
 export const VALUE_TOO_LONG = "O valor é longo demais.";
@@ -400,6 +399,13 @@ function readRow(
 }
 
 /** Whether a record has text past the last column of the header. */
+/** Names the separator the file uses: it is the one whose loose value moves the cells. */
+export function extraCellsMessage(separator: CsvSeparator | null): string {
+  return separator === ";"
+    ? "A linha tem mais colunas que o cabeçalho. Confira se um valor com ponto e vírgula está entre aspas."
+    : "A linha tem mais colunas que o cabeçalho. Confira se um valor com vírgula está entre aspas.";
+}
+
 export function hasExtraCells(
   cells: readonly string[],
   columns: number
@@ -453,7 +459,9 @@ export function previewImport(
     if (hasExtraCells(record.cells, parsed.header.length)) {
       // "59,90" without quotes in a file of commas: the cells after it moved, and no column can be trusted
       refused.push({
-        errors: [{ column: null, message: EXTRA_CELLS }],
+        errors: [
+          { column: null, message: extraCellsMessage(parsed.separator) },
+        ],
         rowNumber: record.rowNumber,
         source,
       });
