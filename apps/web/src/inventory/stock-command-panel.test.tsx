@@ -63,7 +63,7 @@ describe("the write-off panel on a variant with no balance", () => {
   it("shows the block notice and no field error", () => {
     const html = render("write_off", false, { ...target, quantity: 0 });
     expect(html).toContain(
-      "Não há saldo para baixar: esta variante está com saldo 0."
+      "Não há saldo para baixar: este item está com saldo 0."
     );
     expect(html).not.toContain('aria-invalid="true"');
     expect(html).not.toContain('data-invalid="true"');

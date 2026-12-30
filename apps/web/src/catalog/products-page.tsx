@@ -284,6 +284,21 @@ function isNewDraftTyped(draft: ProductDraft, start: ProductDraft): boolean {
   );
 }
 
+/**
+ * The link of the notice of a product just created, and of no other sentence: it leaves with that one. Without the
+ * header's button (on "Arquivados") there is no link either.
+ */
+function createAnotherAction(
+  notice: string | null,
+  createdNotice: string | null,
+  status: ProductListStatus,
+  onClick: () => void
+) {
+  return notice === createdNotice && status === "active"
+    ? { label: "Cadastrar outro", onClick }
+    : undefined;
+}
+
 /** A new product's form is on screen with something typed in it. */
 function isTypedNewOnScreen(
   dialogOpen: boolean,
@@ -851,6 +866,7 @@ function ProductsScreen({
   // counts the refusals of the chosen category: the form opens "Mais detalhes" and takes the focus to it
   const [categoryRefusal, setCategoryRefusal] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
+  const [createdNotice, setCreatedNotice] = useState<string | null>(null);
   // the product the last action archived: the notice offers to restore it
   const [undoProduct, setUndoProduct] = useState<ProductReadModel | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -1165,6 +1181,7 @@ function ProductsScreen({
             return;
           }
           setNotice(created);
+          setCreatedNotice(created);
           setUndoProduct(null);
           setUsageVersion((version) => version + 1);
           setQuery((current) => queryThatFinds(current, draft.name));
@@ -1756,6 +1773,12 @@ function ProductsScreen({
                 error={dialogShown ? null : feedbackError.message}
                 errorExtra={<LimitHelp help={shownLimitHelp} />}
                 notice={dialogShown ? null : notice}
+                noticeAction={createAnotherAction(
+                  notice,
+                  createdNotice,
+                  status,
+                  handleNew
+                )}
                 onRetryBlur={retryFocus.onBlur}
                 onRetryError={feedbackError.onRetry}
                 onRetryFocus={retryFocus.onFocus}

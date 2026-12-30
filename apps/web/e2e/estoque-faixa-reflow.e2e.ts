@@ -13,7 +13,8 @@ import { serveHealth, WORKER_MARK } from "./worker-mark";
 /**
  * The "Precisa de ação" strip of Estoque when every count is a full page ("100 ou mais"): at 320 px with the browser
  * font at 20 px no link leaves the card or the window, and at 360 px (and around it) the count never ends a line
- * alone, because the link breaks anywhere except between the count and the word after it.
+ * alone, because a long link breaks anywhere except between the count and the word after it (a short one does not
+ * break at all).
  */
 skipOutsideChromium();
 
@@ -33,7 +34,7 @@ const WIDTHS_AROUND_360 = [
 const ALL_THREE = {
   full: ['"stock":"without_stock"', '"stock":"low"', '"cost":"unknown"'],
   texts: [
-    "100 ou mais variantes sem saldo",
+    "100 ou mais itens sem saldo",
     "100 ou mais com saldo baixo",
     "100 ou mais sem custo",
   ],
@@ -41,8 +42,8 @@ const ALL_THREE = {
 };
 const LOW_FIRST = {
   full: ['"stock":"low"', '"cost":"unknown"'],
-  texts: ["100 ou mais variantes com saldo baixo", "100 ou mais sem custo"],
-  title: "em com saldo baixo e sem custo (o primeiro leva 'variantes')",
+  texts: ["100 ou mais itens com saldo baixo", "100 ou mais sem custo"],
+  title: "em com saldo baixo e sem custo (o primeiro leva 'itens')",
 };
 const STORES = [ALL_THREE, LOW_FIRST];
 type Store = (typeof STORES)[number];

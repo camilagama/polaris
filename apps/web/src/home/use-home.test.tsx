@@ -315,7 +315,7 @@ describe("o Início lê o estoque numa chamada só", () => {
   });
 });
 
-describe("catálogo com mais de 100 variantes", () => {
+describe("catálogo com mais de 100 itens", () => {
   const large = () =>
     Array.from({ length: 102 }, (_, index) =>
       item({

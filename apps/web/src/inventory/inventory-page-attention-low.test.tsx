@@ -93,7 +93,7 @@ const ORGANIZATION = {
 const WITHOUT_STOCK: StockAttentionLink = {
   href: "/inventory?filtro=sem-saldo",
   id: "without-stock",
-  text: "1 variante sem saldo",
+  text: "1 item sem saldo",
 };
 const LOW_STOCK: StockAttentionLink = {
   href: "/inventory?filtro=saldo-baixo",

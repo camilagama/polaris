@@ -830,7 +830,7 @@ test.describe("Ritmo de vendas (revisão de UI v7, § 3 item 10)", () => {
       ).length;
     await openHome(page, server);
     const attention = region(page, "Precisa de ação");
-    await expect(attention).toContainText("100 ou mais variantes sem saldo");
+    await expect(attention).toContainText("100 ou mais itens sem saldo");
     await expect(region(page, "Primeiros passos")).toBeVisible();
     await expect.poll(wideReads).toBe(1);
     await expect.poll(stockReads).toBe(1);
@@ -838,7 +838,7 @@ test.describe("Ritmo de vendas (revisão de UI v7, § 3 item 10)", () => {
     await newSale(page).click();
     await page.waitForURL(SALES_PATH);
     await page.goBack();
-    await expect(attention).toContainText("100 ou mais variantes sem saldo");
+    await expect(attention).toContainText("100 ou mais itens sem saldo");
     await expect(region(page, "Primeiros passos")).toBeVisible();
     await expect.poll(stockReads).toBe(2);
     expect(wideReads()).toBe(1);

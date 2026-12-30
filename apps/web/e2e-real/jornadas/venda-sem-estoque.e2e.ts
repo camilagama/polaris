@@ -175,7 +175,7 @@ test("estoque pelo link: variante que não existe mostra um aviso curto, sem err
   ).toBeVisible();
   await expect(
     page.getByText(
-      "Não achamos essa variante no estoque. Procure o produto na lista e use Receber."
+      "Não achamos esse item no estoque. Procure o produto na lista e use Receber."
     )
   ).toBeVisible();
   await expect(
