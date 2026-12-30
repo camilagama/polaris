@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { AttentionBlock, attentionLinesOf } from "./home-attention";
 import type { HomeState } from "./use-home";
 
-const TEXT_SPAN = /<span class="([^"]*)">3 variantes com saldo baixo<\/span>/;
+const TEXT_SPAN = /<span class="([^"]*)">3 itens com saldo baixo<\/span>/;
 
 type Stock = HomeState["stock"];
 
@@ -36,7 +36,7 @@ describe("a linha de saldo baixo desenhada em Precisa de ação", () => {
   it("com uma linha de recusados vira bloco de duas linhas", () => {
     const markup = html(readyWith(1), 2);
     expect(markup).toContain("2 registros recusados neste aparelho");
-    expect(markup).toContain("1 variante com saldo baixo");
+    expect(markup).toContain("1 item com saldo baixo");
   });
 
   it.each<[string, Stock]>([

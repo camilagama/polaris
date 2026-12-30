@@ -19,9 +19,9 @@ const NOW = new Date("2026-10-23T15:00:00.000Z");
 const DAY = 86_400_000;
 const NOTICE =
   "Não foi possível atualizar. O que está na tela pode estar desatualizado.";
-const NO_COST = "2 variantes sem custo";
+const NO_COST = "2 itens sem custo";
 const ANY_NO_COST = /sem custo/;
-const NONE_IN_STOCK = "1 variante sem saldo";
+const NONE_IN_STOCK = "1 item sem saldo";
 
 const shop = vi.hoisted(() => ({ id: "" }));
 

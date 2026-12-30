@@ -22,7 +22,7 @@ const NOW = new Date("2026-10-23T15:00:00.000Z");
 const DAY = 86_400_000;
 const NOTICE =
   "Não foi possível atualizar. O que está na tela pode estar desatualizado.";
-const LOW = "2 variantes com saldo baixo";
+const LOW = "2 itens com saldo baixo";
 const ANY_LOW = /com saldo baixo/;
 
 const shop = vi.hoisted(() => ({ id: "" }));
@@ -383,7 +383,7 @@ describe("Início: a linha de saldo baixo na releitura que falha", () => {
     await tapRefresh();
 
     expect(lowLine()).toBeTruthy();
-    expect(screen.getByText("1 variante sem saldo")).toBeTruthy();
+    expect(screen.getByText("1 item sem saldo")).toBeTruthy();
     expect(notices()).toHaveLength(1);
   });
 

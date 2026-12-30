@@ -93,11 +93,7 @@ let attentionRequests: string[] = [];
 async function openStockLab(
   page: Page,
   stored: string,
-  {
-    count = "2 variantes",
-    entryReadFails = false,
-    search = "",
-  }: OpenOptions = {}
+  { count = "2 itens", entryReadFails = false, search = "" }: OpenOptions = {}
 ) {
   listRequests = [];
   attentionRequests = [];
@@ -190,7 +186,7 @@ async function useEveryControl(page: Page) {
   );
   await remover(page, "Saldo").click();
   await toggleFilter(page, "Incluir arquivados");
-  await expect(page.getByText("3 variantes")).toBeVisible();
+  await expect(page.getByText("3 itens")).toBeVisible();
   await expect(page.getByText("Arquivado", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("listitem").getByText("Sem saldo", { exact: true })
@@ -407,7 +403,7 @@ test("?busca=<nome>&arquivados=1 abre o Estoque com a busca à vista e os arquiv
   page,
 }) => {
   await openStockLab(page, "claro", {
-    count: "3 variantes",
+    count: "3 itens",
     search: "&busca=Caneca+esmaltada&arquivados=1",
   });
   await expect(page.getByLabel("Buscar no estoque")).toHaveValue(
@@ -448,7 +444,7 @@ test("Custo desconhecido liga em 2 toques e a lista é a que ?filtro=sem-custo p
   const menuRead = listRequests.at(-1);
 
   await openStockLab(page, "claro", {
-    count: "1 variante",
+    count: "1 item",
     search: "&filtro=sem-custo",
   });
   expect(await rowNames(page).allInnerTexts()).toEqual(viaMenu);
@@ -597,7 +593,7 @@ test("?filtro=sem-custo abre a lista só com o que não tem custo, pedida ao ser
   page,
 }) => {
   await openStockLab(page, "claro", {
-    count: "1 variante",
+    count: "1 item",
     search: "&filtro=sem-custo",
   });
   await expectPills(page, ["Custo desconhecido"]);
@@ -609,7 +605,7 @@ test("?filtro=sem-custo abre a lista só com o que não tem custo, pedida ao ser
   // turning it off goes back to the plain list
   await remover(page, "Custo desconhecido").click();
   await expectPills(page, []);
-  await expect(page.getByText("2 variantes")).toBeVisible();
+  await expect(page.getByText("2 itens")).toBeVisible();
   expect(listRequests.at(-1)).not.toContain('"cost"');
 });
 
@@ -618,7 +614,7 @@ test("a faixa Precisa de ação conta a loja em duas leituras de 100 e não muda
 }) => {
   await openStockLab(page, "claro");
   const strip = page.locator('[data-slot="action-strip"]');
-  await expect(strip).toContainText("1 variante sem custo");
+  await expect(strip).toContainText("1 item sem custo");
   await expect.poll(() => attentionRequests.length).toBe(2);
   expect(
     attentionRequests.some((body) => body.includes('"cost":"unknown"'))
@@ -627,9 +623,9 @@ test("a faixa Precisa de ação conta a loja em duas leituras de 100 e não muda
     attentionRequests.every((body) => body.includes('"productStatus":"active"'))
   ).toBe(true);
   await addFilter(page, "Saldo", "Sem saldo");
-  await expect(page.getByText("0 variantes", { exact: true })).toBeVisible();
-  await expect(strip).toContainText("1 variante sem custo");
-  await strip.getByRole("link", { name: "1 variante sem custo" }).click();
+  await expect(page.getByText("0 itens", { exact: true })).toBeVisible();
+  await expect(strip).toContainText("1 item sem custo");
+  await strip.getByRole("link", { name: "1 item sem custo" }).click();
   await expectPills(page, ["Custo desconhecido"]);
   expect(attentionRequests).toHaveLength(2);
 });
@@ -666,7 +662,7 @@ test("leituras da abertura: 3 listBalances (a lista e as duas contagens de Preci
   const procedures = watchRpc(page);
   await openStockLab(page, "claro");
   await expect(page.locator('[data-slot="action-strip"]')).toContainText(
-    "1 variante sem custo"
+    "1 item sem custo"
   );
   await expect.poll(() => balanceReads().length).toBe(3);
   await page.route("**/__settled", (route) =>
@@ -693,7 +689,7 @@ test("leituras de um movimento: registrar o recebimento relê as 2 contagens de 
   await openStockLab(page, "claro");
   await answerReceiveStock(page);
   await expect(page.locator('[data-slot="action-strip"]')).toContainText(
-    "1 variante sem custo"
+    "1 item sem custo"
   );
   await expect.poll(() => balanceReads().length).toBe(3);
   await page.route("**/__settled", (route) =>
@@ -725,7 +721,7 @@ test("o filtro de custo combina com o filtro de saldo na mesma leitura", async (
   page,
 }) => {
   await openStockLab(page, "claro", {
-    count: "1 variante",
+    count: "1 item",
     search: "&filtro=sem-custo",
   });
   await addFilter(page, "Saldo", "Sem saldo");
@@ -738,13 +734,13 @@ test("o filtro de custo combina com o filtro de saldo na mesma leitura", async (
 
 const MUG_PANEL =
   /Caneca esmaltada · Sem opções\. Saldo atual: 0 · custo médio desconhecido$/;
-const COUNT_LINE = /^\d+ variantes?/;
+const COUNT_LINE = /^\d+ (item|itens)/;
 
 test("sem internet com o filtro de custo ativo: sem contagem e a lista diz que não carrega agora", async ({
   page,
 }) => {
   await openStockLab(page, "claro", {
-    count: "1 variante",
+    count: "1 item",
     search: "&filtro=sem-custo",
   });
   // the lab's own checkbox takes the network away; the screen then works from the device
@@ -754,13 +750,11 @@ test("sem internet com o filtro de custo ativo: sem contagem e a lista diz que n
   await expect(pill(page, "Custo desconhecido")).toHaveCount(0);
   await expect(bar(page)).toContainText("Só com conexão");
   await expect(
-    page.getByText(
-      "Sem conexão. A lista de variantes sem custo não carrega agora."
-    )
+    page.getByText("Sem conexão. A lista de itens sem custo não carrega agora.")
   ).toBeVisible();
   // the device does not know how many variants lack a cost: no zero is written
   await expect(page.getByText(COUNT_LINE)).toHaveCount(0);
-  await expect(page.getByText("Todas as variantes têm custo.")).toHaveCount(0);
+  await expect(page.getByText("Todos os itens têm custo.")).toHaveCount(0);
   // with the filter off the device's own list (and its count) is back
   await remover(page, "Custo desconhecido").click();
   await expect(page.getByText(COUNT_LINE)).toBeVisible();
@@ -770,13 +764,13 @@ test("?filtro=sem-saldo abre a lista sem saldo, e a lista vazia diz que todas t�
   page,
 }) => {
   await openStockLab(page, "claro", {
-    count: "0 variantes",
+    count: "0 itens",
     search: "&filtro=sem-saldo",
   });
   await expectPills(page, ["Saldo: Sem saldo"]);
   expect(listRequests[0]).toContain('"stock":"without_stock"');
   expect(listRequests[0]).not.toContain('"cost"');
-  await expect(page.getByText("Todas as variantes têm saldo.")).toBeVisible();
+  await expect(page.getByText("Todos os itens têm saldo.")).toBeVisible();
 });
 
 test("?entrada= abre o painel de entrada da variante, mesmo arquivada e fora da lista, e tira o parâmetro do endereço", async ({
@@ -813,7 +807,7 @@ test("?entrada= de uma variante que não existe diz isso em uma linha, sem erro,
   });
   await expect(
     page.getByText(
-      "Não achamos essa variante no estoque. Procure o produto na lista e use Receber."
+      "Não achamos esse item no estoque. Procure o produto na lista e use Receber."
     )
   ).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
@@ -836,10 +830,10 @@ test("?entrada= com a leitura recusada não afirma que a variante não existe", 
   });
   await expect(
     page.getByText(
-      "Não foi possível abrir esta variante. Procure o produto na lista e use Receber."
+      "Não foi possível abrir este item. Procure o produto na lista e use Receber."
     )
   ).toBeVisible();
-  await expect(page.getByText("Não achamos essa variante")).toHaveCount(0);
+  await expect(page.getByText("Não achamos esse item")).toHaveCount(0);
   await expect(
     page.getByRole("heading", { name: "Receber estoque" })
   ).toHaveCount(0);
@@ -851,7 +845,7 @@ test("?entrada= que não é um id não lê nada e abre a tela como sempre", asyn
   await openStockLab(page, "claro", { search: "&entrada=../../x" });
   await expect(
     page.getByText(
-      "Não achamos essa variante no estoque. Procure o produto na lista e use Receber."
+      "Não achamos esse item no estoque. Procure o produto na lista e use Receber."
     )
   ).toBeVisible();
   expect(listRequests.some((body) => body.includes("variantIds"))).toBe(false);
@@ -888,7 +882,7 @@ for (const width of [360, 320]) {
   }) => {
     await page.setViewportSize({ height: 740, width });
     await openStockLab(page, "claro", {
-      count: "1 variante",
+      count: "1 item",
       search: "&filtro=sem-custo",
     });
     const search = await page.getByLabel("Buscar no estoque").boundingBox();

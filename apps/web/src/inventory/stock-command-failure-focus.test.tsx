@@ -33,7 +33,7 @@ const target: StockTarget = {
   version: 3,
 };
 
-const REFUSAL = "Esta variante não existe mais nesta loja.";
+const REFUSAL = "Este item não existe mais nesta loja.";
 const noop = () => undefined;
 const VARIANT_GONE = {
   code: "CONFLICT",

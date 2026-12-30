@@ -49,9 +49,9 @@ const COST_VERSION_FULL =
 const COST_VERSION_SHORT =
   "O saldo mudou depois que você abriu o painel. Revise e confirme o custo de novo.";
 const COST_REFUSED_FULL =
-  "O Polaris não aceitou o custo: esta variante já tem custo ou está sem saldo. Atualizamos o saldo.";
+  "O Polaris não aceitou o custo: este item já tem custo ou está sem saldo. Atualizamos o saldo.";
 const COST_REFUSED_SHORT =
-  "O Polaris não aceitou o custo: esta variante já tem custo ou está sem saldo.";
+  "O Polaris não aceitou o custo: este item já tem custo ou está sem saldo.";
 const CONFLICT_FULL =
   "O estado do estoque mudou. Atualizamos o saldo; revise e tente novamente.";
 const CONFLICT_SHORT = "O estado do estoque mudou. Revise e tente novamente.";

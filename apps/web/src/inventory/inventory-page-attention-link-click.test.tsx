@@ -80,7 +80,7 @@ const ENTRY = {
 };
 
 const WITHOUT_STOCK_LINK = {
-  name: attentionLinkName("1 variante sem saldo"),
+  name: attentionLinkName("1 item sem saldo"),
 };
 const UNKNOWN_COST_LINK = { name: attentionLinkName("2 sem custo") };
 

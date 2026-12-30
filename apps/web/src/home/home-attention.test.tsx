@@ -72,9 +72,9 @@ describe("Precisa de ação", () => {
       soldWithoutCost: 3,
       stock: ready(1, 3),
     });
-    expect(markup).toContain("1 variante sem custo");
+    expect(markup).toContain("1 item sem custo");
     expect(markup).toContain("Informe para as próximas vendas.");
-    expect(markup).toContain("3 variantes sem saldo");
+    expect(markup).toContain("3 itens sem saldo");
     expect(markup).toContain("1 registro recusado neste aparelho");
     // the other lines have no second line
     expect(markup).not.toContain("Dê entrada no estoque.");
@@ -169,13 +169,13 @@ describe("attentionLinesOf", () => {
         href: "/inventory?filtro=sem-custo",
         id: "unknown-cost",
         next: "Informe para as próximas vendas.",
-        text: "4 variantes sem custo",
+        text: "4 itens sem custo",
       },
       {
         href: "/inventory?filtro=sem-saldo",
         id: "without-stock",
         next: null,
-        text: "7 variantes sem saldo",
+        text: "7 itens sem saldo",
       },
     ]);
   });
