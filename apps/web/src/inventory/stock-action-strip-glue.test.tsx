@@ -21,10 +21,10 @@ function linkText(text: string) {
 
 describe("StockActionStrip link text", () => {
   it.each([
-    ["1 variante sem saldo", `1${NBSP}variante sem saldo`],
+    ["1 item sem saldo", `1${NBSP}item sem saldo`],
     [
-      "100 ou mais variantes com saldo baixo",
-      `100${NBSP}ou${NBSP}mais${NBSP}variantes com saldo baixo`,
+      "100 ou mais itens com saldo baixo",
+      `100${NBSP}ou${NBSP}mais${NBSP}itens com saldo baixo`,
     ],
     ["3 com saldo baixo", `3${NBSP}com saldo baixo`],
     ["100 ou mais sem custo", `100${NBSP}ou${NBSP}mais${NBSP}sem custo`],
@@ -49,7 +49,7 @@ describe("StockActionStrip link text", () => {
           {
             href: "/inventory?filtro=saldo-baixo",
             id: "low-stock",
-            text: "100 ou mais variantes com saldo baixo",
+            text: "100 ou mais itens com saldo baixo",
           },
         ]}
         onApply={noop}

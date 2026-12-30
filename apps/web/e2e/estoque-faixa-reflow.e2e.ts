@@ -33,7 +33,7 @@ const WIDTHS_AROUND_360 = [
 const ALL_THREE = {
   full: ['"stock":"without_stock"', '"stock":"low"', '"cost":"unknown"'],
   texts: [
-    "100 ou mais variantes sem saldo",
+    "100 ou mais itens sem saldo",
     "100 ou mais com saldo baixo",
     "100 ou mais sem custo",
   ],
@@ -41,8 +41,8 @@ const ALL_THREE = {
 };
 const LOW_FIRST = {
   full: ['"stock":"low"', '"cost":"unknown"'],
-  texts: ["100 ou mais variantes com saldo baixo", "100 ou mais sem custo"],
-  title: "em com saldo baixo e sem custo (o primeiro leva 'variantes')",
+  texts: ["100 ou mais itens com saldo baixo", "100 ou mais sem custo"],
+  title: "em com saldo baixo e sem custo (o primeiro leva 'itens')",
 };
 const STORES = [ALL_THREE, LOW_FIRST];
 type Store = (typeof STORES)[number];

@@ -134,7 +134,7 @@ const device = () => ({
 
 const COST_LABEL = /^Custo de cada unidade/;
 const RECEIVED = "Recebimento registrado.";
-const NOTHING_FOR_QUERY = /^Nenhuma variante .*“nada”/;
+const NOTHING_FOR_QUERY = /^Nenhum item .*“nada”/;
 
 beforeEach(() => {
   vi.useFakeTimers({

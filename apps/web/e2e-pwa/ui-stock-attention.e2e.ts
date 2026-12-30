@@ -84,13 +84,11 @@ test.describe("Estoque, Precisa de ação", () => {
   }) => {
     await stockStates.list(page);
     await expect(strip(page)).toContainText(
-      "Precisa de ação1 variante sem saldo · 1 sem custo"
+      "Precisa de ação1 item sem saldo · 1 sem custo"
     );
     const rows = page.getByRole("list", { name: "Saldos em estoque" });
 
-    await strip(page)
-      .getByRole("link", { name: "1 variante sem saldo" })
-      .click();
+    await strip(page).getByRole("link", { name: "1 item sem saldo" }).click();
     await expectPills(page, ["Saldo: Sem saldo"]);
     await expect(rows.getByRole("listitem")).toHaveCount(1);
     await expect(rows).toContainText("Boné aba reta");
@@ -100,9 +98,7 @@ test.describe("Estoque, Precisa de ação", () => {
     await expect(rows.getByRole("listitem")).toHaveCount(1);
     await expect(rows).toContainText("Camiseta do teste");
     // the strip counts the store, not the list: it stays while a filter is on
-    await expect(strip(page)).toContainText(
-      "1 variante sem saldo · 1 sem custo"
-    );
+    await expect(strip(page)).toContainText("1 item sem saldo · 1 sem custo");
   });
 
   test("o link da faixa limpa a busca e os arquivados, que o número não conta", async ({
@@ -112,9 +108,7 @@ test.describe("Estoque, Precisa de ação", () => {
     await page.getByLabel("Buscar no estoque").fill("jeans");
     await toggleFilter(page, "Incluir arquivados");
     await expectPills(page, ["Arquivados incluídos"]);
-    await strip(page)
-      .getByRole("link", { name: "1 variante sem saldo" })
-      .click();
+    await strip(page).getByRole("link", { name: "1 item sem saldo" }).click();
     await expect(page.getByLabel("Buscar no estoque")).toHaveValue("");
     await expectPills(page, ["Saldo: Sem saldo"]);
     await expect(
@@ -125,7 +119,7 @@ test.describe("Estoque, Precisa de ação", () => {
   test("os links levam o mesmo endereço do Início", async ({ page }) => {
     await stockStates.list(page);
     await expect(
-      strip(page).getByRole("link", { name: "1 variante sem saldo" })
+      strip(page).getByRole("link", { name: "1 item sem saldo" })
     ).toHaveAttribute("href", "/inventory?filtro=sem-saldo");
     await expect(
       strip(page).getByRole("link", { name: "1 sem custo" })
@@ -167,7 +161,7 @@ test.describe("Estoque, Precisa de ação", () => {
     );
     await page.keyboard.press("Escape");
     await expect(
-      page.getByText("4 variantes · há mais", { exact: true })
+      page.getByText("4 itens · há mais", { exact: true })
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Carregar mais" })
@@ -361,7 +355,7 @@ test.describe("Estoque, a lista na moldura", () => {
       frame.getByRole("heading", { level: 2, name: "Saldos em estoque" })
     ).toBeVisible();
     await expect(frame.locator("[data-list-count]")).toHaveText(
-      "4 variantes · há mais"
+      "4 itens · há mais"
     );
     await expect(
       frame.getByRole("list", { name: "Saldos em estoque" })
@@ -404,7 +398,7 @@ test.describe("Estoque, a lista na moldura", () => {
     await stockStates.empty(page);
     await expect(page.locator(FRAME)).toHaveCount(0);
     const empty = page.getByRole("status").filter({
-      hasText: "Nenhuma variante cadastrada.",
+      hasText: "Nenhum item cadastrado.",
     });
     await expect(empty).toContainText(
       "Cadastre um produto para controlar o estoque dele."
@@ -422,8 +416,8 @@ test.describe("Estoque, a lista na moldura", () => {
     await stockStates.noResult(page);
     const frame = page.getByRole("region", { name: "Saldos em estoque" });
     await expect(frame).toHaveAttribute("data-state", "filtered-empty");
-    await expect(frame.locator("[data-list-count]")).toHaveText("0 variantes");
-    await expect(frame.getByText("Nenhuma variante com “zzz”.")).toBeVisible();
+    await expect(frame.locator("[data-list-count]")).toHaveText("0 itens");
+    await expect(frame.getByText("Nenhum item com “zzz”.")).toBeVisible();
     await expect(frame.getByRole("list")).toHaveCount(0);
   });
 
@@ -432,7 +426,7 @@ test.describe("Estoque, a lista na moldura", () => {
   }) => {
     await stockStates.noResult(page);
     const count = page.locator("[data-list-count]");
-    await expect(count).toHaveText("0 variantes");
+    await expect(count).toHaveText("0 itens");
     await expect(count).toHaveAttribute("aria-live", "polite");
     await count.evaluate((node) => {
       node.setAttribute("data-kept", "");
@@ -440,7 +434,7 @@ test.describe("Estoque, a lista na moldura", () => {
 
     await page.getByLabel("Buscar no estoque").fill("");
     await expect(page.locator(`${FRAME} [data-list-block-row]`)).toHaveCount(4);
-    await expect(count).toHaveText("4 variantes");
+    await expect(count).toHaveText("4 itens");
     await expect(count).toHaveAttribute("data-kept", "");
 
     await page.getByLabel("Buscar no estoque").fill("zzz");
@@ -448,7 +442,7 @@ test.describe("Estoque, a lista na moldura", () => {
       "data-state",
       "filtered-empty"
     );
-    await expect(count).toHaveText("0 variantes");
+    await expect(count).toHaveText("0 itens");
     await expect(page.locator("[data-list-count][data-kept]")).toHaveCount(1);
   });
 

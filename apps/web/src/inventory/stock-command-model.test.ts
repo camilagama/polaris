@@ -393,7 +393,7 @@ describe("write-off validation", () => {
     expect(visibleStockIssues({ ...state, showErrors: true })).toEqual([]);
     expect(validateStockDraft(state.draft, empty, today).body).toBeNull();
     expect(stockActionBlock("write_off", empty)).toBe(
-      "Não há saldo para baixar: esta variante está com saldo 0."
+      "Não há saldo para baixar: este item está com saldo 0."
     );
   });
 
@@ -1532,7 +1532,7 @@ describe("informing the cost of units on hand (the cost panel)", () => {
       version: 9,
     });
     expect(stockFieldRefusal(read)?.message).toBe(
-      `Houve outro movimento nesta variante. O saldo no sistema é ${target.quantity}. Confira a quantidade contada e confirme de novo.`
+      `Houve outro movimento neste item. O saldo no sistema é ${target.quantity}. Confira a quantidade contada e confirme de novo.`
     );
   });
 
@@ -1586,12 +1586,12 @@ describe("informing the cost of units on hand (the cost panel)", () => {
   it("is blocked once the cost is known, the balance is 0, or there is no connection", () => {
     expect(stockActionBlock("cost", unknownCostTarget)).toBeNull();
     expect(stockActionBlock("cost", target)).toBe(
-      "Esta variante já tem custo: R$ 10,00 por unidade."
+      "Este item já tem custo: R$ 10,00 por unidade."
     );
     expect(
       stockActionBlock("cost", { ...unknownCostTarget, quantity: 0 })
     ).toBe(
-      "Esta variante está com saldo 0. Para informar o custo, dê entrada no estoque."
+      "Este item está com saldo 0. Para informar o custo, dê entrada no estoque."
     );
     expect(
       stockActionBlock("cost", { ...unknownCostTarget, costUnavailable: true })

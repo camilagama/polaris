@@ -384,10 +384,10 @@ function costActionBlock(target: StockTarget): string | null {
     return "Sem conexão. O custo só pode ser informado com conexão.";
   }
   if (target.movingAverageCost !== null) {
-    return `Esta variante já tem custo: ${formatBrlCents(target.movingAverageCost)} por unidade.`;
+    return `Este item já tem custo: ${formatBrlCents(target.movingAverageCost)} por unidade.`;
   }
   if (target.quantity === 0) {
-    return "Esta variante está com saldo 0. Para informar o custo, dê entrada no estoque.";
+    return "Este item está com saldo 0. Para informar o custo, dê entrada no estoque.";
   }
   return null;
 }
@@ -404,7 +404,7 @@ export function stockActionBlock(
     return costActionBlock(target);
   }
   if (action === "write_off" && target.quantity === 0) {
-    return "Não há saldo para baixar: esta variante está com saldo 0.";
+    return "Não há saldo para baixar: este item está com saldo 0.";
   }
   return null;
 }
@@ -887,7 +887,7 @@ interface ReasonOutcome {
   reloadList?: boolean;
 }
 
-const variantGoneMessage = "Esta variante não existe mais nesta loja.";
+const variantGoneMessage = "Este item não existe mais nesta loja.";
 const invalidDataMessage =
   "O Polaris recusou os dados na validação. Revise quantidade, data e demais campos.";
 const incompatibleMessage =
@@ -906,7 +906,7 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
   [
     "inventory_quantity_limit",
     {
-      message: `A quantidade ultrapassa o limite de ${MAX_QUANTITY_TEXT} unidades por variante. Reduza a quantidade.`,
+      message: `A quantidade ultrapassa o limite de ${MAX_QUANTITY_TEXT} unidades por item. Reduza a quantidade.`,
     },
   ],
   [
@@ -937,7 +937,7 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
     "product_deleted",
     {
       message:
-        "O produto desta variante foi removido; o estoque não pode mais ser alterado.",
+        "O produto deste item foi removido; o estoque não pode mais ser alterado.",
       reloadList: true,
     },
   ],
@@ -1051,7 +1051,7 @@ const costReasonOutcomes = new Map<string, ReasonOutcome>([
     {
       discardAttempt: true,
       message:
-        "O Polaris não aceitou o custo: esta variante já tem custo ou está sem saldo. Atualizamos o saldo.",
+        "O Polaris não aceitou o custo: este item já tem custo ou está sem saldo. Atualizamos o saldo.",
       refreshBalance: true,
     },
   ],
@@ -1290,7 +1290,7 @@ function balanceReadMessage(
     const what = state.action === "cost" ? "o custo" : "a quantidade contada";
     return failure.balanceMoved
       ? `O saldo no sistema mudou para ${balance}. Confira ${what} e confirme de novo.`
-      : `Houve outro movimento nesta variante. O saldo no sistema é ${balance}. Confira ${what} e confirme de novo.`;
+      : `Houve outro movimento neste item. O saldo no sistema é ${balance}. Confira ${what} e confirme de novo.`;
   }
   return null;
 }

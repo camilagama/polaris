@@ -6,7 +6,7 @@ import type { StockAttentionLink } from "./stock-list-model";
 const link: StockAttentionLink = {
   href: "/inventory?filtro=sem-saldo",
   id: "without-stock",
-  text: "1 variante sem saldo",
+  text: "1 item sem saldo",
 };
 const noop = () => undefined;
 
@@ -16,7 +16,7 @@ describe("StockActionStrip", () => {
       <StockActionStrip links={[link]} onApply={noop} unavailable={false} />
     );
     expect(html).toContain('data-slot="action-strip"');
-    expect(html.replaceAll("\u00a0", " ")).toContain("1 variante sem saldo");
+    expect(html.replaceAll("\u00a0", " ")).toContain("1 item sem saldo");
     expect(html).not.toContain("indisponíveis");
   });
 

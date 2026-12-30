@@ -6,12 +6,12 @@ import { WORKER_MARK } from "../worker-mark";
 import { FakeServer, NOON, region, SOLD, serve, type Scenario } from "./shared";
 
 /**
- * "N variantes com saldo baixo" in "Precisa de ação": the number is the one the Estoque lists under Baixo (balance
+ * "N itens com saldo baixo" in "Precisa de ação": the number is the one the Estoque lists under Baixo (balance
  * above zero and at most the limit, zero stays "Sem saldo"), and with the warning off the line does not exist.
  */
 const LINK = "/inventory?filtro=saldo-baixo";
-const WITHOUT_STOCK = /^2 variantes sem saldo/;
-const LOW_STOCK = /^2 variantes com saldo baixo/;
+const WITHOUT_STOCK = /^2 itens sem saldo/;
+const LOW_STOCK = /^2 itens com saldo baixo/;
 const LOW_URL = /\/inventory\?filtro=saldo-baixo$/;
 
 const rpc = (json: unknown) => ({
@@ -112,6 +112,6 @@ test("com o aviso em 3 a linha diz o número da lista Baixo do Estoque, depois d
 test("com o aviso desligado não há linha de saldo baixo", async ({ page }) => {
   await openWith(page, null);
   const attention = region(page, "Precisa de ação");
-  await expect(attention).toContainText("2 variantes sem saldo");
+  await expect(attention).toContainText("2 itens sem saldo");
   await expect(attention).not.toContainText("saldo baixo");
 });

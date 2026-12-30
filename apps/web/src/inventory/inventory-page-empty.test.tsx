@@ -59,7 +59,7 @@ describe("o Estoque com a busca sem resultado", () => {
         <InventoryPage />
       </StaticOrganizationProvider>
     );
-    const sentence = screen.getAllByText("Nenhuma variante com “zzz”.");
+    const sentence = screen.getAllByText("Nenhum item com “zzz”.");
     expect(sentence).toHaveLength(1);
     expect(sentence[0]?.getAttribute("role")).toBe("status");
     expect(

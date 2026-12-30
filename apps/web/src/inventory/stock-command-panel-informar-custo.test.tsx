@@ -96,7 +96,7 @@ describe("receber numa variante cujo custo das unidades que já existem não se 
       () => undefined
     );
     expect(screen.getByRole("note").textContent).toContain(
-      "Esta variante já tem custo"
+      "Este item já tem custo"
     );
     expect(screen.queryByRole("button", BUTTON)).toBeNull();
   });

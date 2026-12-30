@@ -14,7 +14,7 @@ const COUNT_AND_NEXT_WORD = /^([\d.,]+(?: ou mais)? \S+)( .*)?$/;
 const NO_BREAK_SPACE = "\u00a0";
 
 /**
- * The count sticks to the word after it ("3 com", "100 ou mais variantes") with no-break spaces so it never ends a line
+ * The count sticks to the word after it ("3 com", "100 ou mais itens") with no-break spaces so it never ends a line
  * alone, and the rest of the link breaks wherever it needs to: a nowrap on the whole link would push a long one out of
  * the card at 320 px. A wrapper element would also be a second node with the same text for `getByText`.
  */

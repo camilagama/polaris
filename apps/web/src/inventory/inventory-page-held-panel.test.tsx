@@ -145,9 +145,9 @@ const device = (dataVersion: number) => ({
 const KEPT_NOTE =
   "Fora da busca ou do filtro de agora. Continua aqui porque há um lançamento sem terminar.";
 const COST_LABEL = /^Custo de cada unidade/;
-const WITHOUT_STOCK = /1\svariante\ssem\ssaldo/;
+const WITHOUT_STOCK = /1\sitem\ssem\ssaldo/;
 const ON_DEVICE = /guardado neste aparelho/;
-const NOTHING_FOUND = "Nenhuma variante com “nada”.";
+const NOTHING_FOUND = "Nenhum item com “nada”.";
 
 beforeEach(() => {
   vi.useFakeTimers({
@@ -228,7 +228,7 @@ describe("o digitado não sai da tela", () => {
     await searchAway();
     receiptKept();
     expect(keptNote()).not.toBeNull();
-    expect(screen.getByText("0 variantes")).toBeTruthy();
+    expect(screen.getByText("0 itens")).toBeTruthy();
     expect(stockRows()).toHaveLength(1);
   });
 
@@ -274,7 +274,7 @@ describe("o digitado não sai da tela", () => {
     await open();
     typeReceipt();
     fireEvent.click(await screen.findByRole("link", { name: WITHOUT_STOCK }));
-    await screen.findByText("1 variante");
+    await screen.findByText("1 item");
     receiptKept();
     expect(keptNote()).not.toBeNull();
   });
@@ -289,7 +289,7 @@ describe("o digitado não sai da tela", () => {
     press(rowButton("Baixar estoque de", "Camiseta"));
     type("Quantidade a baixar", "2");
     press("Tirar o filtro Custo desconhecido");
-    await screen.findByText("2 variantes");
+    await screen.findByText("2 itens");
     expect(fieldValue("Quantidade a baixar")).toBe("2");
     expect(rowsOf("Camiseta")).toHaveLength(1);
   });
@@ -299,7 +299,7 @@ describe("o digitado não sai da tela", () => {
     typeReceipt();
     world.entries = [stockEntry(MUG, "Caneca")];
     press("Atualizar");
-    await screen.findByText("1 variante");
+    await screen.findByText("1 item");
     receiptKept();
     expect(stockRows()).toHaveLength(2);
     // no search and no filter: the row is not said to be outside one
@@ -327,9 +327,9 @@ describe("o digitado não sai da tela", () => {
     typeReceipt();
     world.entries = [];
     press("Atualizar");
-    await screen.findByText("0 variantes");
+    await screen.findByText("0 itens");
     receiptKept();
-    expect(screen.queryByText("Nenhuma variante cadastrada.")).toBeNull();
+    expect(screen.queryByText("Nenhum item cadastrado.")).toBeNull();
   });
 
   it("a busca que falha não tira o painel, e nada é dito sobre ela na linha", async () => {
@@ -398,10 +398,10 @@ describe("com o envio em andamento ou em dúvida", () => {
   async function tryEveryWayOut() {
     await searchAway();
     fireEvent.click(screen.getByRole("link", { name: WITHOUT_STOCK }));
-    await screen.findByText("1 variante");
+    await screen.findByText("1 item");
     press("Tirar o filtro Saldo");
     search("");
-    await screen.findByText("2 variantes");
+    await screen.findByText("2 itens");
     world.entries = [stockEntry(MUG, "Caneca", { quantity: 0 })];
     press("Atualizar");
     await waitFor(() => expect(stockRows()).toHaveLength(2));
@@ -465,7 +465,7 @@ describe("quando a linha mantida pode sair", () => {
     expect(screen.getByRole("region", { name: "Contar estoque" })).toBeTruthy();
     expect(keptNote()).toBeNull();
     search("outra");
-    await screen.findByText("Nenhuma variante com “outra”.");
+    await screen.findByText("Nenhum item com “outra”.");
     expect(screen.queryByRole("region", { name: "Contar estoque" })).toBeNull();
   });
 
@@ -497,7 +497,7 @@ describe("quando a linha mantida pode sair", () => {
     await waitFor(() => expect(keptNote()).toBeNull());
     expect(balanceOf("Camiseta")).toBe("13");
     search("outra");
-    await screen.findByText("Nenhuma variante com “outra”.");
+    await screen.findByText("Nenhum item com “outra”.");
     expect(screen.queryByText("Recebimento registrado.")).toBeNull();
     expect(stockRows()).toHaveLength(0);
   });
@@ -520,7 +520,7 @@ describe("quando a linha mantida pode sair", () => {
     expect(screen.getByText("Recebimento registrado.")).toBeTruthy();
     // the next search takes it out, and typing again does not bring it back
     search("outra");
-    await screen.findByText("Nenhuma variante com “outra”.");
+    await screen.findByText("Nenhum item com “outra”.");
     search("outras");
     expect(stockRows()).toHaveLength(0);
   });
@@ -539,9 +539,9 @@ describe("quando a linha mantida pode sair", () => {
     press("Confirmar recebimento");
     await screen.findByText("Recebimento registrado.");
     press("Tirar o filtro Saldo");
-    await screen.findByText("2 variantes");
+    await screen.findByText("2 itens");
     fireEvent.click(await screen.findByRole("link", { name: WITHOUT_STOCK }));
-    await screen.findByText("1 variante");
+    await screen.findByText("1 item");
     expect(stockRows()).toHaveLength(1);
     expect(screen.queryByText("Recebimento registrado.")).toBeNull();
   });
