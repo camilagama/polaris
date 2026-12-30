@@ -18,7 +18,7 @@ export function BlockedPanel({
   logout,
   inAttentionPage = false,
 }: BlockedPanelProps) {
-  const { blocked, busy, cancel, discard, showAttention, start } = logout;
+  const { blocked, busy, cancel, discard, rows, showAttention, start } = logout;
   const boxRef = useRef<HTMLDivElement>(null);
   // the warning may open in a part of the page that scrolls: bring it to view, with focus
   useEffect(() => {
@@ -48,7 +48,7 @@ export function BlockedPanel({
     <div className="focus-ring" ref={boxRef} tabIndex={-1}>
       {Array.isArray(blocked) ? (
         <LogoutDialog
-          blocked={blocked}
+          blocked={rows ?? blocked}
           busy={busy}
           errorMessage={null}
           onCancel={cancel}

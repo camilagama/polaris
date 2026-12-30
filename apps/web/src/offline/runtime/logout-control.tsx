@@ -1,5 +1,12 @@
 import LogOutIcon from "lucide-react/dist/esm/icons/log-out";
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
 import { ResultAlert } from "@/ui/result-notice";
@@ -7,7 +14,10 @@ import { SUPPORT_CLASS } from "@/ui/title-class";
 import { useSignedInEmail } from "../../app-shell/signed-in-email";
 import { canManageBilling } from "../../lib/billing-access";
 import { browserConnection } from "../../lib/browser-connection";
-import { isClosedStorePath } from "../../lib/closed-store-path";
+import {
+  closedStoreQuery,
+  isClosedStorePath,
+} from "../../lib/closed-store-path";
 import {
   browserStorage,
   readOrganizationsCache,
@@ -129,14 +139,18 @@ function namedByStore(
   const closed = readClosedStores(storage);
   const remembered = [...listed, ...closed];
   const onClosedPanel = isClosedStorePath(window.location.pathname);
-  // the list of active stores drops a closure undone elsewhere, except on the panel: it reads the closures and not
-  // that list, which there may be the older of the two
-  const stillClosed = onClosedPanel
-    ? closed
-    : closedStoresBeside(
-        closed,
-        listed.map(({ id }) => id)
-      );
+  // the list of active stores drops a closure undone elsewhere. The panel of a closed store reads closures and not
+  // that list, which may be the older of the two: for the store in its address only, or for all with none there
+  const readByPanel = onClosedPanel
+    ? closedStoreQuery(window.location.search).storeId
+    : null;
+  const stillClosed =
+    onClosedPanel && readByPanel === null
+      ? closed
+      : closedStoresBeside(
+          closed,
+          listed.map(({ id }) => id).filter((id) => id !== readByPanel)
+        );
   const offerClosedPanel = browserConnection.isOnline() && !onClosedPanel;
 
   const reasonKnown = (
@@ -245,7 +259,7 @@ export function useLogout(
       try {
         const result = await action(deps);
         if (result.status === "blocked") {
-          setBlocked(namedByStore(result.blocked, store, runtime));
+          setBlocked(result.blocked);
         } else if (result.status === "held") {
           setBlocked({
             // the queue is checked again, the sale is not asked about again
@@ -265,7 +279,19 @@ export function useLogout(
         setBusy(false);
       }
     },
-    [dependencies, endsWithoutRuntime, runtime, store]
+    [dependencies, endsWithoutRuntime, runtime]
+  );
+
+  // named as drawn and not as answered: the store of the screen may load with the panel open. Kept between those
+  // changes, since leaving forgets the names before the page is gone
+  const barrier = store ? runtime?.sendBarrier(store.organizationId) : null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `barrier` is what the runtime has heard since, read through `runtime`
+  const rows = useMemo(
+    () =>
+      Array.isArray(blocked)
+        ? namedByStore(blocked, store, runtime)
+        : undefined,
+    [barrier, blocked, runtime, store]
   );
 
   const handleLogout = useCallback(() => {
@@ -291,13 +317,17 @@ export function useLogout(
     cancel: handleCancel,
     discard: handleDiscard,
     message,
+    /** The rows of `blocked` to draw. `blocked` stays as answered: the focus of the panel follows it. */
+    rows,
     showAttention: handleAttention,
     start: handleLogout,
   };
 }
 
-/** The state of a protected logout and what it does: what `useLogout` returns. */
-export type Logout = ReturnType<typeof useLogout>;
+/** The state of a protected logout and what it does: what `useLogout` returns. Without `rows`, `blocked` is drawn. */
+export type Logout = Omit<ReturnType<typeof useLogout>, "rows"> & {
+  rows?: BlockedWorkspace[] | undefined;
+};
 
 interface LogoutNoticesProps {
   /** On the page of attention, where "Ver Pendências" would go nowhere. */
