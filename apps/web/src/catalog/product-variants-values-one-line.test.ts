@@ -16,6 +16,8 @@ describe("a dica do campo de valores quando vários valores estão na mesma linh
     "36 ,38",
     "P;",
     "1,5;2,5",
+    "36;38",
+    "1,5 L; 2 L",
     "1,5 L, 2 L",
     ",5",
     "5,",

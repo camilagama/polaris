@@ -112,6 +112,7 @@ describe("o aviso de vários valores na mesma linha", () => {
   it("sai quando a linha é corrigida", () => {
     show();
     type("P, M, G");
+    expect(description()).toBe(notice("P, M, G"));
 
     type("P\nM\nG");
 
