@@ -174,7 +174,7 @@ reflowTest(
     await field.focus();
     await page.keyboard.type("cliente 1");
     const popup = page.locator('[data-slot="combobox-content"]');
-    await expect(page.getByRole("option")).toHaveCount(3);
+    await expect(page.getByRole("option")).toHaveCount(4);
     await expectWithinWindow(page, popup, "a lista");
     await page.keyboard.press("ArrowDown");
     await expectWithinWindow(
@@ -184,7 +184,7 @@ reflowTest(
     );
     await page.keyboard.press("Enter");
     await expect(popup).toBeHidden();
-    await expect(field).toHaveValue("Cliente 11");
+    await expect(field).toHaveValue("Cliente 10");
     await expectWithinWindow(page, send, "o botão do rodapé");
     expect(asked.filter((name) => name === "sale/reassignCustomer")).toEqual(
       []
