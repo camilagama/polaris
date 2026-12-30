@@ -15,6 +15,7 @@ import {
   isConnectionFailure,
   rpcErrorCode,
   rpcErrorReason,
+  readErrorMessage,
 } from "../lib/rpc-error";
 
 /** What a 503 of a catalog read says: nothing was changed, the read can be tried again. */
@@ -206,7 +207,9 @@ export function productErrorMessage(
   if (code === "SERVICE_UNAVAILABLE") {
     return unavailableMessage(action);
   }
-  return action === undefined ? PRODUCTS_LOAD_FAILED : CHANGE_FAILED_TEXT;
+  return action === undefined
+    ? readErrorMessage(error, "os produtos")
+    : CHANGE_FAILED_TEXT;
 }
 
 /** What the dialog of "Excluir produto" says of a refusal, and what the screen does besides saying it. */

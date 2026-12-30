@@ -27,7 +27,11 @@ import { useListReturn, useScrollBackOnce } from "../lib/list-return";
 import type { ListOpening } from "../lib/list-return-storage";
 import { useStoreToday } from "../lib/use-store-today";
 import { orpcClient } from "../lib/orpc";
-import { isDirectWriteInDoubt, rpcErrorCode } from "../lib/rpc-error";
+import {
+  isDirectWriteInDoubt,
+  rpcErrorCode,
+  plainReadErrorMessage,
+} from "../lib/rpc-error";
 import { readWithRetry } from "../lib/read-with-retry";
 import { isDraftChanged, useHoldSwap } from "../lib/unsent-work";
 import {
@@ -399,9 +403,10 @@ function CustomersScreen({
         setLoadError(null);
         setIsLoading(false);
       })
-      .catch((caughtError) => {
+      .catch(() => {
         if (!cancelled) {
-          setLoadError(customerErrorMessage(caughtError, "load"));
+          // an aborted IndexedDB read looks like a lost connection to `readErrorMessage`
+          setLoadError(plainReadErrorMessage("os clientes"));
           setIsLoading(false);
         }
       });
