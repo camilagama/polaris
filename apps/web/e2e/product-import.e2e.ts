@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import type { Locator, Page, Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { runClockFor } from "./run-clock-for";
 import { serveHealth, WORKER_MARK } from "./worker-mark";
 
 /**
@@ -807,7 +808,13 @@ test("o corte da plataforma pausa a importação, diz a hora em que ela continua
   const dialog = dialogOf(page);
   await chooseFile(page, ["Nome", "Alfa", "Beta", "Gama"]);
   await dialog.getByRole("button", { name: "Ver a prévia" }).click();
-  await dialog.getByRole("button", { name: "Importar 3 produtos" }).click();
+  const start = dialog.getByRole("button", { name: "Importar 3 produtos" });
+  await expect(start).toBeVisible();
+  // stopped before the first send: the pace between rows and the pause of the cut pass only when the test moves them
+  await page.clock.pauseAt(new Date(NOW.getTime() + 10 * 60_000));
+  await start.click();
+  // the 7 s of the pace before the second row, the one cut
+  await page.clock.runFor(7000);
 
   await expect(statusIn(dialog, BUSY_PAUSE)).toBeVisible({ timeout: 30_000 });
   // no "try now" (it would prolong the regime); the person may still stop it, and the dialog stays open
@@ -820,9 +827,11 @@ test("o corte da plataforma pausa a importação, diz a hora em que ela continua
   expect(store.batches).toHaveLength(2);
 
   // nothing is sent during the pause; at its end the same row goes again, with the same IDs
-  await page.clock.fastForward("01:59");
+  await runClockFor(page, 2 * 60_000 - 1);
   expect(store.batches).toHaveLength(2);
-  await page.clock.fastForward("00:02");
+  await page.clock.fastForward(1);
+  await expect.poll(() => store.batches.length).toBe(3);
+  await page.clock.resume();
   await expect(statusIn(dialog, "Importamos 3 produtos.")).toBeVisible({
     timeout: 60_000,
   });

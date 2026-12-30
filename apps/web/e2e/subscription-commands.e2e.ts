@@ -29,6 +29,8 @@ const UNTIL = "2026-10-31T02:59:59.999Z";
  * screen, however slow, ends with the window still open. `pauseAt` then stops the clock at the instant asked.
  */
 const BEFORE_WINDOW_END = new Date("2026-10-31T02:50:00.000Z");
+/** For the first wait after the screen opens, which the default 5 s does not cover on a slow machine. */
+const OPENING_TIMEOUT = 20_000;
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const CANCEL_BUTTON = { exact: true, name: "Cancelar a renovação" };
@@ -601,7 +603,9 @@ test("relógio nas bordas da janela: às 23:59:59 do 7º dia o botão está; às
   const calls = await openScreen(page, {
     plans: [IN_WINDOW, { ...ACTIVE, refundWindowEndedOn: "2026-10-30" }],
   });
-  await expect(page.getByRole("button", REFUND_BUTTON)).toBeVisible();
+  await expect(page.getByRole("button", REFUND_BUTTON)).toBeVisible({
+    timeout: OPENING_TIMEOUT,
+  });
   await page.clock.pauseAt(new Date("2026-10-31T02:59:59.000Z"));
   // 23:59:59 of `30/10` in São Paulo: still the last second of the window
   await expect(page.getByRole("button", REFUND_BUTTON)).toBeVisible();
@@ -622,7 +626,9 @@ test("relógio no dia 8: o servidor fecha a janela, sem botão e com a data em q
   await openScreen(page, {
     plans: [{ ...ACTIVE, refundWindowEndedOn: "2026-10-30" }],
   });
-  await expect(planTitle(page)).toHaveText("Plano Pro");
+  await expect(planTitle(page)).toHaveText("Plano Pro", {
+    timeout: OPENING_TIMEOUT,
+  });
   await expect(
     page.getByRole("button", { name: ANY_REFUND_BUTTON })
   ).toHaveCount(0);
