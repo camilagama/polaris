@@ -215,10 +215,6 @@ beforeEach(() => {
     changed: true,
     product: { ...jacket, status: "archived", version: 2 },
   });
-  api.restore.mockResolvedValue({
-    changed: true,
-    product: { ...oldShirt, status: "active", version: 2 },
-  });
 });
 
 afterEach(cleanup);
@@ -244,7 +240,7 @@ describe("Produtos: Cadastrar outro no aviso de cadastro", () => {
     expect(nameField().value).toBe("");
     expect(priceField().value).toBe("");
     expect(screen.queryByText(sentence)).toBeNull();
-    expect(screen.queryByRole("button", LINK)).toBeNull();
+    expect(screen.queryByText(LINK.name)).toBeNull();
   });
 
   it.each([
@@ -318,13 +314,17 @@ describe("Produtos: os outros avisos não têm Cadastrar outro", () => {
 
   it("restaurar pelo Desfazer", async () => {
     const user = renderPage();
+    api.restore.mockResolvedValue({
+      changed: true,
+      product: { ...jacket, status: "active", version: 3 },
+    });
     await createFromHeader(user);
     await choose(user, "Jaqueta", "Arquivar");
 
     await user.click(await screen.findByRole("button", { name: "Desfazer" }));
 
     expect(
-      await screen.findByText("Produto “Camisa antiga” restaurado.")
+      await screen.findByText("Produto “Jaqueta” restaurado.")
     ).toBeTruthy();
     expect(screen.queryByRole("button", LINK)).toBeNull();
   });
@@ -347,7 +347,7 @@ describe("Produtos: Cadastrar outro e o botão de cadastrar", () => {
 
     expect(await screen.findByText(PRODUCT_LIMIT_REACHED)).toBeTruthy();
     expect(nameField().value).toBe("Meia");
-    expect(screen.queryByRole("button", LINK)).toBeNull();
+    expect(screen.queryByText(LINK.name)).toBeNull();
   });
 
   it("na aba Arquivados, sem o botão, o aviso fica só com a frase", async () => {
