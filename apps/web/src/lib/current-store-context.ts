@@ -1,8 +1,10 @@
 import { createContext } from "react";
 
 export interface CurrentStore {
+  billingSelfService: boolean;
   name: string;
   organizationId: string;
+  role: string;
   timezone: string | null;
 }
 

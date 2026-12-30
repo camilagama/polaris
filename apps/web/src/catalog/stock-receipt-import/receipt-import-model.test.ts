@@ -243,7 +243,7 @@ describe("the result", () => {
     const failed = receiptFailedRows(plan, run);
     expect(failed.map((row) => row.kind)).toEqual(["unconfirmed", "error"]);
     expect(receiptFailedCsv(failed)).toBe(
-      "\uFEFFNome,Quantidade,Custo de cada unidade\r\n Fantasma ,x,1\r\n"
+      "\uFEFFNome;Quantidade;Custo de cada unidade\r\n Fantasma ;x;1\r\n"
     );
     expect(receiptResultTexts({ ...plan, refused: [] }, run).resend).toBeNull();
   });
@@ -251,7 +251,7 @@ describe("the result", () => {
   it("gives the CSV of the rows to send again with the three cells, as the person wrote them", () => {
     const csv = receiptFailedCsv(receiptFailedRows(plan, null));
     expect(csv).toBe(
-      "\uFEFFNome,Quantidade,Custo de cada unidade\r\n Fantasma ,x,1\r\n"
+      "\uFEFFNome;Quantidade;Custo de cada unidade\r\n Fantasma ;x;1\r\n"
     );
   });
 });
@@ -318,7 +318,7 @@ describe("the words", () => {
 
   it("has the template with the three columns of the entry and no row", () => {
     expect(receiptTemplateCsv()).toBe(
-      "\uFEFFNome,Quantidade,Custo de cada unidade\r\n"
+      "\uFEFFNome;Quantidade;Custo de cada unidade\r\n"
     );
   });
 });

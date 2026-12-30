@@ -25,6 +25,7 @@ const INVALIDATES = new Set([
   "home/previous-window-copy.ts",
   "offline/runtime/sent-from-queue-watch.ts",
   "sales/sale-detail-page.tsx",
+  "sales/sale-page.tsx",
 ]);
 
 function sources(directory: string): string[] {
@@ -57,7 +58,7 @@ describe("quem usa a cópia da janela anterior", () => {
     expect(filesNaming("previousWindowMemory")).toEqual([...MEMORY].sort());
   });
 
-  it("a devolução, o cancelamento, a despesa e a venda enviada da fila só a tiram", () => {
+  it("a devolução, o cancelamento, a despesa, a venda confirmada em Nova venda e a enviada da fila só a tiram", () => {
     expect(filesNaming("invalidatePreviousWindow")).toEqual(
       [...INVALIDATES].sort()
     );

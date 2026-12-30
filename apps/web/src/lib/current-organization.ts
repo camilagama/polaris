@@ -198,11 +198,13 @@ export function OrganizationProvider({ children }: OrganizationProviderProps) {
   const store = useMemo(
     () =>
       shown && {
+        billingSelfService,
         name: shown.name,
         organizationId: shown.id,
+        role: shown.role,
         timezone: shown.timezone,
       },
-    [shown]
+    [billingSelfService, shown]
   );
   return createElement(
     OrganizationContext.Provider,

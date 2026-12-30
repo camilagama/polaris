@@ -12,7 +12,8 @@ const WORD_START = /(^|-)([a-z])/g;
 const PLAN_NOTICE = "Plano sem catálogo público.";
 const PLAN_NOTICE_TEXT = /^Plano sem catálogo público\./;
 // the switch of a product reads its line first, then why it is off
-const UNPRICED_PLAN_SWITCH_TEXT = /^Sem preço Plano sem catálogo público\./;
+const UNPRICED_PLAN_SWITCH_TEXT =
+  /^Sem preço · Sem saldo Plano sem catálogo público\./;
 const NOT_INCLUDED =
   "O catálogo público não está incluído no plano atual. Seus dados ficam guardados e voltam a valer quando o plano incluir.";
 const RESERVED = "Este endereço é reservado. Escolha outro.";

@@ -851,6 +851,17 @@ export class OfflineRuntime {
     }
   }
 
+  /** Only what this runtime already heard: nothing is asked of the server. */
+  sendBarrier(organizationId: string): "closed" | "plan" | null {
+    if (this.closedOrganizations.has(organizationId)) {
+      return "closed";
+    }
+    return this.organizationId === organizationId &&
+      this.snapshot.reason === PLAN_REFUSED_REASON
+      ? "plan"
+      : null;
+  }
+
   /** This organization's part of a logout (ADR 0039). */
   logoutWorkspace(): LogoutWorkspace | null {
     const { namespace, organizationId, stores } = this;
