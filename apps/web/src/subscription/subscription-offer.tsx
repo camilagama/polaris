@@ -373,6 +373,8 @@ export function OfferCard({
       payer.email !== payerDefaults.email
   );
   const chosen = cycles.find((item) => item.cycleMonths === cycle) ?? null;
+  // the header gives the ring and the tabindex only to a title with a ref; the focus itself comes by id (focusHeading)
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const refusalRef = useRef<HTMLDivElement>(null);
   // each refusal is a new object, so a repeated text moves the focus again; the effect runs after the controls
   // were enabled again, and the alert is not the submit button, so an Enter cannot start a second checkout
@@ -458,7 +460,7 @@ export function OfferCard({
   });
   return (
     <Block aria-labelledby="subscription-offer-title">
-      <BlockHeader id={OFFER_TITLE_ID} title="Plano Pro" />
+      <BlockHeader id={OFFER_TITLE_ID} title="Plano Pro" titleRef={titleRef} />
       <BlockPanel>
         <p className={cn("m-0", SUPPORT_CLASS)}>{PRO_PITCH}</p>
         <form
