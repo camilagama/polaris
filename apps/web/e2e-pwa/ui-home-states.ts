@@ -559,7 +559,7 @@ export const homeStates = {
   sold: (page: Page) => openSold(page, {}),
   /** The same store with the goal reached: the happiest state of the block. */
   soldGoalReached: (page: Page) => openSold(page, { reached: true }),
-  /** The same store with the warning of low stock on: the line "2 variantes com saldo baixo" under "3 variantes sem saldo". */
+  /** The same store with the warning of low stock on: the line "2 itens com saldo baixo" under "3 itens sem saldo". */
   soldLowStock: (page: Page) => openSold(page, { lowStock: true }),
   /** The same store with no goal: the card of the Meta beside the map. */
   soldNoGoal: (page: Page) => openSold(page, { noGoal: true }),

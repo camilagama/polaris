@@ -384,10 +384,10 @@ function costActionBlock(target: StockTarget): string | null {
     return "Sem conexão. O custo só pode ser informado com conexão.";
   }
   if (target.movingAverageCost !== null) {
-    return `Esta variante já tem custo: ${formatBrlCents(target.movingAverageCost)} por unidade.`;
+    return `Este item já tem custo: ${formatBrlCents(target.movingAverageCost)} por unidade.`;
   }
   if (target.quantity === 0) {
-    return "Esta variante está com saldo 0. Para informar o custo, dê entrada no estoque.";
+    return "Este item está com saldo 0. Para informar o custo, dê entrada no estoque.";
   }
   return null;
 }
@@ -404,7 +404,7 @@ export function stockActionBlock(
     return costActionBlock(target);
   }
   if (action === "write_off" && target.quantity === 0) {
-    return "Não há saldo para baixar: esta variante está com saldo 0.";
+    return "Não há saldo para baixar: este item está com saldo 0.";
   }
   return null;
 }
@@ -887,7 +887,16 @@ interface ReasonOutcome {
   reloadList?: boolean;
 }
 
-const variantGoneMessage = "Esta variante não existe mais nesta loja.";
+/**
+ * As recusas do recebimento que nomeiam a linha. A entrada por planilha, de Produtos, lê as frases de `mapStockError`
+ * e troca estas pela dela.
+ */
+export const ITEM_REFUSALS = {
+  deleted:
+    "O produto deste item foi removido; o estoque não pode mais ser alterado.",
+  gone: "Este item não existe mais nesta loja.",
+  limit: `A quantidade ultrapassa o limite de ${MAX_QUANTITY_TEXT} unidades por item. Reduza a quantidade.`,
+};
 const invalidDataMessage =
   "O Polaris recusou os dados na validação. Revise quantidade, data e demais campos.";
 const incompatibleMessage =
@@ -906,7 +915,7 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
   [
     "inventory_quantity_limit",
     {
-      message: `A quantidade ultrapassa o limite de ${MAX_QUANTITY_TEXT} unidades por variante. Reduza a quantidade.`,
+      message: ITEM_REFUSALS.limit,
     },
   ],
   [
@@ -936,20 +945,19 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
   [
     "product_deleted",
     {
-      message:
-        "O produto desta variante foi removido; o estoque não pode mais ser alterado.",
+      message: ITEM_REFUSALS.deleted,
       reloadList: true,
     },
   ],
   [
     "inventory_variant_not_found",
-    { message: variantGoneMessage, reloadList: true },
+    { message: ITEM_REFUSALS.gone, reloadList: true },
   ],
   [
     "product_variant_not_found",
-    { message: variantGoneMessage, reloadList: true },
+    { message: ITEM_REFUSALS.gone, reloadList: true },
   ],
-  ["product_not_found", { message: variantGoneMessage, reloadList: true }],
+  ["product_not_found", { message: ITEM_REFUSALS.gone, reloadList: true }],
   [
     "invalid_unit_cost",
     {
@@ -1025,7 +1033,7 @@ function genericFailure(code: string | undefined): StockFailure {
         "O movimento de estoque não foi registrado: o pedido ficou grande demais. Recarregue a página e tente novamente."
       );
     case "NOT_FOUND":
-      return stockFailure(variantGoneMessage, { reloadList: true });
+      return stockFailure(ITEM_REFUSALS.gone, { reloadList: true });
     default:
       return stockFailure(
         "O estado do estoque mudou. Atualizamos o saldo; revise e tente novamente.",
@@ -1051,7 +1059,7 @@ const costReasonOutcomes = new Map<string, ReasonOutcome>([
     {
       discardAttempt: true,
       message:
-        "O Polaris não aceitou o custo: esta variante já tem custo ou está sem saldo. Atualizamos o saldo.",
+        "O Polaris não aceitou o custo: este item já tem custo ou está sem saldo. Atualizamos o saldo.",
       refreshBalance: true,
     },
   ],
@@ -1290,7 +1298,7 @@ function balanceReadMessage(
     const what = state.action === "cost" ? "o custo" : "a quantidade contada";
     return failure.balanceMoved
       ? `O saldo no sistema mudou para ${balance}. Confira ${what} e confirme de novo.`
-      : `Houve outro movimento nesta variante. O saldo no sistema é ${balance}. Confira ${what} e confirme de novo.`;
+      : `Houve outro movimento neste item. O saldo no sistema é ${balance}. Confira ${what} e confirme de novo.`;
   }
   return null;
 }

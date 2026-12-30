@@ -211,8 +211,8 @@ function EntryNotFoundNotice({ unavailable }: { unavailable: boolean }) {
   return (
     <ResultAlert tone="warning">
       {unavailable
-        ? "Não foi possível abrir esta variante. Procure o produto na lista e use Receber."
-        : "Não achamos essa variante no estoque. Procure o produto na lista e use Receber."}
+        ? "Não foi possível abrir este item. Procure o produto na lista e use Receber."
+        : "Não achamos esse item no estoque. Procure o produto na lista e use Receber."}
     </ResultAlert>
   );
 }

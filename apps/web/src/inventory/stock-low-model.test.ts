@@ -149,9 +149,9 @@ describe("o filtro Baixo (AC-CF4-3)", () => {
     }
   });
 
-  it("a lista filtrada sem resultado diz que nenhuma variante está baixa", () => {
+  it("a lista filtrada sem resultado diz que nenhum item está baixo", () => {
     expect(stockEmptyMessage({ ...defaultStockFilters, stock: "low" })).toBe(
-      "Nenhuma variante com saldo baixo."
+      "Nenhum item com saldo baixo."
     );
   });
 });

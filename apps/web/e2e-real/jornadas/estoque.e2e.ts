@@ -269,7 +269,7 @@ test("estoque: informar custo do item com saldo muda a linha, a faixa e o Iníci
 
   const attention = page.getByRole("region", { name: "Precisa de ação" });
   await page.goto("/");
-  await expect(attention).toContainText("3 variantes sem custo");
+  await expect(attention).toContainText("3 itens sem custo");
 
   await page.goto("/inventory?filtro=sem-custo");
   const strip = page.getByRole("link", { name: SEM_CUSTO });
@@ -337,7 +337,7 @@ test("estoque: informar custo do item com saldo muda a linha, a faixa e o Iníci
   await expect(strip).toHaveText("2 sem custo");
 
   await page.goto("/");
-  await expect(attention).toContainText("2 variantes sem custo");
+  await expect(attention).toContainText("2 itens sem custo");
 });
 
 /**

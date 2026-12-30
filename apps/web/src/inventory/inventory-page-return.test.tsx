@@ -443,7 +443,7 @@ describe("Estoque: voltar traz a lista como estava", () => {
     await leaveByTheProduct();
     api.balances.mockResolvedValue({ entries: [], nextCursor: null });
     await stepBack();
-    await screen.findByText(`Nenhuma variante com “${SEARCH}”.`);
+    await screen.findByText(`Nenhum item com “${SEARCH}”.`);
 
     api.balances.mockResolvedValue({ entries: [mug], nextCursor: null });
     window.scrollTo(0, 0);

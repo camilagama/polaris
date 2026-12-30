@@ -462,13 +462,13 @@ describe("attentionLines (AC-12 to AC-14)", () => {
         href: "/inventory?filtro=sem-custo",
         id: "unknown-cost",
         next: "Informe para as próximas vendas.",
-        text: "1 variante sem custo",
+        text: "1 item sem custo",
       },
       {
         href: "/inventory?filtro=sem-saldo",
         id: "without-stock",
         next: null,
-        text: "3 variantes sem saldo",
+        text: "3 itens sem saldo",
       },
     ]);
   });
@@ -479,19 +479,19 @@ describe("attentionLines (AC-12 to AC-14)", () => {
         ...nothing,
         withoutStock: { count: 100, more: true },
       })[0]?.text
-    ).toBe("100 ou mais variantes sem saldo");
+    ).toBe("100 ou mais itens sem saldo");
     expect(
       attentionLines({
         ...nothing,
         withoutStock: { count: 99, more: false },
       })[0]?.text
-    ).toBe("99 variantes sem saldo");
+    ).toBe("99 itens sem saldo");
     expect(
       attentionLines({
         ...nothing,
         withoutStock: { count: 100, more: false },
       })[0]?.text
-    ).toBe("100 variantes sem saldo");
+    ).toBe("100 itens sem saldo");
   });
 
   it("drops the unknown cost line without the list, with an empty list, or with no sale without cost (AC-14)", () => {

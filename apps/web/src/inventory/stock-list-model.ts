@@ -338,7 +338,7 @@ export function stockMoreFailed(
 ): StockListState {
   return fromCore(
     state,
-    pagedMoreFailed(toCore(state), readErrorMessage(error, "mais variantes"))
+    pagedMoreFailed(toCore(state), readErrorMessage(error, "mais itens"))
   );
 }
 
@@ -506,7 +506,7 @@ export function stockCoverIds(
 
 /** The device does not know which variants have no cost: it says so instead of an empty list. */
 const STOCK_UNKNOWN_COST_OFFLINE =
-  "Sem conexão. A lista de variantes sem custo não carrega agora.";
+  "Sem conexão. A lista de itens sem custo não carrega agora.";
 
 /** Whether the list of the variants without a cost is one the device cannot answer. */
 function unknownCostUnanswerable(
@@ -516,7 +516,7 @@ function unknownCostUnanswerable(
   return filters.unknownCost && costUnavailable;
 }
 
-export const STOCK_NO_VARIANTS_TITLE = "Nenhuma variante cadastrada.";
+export const STOCK_NO_VARIANTS_TITLE = "Nenhum item cadastrado.";
 export const STOCK_NO_VARIANTS_SUPPORT =
   "Cadastre um produto para controlar o estoque dele.";
 
@@ -543,22 +543,22 @@ export function stockEmptyMessage(
   }
   if (query !== "") {
     return narrowsList(filters)
-      ? `Nenhuma variante encontrada para “${query}” com estes filtros.`
-      : `Nenhuma variante com “${query}”.`;
+      ? `Nenhum item encontrado para “${query}” com estes filtros.`
+      : `Nenhum item com “${query}”.`;
   }
   if (filters.unknownCost) {
     return filters.stock === "all"
-      ? "Todas as variantes têm custo."
-      : "Nenhuma variante sem custo com esse saldo.";
+      ? "Todos os itens têm custo."
+      : "Nenhum item sem custo com esse saldo.";
   }
   if (filters.stock === "with_stock") {
-    return "Nenhuma variante com saldo. Tire o filtro para ver as variantes e dar entrada no estoque.";
+    return "Nenhum item com saldo. Tire o filtro para ver os itens e dar entrada no estoque.";
   }
   if (filters.stock === "low") {
-    return "Nenhuma variante com saldo baixo.";
+    return "Nenhum item com saldo baixo.";
   }
   if (filters.stock === "without_stock") {
-    return "Todas as variantes têm saldo.";
+    return "Todos os itens têm saldo.";
   }
   return `${STOCK_NO_VARIANTS_TITLE} ${STOCK_NO_VARIANTS_SUPPORT}`;
 }
@@ -660,7 +660,7 @@ export function stockMoreView(
 }
 
 /**
- * "12 variantes" caption above the list; with more pages it says "12 variantes · há mais", since the number alone
+ * "12 itens" caption above the list; with more pages it says "12 itens · há mais", since the number alone
  * would read as the total, as the sales history and the expenses do. Without a connection and with "Sem custo"
  * on there is no count: the device does not know how many variants lack a cost, and a zero would be invented.
  */
@@ -673,7 +673,7 @@ export function stockCountText(
     return null;
   }
   const count = state.entries.length;
-  const shown = quantityText(count, "variante", "variantes");
+  const shown = quantityText(count, "item", "itens");
   return state.nextCursor === null ? shown : `${shown} · há mais`;
 }
 
@@ -740,7 +740,7 @@ function countText(page: VariantCount): string {
 }
 
 /**
- * "1 variante sem saldo", "1 com saldo baixo" and "1 sem custo": the noun is said once, by the first of them, and the
+ * "1 item sem saldo", "1 com saldo baixo" and "1 sem custo": the noun is said once, by the first of them, and the
  * low balance sits between the other two. Empty when nothing needs attention, and the strip then does not show.
  */
 export function stockAttentionLinks(
@@ -771,7 +771,7 @@ export function stockAttentionLinks(
     .map((kind, position) => {
       const noun =
         position === 0
-          ? ` ${kind.count.count === 1 && !kind.count.more ? "variante" : "variantes"}`
+          ? ` ${kind.count.count === 1 && !kind.count.more ? "item" : "itens"}`
           : "";
       return {
         href: kind.href,
