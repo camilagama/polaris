@@ -76,7 +76,7 @@ afterEach(() => {
 });
 
 const ASK_TO_REFRESH =
-  "O produto mudou em outro lugar. Atualize a lista e tente novamente.";
+  "Arquivar “Jaqueta”: O produto mudou em outro lugar. Atualize a lista e tente novamente.";
 const REFRESHED = "A lista foi atualizada.";
 
 function renderPage() {
@@ -139,7 +139,7 @@ describe("arquivar recusado por CONFLICT com a cópia local quando a sincroniza�
     finishSync();
     expect(
       await screen.findByText(
-        "O produto mudou em outro lugar. A lista foi atualizada."
+        "Arquivar “Jaqueta”: O produto mudou em outro lugar. A lista foi atualizada."
       )
     ).toBeTruthy();
   });

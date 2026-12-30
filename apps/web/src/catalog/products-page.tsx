@@ -76,7 +76,6 @@ import {
   isProductAlreadyCreated,
   PRODUCT_CHANGED_ASK_REFRESH,
   PRODUCT_LIMIT_REACHED,
-  type ProductAction,
   productErrorClaimsReread,
   productErrorMessage,
 } from "./product-errors";
@@ -108,6 +107,8 @@ import {
   PRODUCT_STATUS_OPTIONS,
   ProductSearch,
   ProductsHeader,
+  type RowAction,
+  rowRefusal,
 } from "./products-page-parts";
 import { shownListCount } from "./list-page-model";
 import {
@@ -227,24 +228,36 @@ function unlessOf<Kept extends { productId: string }>(
   return kept?.productId === productId ? null : kept;
 }
 
-/** A row's archive or restore and the open form's send can be on the way together: each ends only its own. */
+/** The archives and restores of the rows and the open form's send can be on the way together: each ends only its own. */
 function useInFlight() {
-  const [rowAction, setRowAction] = useState<string | null>(null);
+  const [rowActions, setRowActions] = useState<readonly string[]>([]);
   const [saving, setSaving] = useState<"create" | "update" | null>(null);
+  const startRowAction = useCallback((command: string) => {
+    setRowActions((commands) => [...commands, command]);
+  }, []);
   const endRowAction = useCallback((command: string) => {
-    setRowAction((current) => (current === command ? null : current));
+    setRowActions((commands) => commands.filter((each) => each !== command));
   }, []);
   const isSaving = saving !== null;
   return {
     endRowAction,
-    isActing: isSaving || rowAction !== null,
+    isActing: isSaving || rowActions.length > 0,
     isSaving,
-    rowAction,
+    pendingAction: rowActions.join(" ") || null,
     saving,
     setSaving,
-    startRowAction: setRowAction,
+    startRowAction,
   };
 }
+
+/** What the rows answered under the product's window: it is what stays on the page when the person closes it. */
+interface RowAnswers {
+  error: string | null;
+  notice: string | null;
+  undo: ProductReadModel | null;
+}
+
+const NO_ROW_ANSWERS: RowAnswers = { error: null, notice: null, undo: null };
 
 /** A window of the page is on screen. The import counts once drawn: while its code downloads there is none. */
 function isWindowShown({
@@ -891,11 +904,12 @@ function ProductsScreen({
     endRowAction,
     isActing,
     isSaving,
-    rowAction,
+    pendingAction,
     saving,
     setSaving,
     startRowAction,
   } = useInFlight();
+  const rowAnswersRef = useRef(NO_ROW_ANSWERS);
   // the names of the product the open form creates: born with the first try, kept for its retries, dropped with the form
   const newProductNames = useRef<NewProductIds | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -904,6 +918,13 @@ function ProductsScreen({
   const feedbackRef = useRef<HTMLDivElement>(null);
   const noticeRef = useRef<string | null>(null);
   noticeRef.current = notice;
+  // the row's notice left on the page by closing the product's window: already there, it takes no focus
+  const noticeKeptRef = useRef<string | null>(null);
+  const noticeToFocus = useCallback(
+    () =>
+      noticeRef.current === noticeKeptRef.current ? null : noticeRef.current,
+    []
+  );
 
   /**
    * The result of an action is said at the top of the screen, and a person far down the list is taken to it. The
@@ -1056,6 +1077,8 @@ function ProductsScreen({
       setFocusVariantId(null);
       setFocusPrice(false);
       clearMessages();
+      rowAnswersRef.current = NO_ROW_ANSWERS;
+      noticeKeptRef.current = null;
       setDialogOpen(true);
     },
     [clearMessages, editBaseRef, keptEdit, keptNew, listFocus.title]
@@ -1325,6 +1348,15 @@ function ProductsScreen({
     [openDialog]
   );
 
+  /** The window the person closes takes what it said with it; what the rows answered under it is said again. */
+  const dropWindowMessages = useCallback(() => {
+    const kept = rowAnswersRef.current;
+    noticeKeptRef.current = kept.notice;
+    setError(kept.error);
+    setNotice(kept.notice);
+    setUndoProduct(kept.undo);
+  }, []);
+
   /** "Cancelar": the dialog closes and what was typed is thrown away. */
   const handleCancelDialog = useCallback(() => {
     // a new product's "Cancelar" leaves the variants typed for the product being edited
@@ -1336,9 +1368,8 @@ function ProductsScreen({
       );
     }
     setDialogOpen(false);
-    setError(null);
-    setNotice(null);
-  }, [dialogProductId]);
+    dropWindowMessages();
+  }, [dialogProductId, dropWindowMessages]);
 
   /**
    * Esc, "Fechar" and the step back: the dialog closes and a draft that changed stays, in memory, for its next opening
@@ -1360,11 +1391,11 @@ function ProductsScreen({
       keptListRef.current = { productId: dialogProductId, status };
     }
     setDialogOpen(false);
-    setError(null);
-    setNotice(null);
+    dropWindowMessages();
   }, [
     dialogProductId,
     draft,
+    dropWindowMessages,
     editBaseRef,
     isTypedOver,
     keepTypedNew,
@@ -1379,7 +1410,7 @@ function ProductsScreen({
     setDraft(emptyDraft);
     setStart(emptyDraft);
     // what the save said takes the focus, on the notice itself
-    if (noticeRef.current) {
+    if (noticeToFocus()) {
       focusLater(() => feedbackRef.current?.focus());
       // below 760 px the step that takes the dialog's entry out of the history puts the page back where it was
       // scrolled, and focusing what has the focus does not scroll: the notice is brought to view after that step
@@ -1389,12 +1420,12 @@ function ProductsScreen({
         )
       );
     }
-  }, []);
+  }, [noticeToFocus]);
 
   /** With a message to read the focus goes to it once the dialog is gone; without one, back to what opened it. */
   const finalFocus = useCallback(
-    () => (noticeRef.current ? false : (originRef.current() ?? true)),
-    []
+    () => (noticeToFocus() ? false : (originRef.current() ?? true)),
+    [noticeToFocus]
   );
 
   const handleUnsentTabs = useCallback((tabs: UnsentTab[]) => {
@@ -1463,18 +1494,12 @@ function ProductsScreen({
     [refresh, workspace]
   );
 
-  // a later try owns the notice: the read of an earlier one must not rewrite what the later one said
-  const lastProductAttempt = useRef(0);
+  // the latest refusal of a row owns the error: the read of an earlier one must not rewrite it
+  const latestRefusalRef = useRef(0);
   const handleProductAction = useCallback(
-    async (
-      product: ProductReadModel,
-      action: ProductAction,
-      isUndo = false
-    ) => {
+    async (product: ProductReadModel, action: RowAction, isUndo = false) => {
       const command = `${action}:${product.id}`;
       startRowAction(command);
-      lastProductAttempt.current += 1;
-      const attempt = lastProductAttempt.current;
       setError(null);
       // the undo keeps the archived notice (and its button) until the restore works: a failure can be tried again
       if (!isUndo) {
@@ -1491,30 +1516,47 @@ function ProductsScreen({
         );
         await keepLocalRow(workspace, result.product);
         const actionLabel = action === "archive" ? "arquivado" : "restaurado";
-        setNotice(
-          result.changed
-            ? `Produto “${result.product.name}” ${actionLabel}.`
-            : `O produto “${result.product.name}” já estava nesse estado.`
-        );
-        setUndoProduct(
-          action === "archive" && result.changed ? result.product : null
-        );
+        const answer = result.changed
+          ? `Produto “${result.product.name}” ${actionLabel}.`
+          : `O produto “${result.product.name}” já estava nesse estado.`;
+        const undo =
+          action === "archive" && result.changed ? result.product : null;
+        rowAnswersRef.current = {
+          ...rowAnswersRef.current,
+          notice: answer,
+          undo,
+        };
+        setNotice(answer);
+        setUndoProduct(undo);
         refresh();
         setUsageVersion((version) => version + 1);
       } catch (cause: unknown) {
         const claimsReread = productErrorClaimsReread(cause, action);
-        setError(
+        const first = rowRefusal(
+          action,
+          product.name,
           claimsReread
             ? PRODUCT_CHANGED_ASK_REFRESH
             : productErrorMessage(cause, action)
         );
+        latestRefusalRef.current += 1;
+        const refusal = latestRefusalRef.current;
+        rowAnswersRef.current = { ...rowAnswersRef.current, error: first };
+        setError(first);
         rereadList(workspace, refresh).then((read) => {
-          if (read && claimsReread && attempt === lastProductAttempt.current) {
-            setError((shown) =>
-              shown === PRODUCT_CHANGED_ASK_REFRESH
-                ? productErrorMessage(cause, action)
-                : shown
+          if (read && claimsReread && refusal === latestRefusalRef.current) {
+            const reread = rowRefusal(
+              action,
+              product.name,
+              productErrorMessage(cause, action)
             );
+            if (rowAnswersRef.current.error === first) {
+              rowAnswersRef.current = {
+                ...rowAnswersRef.current,
+                error: reread,
+              };
+            }
+            setError((shown) => (shown === first ? reread : shown));
           }
         });
       } finally {
@@ -1913,7 +1955,7 @@ function ProductsScreen({
                     onManageMedia={handleManageMedia}
                     onManageVariants={handleManageVariants}
                     onRestore={handleRestoreProduct}
-                    pendingAction={rowAction}
+                    pendingAction={pendingAction}
                     products={page.items}
                     query={query}
                     status={status}

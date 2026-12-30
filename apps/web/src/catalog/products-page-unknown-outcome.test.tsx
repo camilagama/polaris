@@ -144,7 +144,11 @@ describe.each([
         await screen.findByRole("menuitem", { name: scenario.item })
       );
 
-      expect(await screen.findByText(CHANGE_FAULT_UNKNOWN)).toBeTruthy();
+      expect(
+        await screen.findByText(
+          `${scenario.item} “Jaqueta”: ${CHANGE_FAULT_UNKNOWN}`
+        )
+      ).toBeTruthy();
       await waitFor(() =>
         expect(productList.mock.calls.length).toBeGreaterThanOrEqual(2)
       );
