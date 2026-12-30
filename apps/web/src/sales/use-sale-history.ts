@@ -73,7 +73,9 @@ export function useSaleHistory(
         })
         .catch((error: unknown) => {
           if (request === latest.current) {
-            setState((current) => historyLoadFailed(current, error, listKey));
+            setState((current) =>
+              historyLoadFailed(current, error, listKey, "device")
+            );
           }
         });
       return () => {

@@ -54,10 +54,9 @@ import {
   withoutThousandsDots,
 } from "../lib/format";
 import {
-  ACCESS_DENIED_TEXT,
   isLegalAcceptanceRefusal,
   isServerFailureCode,
-  legalAcceptanceMessage,
+  readErrorMessage,
   rpcErrorCode,
   rpcErrorReason,
 } from "../lib/rpc-error";
@@ -873,22 +872,8 @@ export type CatalogView =
 export const SALE_NOT_FOUND_TEXT =
   "Esta venda não foi encontrada nesta loja. Abra a venda pelo Histórico.";
 
-/** Message for a failed read of products, profiles, variants or stock. */
-export function loadErrorMessage(error: unknown, subject: string): string {
-  const unaccepted = legalAcceptanceMessage(error, subject);
-  if (unaccepted !== undefined) {
-    return unaccepted;
-  }
-  const code = rpcErrorCode(error);
-  // the session notice says the rest; here only what did not happen
-  if (code === "UNAUTHORIZED") {
-    return `Não foi possível carregar ${subject}.`;
-  }
-  if (code === "FORBIDDEN") {
-    return ACCESS_DENIED_TEXT;
-  }
-  return `Não foi possível carregar ${subject}. Tente novamente.`;
-}
+/** Message for a failed server read; a read of the device's copy does not come through here. */
+export const loadErrorMessage = readErrorMessage;
 
 export function productsView(
   load: Loadable<readonly ProductReadModel[]>
