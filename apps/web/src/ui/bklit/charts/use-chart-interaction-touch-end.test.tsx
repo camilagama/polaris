@@ -6,8 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AreaChart, type AreaChartProps } from "../../charts/area-chart";
 
 /**
- * What the box of values of the area chart does once the finger is gone, and while one or two fingers stay on it,
- * when the period or the width of the screen changes.
+ * The box of values of the area chart once the finger is gone, and the chart under one or two fingers, also when the
+ * period or the width of the screen changes.
  */
 
 const screen = vi.hoisted(() => ({ width: 600 }));
@@ -35,7 +35,7 @@ const DATA = [
   { label: "20/10", value: 200 },
   { label: "21/10", value: 60 },
 ];
-/** The same days with other numbers, as another period brings them. */
+/** The same days with other numbers. */
 const OTHER_DATA = DATA.map((day) => ({ ...day, value: day.value + 1 }));
 /** Where each day sits in the plot: 520 px between the first and the last one. */
 const DAY_X = [0, 130, 260, 390, 520] as const;
@@ -148,7 +148,6 @@ async function mount() {
   };
   const mouse = (type: "mousedown" | "mousemove" | "mouseup", x: number) =>
     fire(new MouseEvent(type, { bubbles: true, clientX: drawing().left + x }));
-  /** The fingers on the drawing after the event, by their position in the plot. */
   const touch = (
     type: "touchcancel" | "touchend" | "touchmove" | "touchstart",
     ...fingers: number[]
@@ -184,13 +183,13 @@ async function mount() {
         }
       : null;
   };
-  /** The box fades out: it is gone once its lines left the page. */
+  // the box fades out: it is gone once its lines left the page
   const expectNoTooltip = () => settled(() => expect(tooltip()).toBe(""));
 
   /** New numbers or a new width reach the drawing, and the screen paints what they ask for. */
   const change = async (next: Partial<AreaChartProps> = {}) => {
     render(next);
-    // the plot is the screen less the 40 px of margin on each side
+    // the two side margins of the plot take 80 px of the screen
     await settled(() =>
       expect(drawing().target.getAttribute("width")).toBe(
         String(screen.width - 80)
@@ -242,7 +241,7 @@ describe("after a short tap", () => {
     chart.touch("touchstart", DAY_X[1]);
     chart.paint();
     chart.touch("touchend");
-    // a phone sends these after a tap, in one go: no frame is painted between them
+    // what Chromium sends after a tap, in one go: no frame is painted between them
     chart.mouse("mousemove", DAY_X[1]);
     chart.mouse("mousedown", DAY_X[1]);
     chart.mouse("mouseup", DAY_X[1]);
@@ -253,13 +252,15 @@ describe("after a short tap", () => {
 });
 
 describe("with the finger still on the chart", () => {
-  it("shows the new number of the day under it when another period arrives", async () => {
+  it("goes to the day that is under it when a period with fewer days arrives", async () => {
     const chart = await mount();
-    chart.touch("touchstart", DAY_X[1]);
+    chart.touch("touchstart", DAY_X[4]);
     chart.paint();
-    expect(chart.tooltip()).toBe("VendasR$ 340");
-    await chart.change({ data: OTHER_DATA });
-    expect(chart.tooltip()).toBe("VendasR$ 341");
+    expect(chart.tooltip()).toBe("VendasR$ 60");
+    await chart.change({ data: DATA.slice(0, 3) });
+    // the box of the old period is closed first: the lines read while it fades out are not the answer
+    await settled(() => expect(chart.tooltip()).toBe("VendasR$ 90"));
+    expect(chart.lit()).not.toBeNull();
   });
 
   it("goes to the day that is under it when the screen gets narrower", async () => {
@@ -271,6 +272,7 @@ describe("with the finger still on the chart", () => {
     screen.width = NARROW;
     await chart.change();
     expect(chart.tooltip()).toBe("VendasR$ 90");
+    expect(chart.lit()).not.toBeNull();
   });
 });
 
@@ -303,7 +305,7 @@ describe("moving on the chart", () => {
 });
 
 describe("a chart that starts loading under two fingers", () => {
-  it("opens no box over the stretch between them", async () => {
+  it("opens no box while it loads", async () => {
     const chart = await mount();
     chart.touch("touchstart", DAY_X[1]);
     chart.paint();
