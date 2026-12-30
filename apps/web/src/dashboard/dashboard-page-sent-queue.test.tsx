@@ -9,6 +9,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { sentFromQueueVersion } from "../lib/sent-from-queue";
 import { OfflineRuntimeProvider } from "../offline/runtime/runtime-provider";
 import { SentFromQueueWatch } from "../offline/runtime/sent-from-queue-watch";
 import {
@@ -188,7 +189,10 @@ describe("o Resultado depois que a venda guardada é enviada", () => {
     const view = open(false);
     await settled();
 
+    const told = sentFromQueueVersion();
     await send();
+    // the notice of the send leaves after an import(): a screen opened before it reads twice
+    await waitFor(() => expect(sentFromQueueVersion()).toBeGreaterThan(told));
     view.goToResult();
 
     await shows("R$ 10,00");
