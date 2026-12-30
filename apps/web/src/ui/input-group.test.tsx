@@ -60,8 +60,15 @@ const price = (onClick?: () => void) => (
 
 describe("InputGroup", () => {
   it("o toque na faixa de um campo de valor leva o foco ao texto, não ao R$", () => {
-    const { host } = mount(price());
-    const input = find<HTMLInputElement>(host, "input");
+    const { host } = mount(
+      <>
+        <InputGroup>
+          <InputGroupInput aria-label="Nome" />
+        </InputGroup>
+        {price()}
+      </>
+    );
+    const input = find<HTMLInputElement>(host, "input[aria-label='Preço']");
     click(bandOf(input));
     expect(document.activeElement).toBe(input);
   });
@@ -109,6 +116,8 @@ describe("InputGroup", () => {
       (element) => element.textContent === "R$" && element.children.length === 0
     );
     expect(addon).toBeDefined();
-    expect(addon?.closest("[aria-hidden='true']")).toBeNull();
+    expect(
+      addon?.closest("[aria-hidden='true'], [hidden], [inert]")
+    ).toBeNull();
   });
 });
