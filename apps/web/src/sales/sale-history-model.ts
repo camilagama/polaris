@@ -23,7 +23,7 @@ import {
   pagedMoreStarted,
 } from "../lib/paged-list";
 import { personInitials } from "../lib/person-initials";
-import { rpcErrorReason } from "../lib/rpc-error";
+import { plainReadErrorMessage, rpcErrorReason } from "../lib/rpc-error";
 import { sumBrlAmounts } from "../lib/sum-brl";
 import { cancellationReasonLabel } from "./sale-cancellation-model";
 import {
@@ -146,21 +146,19 @@ export function historyLoaded(
 /**
  * A first page that failed. For the same filter the rows stay (they are its
  * own) and say they may be out of date; for another filter they leave, since
- * the filters would show one period and the rows another.
+ * the filters would show one period and the rows another. `source` is where the page was being read from.
  */
 export function historyLoadFailed(
   state: HistoryState,
   error: unknown,
-  listKey: string
+  listKey: string,
+  source: "device" | "server" = "server"
 ): HistoryState {
-  return fromCore(
-    state,
-    pagedLoadFailed(
-      toCore(state),
-      loadErrorMessage(error, "as vendas"),
-      listKey
-    )
-  );
+  const message =
+    source === "device"
+      ? plainReadErrorMessage("as vendas")
+      : loadErrorMessage(error, "as vendas");
+  return fromCore(state, pagedLoadFailed(toCore(state), message, listKey));
 }
 
 export function nextOffset(state: HistoryState): number {

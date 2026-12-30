@@ -156,7 +156,12 @@ export const ACCESS_DENIED_TEXT =
 export const CHANGE_FAILED_TEXT =
   "Não foi possível concluir a alteração. Tente novamente.";
 
-/** Message for a failed read, by the oRPC code alone. */
+/** A failed read with no cause worth telling; also the text for the device's copy, where no connection is involved. */
+export function plainReadErrorMessage(subject: string): string {
+  return `Não foi possível carregar ${subject}. Tente novamente.`;
+}
+
+/** Message for a failed server read: by the oRPC code, or by the lack of an answer. */
 export function readErrorMessage(error: unknown, subject: string): string {
   const code = rpcErrorCode(error);
   // the session notice says the rest; here only what did not happen
@@ -173,7 +178,7 @@ export function readErrorMessage(error: unknown, subject: string): string {
   if (isConnectionFailure(error)) {
     return `Não foi possível carregar ${subject}: a conexão falhou. Tente novamente.`;
   }
-  return `Não foi possível carregar ${subject}. Tente novamente.`;
+  return plainReadErrorMessage(subject);
 }
 
 /**

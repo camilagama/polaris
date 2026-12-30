@@ -31,6 +31,7 @@ import { RetryButton } from "@/ui/retry-button";
 import { NAME_CLASS } from "@/ui/title-class";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
+import { plainReadErrorMessage } from "../lib/rpc-error";
 import { useDebouncedValue } from "../lib/use-debounced-value";
 import { NewProductLink } from "./sale-fields";
 import type { Loadable } from "./sale-form-model";
@@ -101,7 +102,10 @@ function useVariantSearch(
       })
       .catch((error: unknown) => {
         if (current) {
-          setLoad({ message: pickerErrorMessage(error), status: "error" });
+          const message = localSearch
+            ? plainReadErrorMessage("as variantes")
+            : pickerErrorMessage(error);
+          setLoad({ message, status: "error" });
         }
       });
     return () => {
