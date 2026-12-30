@@ -386,11 +386,14 @@ async function run() {
       for (const customerQuery of ["joao", "JOÃO", "joao da silva"]) {
         assert.deepEqual(await history({ customerQuery }), [both.sale.id]);
       }
-      assert.deepEqual(
-        await history({ customerQuery: "silva joao" }),
-        [],
-        "the customer is searched by the whole phrase"
-      );
+      for (const customerQuery of ["silva joao", "  SILVA   João "]) {
+        assert.deepEqual(
+          await history({ customerQuery }),
+          [both.sale.id],
+          "every word of the customer's name, in any order"
+        );
+      }
+      assert.deepEqual(await history({ customerQuery: "joao souza" }), []);
       assert.deepEqual(await history({ customerQuery: "%" }), []);
       notes += 1;
 
@@ -507,7 +510,60 @@ async function run() {
       );
       notes += 1;
 
-      assert.equal(notes, 15, "every check of the gate ran");
+      // ------------------------------------------------ the words of a customer's name, one sale for each customer
+      const saleTo = async (
+        owner: TenantFixture,
+        name: string,
+        phone: string
+      ) => {
+        const made = await createSellableProduct(rt, owner, `Item ${phone}`, {
+          cost: "5.00",
+          quantity: 1,
+        });
+        const { sale } = await confirmPlainSale(rt, owner, [
+          { quantity: 1, variantId: made.variantId },
+        ]);
+        const buyer = await customerOf(owner, name, phone);
+        await withTenantAs(
+          database.db,
+          owner,
+          "sale:assign_customer",
+          (tx, identity) =>
+            changeSaleCustomerLink(tx, identity, {
+              action: "assign",
+              customerId: buyer.id,
+              expectedVersion: 0,
+              saleId: sale.id,
+            })
+        );
+        return sale.id;
+      };
+      const here = await saleTo(
+        store,
+        "Maria de Souza Silva",
+        "+55 11 98888-0006"
+      );
+      await saleTo(store, "Maria Souza", "+55 11 98888-0007");
+      const elsewhere = await saleTo(
+        otherStore,
+        "Maria de Souza Silva",
+        "+55 11 98888-0008"
+      );
+      for (const customerQuery of ["maria silva", "silva maria"]) {
+        assert.deepEqual(
+          await history({ customerQuery }),
+          [here],
+          customerQuery
+        );
+        assert.deepEqual(
+          await history({ customerQuery }, otherStore),
+          [elsewhere],
+          customerQuery
+        );
+      }
+      notes += 1;
+
+      assert.equal(notes, 16, "every check of the gate ran");
       console.log(
         `gate-note: ${notes} cases passed (folding equal to the device's; accents, words and literal wildcards in stock and sales; store, filters and pages; the sales of one customer by ID; ${sameEverywhere.length} searches equal with and without connection)`
       );
