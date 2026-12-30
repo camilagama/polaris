@@ -20,7 +20,7 @@ vi.mock("@visx/responsive", async (importOriginal) => ({
   }),
 }));
 
-// finished drawing, with nothing moving: the tooltip is where it goes at once
+// finished drawing: no reveal and no tween of the scales
 vi.mock("../../../lib/motion-level", () => ({ useMotionLevel: () => "none" }));
 
 // happy-dom rejects the animations cancelled on the way out: they finish at once
@@ -69,7 +69,8 @@ afterEach(() => {
 async function settled(check: () => void) {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", false);
   try {
-    await vi.waitFor(check);
+    // the springs of the dot and of the lit stretch take more than half of the default second
+    await vi.waitFor(check, { timeout: 3000 });
   } finally {
     Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   }
@@ -173,7 +174,7 @@ async function mount() {
           (x) => ({ clientX: left + x, clientY: 50 }) as Touch
         ),
       }),
-      fingers.length === 1
+      fingers.length > 0
     );
   };
 
@@ -184,7 +185,7 @@ async function mount() {
     )
       .replaceAll(SPACES, " ")
       .trim();
-  /** The stretch of the line that is lit, from its left edge and as wide as it is; null with none. */
+  /** The lit stretch of the line; null with none. */
   const lit = () => {
     const band = host.querySelector("[data-chart-area] clipPath rect[x]");
     return band
@@ -283,13 +284,15 @@ describe("the finger", () => {
   it("leaves no tooltip when the browser takes the gesture to scroll the page", async () => {
     const chart = await mount();
     chart.touch("touchstart", DAY_X[1]);
+    expect(chart.tooltip()).toBe("VendasR$ 340");
     chart.touch("touchcancel");
     await chart.expectNoTooltip();
   });
 
-  it("with a second one lights the stretch between them, with no tooltip, until both lift", async () => {
+  it("with a second one lights the stretch between them, with no tooltip, until the fingers lift", async () => {
     const chart = await mount();
     chart.touch("touchstart", DAY_X[3]);
+    expect(chart.tooltip()).toBe("VendasR$ 200");
     chart.touch("touchstart", DAY_X[3], DAY_X[1]);
     await chart.expectNoTooltip();
     await settled(() => expect(chart.lit()).toEqual({ width: 260, x: 130 }));
@@ -313,6 +316,7 @@ describe("dragging the mouse over the line", () => {
     const chart = await mount();
     chart.mouse("mousedown", DAY_X[1]);
     chart.mouse("mousemove", DAY_X[3]);
+    await settled(() => expect(chart.lit()).toEqual({ width: 260, x: 130 }));
     chart.mouse("mouseup", DAY_X[3]);
     expect(chart.lit()).toBeNull();
     chart.mouse("mousemove", DAY_X[4]);
@@ -323,6 +327,7 @@ describe("dragging the mouse over the line", () => {
     const chart = await mount();
     chart.mouse("mousedown", DAY_X[1]);
     chart.mouse("mousemove", DAY_X[3]);
+    await settled(() => expect(chart.lit()).toEqual({ width: 260, x: 130 }));
     chart.leave();
     expect(chart.lit()).toBeNull();
     chart.mouse("mousemove", DAY_X[4]);
@@ -356,6 +361,7 @@ describe("a chart that is loading", () => {
   it("does not reopen the tooltip of a finger that already lifted", async () => {
     const chart = await mount();
     chart.touch("touchstart", DAY_X[1]);
+    expect(chart.tooltip()).toBe("VendasR$ 340");
     chart.touch("touchend");
     chart.render({ loading: true });
     paint();

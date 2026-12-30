@@ -20,7 +20,7 @@ vi.mock("@visx/responsive", async (importOriginal) => ({
   }),
 }));
 
-// finished drawing, with nothing moving: the tooltip is where it goes at once
+// finished drawing: no reveal and no tween of the scales
 vi.mock("../../../lib/motion-level", () => ({ useMotionLevel: () => "none" }));
 
 // happy-dom rejects the animations cancelled on the way out: they finish at once
@@ -69,7 +69,8 @@ afterEach(() => {
 async function settled(check: () => void) {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", false);
   try {
-    await vi.waitFor(check);
+    // the springs of the dot and of the lit stretch take more than half of the default second
+    await vi.waitFor(check, { timeout: 3000 });
   } finally {
     Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   }
@@ -178,6 +179,7 @@ describe("the tooltip under a finger", () => {
     chart.finger("touchstart", DAY_X[0]);
     chart.finger("touchmove", DAY_X[1]);
     chart.finger("touchmove", DAY_X[3]);
+    expect(chart.tooltip()).toBe("");
     paint();
     expect(chart.tooltip()).toBe("VendasR$ 200");
   });
