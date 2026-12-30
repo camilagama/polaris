@@ -93,10 +93,10 @@ const JACKET_ARCHIVED = "Produto “Jaqueta” arquivado.";
 const JACKET_RESTORED = "Produto “Jaqueta” restaurado.";
 const BOOT_ARCHIVED = "Produto “Bota” arquivado.";
 const EDIT_JACKET = "Editar Jaqueta";
-const NOT_CONFIRMED = productErrorMessage(
+const NOT_CONFIRMED = `Restaurar “Jaqueta”: ${productErrorMessage(
   new TypeError("Failed to fetch"),
   "restore"
-);
+)}`;
 
 let rows: ProductReadModel[] = [];
 
@@ -391,7 +391,7 @@ for (const [where, usesCopy] of COPIES) {
 
       await user.click(theUndo());
 
-      await theError();
+      await screen.findByText(NOT_CONFIRMED.replace("Jaqueta", "Bota"));
       expect(
         await screen.findByRole("button", { name: EDIT_JACKET })
       ).toBeTruthy();

@@ -42,5 +42,5 @@ export function savedNotice(value: number | null): string {
   if (value === null) {
     return STOCK_ALERT_OFF_NOTICE;
   }
-  return `Aviso ligado: variantes com até ${value} ${value === 1 ? "unidade" : "unidades"} aparecem como Baixo.`;
+  return `Aviso ligado: itens com até ${value} ${value === 1 ? "unidade" : "unidades"} aparecem como Baixo.`;
 }

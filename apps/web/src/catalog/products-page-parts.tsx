@@ -71,6 +71,22 @@ function unsentTabText(saves: readonly string[], name: string): string {
     : `no botão de salvar da aba ${name}`;
 }
 
+export type RowAction = "archive" | "restore";
+
+const ROW_ACTION_NAMES: Record<RowAction, string> = {
+  archive: "Arquivar",
+  restore: "Restaurar",
+};
+
+/** A refusal or a doubt of a row names the action and the product: it may be read over another product's window. */
+export function rowRefusal(
+  action: RowAction,
+  name: string,
+  message: string
+): string {
+  return `${ROW_ACTION_NAMES[action]} “${name}”: ${message}`;
+}
+
 /**
  * What a saved edit says. With work left in another tab (the dialog stays open) it says which button sends it, and
  * leaves "Nada mudou." out: the person did change something, only not what this button saves.

@@ -73,6 +73,7 @@ import { ProductsPage } from "./products-page";
 const ASK_TO_REFRESH =
   "O produto mudou em outro lugar. Atualize a lista e tente novamente.";
 const REFRESHED = "A lista foi atualizada.";
+const askOf = (name: string) => `Arquivar “${name}”: ${ASK_TO_REFRESH}`;
 
 // the whole screen in a DOM is slow on a loaded machine
 configure({ asyncUtilTimeout: 10_000 });
@@ -121,7 +122,7 @@ describe("duas recusas por CONFLICT seguidas", { timeout: 30_000 }, () => {
       await user.click(
         await screen.findByRole("menuitem", { name: "Arquivar" })
       );
-      await screen.findByText(ASK_TO_REFRESH);
+      await screen.findByText(askOf(name));
     };
     await archiveByMenu("Jaqueta");
     await archiveByMenu("Camisa");
@@ -131,7 +132,7 @@ describe("duas recusas por CONFLICT seguidas", { timeout: 30_000 }, () => {
       await Promise.resolve();
     });
 
-    expect(screen.getByText(ASK_TO_REFRESH)).toBeTruthy();
+    expect(screen.getByText(askOf("Camisa"))).toBeTruthy();
     expect(screen.queryByText(REFRESHED, { exact: false })).toBeNull();
   });
 });
