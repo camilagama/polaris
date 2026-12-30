@@ -254,7 +254,7 @@ const VARIANT_SEARCH = {
 };
 
 interface SearchProps {
-  /** The search also looks into the variants and their SKUs; the public catalog panel searches the name alone. */
+  /** The hint of the field names the variants and their SKUs; without it, the name alone. */
   byVariant?: boolean;
   fill?: boolean;
   onChange: (value: string) => void;

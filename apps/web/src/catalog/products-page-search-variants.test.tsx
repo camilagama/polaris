@@ -167,7 +167,7 @@ describe("busca da tela de Produtos", () => {
 const none = () => undefined;
 
 describe("busca do painel do catálogo público", () => {
-  it("continua só por nome, e o campo diz isso", async () => {
+  it("acha pelo SKU, e o texto do campo não muda", async () => {
     const user = userEvent.setup();
     render(
       <ProductsCard
@@ -186,6 +186,10 @@ describe("busca do painel do catálogo público", () => {
     expect(document.getElementById(hint)?.textContent).toBe("Nome do produto");
     await user.type(field, "CAM-AZ-P");
 
-    expect(screen.queryByText("Nenhum produto com “CAM-AZ-P”.")).not.toBeNull();
+    expect(
+      screen
+        .queryAllByRole("switch")
+        .map((toggle) => toggle.getAttribute("aria-label"))
+    ).toEqual(["Mostrar Camiseta no catálogo"]);
   });
 });
