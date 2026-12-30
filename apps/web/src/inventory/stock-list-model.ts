@@ -18,7 +18,7 @@ import {
   pagedMoreLoaded,
   pagedMoreStarted,
 } from "../lib/paged-list";
-import { readErrorMessage } from "../lib/rpc-error";
+import { plainReadErrorMessage, readErrorMessage } from "../lib/rpc-error";
 import { canInformCost, type StockAction } from "./stock-command-model";
 import {
   costText,
@@ -275,21 +275,19 @@ export function stockLoaded(
 /**
  * A first page that failed. For the same filter the rows stay (they are its
  * own) and say they may be out of date; for another filter they leave, since
- * the filters would show one search and the rows another.
+ * the filters would show one search and the rows another. `source` is where the page was being read from.
  */
 export function stockLoadFailed(
   state: StockListState,
   error: unknown,
-  listKey: string
+  listKey: string,
+  source: "device" | "server" = "server"
 ): StockListState {
-  return fromCore(
-    state,
-    pagedLoadFailed(
-      toCore(state),
-      readErrorMessage(error, "o estoque"),
-      listKey
-    )
-  );
+  const message =
+    source === "device"
+      ? plainReadErrorMessage("o estoque do aparelho")
+      : readErrorMessage(error, "o estoque");
+  return fromCore(state, pagedLoadFailed(toCore(state), message, listKey));
 }
 
 /** The server may still be answering after the connection is back, or fail to: the device's rows stay without cost. */

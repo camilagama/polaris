@@ -78,13 +78,17 @@ export const SECTION_TITLE_CLASS = H2_CLASS;
  * The title of a screen: the `h1` of the page when it stands alone, and a section title under the screen's `h1` when it
  * is a tab, as the Metas of the Resultado (one `h1` a page). `help` is the (i) of the screen (a `HelpTip`): the title and
  * the (i) are drawn on one line, the (i) after the title, and the title wraps before it pushes the (i).
+ * A title with `tabIndex` is where the code moves the focus, so it draws the `focus-ring` outline, unless `focusRing` is
+ * false. A title its tab hides draws none: the panel of the tab does (`ui/tabs.tsx`).
  */
 export function ScreenTitle({
   className,
+  focusRing = true,
   help,
   ...props
 }: Omit<ComponentProps<"h1">, "className"> & {
   className?: string;
+  focusRing?: boolean;
   help?: ReactNode;
 }) {
   const inTab = useContext(InTabContext);
@@ -95,6 +99,8 @@ export function ScreenTitle({
   const hidden = inTab && tabNamesIt;
   if (hidden) {
     base = `${base} sr-only`;
+  } else if (focusRing && props.tabIndex !== undefined) {
+    base = `${base} focus-ring`;
   }
   const merged = className ? `${base} ${className}` : base;
   const title = inTab ? (

@@ -264,7 +264,11 @@ describe("an entry by spreadsheet", () => {
     expect(store.entry.quantity).toBe(8);
     expect(screen.getByText("Entrada em 1 produto.")).toBeTruthy();
     expect(screen.getByText("2 linhas não entraram.")).toBeTruthy();
-    expect(screen.getByText("Produto não encontrado")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Produto não encontrado: confira o nome. Se for novo, cadastre em Produtos já com o estoque"
+      )
+    ).toBeTruthy();
   });
 
   it("asks for a new reading when the day changes between the preview and the confirmation, and sends nothing", async () => {

@@ -203,7 +203,6 @@ export function AttentionFrame({
 }) {
   const title = (
     <ScreenTitle
-      className="focus-ring"
       help={
         withHelp ? (
           <HelpTip about="Pendências">
