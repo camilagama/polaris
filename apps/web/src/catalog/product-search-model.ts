@@ -11,23 +11,12 @@ export function searchKey(text: string): string {
     .trim();
 }
 
-/** The products whose name has the typed text (an empty text keeps them all), in the order they came. */
-export function filterByName<T extends { name: string }>(
-  products: readonly T[],
-  query: string
-): T[] {
-  const key = searchKey(query);
-  if (key === "") {
-    return [...products];
-  }
-  return products.filter((product) => searchKey(product.name).includes(key));
-}
-
 const WORD_BREAK = /\s+/;
 
 /**
- * The search of the products screen, the rule of the stock search: every typed word is in the name, in an option value
- * or in the SKU of one same variant. A product whose variants were not read is searched as `filterByName` does.
+ * The search of the products screen and of the public catalog panel, the rule of the stock search: every typed word is
+ * in the name, in an option value or in the SKU of one same variant. A product whose variants were not read is found by
+ * its name alone, with the whole text. An empty text keeps every product, in the order they came.
  */
 export function filterProducts<
   T extends Pick<ProductReadModel, "name" | "variants">,

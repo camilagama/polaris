@@ -246,7 +246,7 @@ export function LoadErrorNotice({
   );
 }
 
-// what each search looks into; a longer hint goes under the field at a larger width (ui/search-field.tsx)
+// the hint of each field; a longer hint goes under the field at a larger width (ui/search-field.tsx)
 const NAME_SEARCH = { narrowBelowRem: 14, placeholder: "Nome do produto" };
 const VARIANT_SEARCH = {
   narrowBelowRem: 15,
@@ -254,7 +254,7 @@ const VARIANT_SEARCH = {
 };
 
 interface SearchProps {
-  /** The search also looks into the variants and their SKUs; the public catalog panel searches the name alone. */
+  /** The hint of the field names the variants and their SKUs; without it, the name alone. */
   byVariant?: boolean;
   fill?: boolean;
   onChange: (value: string) => void;

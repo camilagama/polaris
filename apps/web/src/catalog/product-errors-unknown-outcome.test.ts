@@ -84,9 +84,9 @@ describe("escrita de produto em dúvida: sem resposta ou 5xx", () => {
     }
   });
 
-  it("a leitura não muda: sem resposta ou 5xx continuam com o texto de leitura", () => {
+  it("a leitura: sem resposta diz que a conexão falhou, e o 5xx continua com o texto de leitura", () => {
     expect(productErrorMessage(noAnswer())).toBe(
-      "Não foi possível carregar os produtos. Tente novamente."
+      "Não foi possível carregar os produtos: a conexão falhou. Tente novamente."
     );
     expect(productErrorMessage(status("INTERNAL_SERVER_ERROR", 500))).toBe(
       "Não foi possível carregar os produtos. Tente novamente."
