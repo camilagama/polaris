@@ -1,12 +1,15 @@
 import type { CategoryReadModel } from "@polaris/contracts";
 import PlusIcon from "lucide-react/dist/esm/icons/plus";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/ui/button";
 import { HelpTip } from "@/ui/help-tip";
 import { ResultNotice } from "@/ui/result-notice";
 import { SegmentedFilter } from "@/ui/segmented-filter";
 import { useFeedbackFocus } from "@/ui/use-feedback-focus";
-import { useConnectionNoticeForm } from "../app-shell/connection-required-notice";
+import {
+  connectionControlProps,
+  useConnectionNoticeForm,
+} from "../app-shell/connection-required-notice";
 import { ScreenTitle, TitleLine, useInTab } from "../app-shell/screen-title";
 import { FormDialogFrame } from "../expenses/form-dialog-frame";
 import { useFormDialog } from "../expenses/use-form-dialog";
@@ -20,6 +23,10 @@ import { NOTHING_CHANGED_TEXT } from "../lib/nothing-changed-text";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
 import { useHoldSwap } from "../lib/unsent-work";
+import {
+  undoIsStale,
+  useDropRestoredUndo,
+} from "../lib/use-drop-restored-undo";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import {
   type CategoryAction,
@@ -51,6 +58,28 @@ function keepsName(
   );
 }
 
+interface PageNotice {
+  /** The category as the archive answered with it, the one "Desfazer" restores; `null` without that offer. */
+  archived: CategoryReadModel | null;
+  text: string;
+}
+
+/** A category carries no version: the time of its last change tells which of two states of it is the newer. */
+function versioned({ id, status, updatedAt }: CategoryReadModel) {
+  return { id, status, version: Date.parse(updatedAt) };
+}
+
+/** The notice of an action that went through, with what it offers to give back. */
+function actionNotice(
+  action: CategoryAction,
+  { category, changed }: { category: CategoryReadModel; changed: boolean }
+): PageNotice {
+  return {
+    archived: action === "archive" && changed ? category : null,
+    text: categoryActionNotice(action, category.name, changed),
+  };
+}
+
 /**
  * Categorias on the interface v5.1 (components of `src/ui`, no sheet of its own). It works only with a connection:
  * it reads and writes on the server, so the strip of the offline notice says so (U-54).
@@ -62,7 +91,7 @@ export function CategoriesPage() {
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   // false once a failed read takes the list off: the box it brings back was not asked for then
   const [deleteJustAsked, setDeleteJustAsked] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<PageNotice | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -254,7 +283,7 @@ export function CategoriesPage() {
 
   const finishSave = useCallback(
     (said: string) => {
-      setNotice(said);
+      setNotice({ archived: null, text: said });
       closeForm();
       keepRowsOnRead.current = true;
       refresh();
@@ -326,23 +355,34 @@ export function CategoriesPage() {
   const dialogOpen = useRef<boolean>(false);
   dialogOpen.current = form.open;
 
+  const dropOffer = useCallback(
+    (categoryId: string) =>
+      setNotice((said) => (said?.archived?.id === categoryId ? null : said)),
+    []
+  );
+
   const runAction = useCallback(
-    async (category: CategoryReadModel, action: CategoryAction) => {
+    async (
+      category: CategoryReadModel,
+      action: CategoryAction,
+      isUndo = false
+    ) => {
       if (!online) {
         return;
       }
       const command = `${action}:${category.id}`;
       start(command);
       setError(null);
-      setNotice(null);
+      // the undo keeps the archived notice (and its button) until the restore works: a failure can be tried again
+      if (!isUndo) {
+        setNotice(null);
+      }
       try {
         const result = await orpcClient.category[action]({
           id: category.id,
           organizationId,
         });
-        setNotice(
-          categoryActionNotice(action, result.category.name, result.changed)
-        );
+        setNotice(actionNotice(action, result));
         // only its own, here and on a refusal: the person may have opened another row's meanwhile
         setPendingDeleteId((id) => (id === category.id ? null : id));
         if (action === "delete") {
@@ -366,6 +406,10 @@ export function CategoriesPage() {
         setError(
           await refusalMessage(cause, action, category.id, category.name)
         );
+        // only its own notice: another row may have been archived while this one was on the way
+        if (isUndo && undoIsStale(cause)) {
+          dropOffer(category.id);
+        }
         if (action === "delete" && categoryRefusalIsFinal(cause)) {
           setPendingDeleteId((id) => (id === category.id ? null : id));
         }
@@ -380,6 +424,7 @@ export function CategoriesPage() {
       }
     },
     [
+      dropOffer,
       finish,
       focusFeedback,
       forgetDraftOf,
@@ -419,6 +464,28 @@ export function CategoriesPage() {
   }, []);
   const handleDeleteCancel = useCallback(() => setPendingDeleteId(null), []);
 
+  const archived = notice?.archived ?? null;
+  const handleUndo = useCallback(() => {
+    if (archived) {
+      runAction(archived, "restore", true);
+    }
+  }, [archived, runAction]);
+  const archivedRow = useMemo(
+    () => (archived ? versioned(archived) : null),
+    [archived]
+  );
+  const versionedRows = useMemo(() => categories.map(versioned), [categories]);
+  const dropNotice = useCallback(() => setNotice(null), []);
+  useDropRestoredUndo({
+    archived: archivedRow,
+    drop: dropNotice,
+    error,
+    feedbackRef,
+    focusFeedback,
+    notice: notice?.text ?? null,
+    rows: versionedRows,
+  });
+
   const inTab = useInTab();
 
   const handleStatus = useCallback((next: CategoryListStatus) => {
@@ -452,8 +519,11 @@ export function CategoriesPage() {
       <ResultNotice
         className={REGISTRY_LIST_WIDTH}
         error={error}
-        notice={notice}
+        notice={notice?.text}
+        onUndo={archived ? handleUndo : undefined}
         regionRef={feedbackRef}
+        undoDisabled={busy || !online}
+        undoReasonId={connectionControlProps(online)["aria-describedby"]}
       />
       <div
         className={`flex min-w-0 flex-wrap items-center gap-3 ${REGISTRY_LIST_WIDTH}`}
