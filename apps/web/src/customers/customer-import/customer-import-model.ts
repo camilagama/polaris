@@ -7,7 +7,7 @@ import {
   type NormalizedCustomerProfile,
   normalizeCustomerProfile,
 } from "@polaris/domain/customers/customer";
-import { csvFile, csvRow } from "@polaris/domain/privacy/csv";
+import { importCsv } from "@polaris/domain/privacy/csv";
 import {
   decodeSpreadsheet,
   IMPORT_MAX_BYTES,
@@ -474,9 +474,9 @@ export function customerFailedRows(
 const ROW_HEADER = "Linha";
 const REASON_HEADER = "Motivo";
 
-/** `csvRow` prefixes cells a spreadsheet would run as a formula (`=`, `+`, `-`, `@`) with an apostrophe. */
+/** The writer prefixes cells a spreadsheet would run as a formula (`=`, `+`, `-`, `@`) with an apostrophe. */
 export function customerFailedCsv(rows: readonly FailedRow[]): string {
-  return csvFile(
+  return importCsv.file(
     [
       ROW_HEADER,
       REASON_HEADER,
@@ -485,7 +485,7 @@ export function customerFailedCsv(rows: readonly FailedRow[]): string {
       ),
     ],
     rows.map((row) =>
-      csvRow([
+      importCsv.row([
         row.rowNumber,
         row.reason,
         ...CUSTOMER_IMPORT_COLUMNS.map((column) => row.source[column]),
@@ -496,7 +496,7 @@ export function customerFailedCsv(rows: readonly FailedRow[]): string {
 
 // No example row: one left in the file would become a customer.
 export function customerTemplateCsv(): string {
-  return csvFile(
+  return importCsv.file(
     CUSTOMER_IMPORT_COLUMNS.map((column) => CUSTOMER_IMPORT_LABELS[column]),
     []
   );

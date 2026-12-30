@@ -2,7 +2,7 @@ import type {
   ProductImportRowResult,
   ProductImportRowStatus,
 } from "@polaris/contracts";
-import { csvFile, csvRow } from "@polaris/domain/privacy/csv";
+import { importCsv } from "@polaris/domain/privacy/csv";
 import {
   DESCRIPTION_TOO_LONG,
   IMPORT_COLUMN_LABELS,
@@ -23,7 +23,7 @@ import {
 /**
  * "Só as linhas que falharam" (corte 2.5): a CSV of the rows that did not enter, with the cells as they came and the
  * reason, to fix and send again. Its cells are text of the person's file (a name may start with `=` or `@`), so the
- * file is written by the same `csvRow`/`csvFile` as the data export: a cell that a spreadsheet would take as a
+ * file is written by the same writer as the data export, with `;`: a cell that a spreadsheet would take as a
  * formula (`=`, `+`, `-`, `@`, tab, carriage return) gets a leading apostrophe, and the file gets the byte-order mark.
  * Sending this file again brings that apostrophe into the name; the preview shows it as it is.
  */
@@ -146,14 +146,14 @@ export function failedImportRows(input: {
 
 /** The CSV of the rows that failed: the columns of the import, then the row of the file and the reason. */
 export function failedImportCsv(rows: readonly FailedRow[]): string {
-  return csvFile(
+  return importCsv.file(
     [
       ...IMPORT_COLUMNS.map((column) => IMPORT_COLUMN_LABELS[column]),
       ROW_HEADER,
       REASON_HEADER,
     ],
     rows.map((row) =>
-      csvRow([
+      importCsv.row([
         ...IMPORT_COLUMNS.map((column) => row.source[column]),
         row.rowNumber,
         row.reason,

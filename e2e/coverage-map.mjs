@@ -376,14 +376,22 @@ export const FILE_SCREENS = [
   },
   {
     files: [
-      "apps/web/src/dashboard/dashboard-model.ts",
-      "apps/web/src/dashboard/goal-model.ts",
       "apps/web/src/dashboard/missing-input.ts",
       "apps/web/src/home/home-kpis.ts",
-      "apps/web/src/home/home-model.ts",
-      "apps/web/src/home/home-rhythm-model.ts",
     ],
     screens: ["dashboard", "expenses", "home", "sale-detail"],
+  },
+  {
+    files: [
+      "apps/web/src/dashboard/dashboard-model.ts",
+      "apps/web/src/dashboard/goal-model.ts",
+      "apps/web/src/home/home-copy.ts",
+      "apps/web/src/home/home-model.ts",
+      "apps/web/src/home/home-rhythm-model.ts",
+      "apps/web/src/home/previous-window-copy.ts",
+      "apps/web/src/home/rhythm-copy.ts",
+    ],
+    screens: ["dashboard", "expenses", "home", "sale", "sale-detail"],
   },
   {
     files: [
@@ -438,14 +446,6 @@ export const FILE_SCREENS = [
   {
     files: ["apps/web/src/expenses/use-form-dialog.ts"],
     screens: ["expenses", "products"],
-  },
-  {
-    files: [
-      "apps/web/src/home/home-copy.ts",
-      "apps/web/src/home/previous-window-copy.ts",
-      "apps/web/src/home/rhythm-copy.ts",
-    ],
-    screens: ["dashboard", "expenses", "home", "sale-detail"],
   },
   {
     files: [

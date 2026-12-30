@@ -5,7 +5,9 @@ import { Button } from "@/ui/button";
 import { ResultAlert } from "@/ui/result-notice";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { useSignedInEmail } from "../../app-shell/signed-in-email";
+import { canManageBilling } from "../../lib/billing-access";
 import { browserConnection } from "../../lib/browser-connection";
+import { isClosedStorePath } from "../../lib/closed-store-path";
 import {
   browserStorage,
   readOrganizationsCache,
@@ -16,14 +18,17 @@ import {
 } from "../../lib/current-store-context";
 import { orpcClient } from "../../lib/orpc";
 import { logoutDestination, type SignInReason } from "../../lib/sign-in-path";
-import { readClosedStores } from "../../organization/closed-stores-memory";
+import {
+  closedStoresBeside,
+  readClosedStores,
+} from "../../organization/closed-stores-memory";
 import {
   readSaleAttemptState,
   sessionStorageOrNull,
 } from "../../sales/sale-attempt-storage";
 import { peekSaleDraft } from "../../sales/sale-draft-storage";
 import { INLINE_LINK } from "../../sign-in/entry-ui";
-import type { BlockedWorkspace } from "../logout-guard";
+import type { BlockedWorkspace, LogoutUnsent } from "../logout-guard";
 import { type LeavePath, leaveAfterSignOut } from "./leave-browser";
 import {
   endsOnlySession,
@@ -116,22 +121,60 @@ function hasUnansweredSale(store: CurrentStore | null): boolean {
  */
 function namedByStore(
   blocked: readonly BlockedWorkspace[],
-  current: CurrentStore | null
+  current: CurrentStore | null,
+  runtime: OfflineRuntime | null
 ): BlockedWorkspace[] {
   const storage = browserStorage();
-  const remembered = [
-    ...readOrganizationsCache(storage),
-    ...readClosedStores(storage),
-  ];
+  const listed = readOrganizationsCache(storage);
+  const closed = readClosedStores(storage);
+  const remembered = [...listed, ...closed];
+  const onClosedPanel = isClosedStorePath(window.location.pathname);
+  // the list of active stores drops a closure undone elsewhere, except on the panel: it reads the closures and not
+  // that list, which there may be the older of the two
+  const stillClosed = onClosedPanel
+    ? closed
+    : closedStoresBeside(
+        closed,
+        listed.map(({ id }) => id)
+      );
+  const offerClosedPanel = browserConnection.isOnline() && !onClosedPanel;
+
+  const reasonKnown = (
+    organizationId: string,
+    unsent: LogoutUnsent | undefined
+  ): LogoutUnsent | undefined => {
+    const barrier = runtime?.sendBarrier(organizationId);
+    if (
+      barrier === "closed" ||
+      stillClosed.some(({ id }) => id === organizationId)
+    ) {
+      return offerClosedPanel ? "closed_see" : "closed";
+    }
+    // only a send that did not start is the plan's doing: offline and refused rows keep saying so
+    if (barrier === "plan" && unsent === "not_started" && current) {
+      return canManageBilling(current.billingSelfService, current.role)
+        ? "plan_manager"
+        : "plan";
+    }
+    return unsent;
+  };
+
   return blocked.map((item) => {
     const { organizationId } = item;
     if (organizationId === undefined) {
       return item;
     }
     if (organizationId === current?.organizationId) {
-      return { ...item, label: current.name };
+      return {
+        ...item,
+        label: current.name,
+        unsent: reasonKnown(organizationId, item.unsent),
+      };
     }
-    const other = { ...item, unsent: "other_store" as const };
+    const other = {
+      ...item,
+      unsent: reasonKnown(organizationId, "other_store"),
+    };
     const name = remembered.find(({ id }) => id === organizationId)?.name;
     if (name === undefined) {
       return { ...other, label: "Outra loja" };
@@ -202,7 +245,7 @@ export function useLogout(
       try {
         const result = await action(deps);
         if (result.status === "blocked") {
-          setBlocked(namedByStore(result.blocked, store));
+          setBlocked(namedByStore(result.blocked, store, runtime));
         } else if (result.status === "held") {
           setBlocked({
             // the queue is checked again, the sale is not asked about again
