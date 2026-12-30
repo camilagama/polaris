@@ -3,6 +3,7 @@ import {
   ACCESS_DENIED_TEXT,
   CHANGE_FAILED_TEXT,
   commonOrInDoubtMessage,
+  isConnectionFailure,
   isDirectWriteInDoubt,
   rpcErrorCode,
 } from "../lib/rpc-error";
@@ -145,7 +146,12 @@ export function expenseErrorMessage(
   action: ExpenseAction,
   read = true
 ): string {
-  const head = commonOrInDoubtMessage(error, READ_SUBJECTS[action]);
+  // "as regras" is the internal name: a lost connection names what the screen lists
+  const subject =
+    action === "rule-load" && isConnectionFailure(error)
+      ? "as despesas recorrentes"
+      : READ_SUBJECTS[action];
+  const head = commonOrInDoubtMessage(error, subject);
   if (head !== undefined) {
     return head;
   }

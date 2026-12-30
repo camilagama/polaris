@@ -22,6 +22,10 @@ const WRITES: readonly ExpenseAction[] = [
 const READS = ["load", "rule-load"] as const;
 
 const LOAD_TEXT = "Não foi possível carregar as despesas. Tente novamente.";
+const LOAD_NO_ANSWER_TEXT =
+  "Não foi possível carregar as despesas: a conexão falhou. Tente novamente.";
+const RULE_NO_ANSWER_TEXT =
+  "Não foi possível carregar as despesas recorrentes: a conexão falhou. Tente novamente.";
 const RULE_LOAD_TEXT =
   "Não foi possível carregar as despesas recorrentes. Tente novamente.";
 const CHANGE_FAILED = "Não foi possível concluir a alteração. Tente novamente.";
@@ -63,9 +67,9 @@ describe("a escrita de despesa em dúvida", () => {
 });
 
 describe("a leitura que falhou", () => {
-  it.each(READS)("%s sem resposta mantém a frase de hoje", (action) => {
+  it.each(READS)("%s sem resposta diz que a conexão falhou", (action) => {
     expect(expenseErrorMessage(noAnswer(), action)).toBe(
-      action === "load" ? LOAD_TEXT : RULE_LOAD_TEXT
+      action === "load" ? LOAD_NO_ANSWER_TEXT : RULE_NO_ANSWER_TEXT
     );
   });
 

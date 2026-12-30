@@ -19,6 +19,7 @@ import { CategoriesPage } from "./categories-page";
 
 // the notice drops "Tente novamente." from the sentence: its button already asks
 const CATEGORIES = "Não foi possível carregar as categorias.";
+const CONNECTION = "Não foi possível carregar as categorias: a conexão falhou.";
 const WRITE_WORDS = /alteração|salva/i;
 
 beforeEach(() => {
@@ -33,11 +34,15 @@ afterEach(() => {
 
 describe("Categorias: a read that failed never talks about a change", () => {
   it.each([
-    ["no answer", () => new TypeError("Failed to fetch")],
-    ["a 500", () => new ORPCError("INTERNAL_SERVER_ERROR", { status: 500 })],
-    ["a 400", () => new ORPCError("BAD_REQUEST", { status: 400 })],
-    ["a failure with no reason", () => new Error("boom")],
-  ])("%s says the categories did not load", async (_case, failure) => {
+    ["no answer", () => new TypeError("Failed to fetch"), CONNECTION],
+    [
+      "a 500",
+      () => new ORPCError("INTERNAL_SERVER_ERROR", { status: 500 }),
+      CATEGORIES,
+    ],
+    ["a 400", () => new ORPCError("BAD_REQUEST", { status: 400 }), CATEGORIES],
+    ["a failure with no reason", () => new Error("boom"), CATEGORIES],
+  ])("%s says the categories did not load", async (_case, failure, text) => {
     list.mockRejectedValue(failure());
 
     render(
@@ -54,7 +59,7 @@ describe("Categorias: a read that failed never talks about a change", () => {
     );
 
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain(CATEGORIES);
+    expect(alert.textContent).toContain(text);
     expect(alert.textContent).not.toMatch(WRITE_WORDS);
   });
 });

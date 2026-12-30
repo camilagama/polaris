@@ -17,8 +17,10 @@ const LEGAL_REFUSAL = {
 };
 
 describe("commonOrInDoubtMessage", () => {
-  it("deixa a falha de conexão de uma leitura para o texto da tela", () => {
-    expect(commonOrInDoubtMessage(NO_ANSWER, "as metas")).toBeUndefined();
+  it("diz que a conexão falhou na leitura sem resposta", () => {
+    expect(commonOrInDoubtMessage(NO_ANSWER, "as metas")).toBe(
+      "Não foi possível carregar as metas: a conexão falhou. Tente novamente."
+    );
   });
 
   it("diz que a escrita pode ter sido salva quando a resposta não veio", () => {
