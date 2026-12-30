@@ -53,18 +53,14 @@ describe("useStockAttention e o limite do saldo baixo", () => {
       { initialProps: { threshold: 5 as number | null } }
     );
     await waitFor(() => {
-      expect(texts(result.current.links)).toEqual([
-        "3 variantes com saldo baixo",
-      ]);
+      expect(texts(result.current.links)).toEqual(["3 itens com saldo baixo"]);
     });
     expect(lowReads()).toBe(1);
 
     lowAnswer.count = 7;
     rerender({ threshold: 10 });
     await waitFor(() => {
-      expect(texts(result.current.links)).toEqual([
-        "7 variantes com saldo baixo",
-      ]);
+      expect(texts(result.current.links)).toEqual(["7 itens com saldo baixo"]);
     });
     expect(lowReads()).toBe(2);
   });
@@ -76,9 +72,7 @@ describe("useStockAttention e o limite do saldo baixo", () => {
       { initialProps: { threshold: 5 as number | null } }
     );
     await waitFor(() => {
-      expect(texts(result.current.links)).toEqual([
-        "3 variantes com saldo baixo",
-      ]);
+      expect(texts(result.current.links)).toEqual(["3 itens com saldo baixo"]);
     });
     const reads = listBalances.mock.calls.length;
 

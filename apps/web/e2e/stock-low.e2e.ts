@@ -172,14 +172,14 @@ test("escolher Baixo lê do servidor só as variantes baixas, e o texto da lista
 }) => {
   const server = await serve(page, 3);
   await page.goto("/inventory");
-  await expect(page.getByText("4 variantes")).toBeVisible();
+  await expect(page.getByText("4 itens")).toBeVisible();
   const choices = await openBalanceChoices(page);
   await choices.getByRole("button", { exact: true, name: "Baixo" }).click();
   const apply = choices.getByRole("button", { exact: true, name: "Aplicar" });
   if ((await apply.count()) > 0) {
     await apply.click();
   }
-  await expect(page.getByText("2 variantes")).toBeVisible();
+  await expect(page.getByText("2 itens")).toBeVisible();
   await expect(row(page, "Boné aba reta")).toHaveCount(0);
   expect(server.listReads.at(-1)).toContain('"stock":"low"');
 });
@@ -189,7 +189,7 @@ test("/inventory?filtro=saldo-baixo abre a lista já filtrada com o aviso ligado
 }) => {
   const server = await serve(page, 3);
   await page.goto("/inventory?filtro=saldo-baixo");
-  await expect(page.getByText("2 variantes")).toBeVisible();
+  await expect(page.getByText("2 itens")).toBeVisible();
   await expect(row(page, "Calça jeans")).toBeVisible();
   await expect(row(page, "Boné aba reta")).toHaveCount(0);
   expect(server.listReads.some((body) => body.includes('"stock":"low"'))).toBe(
@@ -202,7 +202,7 @@ test("/inventory?filtro=saldo-baixo com o aviso desligado é a tela sem filtro",
 }) => {
   const server = await serve(page, null);
   await page.goto("/inventory?filtro=saldo-baixo");
-  await expect(page.getByText("4 variantes")).toBeVisible();
+  await expect(page.getByText("4 itens")).toBeVisible();
   expect(
     server.listReads.every((body) => !body.includes('"stock":"low"'))
   ).toBe(true);

@@ -22,7 +22,7 @@ describe("stockAttentionLinks com o saldo baixo", () => {
           withoutStock: page(0),
         })
       )
-    ).toEqual(["1 variante com saldo baixo"]);
+    ).toEqual(["1 item com saldo baixo"]);
   });
 
   it("3 baixo depois de sem saldo não repete o substantivo", () => {
@@ -34,7 +34,7 @@ describe("stockAttentionLinks com o saldo baixo", () => {
           withoutStock: page(2),
         })
       )
-    ).toEqual(["2 variantes sem saldo", "3 com saldo baixo"]);
+    ).toEqual(["2 itens sem saldo", "3 com saldo baixo"]);
   });
 
   it("fica entre sem saldo e sem custo, e o substantivo é só do primeiro", () => {
@@ -49,7 +49,7 @@ describe("stockAttentionLinks com o saldo baixo", () => {
       "unknown-cost",
     ]);
     expect(texts(links)).toEqual([
-      "2 variantes sem saldo",
+      "2 itens sem saldo",
       "3 com saldo baixo",
       "4 sem custo",
     ]);
@@ -64,7 +64,7 @@ describe("stockAttentionLinks com o saldo baixo", () => {
           withoutStock: page(0),
         })
       )
-    ).toEqual(["5 variantes com saldo baixo", "1 sem custo"]);
+    ).toEqual(["5 itens com saldo baixo", "1 sem custo"]);
   });
 
   it("diz '100 ou mais' quando a página enche, com e sem substantivo", () => {
@@ -76,7 +76,7 @@ describe("stockAttentionLinks com o saldo baixo", () => {
           withoutStock: page(0),
         })
       )
-    ).toEqual(["100 ou mais variantes com saldo baixo"]);
+    ).toEqual(["100 ou mais itens com saldo baixo"]);
     expect(
       texts(
         stockAttentionLinks({
@@ -85,7 +85,7 @@ describe("stockAttentionLinks com o saldo baixo", () => {
           withoutStock: page(1),
         })
       )
-    ).toEqual(["1 variante sem saldo", "100 ou mais com saldo baixo"]);
+    ).toEqual(["1 item sem saldo", "100 ou mais com saldo baixo"]);
   });
 
   it("não tem link de baixo com zero, nem quando o aviso está desligado (sem a leitura)", () => {
@@ -97,7 +97,7 @@ describe("stockAttentionLinks com o saldo baixo", () => {
           withoutStock: page(1),
         })
       )
-    ).toEqual(["1 variante sem saldo", "1 sem custo"]);
+    ).toEqual(["1 item sem saldo", "1 sem custo"]);
     expect(
       stockAttentionLinks({ unknownCost: page(0), withoutStock: page(0) })
     ).toEqual([]);

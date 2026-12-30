@@ -507,12 +507,12 @@ describe("views", () => {
 
   it("explains an empty result by the filter that caused it", () => {
     expect(stockEmptyMessage({ ...defaultStockFilters, query: " azul " })).toBe(
-      "Nenhuma variante com “azul”."
+      "Nenhum item com “azul”."
     );
     expect(
       stockEmptyMessage({ ...defaultStockFilters, stock: "with_stock" })
     ).toBe(
-      "Nenhuma variante com saldo. Tire o filtro para ver as variantes e dar entrada no estoque."
+      "Nenhum item com saldo. Tire o filtro para ver os itens e dar entrada no estoque."
     );
     expect(
       stockEmptyMessage({ ...defaultStockFilters, stock: "without_stock" })
@@ -533,7 +533,7 @@ describe("views", () => {
     const view = stockListView(state, defaultStockFilters);
     expect(view).toMatchObject({
       kind: "empty",
-      message: "Nenhuma variante com “zzz”.",
+      message: "Nenhum item com “zzz”.",
       showCatalogLink: false,
     });
     expect(framedListState(view)).toBe("filtered-empty");
@@ -541,9 +541,9 @@ describe("views", () => {
 
   it("says why the list without a cost is empty, online and without connection", () => {
     const filters = { ...defaultStockFilters, unknownCost: true };
-    expect(stockEmptyMessage(filters)).toBe("Todas as variantes têm custo.");
+    expect(stockEmptyMessage(filters)).toBe("Todos os itens têm custo.");
     const offlineMessage =
-      "Sem conexão. A lista de variantes sem custo não carrega agora.";
+      "Sem conexão. A lista de itens sem custo não carrega agora.";
     expect(stockEmptyMessage(filters, true)).toBe(offlineMessage);
     expect(stockEmptyMessage({ ...filters, query: "azul" }, true)).toBe(
       offlineMessage
@@ -559,9 +559,9 @@ describe("views", () => {
     const filters = { ...defaultStockFilters, unknownCost: true };
     expect(stockCountText(ready([]), filters, true)).toBeNull();
     // online it is the server's count; offline without the filter it is the device's list
-    expect(stockCountText(ready([]), filters)).toBe("0 variantes");
+    expect(stockCountText(ready([]), filters)).toBe("0 itens");
     expect(stockCountText(ready([entry(1)]), defaultStockFilters, true)).toBe(
-      "1 variante"
+      "1 item"
     );
   });
 
@@ -572,7 +572,7 @@ describe("views", () => {
         stock: "without_stock",
         unknownCost: true,
       })
-    ).toBe("Nenhuma variante sem custo com esse saldo.");
+    ).toBe("Nenhum item sem custo com esse saldo.");
   });
 
   it("describes the load-more control and the count", () => {
@@ -587,25 +587,25 @@ describe("views", () => {
       label: "Carregando…",
     });
     expect(stockMoreView(ready([entry(1)]), KEY).visible).toBe(false);
-    expect(stockCountText(ready([entry(1)]))).toBe("1 variante");
+    expect(stockCountText(ready([entry(1)]))).toBe("1 item");
     expect(
       stockCountText(ready([entry(1), entry(2), entry(3), entry(4)]))
-    ).toBe("4 variantes");
-    expect(stockCountText(withMore)).toBe("1 variante · há mais");
+    ).toBe("4 itens");
+    expect(stockCountText(withMore)).toBe("1 item · há mais");
     expect(
       stockCountText(ready([entry(1), entry(2), entry(3), entry(4)], "c"))
-    ).toBe("4 variantes · há mais");
+    ).toBe("4 itens · há mais");
   });
 
   it('counts an empty list without "há mais" and keeps the rows when a later page only repeats them', () => {
-    expect(stockCountText(ready([]))).toBe("0 variantes");
+    expect(stockCountText(ready([]))).toBe("0 itens");
     const started = stockMoreStarted(ready([entry(1)], "c"), KEY);
     const repeated = stockMoreLoaded(started, {
       entries: [entry(1)],
       nextCursor: "d",
     });
     expect(repeated.entries).toHaveLength(1);
-    expect(stockCountText(repeated)).toBe("1 variante · há mais");
+    expect(stockCountText(repeated)).toBe("1 item · há mais");
   });
 });
 
@@ -619,7 +619,7 @@ describe("stockAttentionLinks", () => {
       {
         href: "/inventory?filtro=sem-saldo",
         id: "without-stock",
-        text: "1 variante sem saldo",
+        text: "1 item sem saldo",
       },
       {
         href: "/inventory?filtro=sem-custo",
@@ -631,7 +631,7 @@ describe("stockAttentionLinks", () => {
       stockAttentionLinks({ unknownCost: page(3), withoutStock: page(2) }).map(
         (link) => link.text
       )
-    ).toEqual(["2 variantes sem saldo", "3 sem custo"]);
+    ).toEqual(["2 itens sem saldo", "3 sem custo"]);
   });
 
   it("leaves out what is zero, and gives the noun to the one that stays", () => {
@@ -639,12 +639,12 @@ describe("stockAttentionLinks", () => {
       stockAttentionLinks({ unknownCost: page(2), withoutStock: page(0) }).map(
         (link) => link.text
       )
-    ).toEqual(["2 variantes sem custo"]);
+    ).toEqual(["2 itens sem custo"]);
     expect(
       stockAttentionLinks({ unknownCost: page(0), withoutStock: page(1) }).map(
         (link) => link.text
       )
-    ).toEqual(["1 variante sem saldo"]);
+    ).toEqual(["1 item sem saldo"]);
   });
 
   it("is empty with nothing to do, so the strip does not show", () => {
@@ -659,7 +659,7 @@ describe("stockAttentionLinks", () => {
         unknownCost: page(100, true),
         withoutStock: page(100, true),
       }).map((link) => link.text)
-    ).toEqual(["100 ou mais variantes sem saldo", "100 ou mais sem custo"]);
+    ).toEqual(["100 ou mais itens sem saldo", "100 ou mais sem custo"]);
   });
 
   it("opens the filters the link of the Início opens", () => {

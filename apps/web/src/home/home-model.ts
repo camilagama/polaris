@@ -481,12 +481,12 @@ export interface BalancesPage {
   more: boolean;
 }
 
-/** "3 variantes", "1 variante", "100 ou mais variantes" (AC-13: a page has 100). */
-function variantsText(page: BalancesPage): string {
+/** "3 itens", "1 item", "100 ou mais itens" (AC-13: a page has 100). */
+function itemsText(page: BalancesPage): string {
   if (page.more) {
-    return "100 ou mais variantes";
+    return "100 ou mais itens";
   }
-  return quantityText(page.count, "variante", "variantes");
+  return quantityText(page.count, "item", "itens");
 }
 
 export interface AttentionLine {
@@ -494,7 +494,7 @@ export interface AttentionLine {
   id: "device" | "low-stock" | "unknown-cost" | "without-stock";
   /** The next step, written under the line: only the cost one has it ("Informe para as próximas vendas."), the screen of the others says what to do. */
   next: string | null;
-  /** What needs attention, with its number: "1 variante sem custo". */
+  /** What needs attention, with its number: "1 item sem custo". */
   text: string;
 }
 
@@ -544,7 +544,7 @@ export function attentionLines(input: AttentionInput): AttentionLine[] {
       href: "/inventory?filtro=sem-custo",
       id: "unknown-cost",
       next: "Informe para as próximas vendas.",
-      text: `${variantsText(input.unknownCost)} sem custo`,
+      text: `${itemsText(input.unknownCost)} sem custo`,
     });
   }
   if (input.withoutStock !== null && input.withoutStock.count > 0) {
@@ -552,7 +552,7 @@ export function attentionLines(input: AttentionInput): AttentionLine[] {
       href: "/inventory?filtro=sem-saldo",
       id: "without-stock",
       next: null,
-      text: `${variantsText(input.withoutStock)} sem saldo`,
+      text: `${itemsText(input.withoutStock)} sem saldo`,
     });
   }
   if (input.lowStock && input.lowStock.count > 0) {
@@ -560,7 +560,7 @@ export function attentionLines(input: AttentionInput): AttentionLine[] {
       href: "/inventory?filtro=saldo-baixo",
       id: "low-stock",
       next: null,
-      text: `${variantsText(input.lowStock)} com saldo baixo`,
+      text: `${itemsText(input.lowStock)} com saldo baixo`,
     });
   }
   return lines.slice(0, MAX_ATTENTION_LINES);

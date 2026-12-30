@@ -180,8 +180,8 @@ function stateOf(counts: {
   } as unknown as HomeState;
 }
 
-const STOCK_NAME = /3 variantes sem saldo/;
-const COST_NAME = /2 variantes sem custo/;
+const STOCK_NAME = /3 itens sem saldo/;
+const COST_NAME = /2 itens sem custo/;
 const DEVICE_NAME = /2 registros recusados neste aparelho/;
 const STOCK_LINK = () => screen.getByRole("link", { name: STOCK_NAME });
 const COST_LINK = () => screen.getByRole("link", { name: COST_NAME });

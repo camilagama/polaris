@@ -73,7 +73,7 @@ const allThree = () =>
     withoutStock: count(3),
   });
 
-const WITHOUT_STOCK = "3 variantes sem saldo";
+const WITHOUT_STOCK = "3 itens sem saldo";
 const LOW_STOCK = "1 com saldo baixo";
 const UNKNOWN_COST = "2 sem custo";
 

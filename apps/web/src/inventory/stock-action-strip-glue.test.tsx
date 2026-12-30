@@ -21,10 +21,10 @@ function linkText(text: string) {
 
 describe("StockActionStrip link text", () => {
   it.each([
-    ["1 variante sem saldo", `1${NBSP}variante sem saldo`],
+    ["1 item sem saldo", `1${NBSP}item sem saldo`],
     [
-      "100 ou mais variantes com saldo baixo",
-      `100${NBSP}ou${NBSP}mais${NBSP}variantes com saldo baixo`,
+      "100 ou mais itens com saldo baixo",
+      `100${NBSP}ou${NBSP}mais${NBSP}itens com saldo baixo`,
     ],
     ["3 com saldo baixo", `3${NBSP}com saldo baixo`],
     ["100 ou mais sem custo", `100${NBSP}ou${NBSP}mais${NBSP}sem custo`],
@@ -42,14 +42,14 @@ describe("StockActionStrip link text", () => {
     expect(linkText("sem saldo")).toBe("sem saldo");
   });
 
-  it("never puts nowrap on the link or on a wrapper", () => {
+  it("never puts nowrap on a long link or on a wrapper", () => {
     const html = renderToStaticMarkup(
       <StockActionStrip
         links={[
           {
             href: "/inventory?filtro=saldo-baixo",
             id: "low-stock",
-            text: "100 ou mais variantes com saldo baixo",
+            text: "100 ou mais itens com saldo baixo",
           },
         ]}
         onApply={noop}
@@ -57,5 +57,19 @@ describe("StockActionStrip link text", () => {
       />
     );
     expect(html).not.toContain("whitespace-nowrap");
+  });
+
+  it.each([
+    ["100 ou mais sem custo", true],
+    ["1 item com saldo baixo", false],
+  ])("keeps %s in one line only up to 21 characters", (text, unbroken) => {
+    const html = renderToStaticMarkup(
+      <StockActionStrip
+        links={[{ href: "/inventory", id: "unknown-cost", text }]}
+        onApply={noop}
+        unavailable={false}
+      />
+    );
+    expect(html.includes("whitespace-nowrap")).toBe(unbroken);
   });
 });

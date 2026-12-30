@@ -81,7 +81,7 @@ async function openStockLab(page: Page) {
   await expect(
     page.getByRole("heading", { exact: true, name: "Estoque" })
   ).toBeVisible();
-  await expect(page.getByText("2 variantes", { exact: true })).toBeVisible();
+  await expect(page.getByText("2 itens", { exact: true })).toBeVisible();
 }
 
 const REASON_ID = "stock-panel-open-reason";
@@ -121,7 +121,7 @@ test("o painel aberto numa linha que a busca tira da lista não deixa os botões
   await page
     .getByRole("searchbox", { name: "Buscar no estoque" })
     .fill("camiseta");
-  await expect(page.getByText("1 variante", { exact: true })).toBeVisible();
+  await expect(page.getByText("1 item", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: RECEIVE_JEANS })).toHaveCount(
     0
   );
@@ -130,7 +130,7 @@ test("o painel aberto numa linha que a busca tira da lista não deixa os botões
   await expectShirtButtonsOff(page, false);
 
   await page.getByRole("button", { name: "Limpar busca" }).click();
-  await expect(page.getByText("2 variantes", { exact: true })).toBeVisible();
+  await expect(page.getByText("2 itens", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Quantidade recebida")).toBeVisible();
   await expect(page.getByText(PANEL_OPEN_REASON)).toBeVisible();
   await expectShirtButtonsOff(page, true);

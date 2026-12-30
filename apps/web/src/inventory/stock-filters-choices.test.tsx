@@ -106,7 +106,7 @@ describe("escolher mais um filtro no Estoque", () => {
 
   it("Custo desconhecido vira pílula ao ser escolhido, e tirar a pílula desliga o filtro", async () => {
     open("/inventory?busca=caneca");
-    await screen.findByText("Nenhuma variante com “caneca”.");
+    await screen.findByText("Nenhum item com “caneca”.");
     const menu = await openFilterMenu();
     fireEvent.click(menu.getByText("Custo desconhecido"));
 

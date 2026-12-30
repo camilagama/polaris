@@ -12,11 +12,15 @@ export interface AttentionLinkFocus {
 
 const COUNT_AND_NEXT_WORD = /^([\d.,]+(?: ou mais)? \S+)( .*)?$/;
 const NO_BREAK_SPACE = "\u00a0";
+/**
+ * A link up to "100 ou mais sem custo" fits in one line of the card even at 320 px, so it does not break: split over two
+ * lines, the box of an inline link covers the links beside it.
+ */
+const UNBROKEN_LINK_LENGTH = 21;
 
 /**
- * The count sticks to the word after it ("3 com", "100 ou mais variantes") with no-break spaces so it never ends a line
- * alone, and the rest of the link breaks wherever it needs to: a nowrap on the whole link would push a long one out of
- * the card at 320 px. A wrapper element would also be a second node with the same text for `getByText`.
+ * The count sticks to the word after it ("3 com", "100 ou mais itens") with no-break spaces so it never ends a line
+ * alone, and the rest of a long link breaks wherever it needs to: a nowrap on it would push it out of the card at 320 px. A wrapper element would also be a second node with the same text for `getByText`.
  */
 function glueCountToNextWord(text: string) {
   const parts = COUNT_AND_NEXT_WORD.exec(text);
@@ -50,6 +54,11 @@ function AttentionLink({
       {first ? null : " · "}
       <TextLink
         inline
+        className={
+          link.text.length <= UNBROKEN_LINK_LENGTH
+            ? "whitespace-nowrap"
+            : undefined
+        }
         href={link.href}
         onBlur={focus?.onBlur}
         onClick={handleClick}

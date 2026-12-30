@@ -114,7 +114,7 @@ describe("Início: Precisa de ação com uma linha só", () => {
     expect(html).not.toContain("<h2");
     expect(html).not.toContain("card-frame");
     expect(html).toContain('data-block="plain"');
-    expect(text(html)).toBe("3 variantes sem saldo");
+    expect(text(html)).toBe("3 itens sem saldo");
     expect(html.match(/<a /g)).toHaveLength(1);
     expect(html).toContain('data-attention-tone="warning"');
   });
