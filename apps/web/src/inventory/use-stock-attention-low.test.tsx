@@ -79,7 +79,7 @@ describe("useStockAttention e a leitura do saldo baixo", () => {
     );
     await waitFor(() => {
       expect(texts(result.current.links)).toEqual([
-        "2 variantes sem saldo",
+        "2 itens sem saldo",
         "1 sem custo",
       ]);
     });
@@ -94,7 +94,7 @@ describe("useStockAttention e a leitura do saldo baixo", () => {
     );
     await waitFor(() => {
       expect(texts(result.current.links)).toEqual([
-        "2 variantes sem saldo",
+        "2 itens sem saldo",
         "3 com saldo baixo",
         "1 sem custo",
       ]);
@@ -116,7 +116,7 @@ describe("useStockAttention e a leitura do saldo baixo", () => {
     );
     await waitFor(() => {
       expect(texts(result.current.links)).toEqual([
-        "100 ou mais variantes com saldo baixo",
+        "100 ou mais itens com saldo baixo",
       ]);
     });
   });
@@ -127,7 +127,7 @@ describe("useStockAttention e a leitura do saldo baixo", () => {
       useStockAttention(ORGANIZATION_ID, true, 0, 5)
     );
     await waitFor(() => {
-      expect(texts(result.current.links)).toEqual(["1 variante sem saldo"]);
+      expect(texts(result.current.links)).toEqual(["1 item sem saldo"]);
     });
   });
 
@@ -154,12 +154,12 @@ describe("useStockAttention e a leitura do saldo baixo", () => {
       { initialProps: { low: false } }
     );
     await waitFor(() => {
-      expect(texts(result.current.links)).toEqual(["1 variante sem saldo"]);
+      expect(texts(result.current.links)).toEqual(["1 item sem saldo"]);
     });
     rerender({ low: true });
     await waitFor(() => {
       expect(texts(result.current.links)).toEqual([
-        "1 variante sem saldo",
+        "1 item sem saldo",
         "4 com saldo baixo",
       ]);
     });
@@ -173,11 +173,11 @@ describe("useStockAttention e a leitura do saldo baixo", () => {
     );
     await waitFor(() => {
       expect(texts(result.current.links)).toEqual([
-        "1 variante sem saldo",
+        "1 item sem saldo",
         "4 com saldo baixo",
       ]);
     });
     rerender({ low: false });
-    expect(texts(result.current.links)).toEqual(["1 variante sem saldo"]);
+    expect(texts(result.current.links)).toEqual(["1 item sem saldo"]);
   });
 });

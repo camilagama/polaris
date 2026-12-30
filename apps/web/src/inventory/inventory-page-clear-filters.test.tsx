@@ -74,16 +74,8 @@ afterEach(() => {
 
 describe("Limpar filtros do Estoque sem resultado", () => {
   it.each([
-    [
-      "sem saldo",
-      "/inventory?filtro=sem-saldo",
-      "Todas as variantes têm saldo.",
-    ],
-    [
-      "sem custo",
-      "/inventory?filtro=sem-custo",
-      "Todas as variantes têm custo.",
-    ],
+    ["sem saldo", "/inventory?filtro=sem-saldo", "Todos os itens têm saldo."],
+    ["sem custo", "/inventory?filtro=sem-custo", "Todos os itens têm custo."],
   ])(
     "com o filtro %s, o botão vem abaixo da frase",
     async (_, address, sentence) => {
@@ -104,14 +96,14 @@ describe("Limpar filtros do Estoque sem resultado", () => {
     async (_, filter) => {
       open(`/inventory?filtro=${filter}&busca=caneca&arquivados=1`);
       await screen.findByText(
-        "Nenhuma variante encontrada para “caneca” com estes filtros."
+        "Nenhum item encontrado para “caneca” com estes filtros."
       );
       const reads = rpc.listBalances.mock.calls.length;
       const button = screen.getByRole("button", CLEAR);
       button.focus();
       fireEvent.click(button);
 
-      await screen.findByText("Nenhuma variante com “caneca”.");
+      await screen.findByText("Nenhum item com “caneca”.");
       expect(rpc.listBalances.mock.calls.length).toBeGreaterThan(reads);
       expect(lastRequest()).toMatchObject({
         productStatus: "active",
@@ -137,7 +129,7 @@ describe("Limpar filtros do Estoque sem resultado", () => {
   it("quando a barra sai junto, o foco vai para o título", async () => {
     open("/inventory?filtro=sem-saldo");
     fireEvent.click(await screen.findByRole("button", CLEAR));
-    await screen.findByText("Nenhuma variante cadastrada.");
+    await screen.findByText("Nenhum item cadastrado.");
     await waitFor(() =>
       expect(document.activeElement).toBe(
         screen.getByRole("heading", { level: 1, name: "Estoque" })
@@ -146,18 +138,14 @@ describe("Limpar filtros do Estoque sem resultado", () => {
   });
 
   it.each([
-    ["só a busca", "/inventory?busca=caneca", "Nenhuma variante com “caneca”."],
+    ["só a busca", "/inventory?busca=caneca", "Nenhum item com “caneca”."],
     [
       "a busca com os arquivados",
       "/inventory?busca=caneca&arquivados=1",
-      "Nenhuma variante com “caneca”.",
+      "Nenhum item com “caneca”.",
     ],
-    ["a loja sem variante", "/inventory", "Nenhuma variante cadastrada."],
-    [
-      "só os arquivados",
-      "/inventory?arquivados=1",
-      "Nenhuma variante cadastrada.",
-    ],
+    ["a loja sem variante", "/inventory", "Nenhum item cadastrado."],
+    ["só os arquivados", "/inventory?arquivados=1", "Nenhum item cadastrado."],
   ])("com %s não há botão", async (_, address, sentence) => {
     open(address);
     await screen.findByText(sentence);

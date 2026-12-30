@@ -112,13 +112,13 @@ const strip = (page: Page) => page.getByRole("link", { name: STRIP_LINKS });
 const row = (page: Page, name: string) =>
   page.getByRole("listitem").filter({ hasText: name });
 
-test("com o aviso em 4 a faixa diz '1 variante sem saldo · 4 com saldo baixo · 1 sem custo', nessa ordem", async ({
+test("com o aviso em 4 a faixa diz '1 item sem saldo · 4 com saldo baixo · 1 sem custo', nessa ordem", async ({
   page,
 }) => {
   await serve(page, 4);
   await page.goto("/inventory");
   await expect(strip(page)).toHaveText([
-    "1 variante sem saldo",
+    "1 item sem saldo",
     "4 com saldo baixo",
     "1 sem custo",
   ]);
@@ -133,7 +133,7 @@ test("tocar no link aplica o filtro Baixo sem sair da tela, e o número é o da 
   await expect(link).toHaveAttribute("href", "/inventory?filtro=saldo-baixo");
   await link.click();
   await expect(page).toHaveURL(INVENTORY_URL);
-  await expect(page.getByText("3 variantes")).toBeVisible();
+  await expect(page.getByText("3 itens")).toBeVisible();
   await expect(row(page, "Camiseta lisa")).toBeVisible();
   await expect(row(page, "Calça jeans")).toBeVisible();
   await expect(row(page, "Cinto de couro")).toBeVisible();
@@ -146,7 +146,7 @@ test("com o aviso desligado a faixa é a de hoje e não pergunta nada sobre sald
 }) => {
   const server = await serve(page, null);
   await page.goto("/inventory");
-  await expect(strip(page)).toHaveText(["1 variante sem saldo", "1 sem custo"]);
+  await expect(strip(page)).toHaveText(["1 item sem saldo", "1 sem custo"]);
   expect(server.reads.some((body) => body.includes('"stock":"low"'))).toBe(
     false
   );

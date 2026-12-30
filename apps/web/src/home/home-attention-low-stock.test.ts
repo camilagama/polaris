@@ -20,21 +20,21 @@ describe("a linha de saldo baixo em Precisa de ação", () => {
         href: "/inventory?filtro=saldo-baixo",
         id: "low-stock",
         next: null,
-        text: "3 variantes com saldo baixo",
+        text: "3 itens com saldo baixo",
       },
     ]);
   });
 
-  it("no singular com uma variante", () => {
+  it("no singular com um item", () => {
     expect(attentionLines({ ...NONE, lowStock: page(1) })[0]?.text).toBe(
-      "1 variante com saldo baixo"
+      "1 item com saldo baixo"
     );
   });
 
   it("com a página cheia diz '100 ou mais'", () => {
     expect(
       attentionLines({ ...NONE, lowStock: page(100, true) })[0]?.text
-    ).toBe("100 ou mais variantes com saldo baixo");
+    ).toBe("100 ou mais itens com saldo baixo");
   });
 
   it("entra depois de 'sem saldo', nunca antes", () => {

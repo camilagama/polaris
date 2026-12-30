@@ -127,7 +127,7 @@ describe("useStockAttention", () => {
 
     await waitFor(() => {
       expect(texts(result.current.links)).toEqual([
-        "3 variantes sem saldo",
+        "3 itens sem saldo",
         "1 sem custo",
       ]);
     });
@@ -151,7 +151,7 @@ describe("useStockAttention", () => {
     settle(1, 2, 4);
     await waitFor(() => {
       expect(texts(result.current.links)).toEqual([
-        "2 variantes sem saldo",
+        "2 itens sem saldo",
         "4 sem custo",
       ]);
     });
@@ -159,7 +159,7 @@ describe("useStockAttention", () => {
     await settleLateRead(() => settle(0, 9, 8));
 
     expect(texts(result.current.links)).toEqual([
-      "2 variantes sem saldo",
+      "2 itens sem saldo",
       "4 sem custo",
     ]);
     expect(result.current.unavailable).toBe(false);
@@ -186,7 +186,7 @@ describe("useStockAttention", () => {
 
     settle(1, 0, 5);
     await waitFor(() => {
-      expect(texts(result.current.links)).toEqual(["5 variantes sem custo"]);
+      expect(texts(result.current.links)).toEqual(["5 itens sem custo"]);
     });
     expect(result.current.unavailable).toBe(false);
   });
@@ -216,7 +216,7 @@ describe("useStockAttention", () => {
     expect(listBalances).toHaveBeenCalledTimes(2);
     settle(0, 1, 0);
     await waitFor(() => {
-      expect(texts(result.current.links)).toEqual(["1 variante sem saldo"]);
+      expect(texts(result.current.links)).toEqual(["1 item sem saldo"]);
     });
 
     rerender({ enabled: false });
@@ -231,7 +231,7 @@ describe("useStockAttention", () => {
 
     settle(1, 0, 4);
     await waitFor(() => {
-      expect(texts(result.current.links)).toEqual(["4 variantes sem custo"]);
+      expect(texts(result.current.links)).toEqual(["4 itens sem custo"]);
     });
     expect(result.current.unavailable).toBe(false);
   });
@@ -245,7 +245,7 @@ describe("useStockAttention", () => {
 
     settle(1, 0, 2);
     await waitFor(() => {
-      expect(texts(result.current.links)).toEqual(["2 variantes sem custo"]);
+      expect(texts(result.current.links)).toEqual(["2 itens sem custo"]);
     });
 
     await settleLateRead(() => {
@@ -254,6 +254,6 @@ describe("useStockAttention", () => {
     });
 
     expect(result.current.unavailable).toBe(false);
-    expect(texts(result.current.links)).toEqual(["2 variantes sem custo"]);
+    expect(texts(result.current.links)).toEqual(["2 itens sem custo"]);
   });
 });

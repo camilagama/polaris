@@ -158,7 +158,7 @@ const COST_BLOCK =
 const DEVICE_BALANCE = /custo médio só com conexão/;
 const READ_FAILED = /Não foi possível carregar o estoque/;
 const NO_COST_LIST_OFFLINE =
-  "Sem conexão. A lista de variantes sem custo não carrega agora.";
+  "Sem conexão. A lista de itens sem custo não carrega agora.";
 
 beforeEach(() => {
   vi.useFakeTimers({
@@ -274,15 +274,15 @@ describe("a conexão volta e o servidor ainda não respondeu", () => {
     expectReceiveWithoutCostBlock("Caneca");
   });
 
-  it("com o filtro Custo desconhecido, não diz que todas as variantes têm custo", async () => {
+  it("com o filtro Custo desconhecido, não diz que todos os itens têm custo", async () => {
     window.history.replaceState(null, "", "/inventory?filtro=sem-custo");
     world.workspace = device();
     const view = render(page());
     await screen.findByText(NO_COST_LIST_OFFLINE);
     await reconnect(view);
     expect(screen.getByText(NO_COST_LIST_OFFLINE)).toBeTruthy();
-    expect(screen.queryByText("Todas as variantes têm custo.")).toBeNull();
-    expect(screen.queryByText("0 variantes")).toBeNull();
+    expect(screen.queryByText("Todos os itens têm custo.")).toBeNull();
+    expect(screen.queryByText("0 itens")).toBeNull();
   });
 });
 

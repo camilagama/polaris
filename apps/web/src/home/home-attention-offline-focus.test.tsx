@@ -164,7 +164,7 @@ function stateOf(overrides: Partial<HomeState> = {}): HomeState {
   } as unknown as HomeState;
 }
 
-const STOCK_NAME = /3 variantes sem saldo/;
+const STOCK_NAME = /3 itens sem saldo/;
 const DEVICE_NAME = /2 registros recusados neste aparelho/;
 const STOCK_LINK = () => screen.getByRole("link", { name: STOCK_NAME });
 const DEVICE_LINK = () => screen.getByRole("link", { name: DEVICE_NAME });

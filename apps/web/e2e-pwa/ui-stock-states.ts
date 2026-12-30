@@ -278,7 +278,7 @@ export const stockStates = {
   /** The list has no variant at all. */
   async empty(page: Page) {
     await openStockLab(page, served([]));
-    await page.getByText("Nenhuma variante cadastrada.").waitFor();
+    await page.getByText("Nenhum item cadastrado.").waitFor();
     await showScreenAlone(page);
   },
 
@@ -354,7 +354,7 @@ export const stockStates = {
     });
     await rowOf(page, SHIRT_ROW).waitFor();
     await page.getByLabel("Buscar no estoque").fill("zzz");
-    await page.getByText("Nenhuma variante com “zzz”.").waitFor();
+    await page.getByText("Nenhum item com “zzz”.").waitFor();
     await showScreenAlone(page);
   },
 

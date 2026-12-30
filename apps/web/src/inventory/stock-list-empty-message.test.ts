@@ -8,7 +8,7 @@ import {
   stockLoaded,
 } from "./stock-list-model";
 
-const FILTERED = "Nenhuma variante encontrada para “azul” com estes filtros.";
+const FILTERED = "Nenhum item encontrado para “azul” com estes filtros.";
 
 const NARROWING: ReadonlyArray<readonly [string, Partial<StockFilters>]> = [
   ["Com saldo", { stock: "with_stock" }],
@@ -31,7 +31,7 @@ describe("a frase do Estoque sem resultado", () => {
   );
 
   it("busca sem filtro continua como era, com ou sem os arquivados", () => {
-    const plain = "Nenhuma variante com “azul”.";
+    const plain = "Nenhum item com “azul”.";
     expect(stockEmptyMessage(searched({}))).toBe(plain);
     expect(stockEmptyMessage(searched({ includeArchived: true }))).toBe(plain);
     expect(stockEmptyMessage(searched({}), true)).toBe(plain);
@@ -40,7 +40,7 @@ describe("a frase do Estoque sem resultado", () => {
   it("sem conexão, a frase de sem custo vem antes da frase com filtros", () => {
     expect(
       stockEmptyMessage(searched({ stock: "low", unknownCost: true }), true)
-    ).toBe("Sem conexão. A lista de variantes sem custo não carrega agora.");
+    ).toBe("Sem conexão. A lista de itens sem custo não carrega agora.");
   });
 
   it("sem conexão, busca com filtro de saldo também diz que há filtros", () => {
@@ -57,7 +57,7 @@ describe("a frase do Estoque sem resultado", () => {
         stock: "with_stock",
       })
     ).toBe(
-      "Nenhuma variante com saldo. Tire o filtro para ver as variantes e dar entrada no estoque."
+      "Nenhum item com saldo. Tire o filtro para ver os itens e dar entrada no estoque."
     );
   });
 

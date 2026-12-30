@@ -14,7 +14,7 @@ describe("StockActionStrip alignment", () => {
           {
             href: "/inventory?filtro=sem-saldo",
             id: "without-stock",
-            text: "1 variante sem saldo",
+            text: "1 item sem saldo",
           },
         ]}
         onApply={noop}
@@ -36,7 +36,7 @@ describe("StockActionStrip alignment", () => {
           {
             href: "/inventory?filtro=sem-saldo",
             id: "without-stock",
-            text: "1 variante sem saldo",
+            text: "1 item sem saldo",
           },
         ]}
         onApply={noop}
