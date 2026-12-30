@@ -48,6 +48,34 @@ export function isMonthEnd(date: string): boolean {
   return date === monthEnd(date);
 }
 
+/** The period as the address of the Resultado says it: `null` is a parameter that is not there. */
+export interface PeriodAddress {
+  ate: string | null;
+  de: string | null;
+  periodo: "30-dias" | "este-ano" | null;
+}
+
+/**
+ * The address of the Resultado on the period from the 1st of the month to `today`. A period equal to a shortcut's is
+ * written by the shortcut's name, the first that matches in the order the screen offers them: "Este mês" (the whole
+ * calendar month, the default, which writes nothing), "Mês passado" (never ends today), "Últimos 30 dias" and "Este
+ * ano". Any other is written by its two ends.
+ */
+export function monthToTodayAddress(today: string): PeriodAddress {
+  const from = monthStart(today);
+  const nothing = { ate: null, de: null, periodo: null };
+  if (isMonthEnd(today)) {
+    return nothing;
+  }
+  if (addDays(today, -29) === from) {
+    return { ...nothing, periodo: "30-dias" };
+  }
+  if (from.endsWith("-01-01")) {
+    return { ...nothing, periodo: "este-ano" };
+  }
+  return { ate: today, de: from, periodo: null };
+}
+
 /** Calendar days from `earlier` to `later`. */
 export function daysBetween(earlier: string, later: string): number {
   return (
