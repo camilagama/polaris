@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  filterByName,
+  filterProducts,
   productInitials,
   searchKey,
   typedNameMatches,
@@ -15,7 +15,7 @@ describe("searchKey with more than one accent in the word", () => {
   it("finds a name with two accents by the typed text without them", () => {
     const products = [{ name: "Ação" }, { name: "Camiseta" }];
 
-    expect(filterByName(products, "acao")).toEqual([{ name: "Ação" }]);
+    expect(filterProducts(products, "acao")).toEqual([{ name: "Ação" }]);
   });
 });
 
