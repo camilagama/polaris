@@ -246,33 +246,21 @@ export function LoadErrorNotice({
   );
 }
 
-// the hint of each field; a longer hint goes under the field at a larger width (ui/search-field.tsx)
-const NAME_SEARCH = { narrowBelowRem: 14, placeholder: "Nome do produto" };
-const VARIANT_SEARCH = {
-  narrowBelowRem: 15,
-  placeholder: "Produto, variante ou SKU",
-};
-
 interface SearchProps {
-  /** The hint of the field names the variants and their SKUs; without it, the name alone. */
-  byVariant?: boolean;
   fill?: boolean;
   onChange: (value: string) => void;
   value: string;
 }
 
-export function ProductSearch({
-  byVariant = false,
-  fill = false,
-  onChange,
-  value,
-}: SearchProps) {
+export function ProductSearch({ fill = false, onChange, value }: SearchProps) {
   return (
     <SearchField
-      {...(byVariant ? VARIANT_SEARCH : NAME_SEARCH)}
       className={fill ? "" : "md:max-w-sm"}
       label="Buscar produto"
+      // the hint is long: it leaves the field at a larger width than the default (ui/search-field.tsx)
+      narrowBelowRem={15}
       onValueChange={onChange}
+      placeholder="Produto, variante ou SKU"
       value={value}
     />
   );

@@ -3860,6 +3860,7 @@ O comportamento está no `DESIGN.md` ("Peças de padrão"); aqui fica o estado d
 | Item | Estado | Detalhe |
 | --- | --- | --- |
 | Tela | Em revisão | A busca de Produtos acha por nome, valor de variante e SKU, por palavras, no aparelho, sobre o campo `variants` de `product.list` ou da cópia local; o campo diz "Produto, variante ou SKU" ([DESIGN.md](../DESIGN.md), Produtos). O Catálogo público não mudou neste corte; a busca dele passou a ser a mesma depois (t5127). |
+| Dica da busca no Catálogo público | Em revisão | O campo "Buscar produto" do Catálogo público diz "Produto, variante ou SKU", como o de Produtos, e passa o texto para a linha sob o campo na mesma largura ([DESIGN.md](../DESIGN.md), Catálogo público). O que a busca acha não mudou (t5130). |
 
 ### Releitura na volta da conexão com erro de leitura (t4838; sem migration)
 
