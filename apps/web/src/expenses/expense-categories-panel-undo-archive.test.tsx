@@ -63,7 +63,6 @@ function category(name: string, version: number): ExpenseCategoryReadModel {
   };
 }
 
-/** The rows of the server, which refuses a command sent over a version that moved, as the real one does. */
 let rows: ExpenseCategoryReadModel[] = [];
 
 function rowOfServer(id: string) {
@@ -371,6 +370,9 @@ describe("Categorias de despesa: Desfazer no aviso de arquivada", () => {
         "A categoria mudou em outro lugar. A lista foi atualizada."
       )
     );
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("group"))
+    );
     expect(undo()).toBeNull();
     expect(screen.queryByText(FRETE_ARCHIVED)).toBeNull();
   });
@@ -385,8 +387,30 @@ describe("Categorias de despesa: Desfazer no aviso de arquivada", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(
       "A categoria não existe mais nesta loja."
     );
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("group"))
+    );
     expect(undo()).toBeNull();
     expect(screen.queryByText(FRETE_ARCHIVED)).toBeNull();
+  });
+
+  it("quem foi a outro controle durante o desfazer continua nele", async () => {
+    const answer = held<ReturnType<typeof move>>();
+    api.restoreCategory.mockReturnValueOnce(answer.promise);
+    const { user } = renderPanel();
+    await archive(user);
+    await user.click(theUndo());
+    const elsewhere = document.body.appendChild(
+      document.createElement("button")
+    );
+    elsewhere.focus();
+
+    await answer.resolve(move("id-Frete", "active"));
+    await screen.findByText(FRETE_RESTORED);
+    await act(() => new Promise<void>((done) => window.setTimeout(done, 0)));
+
+    expect(document.activeElement).toBe(elsewhere);
+    elsewhere.remove();
   });
 
   it("resposta perdida de um desfazer que valeu: a releitura mostra a categoria e o aviso sai", async () => {

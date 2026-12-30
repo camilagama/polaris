@@ -69,7 +69,6 @@ function versioned({ id, status, updatedAt }: CategoryReadModel) {
   return { id, status, version: Date.parse(updatedAt) };
 }
 
-/** The notice of an action that went through, with what it offers to give back. */
 function actionNotice(
   action: CategoryAction,
   { category, changed }: { category: CategoryReadModel; changed: boolean }

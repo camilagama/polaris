@@ -69,9 +69,7 @@ const caps = category("Bonés", "42");
 const SHIRTS_ARCHIVED = "Categoria “Camisetas” arquivada.";
 const SHIRTS_RESTORED = "Categoria “Camisetas” restaurada.";
 
-/** The server's rows: a command changes them and the next read of the list shows it. */
 let rows: CategoryReadModel[] = [];
-/** Counts the writes, so that each one stamps a later `updatedAt`. */
 let writes = 0;
 
 function move(id: string, status: CategoryReadModel["status"]) {
@@ -363,6 +361,27 @@ describe("Categorias: Desfazer no aviso de arquivada", () => {
     }
   );
 
+  it("a recusa do desfazer de uma não tira o Desfazer da outra, arquivada nesse meio", async () => {
+    const answer = held<ReturnType<typeof move>>();
+    api.restore.mockReturnValueOnce(answer.promise);
+    const { user } = await renderPage();
+    await archive(user);
+    await user.click(theUndo());
+    await choose(user, caps, "Arquivar");
+    await screen.findByText("Categoria “Bonés” arquivada.");
+
+    await answer.reject(new ORPCError("NOT_FOUND"));
+
+    await screen.findByRole("alert");
+    expect(screen.getByText("Categoria “Bonés” arquivada.")).toBeDefined();
+    await user.click(theUndo());
+    await screen.findByText("Categoria “Bonés” restaurada.");
+    expect(api.restore).toHaveBeenLastCalledWith({
+      id: caps.id,
+      organizationId: ORGANIZATION.id,
+    });
+  });
+
   it.each([
     [
       "excluída em outro aparelho",
@@ -389,6 +408,9 @@ describe("Categorias: Desfazer no aviso de arquivada", () => {
       await waitFor(() => expect(undo()).toBeNull());
       expect((await screen.findByRole("alert")).textContent).toBe(refusal);
       expect(screen.queryByText(SHIRTS_ARCHIVED)).toBeNull();
+      await waitFor(() =>
+        expect(document.activeElement).toBe(screen.getByRole("group"))
+      );
     }
   );
 

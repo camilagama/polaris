@@ -219,7 +219,6 @@ function useCategoryCommands({
           "create",
           "category-create",
           async () => {
-            setArchived(null);
             const created = await orpcClient.expense.createCategory({
               group,
               name,
@@ -247,7 +246,6 @@ function useCategoryCommands({
           `rename:${category.id}`,
           "category-rename",
           async () => {
-            setArchived(null);
             const expectedVersion = await versionToSend(category, readRows);
             try {
               const { answer, nothingChanged } = await sendEdit(

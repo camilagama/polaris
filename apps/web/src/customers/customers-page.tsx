@@ -135,7 +135,6 @@ function versionToSend(
   return reread?.id === customer.id ? reread.version : customer.version;
 }
 
-/** A restore refused for a version that moved or a customer that is gone would fail the same way again. */
 function offeredUndo(offer: NoticeOffer | null): CustomerReadModel | null {
   return offer?.kind === "undo" ? offer.customer : null;
 }
