@@ -67,8 +67,8 @@ function openForm(): HTMLElement {
   return description;
 }
 
-function resizeTo(target: HTMLElement, scroll: number) {
-  heights.scroll = scroll;
+function resizeBox(target: HTMLElement, height: number) {
+  heights.client = height;
   act(() => {
     for (const entry of observed) {
       if (entry.target === target) {
@@ -116,10 +116,11 @@ describe("a descrição do Dialog de formulário é parada do Tab só quando rol
     const description = openForm();
     expect(description.getAttribute("tabindex")).toBeNull();
 
-    resizeTo(description, 120);
+    // the keyboard opens and the header's ceiling shrinks the box
+    resizeBox(description, 20);
     expect(description.getAttribute("tabindex")).toBe("0");
 
-    resizeTo(description, 40);
+    resizeBox(description, 40);
     expect(description.getAttribute("tabindex")).toBeNull();
   });
 });
