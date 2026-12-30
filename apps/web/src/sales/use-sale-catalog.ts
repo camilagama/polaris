@@ -5,6 +5,7 @@ import type {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { browserStorage } from "../lib/current-organization-model";
 import { orpcClient } from "../lib/orpc";
+import { plainReadErrorMessage } from "../lib/rpc-error";
 import { readWithRetry } from "../lib/read-with-retry";
 import {
   readPaymentProfileCache,
@@ -61,12 +62,12 @@ interface SaleCatalog {
 function markLoadingAsError(
   stock: LoadableMap<SaleBalance>,
   variantIds: readonly string[],
-  error: unknown
+  message: string
 ) {
   for (const variantId of variantIds) {
     if (stock[variantId]?.status === "loading") {
       stock[variantId] = {
-        message: loadErrorMessage(error, "o estoque"),
+        message,
         status: "error",
       };
     }
@@ -245,13 +246,13 @@ export function useSaleCatalog(
               setStock((map) => stockAfterRefresh(map, variantIds, entries));
             }
           })
-          .catch((error: unknown) => {
+          .catch(() => {
             if (generation.current === current) {
               setStock((map) => {
                 const next = { ...map };
                 for (const variantId of variantIds) {
                   next[variantId] = {
-                    message: loadErrorMessage(error, "o estoque do aparelho"),
+                    message: plainReadErrorMessage("o estoque do aparelho"),
                     status: "error",
                   };
                 }
@@ -347,7 +348,11 @@ export function useSaleCatalog(
           setStock((map) => {
             const next = stockAfterRefresh(map, answeredIds, entries);
             for (const { ids, reason } of failed) {
-              markLoadingAsError(next, ids, reason);
+              markLoadingAsError(
+                next,
+                ids,
+                loadErrorMessage(reason, "o estoque")
+              );
             }
             return next;
           });
@@ -357,9 +362,12 @@ export function useSaleCatalog(
       } catch (error) {
         if (generation.current === current) {
           // the refresh this read superseded left these lines loading and will not write again
+          const message = workspace
+            ? plainReadErrorMessage("o estoque")
+            : loadErrorMessage(error, "o estoque");
           setStock((map) => {
             const next = { ...map };
-            markLoadingAsError(next, variantIds, error);
+            markLoadingAsError(next, variantIds, message);
             return next;
           });
         }
