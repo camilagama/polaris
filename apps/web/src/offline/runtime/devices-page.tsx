@@ -578,7 +578,6 @@ export function DevicesPage() {
       <header className="grid gap-1">
         <TitleLine>
           <ScreenTitle
-            className="focus-ring"
             help={
               <HelpTip about="Aparelhos">
                 Os aparelhos em que você usa o Polaris sem conexão. Se perdeu
