@@ -326,7 +326,11 @@ describe("Sair com a loja da tela encerrada", () => {
     await first.stop();
     // the panel of the closed store stands outside the store: a runtime that never started and no store on screen
     mocks.runtime = w.make();
-    rememberStores(ORGANIZATIONS_CACHE_KEY, []);
+    // the panel reads the closure from the server but not the list of active stores, which may still name this one
+    rememberStores(ORGANIZATIONS_CACHE_KEY, [
+      { ...OTHER, id: A, name: SCREEN_STORE.name },
+      OTHER,
+    ]);
     rememberStores(CLOSED_STORES_KEY, [{ id: A, name: SCREEN_STORE.name }]);
     window.history.replaceState(null, "", `/loja-encerrada?loja=${A}`);
 

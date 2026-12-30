@@ -118,7 +118,6 @@ function hasUnansweredSale(store: CurrentStore | null): boolean {
  * The rows of the panel by the name of each store, from what the device already holds (the store on screen, the
  * stores listed last and the closed ones). A store with no name here is never told by its identifier. Only the
  * store on screen can be sent from here: every other row is marked as such, all of them with no store on screen.
- * A closed store, and a plan that stopped the send, are said as such: reloading changes neither.
  */
 function namedByStore(
   blocked: readonly BlockedWorkspace[],
@@ -129,14 +128,16 @@ function namedByStore(
   const listed = readOrganizationsCache(storage);
   const closed = readClosedStores(storage);
   const remembered = [...listed, ...closed];
-  // a closure the list of active stores contradicts is old news: the store was reopened
-  const stillClosed = closedStoresBeside(
-    closed,
-    listed.map(({ id }) => id)
-  );
-  const offerClosedPanel =
-    browserConnection.isOnline() &&
-    !isClosedStorePath(window.location.pathname);
+  const onClosedPanel = isClosedStorePath(window.location.pathname);
+  // the list of active stores drops a closure undone elsewhere, except on the panel: it reads the closures and not
+  // that list, which there may be the older of the two
+  const stillClosed = onClosedPanel
+    ? closed
+    : closedStoresBeside(
+        closed,
+        listed.map(({ id }) => id)
+      );
+  const offerClosedPanel = browserConnection.isOnline() && !onClosedPanel;
 
   const reasonKnown = (
     organizationId: string,

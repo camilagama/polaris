@@ -9,13 +9,13 @@ import {
 import { closedStorePath } from "@/lib/closed-store-path";
 import { countText, pluralWord } from "@/lib/count-text";
 import { escapeKeeps } from "@/lib/escape-keeps";
-import { SUPPORT_EMAIL } from "@/lib/support-contact";
 import { Block } from "@/ui/block";
 import { Button } from "@/ui/button";
 import { ResultAlert } from "@/ui/result-notice";
 import { TextLink } from "@/ui/text-link";
 import { useStepClicks } from "@/ui/use-step-clicks";
 import { SUBSCRIPTION_HREF } from "../app-shell/navigation-model";
+import { SUPPORT_EMAIL } from "../lib/support-contact";
 import { DEVICE_CLOSED_LINK } from "../organization/closed-store-model";
 import type {
   BlockedWorkspace,
@@ -69,7 +69,6 @@ const UNSENT_TEXT: Record<LogoutUnsent, string> = {
   plan_manager: `${PLAN_TEXT} Se você acabou de assinar, recarregue a página.`,
 };
 
-/** Where the row itself leads, for the reasons that sending again does not solve. */
 function rowLink({ organizationId, unsent }: BlockedWorkspace) {
   if (unsent === "closed_see") {
     return {
