@@ -496,6 +496,8 @@ test("o diálogo do reembolso aberto quando a janela fecha fica, e diz a recusa 
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await page.clock.pauseAt(new Date("2026-10-31T03:00:31.000Z"));
+  // the dialog closes and takes the focus through deferred work, which a stopped clock would hold back
+  await page.clock.resume();
   await expect(page.locator("main footer")).toContainText(
     "Esse prazo terminou em 30/10/2026."
   );

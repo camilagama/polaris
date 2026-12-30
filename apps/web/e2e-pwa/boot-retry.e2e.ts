@@ -12,7 +12,7 @@ import { openControlled, test } from "./support";
  */
 /** From the `error` of the entry module until its document starts to leave, on that document's clock. */
 const RELOAD_MS = 1000;
-/** For the root to have the app: the download, parse and run of its files, which a loaded machine stretches. */
+/** Deadline for what a loaded machine stretches: the download, parse and run of the page's files. */
 const MOUNT_MS = 15_000;
 const RELOAD_DELAY_KEY = "e2e:entry-reload-delay";
 /** Without the reload, 8 of 10 of these loads stayed empty: three in a row all mount by chance about 1 time in 100. */
