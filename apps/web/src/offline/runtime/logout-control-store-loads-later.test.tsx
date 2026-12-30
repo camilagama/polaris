@@ -248,6 +248,22 @@ describe("a loja da tela carrega com o painel de Sair aberto", () => {
     expect(document.activeElement).toBe(stay);
   });
 
+  it("se o botão que tinha o foco sai do painel, o foco fica na caixa dele", async () => {
+    const { open, state } = await device([A]);
+    const { load } = await signOutBeforeTheStoreLoads();
+    load();
+    screen.getByRole("button", { name: RETRY }).focus();
+    state.leaseError = refusal("entitlement_denied");
+
+    await open();
+    load();
+
+    expect(button(RETRY)).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole("alertdialog").parentElement
+    );
+  });
+
   it("depois de descartar, as linhas não perdem o nome enquanto a página sai", async () => {
     const assign = vi
       .spyOn(window.location, "assign")

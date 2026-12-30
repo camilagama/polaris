@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { type FocusEvent, useCallback, useEffect, useRef } from "react";
 import { focusIsLost } from "../../lib/focus";
 import { LogoutDialog, UnansweredSaleDialog } from "../logout-dialog";
 import type { Logout } from "./logout-control";
@@ -27,6 +27,16 @@ export function BlockedPanel({
       boxRef.current?.focus();
     }
   }, [blocked]);
+  const heldRef = useRef<Element | null>(null);
+  const hold = useCallback((event: FocusEvent) => {
+    heldRef.current = event.target;
+  }, []);
+  // a row named again with the panel open may take away the button that had the focus
+  useEffect(() => {
+    if (heldRef.current && !heldRef.current.isConnected && focusIsLost()) {
+      boxRef.current?.focus();
+    }
+  });
   const retryFromPanel = useCallback(() => {
     boxRef.current?.focus();
     start();
@@ -45,7 +55,9 @@ export function BlockedPanel({
     return null;
   }
   return (
-    <div className="focus-ring" ref={boxRef} tabIndex={-1}>
+    // biome-ignore lint/a11y/noStaticElementInteractions: not a control, it only hears which of its own took the focus
+    // biome-ignore lint/a11y/noNoninteractiveElementInteractions: see above
+    <div className="focus-ring" onFocus={hold} ref={boxRef} tabIndex={-1}>
       {Array.isArray(blocked) ? (
         <LogoutDialog
           blocked={rows ?? blocked}

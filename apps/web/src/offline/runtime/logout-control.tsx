@@ -140,7 +140,8 @@ function namedByStore(
   const remembered = [...listed, ...closed];
   const onClosedPanel = isClosedStorePath(window.location.pathname);
   // the list of active stores drops a closure undone elsewhere. The panel of a closed store reads closures and not
-  // that list, which may be the older of the two: for the store in its address only, or for all with none there
+  // that list, which may then be the older of the two: it does not count there for the store in the address, nor for
+  // any store when the address has none
   const readByPanel = onClosedPanel
     ? closedStoreQuery(window.location.search).storeId
     : null;
@@ -284,7 +285,13 @@ export function useLogout(
 
   // named as drawn and not as answered: the store of the screen may load with the panel open. Kept between those
   // changes, since leaving forgets the names before the page is gone
-  const barrier = store ? runtime?.sendBarrier(store.organizationId) : null;
+  const screenRow =
+    Array.isArray(blocked) && store
+      ? blocked.find((row) => row.organizationId === store.organizationId)
+      : undefined;
+  const barrier = screenRow?.organizationId
+    ? runtime?.sendBarrier(screenRow.organizationId)
+    : null;
   // biome-ignore lint/correctness/useExhaustiveDependencies: `barrier` is what the runtime has heard since, read through `runtime`
   const rows = useMemo(
     () =>
