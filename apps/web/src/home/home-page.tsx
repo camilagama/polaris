@@ -38,12 +38,15 @@ import { copyShownText } from "../lib/read-wait-text";
 import { REFRESH_FAILED_TEXT } from "../lib/refresh-failed-text";
 import { RETRY_TEXT } from "../lib/retry-text";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
+import { waitingChangesText } from "../lib/waiting-changes-text";
 import { OFFLINE_RUNTIME_ENABLED } from "../offline/runtime/enabled";
+import type { RuntimeSnapshot } from "../offline/runtime/offline-runtime";
 import {
   useOfflineRuntime,
   useRuntimeSnapshot,
 } from "../offline/runtime/runtime-context";
 import { useSessionOver } from "../offline/runtime/session-ended";
+import { waitingChanges } from "../offline/runtime/sync-status";
 import { useLocalWorkspace } from "../offline/runtime/use-local-workspace";
 import { ClosedStoreLine, ReopenedNotice } from "./closed-store-line";
 import {
@@ -637,14 +640,16 @@ const NO_BLOCKS: Blocks = {
 
 /**
  * Every try of the figures failed with a connection, and the device has the copy (paliativo dos 1102): the copy's
- * figures, under the notice that they could not be updated now, with what they show and "Tentar novamente".
+ * figures, under the notice that they could not be updated now, with what they show, the changes still on the device
+ * that they leave out and "Tentar novamente".
  */
 function staleCopyBlocks(
   failed: OfflineHome & { figures: NonNullable<OfflineHome["figures"]> },
   chosen: ChosenView | null,
   retry: { figures: () => void; focus: RetryFocus; rhythm: () => void },
   timezone: string | null,
-  now: Date
+  now: Date,
+  waiting: string | null
 ): { blocks: Blocks; updated: string } {
   const { figures } = failed;
   const blocks = readBlocks(
@@ -666,7 +671,9 @@ function staleCopyBlocks(
             onFocus={retry.focus.onFocus}
             onRetry={retry.figures}
             shown={copyShownText(figures.confirmedAt, timezone, now)}
-          />
+          >
+            {waiting ? <p>{waiting}</p> : null}
+          </StaleCopyNotice>
           {blocks.main}
         </div>
       ),
@@ -691,6 +698,7 @@ function pageBlocks({
   timezone,
   today,
   todaySales,
+  waiting,
 }: {
   canSellOffline: boolean;
   chosen: ChosenView | null;
@@ -708,7 +716,15 @@ function pageBlocks({
   today: string;
   /** Only the server's figures lead to the Histórico: the copy's blocks do not take it. */
   todaySales: TodaySales;
-}): { blocks: Blocks; oneLine: boolean; updated: React.ReactNode } {
+  /** The sentence about the changes on the device that the copy's figures leave out, or null with none. */
+  waiting: string | null;
+}): {
+  blocks: Blocks;
+  /** What is said right above the cards. */
+  note?: React.ReactNode;
+  oneLine: boolean;
+  updated: React.ReactNode;
+} {
   if (offline === null) {
     if (failed?.figures) {
       return {
@@ -721,7 +737,8 @@ function pageBlocks({
             rhythm: retryRhythm,
           },
           timezone,
-          now
+          now,
+          waiting
         ),
         oneLine: !failed.figures.stale,
       };
@@ -791,6 +808,11 @@ function pageBlocks({
         todayShown: offline.figures.todayShown,
       }
     ),
+    note: waiting ? (
+      <p className={cn("text-pretty", SUPPORT_CLASS)} role="status">
+        {waiting}
+      </p>
+    ) : null,
     oneLine: !offline.figures.stale,
     updated: copyLine(
       offline.figures.confirmedAt,
@@ -805,6 +827,14 @@ function openSalesOfDay(day: string) {
   navigateInApp("/sales/history", {
     [HISTORY_PERIOD_STATE]: { from: day, to: day },
   });
+}
+
+/** The changes on the device that the copy's figures leave out, counted as the Resultado and the chip on top count them. */
+function leftOutText(snapshot: RuntimeSnapshot | null): string | null {
+  return waitingChangesText(
+    snapshot ? waitingChanges(snapshot) : 0,
+    "nestes números"
+  );
 }
 
 /** Narrower than 640 px (`sm`): the short writing of the line under the title, which fits one line at 320 px; from 640 px the long one fits. */
@@ -1197,6 +1227,7 @@ function FigureArea({
   goalPending,
   keep,
   measure,
+  note,
 }: {
   attention: React.ReactNode;
   attentionNotes: React.ReactNode;
@@ -1208,10 +1239,13 @@ function FigureArea({
   keep: boolean;
   /** The cards with figures are on the screen: their height is the one to keep. */
   measure: boolean;
+  /** Stays outside the box of the cards, so that they are not mounted again when it comes or goes. */
+  note: React.ReactNode;
 }) {
   return (
     <>
       {attention}
+      {note}
       {blocks.main ? (
         // a new box for the figures: the skeleton is replaced, not moved, when "Precisa de ação" comes above them
         <KeptHeight
@@ -1498,7 +1532,7 @@ export function HomePage() {
     },
     [retryTitleRef, titleRef]
   );
-  const { blocks, oneLine, updated } = state.sessionRefused
+  const { blocks, note, oneLine, updated } = state.sessionRefused
     ? { blocks: NO_BLOCKS, oneLine: true, updated: null }
     : pageBlocks({
         canSellOffline,
@@ -1519,6 +1553,7 @@ export function HomePage() {
           onOpen: openSalesOfDay,
           title: retryFocus.title,
         },
+        waiting: leftOutText(snapshot),
       });
   const { refresh, refreshing } = refreshGesture(
     online,
@@ -1593,6 +1628,7 @@ export function HomePage() {
             goalPending={goalPending}
             keep={explained}
             measure={offline === null && figures !== null && !blocks.pending}
+            note={note}
           />
         </div>
       </div>

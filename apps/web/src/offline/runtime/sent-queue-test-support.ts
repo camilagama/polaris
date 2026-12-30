@@ -250,6 +250,16 @@ async function queueCounted() {
   });
 }
 
+/** The runtime counts the kept queue, as the real one does; until a test asks, the counts stay at zero. */
+export async function countQueue(organizationId = ORG_A) {
+  const { pending, rejected, sending } =
+    await queueOf(organizationId).snapshot();
+  await act(async () => {
+    publish({ counts: { pending, rejected, sending } });
+    await settleQueue();
+  });
+}
+
 /** A refused sale sent again from Pendências: a new command takes its place and the queue is only counted. */
 export async function resubmit(commandId: string, organizationId = ORG_A) {
   const outbox = queueOf(organizationId);
