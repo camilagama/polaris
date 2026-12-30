@@ -2,6 +2,7 @@ import type { CategoryReadModel, ProductReadModel } from "@polaris/contracts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
+import { plainReadErrorMessage } from "../lib/rpc-error";
 import {
   type PendingProduct,
   pendingProducts,
@@ -142,9 +143,10 @@ export function useProductsData(
         setLoadError(null);
         setIsLoading(false);
       })
-      .catch((cause: unknown) => {
+      .catch(() => {
         if (current) {
-          setLoadError(productErrorMessage(cause));
+          // an aborted IndexedDB read looks like a lost connection to `readErrorMessage`
+          setLoadError(plainReadErrorMessage("os produtos"));
           setIsLoading(false);
         }
       });

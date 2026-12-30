@@ -117,7 +117,7 @@ describe("o catálogo público: a leitura da página", () => {
       await screen.findByRole("button", { name: "Tentar novamente" })
     ).toBeTruthy();
     expect(document.body.textContent).toContain(
-      "Não foi possível carregar o catálogo público."
+      "Não foi possível carregar o catálogo público: a conexão falhou."
     );
   });
 

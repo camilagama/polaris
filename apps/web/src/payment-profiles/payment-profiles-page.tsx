@@ -30,6 +30,7 @@ import {
   directWriteFaultMessage,
   isConnectionFailure,
   isPlatformCut,
+  readErrorMessage,
   rpcErrorCode,
 } from "../lib/rpc-error";
 import { useHoldSwap } from "../lib/unsent-work";
@@ -135,6 +136,9 @@ export function errorText(
   }
   if (code === "NOT_FOUND") {
     return "Esta forma de receber não existe mais nesta loja.";
+  }
+  if (subject !== undefined && isConnectionFailure(error)) {
+    return readErrorMessage(error, subject);
   }
   return fallback;
 }
