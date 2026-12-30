@@ -76,6 +76,7 @@ import {
   optionLabel,
   optionValueCountError,
   optionValueLengthError,
+  optionValuesHint,
   overCapMessage,
   productOptionValues,
   SAVE_NEEDS_VALUES,
@@ -152,10 +153,11 @@ function OptionValuesField({
     optionValueLengthError(lines) ?? optionValueCountError(lines);
   return (
     <ProductTextAreaField
+      className="[overflow-wrap:anywhere]"
       disabled={disabled}
       error={visibleOptionValuesError(lines, revealed) ?? undefined}
       errorLive={recounted ? "polite" : undefined}
-      hint="Um valor por linha. Maiúsculas e minúsculas ficam como você digitar."
+      hint={optionValuesHint(lines)}
       id={`product-variant-values-${name}`}
       label={`Valores de ${optionLabel(name)}`}
       onBlur={handleBlur}
