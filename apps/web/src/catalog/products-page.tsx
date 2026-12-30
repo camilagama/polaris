@@ -789,6 +789,8 @@ function ProductsScreen({
   const savedProductRef = useRef<ProductReadModel | null>(null);
   // the list has the product of the dialog, as of the last render: an answer reads it after its awaits
   const isListedRef = useRef<boolean>(false);
+  // the dialog is on screen, read the same way: the one open when the answer comes may not have been open at the send
+  const dialogShownRef = useRef<boolean>(false);
   // until a later save of the same product and kind succeeds or the form is thrown away, leaving the list must not say
   // that what was sent was not saved
   const unansweredRef = useRef(returned.unanswered);
@@ -980,7 +982,8 @@ function ProductsScreen({
       }
       // back to where the person was: the row (Dados), the row's menu (Variantes, Imagens) or the new button
       const opener = tab === "dados" ? "[data-row-open]" : "[aria-haspopup]";
-      // looked up when the dialog closes: a list read again draws its rows and its buttons anew
+      // looked up when the dialog closes: a list read again draws its rows and its buttons anew.
+      // One that is off the screen then (being read again, or gone) gives the title
       let selector = fromSearch ? "[data-create-from-search]" : null;
       if (product) {
         selector = `[data-product-id="${product.id}"] ${opener}`;
@@ -988,7 +991,7 @@ function ProductsScreen({
       originRef.current = () =>
         (selector
           ? rootRef.current?.querySelector<HTMLElement>(selector)
-          : null) ?? newButtonRef.current;
+          : newButtonRef.current) ?? listFocus.title.current;
       setDialogProductId(product?.id ?? null);
       setDialogTab(tab);
       setFocusVariantId(null);
@@ -996,7 +999,7 @@ function ProductsScreen({
       clearMessages();
       setDialogOpen(true);
     },
-    [clearMessages, editBaseRef, keptEdit, keptNew]
+    [clearMessages, editBaseRef, keptEdit, keptNew, listFocus.title]
   );
 
   const handleDraftChange = useCallback(
@@ -1190,6 +1193,8 @@ function ProductsScreen({
    * person here kept stays for the way back to the list it came from.
    */
   const handleViewArchived = useCallback(() => {
+    // the dialog closing over this leaves the focus where it is sent here, not on the title
+    originRef.current = () => null;
     setStatus("archived");
     clearMessages();
     setTabFocus((count) => count + 1);
@@ -1450,7 +1455,10 @@ function ProductsScreen({
       } finally {
         setPendingAction(null);
         listFocus.release();
-        focusFeedback();
+        // an open dialog keeps it: the answer is said inside it
+        if (!dialogShownRef.current) {
+          focusFeedback();
+        }
       }
     },
     [
@@ -1506,6 +1514,7 @@ function ProductsScreen({
   const dialogStockHref = productStockHref(dialogProduct, organization.role);
   const dialogShown =
     dialogOpen && (dialogProductId === null || dialogProduct !== null);
+  dialogShownRef.current = dialogShown;
   const onDialogClosed = useUnlessAwaitingProduct(
     dialogOpen,
     dialogShown,
