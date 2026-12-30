@@ -47,8 +47,10 @@ const A = "0199c2d0-0000-7000-8000-00000000000a";
 const B = "0199c2d0-0000-7000-8000-00000000000b";
 const C = "0199c2d0-0000-7000-8000-00000000000c";
 const SCREEN_STORE: CurrentStore = {
+  billingSelfService: true,
   name: "Mercearia da Ana",
   organizationId: A,
+  role: "owner",
   timezone: "America/Sao_Paulo",
 };
 
