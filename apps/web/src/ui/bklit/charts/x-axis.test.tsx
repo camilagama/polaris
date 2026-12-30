@@ -51,7 +51,7 @@ async function settled(check: () => void) {
   }
 }
 
-/** A chart of `count` days from 01/10, the plot `plot` pixels wide, with a ring on every day. */
+/** A chart of `count` days starting on `01/10`, the plot `plot` pixels wide, with a ring on every day. */
 async function mount(count: number, plot: number) {
   box.width = plot + SIDES;
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
@@ -94,7 +94,7 @@ const shown = (host: HTMLElement) =>
     dates(host).map((date) => [date.textContent, Number(date.style.opacity)])
   );
 
-/** Reads the day `index` with the keyboard and waits for its date pill to be on the chart. */
+/** Reads the day `index` with the keyboard and waits for the tooltip of that day. */
 async function read(host: HTMLElement, index: number) {
   const input = host.querySelector<HTMLInputElement>("input[type='range']");
   const setter = Object.getOwnPropertyDescriptor(
@@ -132,12 +132,12 @@ describe("the dates of the x axis at rest", () => {
     expect(dates(host).map((date) => date.textContent)).toEqual(["01/10"]);
   });
 
-  // 280 px hold five dates, one every 55 px
+  // room for five dates, one every 55 px; the axis may write one more or one less to space them evenly
   it.each([
     [8, ["01/10", "03/10", "06/10", "08/10"]],
     [12, ["01/10", "04/10", "07/10", "10/10", "12/10"]],
   ])(
-    "spreads over a period of %i days as many dates as fit, with no crowding",
+    "spaces a few dates evenly over a period of %i days, first and last included",
     async (count, written) => {
       const host = await mount(count, 280);
       expect(dates(host).map((date) => date.textContent)).toEqual(written);
@@ -169,11 +169,11 @@ describe("the dates while a day is read", () => {
     );
   });
 
-  it("hides the date of a neighbour day too when it would be under the pill", async () => {
+  it("hides the date of a neighbour day when it would be under the pill", async () => {
     // 30 days on 580 px: 20 px between days, so the day after a written date is right beside it
     const host = await mount(30, 580);
     const written = Object.keys(shown(host))[1] as string;
-    // the dates are 01/10 onwards, so the number of a date is the index of the day after it
+    // the dates are `01/10` onwards, so the number of a date is the index of the day after it
     await read(host, Number.parseInt(written, 10));
     await settled(() => expect(shown(host)[written]).toBe(0));
   });
