@@ -1,6 +1,10 @@
 "use client";
 
-import { motion, useSpring } from "motion/react";
+import {
+  motion,
+  useReducedMotionConfig as useReducedMotion,
+  useSpring,
+} from "motion/react";
 import { memo, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -596,6 +600,8 @@ function DatePillTrackerInner({
   const { tooltipSpring } = useChartConfig();
   const effectiveSpring = springConfig ?? tooltipSpring;
   const animatedX = useSpring(xWithMargin, effectiveSpring);
+  const reducedMotion = useReducedMotion() === true;
+  const jumps = discreteInteraction || reducedMotion;
 
   if (!discreteInteraction) {
     animatedX.set(xWithMargin);
@@ -610,7 +616,7 @@ function DatePillTrackerInner({
     <motion.div
       className="pointer-events-none absolute z-50 w-max"
       style={{
-        left: discreteInteraction ? xWithMargin : animatedX,
+        left: jumps ? xWithMargin : animatedX,
         transform: "translateX(-50%)",
         bottom: 4,
       }}

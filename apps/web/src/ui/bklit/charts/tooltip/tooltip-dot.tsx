@@ -1,6 +1,11 @@
 "use client";
 
-import { motion, useSpring, useTransform } from "motion/react";
+import {
+  motion,
+  useReducedMotionConfig as useReducedMotion,
+  useSpring,
+  useTransform,
+} from "motion/react";
 import { type SpringConfig, useChartConfig } from "../chart-config-context";
 import { chartCssVars } from "../chart-context";
 
@@ -110,12 +115,14 @@ export function TooltipDot({
   variant = "dot",
   cornerRadiusFraction = 0.25,
   springConfig,
-  animate = true,
+  animate: animateProp = true,
 }: TooltipDotProps) {
   const { tooltipSpring } = useChartConfig();
   const effectiveSpring = springConfig ?? tooltipSpring;
   const animatedX = useSpring(x, effectiveSpring);
   const animatedY = useSpring(y, effectiveSpring);
+  const reducedMotion = useReducedMotion() === true;
+  const animate = animateProp && !reducedMotion;
 
   const isRing = variant === "ring";
 
