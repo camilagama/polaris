@@ -101,7 +101,6 @@ const range = (host: HTMLElement) => {
   }
   return input;
 };
-/** The keyboard reaches the chart (on the last day) and then walks to `index`. */
 function read(host: HTMLElement, index: number) {
   const input = range(host);
   const setter = Object.getOwnPropertyDescriptor(
@@ -116,7 +115,6 @@ function read(host: HTMLElement, index: number) {
 }
 
 const TRANSLATE = /translate\((-?[\d.]+)(?:,\s*(-?[\d.]+))?\)/;
-/** Where a point of an element of the drawing is in the box of the chart: its own `x` and `y` plus every move above it. */
 function onChart(element: Element, x: number, y: number) {
   let left = x;
   let top = y;
@@ -134,7 +132,6 @@ function onChart(element: Element, x: number, y: number) {
 const number = (element: Element, name: string) =>
   Number(element.getAttribute(name));
 
-/** The dots that mark the day read, one for each series: not the halos around them, not the rings of the days. */
 const dots = (host: HTMLElement) =>
   [...host.querySelectorAll("[data-chart-area] circle[r='5']")]
     .filter((circle) => !circle.closest("[data-chart-marks]"))
@@ -144,7 +141,6 @@ const dots = (host: HTMLElement) =>
     }));
 
 const PATH_COMMAND = /[MLC][^MLCZ]*/g;
-/** The point of the day `index` on the line of the color `stroke`. */
 function onLine(host: HTMLElement, stroke: string, index: number) {
   const line = host.querySelector(
     `[data-chart-area] path[stroke='${stroke}']:not([clip-path])`
@@ -157,7 +153,6 @@ function onLine(host: HTMLElement, stroke: string, index: number) {
   return onChart(line, x, y);
 }
 
-/** The date written at the bottom of the chart and where its middle is, or null when there is none. */
 function datePill(host: HTMLElement) {
   const items = [...host.querySelectorAll<HTMLElement>("[data-ticker-item]")];
   const first = items[0];
@@ -264,7 +259,6 @@ describe("the dots of the day read", () => {
 
     await settled(() =>
       expect(dots(host)).toEqual([
-        // the dot of the sales takes the color of the line the block draws them with
         { color: SALES, ...onLine(host, SALES, 1) },
         { color: COSTS, ...onLine(host, COSTS, 1) },
       ])
@@ -273,7 +267,7 @@ describe("the dots of the day read", () => {
 });
 
 describe("the box of the day read", () => {
-  /** The box that floats over the drawing (the date at the bottom is as wide as its text). */
+  // the date at the bottom is on the same layer, and is the one as wide as its text
   const box = (host: HTMLElement) =>
     host.querySelector("[data-chart-area] .z-50:not(.w-max)");
 

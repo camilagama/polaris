@@ -141,6 +141,8 @@ describe("the costs beside the sales", () => {
 describe("a period being read, on a computer", () => {
   it("draws no line of sales, only the one that moves", async () => {
     motionLevel.current = "full";
+    // a sweep that ends at once arms the pause timer of the loop, which would outlive the test
+    MotionGlobalConfig.skipAnimations = false;
     const host = mount({ data: [], loading: true });
 
     await settled(() => expect(paths(host, PULSE)).toHaveLength(1));
