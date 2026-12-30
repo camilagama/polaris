@@ -72,10 +72,12 @@ export function reusablePreviousWindow(
 
 /**
  * A return or a cancellation of a sale, or an expense, was made on this device on `day` (the store's
- * date of the sale, or the competence of the expense; null when it is not known), or a recurring expense was changed
- * (always null: the page does not know which dates it launched): when that day is unknown or before the open month, B
- * may no longer say what the server does, so the copy is taken back, in memory and on the device (it still shows
- * without a connection, but is not reused). A day of the open month is in A, which is always read.
+ * date of the sale, or the competence of the expense; null when it is not known), or a sale with an earlier date was
+ * confirmed by the server in Nova venda (or sent with no answer) or sent from the queue of this device (`day` is its
+ * date, the earliest one when the queue sent several), or a recurring expense was changed (always null: the page does
+ * not know which dates it launched): when that day is unknown or before the open month, B may no longer say what the
+ * server does, so the copy is taken back, in memory and on the device (it still shows without a connection, but is not
+ * reused). A day of the open month is in A, which is always read.
  */
 export function invalidatePreviousWindow(
   storage: PreferenceStorage | null,
