@@ -355,12 +355,12 @@ describe("customerErrorMessage com a conexão cortada numa escrita", () => {
     expect(customerErrorMessage(noWorker, "save")).toBe(CHANGE_OUTCOME_UNKNOWN);
   });
 
-  it("a conferência de repetidos e a leitura da lista são leituras e mantêm o texto delas", () => {
+  it("a conferência de repetidos mantém o texto dela e a leitura da lista diz que a conexão falhou", () => {
     expect(customerErrorMessage(noAnswer(), "duplicate-check")).toBe(
       DUPLICATE_CHECK_FAILED
     );
     expect(customerErrorMessage(noAnswer(), "load")).toBe(
-      "Não foi possível carregar os clientes. Tente novamente."
+      "Não foi possível carregar os clientes: a conexão falhou. Tente novamente."
     );
   });
 

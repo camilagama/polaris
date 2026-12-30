@@ -34,7 +34,7 @@ import { SAVE_CHANGES_TEXT, SAVING_TEXT } from "../lib/save-text";
 import { listCountText } from "./list-page-model";
 import { listPriceSummary } from "./product-list-price";
 import { ProductTextAreaField, ProductTextField } from "./product-fields";
-import { filterByName, productInitials } from "./product-search-model";
+import { filterProducts, productInitials } from "./product-search-model";
 import { ProductSearch } from "./products-page-parts";
 import type { ProfileField, ProfileFieldError } from "./public-catalog-errors";
 import {
@@ -628,7 +628,7 @@ export function ProductsCard(props: ProductsCardProps) {
   const { onChange, products, shown, withStock = null } = props;
   const shownCount = countShown(products, shown);
   const [query, setQuery] = useState("");
-  const found = filterByName(products, query);
+  const found = filterProducts(products, query);
   const page = useListPage(found, query);
   const handleToggle = useCallback(
     (productId: string, show: boolean) => onChange([productId], show),

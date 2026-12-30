@@ -34,7 +34,7 @@ const CACHE_KEY_PREFIX = "polaris.offline.periodSummary.";
 const RESULT_READ_FAILED =
   /^Não foi possível carregar o resultado\.\s*Tentar novamente$/;
 const GOALS_READ_FAILED =
-  /^Não foi possível carregar as metas\.\s*Tentar novamente$/;
+  /^Não foi possível carregar as metas: a conexão falhou\.\s*Tentar novamente$/;
 
 /** An amount written on the screen: "R$ 130,00". */
 const AN_AMOUNT = /R\$ \d/;

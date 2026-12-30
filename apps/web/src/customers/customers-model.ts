@@ -16,6 +16,7 @@ import {
   isConnectionFailure,
   legalAcceptanceMessage,
   rpcErrorCode,
+  readErrorMessage,
 } from "../lib/rpc-error";
 import {
   PENDING_SEND_TEXT,
@@ -273,7 +274,7 @@ export function customerErrorMessage(
     return "A lista de clientes está temporariamente indisponível. Tente novamente.";
   }
   if (action === "load") {
-    return "Não foi possível carregar os clientes. Tente novamente.";
+    return readErrorMessage(error, "os clientes");
   }
   return "Não foi possível salvar o cliente. Revise os campos e tente novamente.";
 }

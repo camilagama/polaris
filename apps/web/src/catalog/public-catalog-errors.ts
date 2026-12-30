@@ -7,6 +7,7 @@ import {
 import {
   CHANGE_FAILED_TEXT,
   commonFailureMessage,
+  readErrorMessage,
   rpcErrorCode,
   rpcErrorReason,
 } from "../lib/rpc-error";
@@ -53,9 +54,9 @@ export function profileRefusalText(reason: string): string | undefined {
   return REFUSALS[reason];
 }
 
-function fallback(action: PublicCatalogAction): string {
+function fallback(error: unknown, action: PublicCatalogAction): string {
   if (action === "load") {
-    return "Não foi possível carregar o catálogo público. Tente novamente.";
+    return readErrorMessage(error, "o catálogo público");
   }
   return CHANGE_FAILED_TEXT;
 }
@@ -154,5 +155,5 @@ function publicCatalogRefusalMessage(
   if (code === "SERVICE_UNAVAILABLE") {
     return "O catálogo público está temporariamente indisponível. Tente novamente.";
   }
-  return fallback(action);
+  return fallback(error, action);
 }
