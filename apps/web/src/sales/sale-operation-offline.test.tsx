@@ -43,6 +43,7 @@ const NOTE = "Cliente ligou de manhã";
 const NOTE_FIELD = { name: /Observação/ };
 const REASON_FIELD = { name: /Motivo/ };
 const AMOUNT_FIELD = { name: /Devolver agora/ };
+const RESTOCK_FIELD = { name: /Volta ao estoque/ };
 const BACK_BUTTON = { name: "Voltar" };
 const RETRY_BUTTON = { name: "Tentar novamente" };
 const DISCARD_REQUEST = { name: "Descartar esta tentativa" };
@@ -78,6 +79,7 @@ const CASES = [
       await writeNote(user);
     },
     giveUp: { name: "Não cancelar" },
+    keptFields: [],
     name: "cancelar venda",
     panel: (
       <SaleCancelPanel
@@ -101,6 +103,7 @@ const CASES = [
       await writeNote(user);
     },
     giveUp: { name: "Não devolver" },
+    keptFields: [AMOUNT_FIELD, RESTOCK_FIELD],
     name: "registrar devolução",
     panel: (
       <SaleReturnPanel
@@ -165,7 +168,8 @@ afterEach(() => {
 });
 
 describe.each(CASES)("$name sem conexão", (operation) => {
-  const { confirm, fill, giveUp, panel, review, send, sentence } = operation;
+  const { confirm, fill, giveUp, keptFields, panel, review, send, sentence } =
+    operation;
 
   async function openReview(user: User) {
     render(panel);
@@ -256,7 +260,18 @@ describe.each(CASES)("$name sem conexão", (operation) => {
 
   it("na volta da conexão o aviso some, o digitado fica e nada é enviado sozinho", async () => {
     const user = userEvent.setup();
-    await openReview(user);
+    render(panel);
+    await fill(user);
+    const typed = () => [
+      screen.getByRole("combobox", REASON_FIELD).textContent,
+      (screen.getByRole("textbox", NOTE_FIELD) as HTMLTextAreaElement).value,
+      ...keptFields.map(
+        (field) =>
+          (screen.getByRole("textbox", field) as HTMLInputElement).value
+      ),
+    ];
+    const before = typed();
+    await user.click(button(review));
     await connection(false);
     await clickAndEnter(user, button(confirm));
     await connection(true);
@@ -268,8 +283,8 @@ describe.each(CASES)("$name sem conexão", (operation) => {
     expect(send).not.toHaveBeenCalled();
 
     await user.click(button(BACK_BUTTON));
-    const note = screen.getByRole("textbox", NOTE_FIELD);
-    expect((note as HTMLTextAreaElement).value).toBe(NOTE);
+    expect(typed()).toEqual(before);
+    expect(before).toContain(NOTE);
 
     send.mockRejectedValueOnce(new TypeError("network"));
     await user.click(button(review));
