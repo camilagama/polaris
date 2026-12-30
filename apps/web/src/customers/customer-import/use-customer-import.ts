@@ -17,6 +17,7 @@ import { orpcClient } from "../../lib/orpc";
 import { readWithRetry } from "../../lib/read-with-retry";
 import {
   isPlatformCut,
+  plainReadErrorMessage,
   readErrorMessage,
   rpcErrorCode,
 } from "../../lib/rpc-error";
@@ -383,11 +384,25 @@ function localContacts(
   }));
 }
 
+type DeviceRead = () => Promise<readonly LocalCustomerReadModel[]> | null;
+
+/** Null when reading the device's copy failed. It never rejects, so a failed server read is the one told. */
+async function readDeviceCustomers(
+  local: DeviceRead
+): Promise<readonly LocalCustomerReadModel[] | null> {
+  try {
+    return (await local()) ?? [];
+  } catch {
+    return null;
+  }
+}
+
+/** Null when reading the device's copy failed: without it the plan could repeat a customer. */
 async function readStoreCustomers(input: {
   isCurrent: () => boolean;
-  local: () => Promise<readonly LocalCustomerReadModel[]> | null;
+  local: DeviceRead;
   organizationId: string;
-}): Promise<ExistingCustomerContact[]> {
+}): Promise<ExistingCustomerContact[] | null> {
   const read = (status: "active" | "archived") =>
     readWithRetry(
       (signal) =>
@@ -400,8 +415,11 @@ async function readStoreCustomers(input: {
   const [active, archived, local] = await Promise.all([
     read("active"),
     read("archived"),
-    input.local() ?? Promise.resolve([]),
+    readDeviceCustomers(input.local),
   ]);
+  if (local === null) {
+    return null;
+  }
   return [
     ...active.customers.map(({ email, phone }) => ({
       archived: false,
@@ -422,7 +440,7 @@ type PlanRead = { plan: CustomerImportPlan } | { problem: string };
 async function readPlan(input: {
   file: File;
   isCurrent: () => boolean;
-  local: () => Promise<readonly LocalCustomerReadModel[]> | null;
+  local: DeviceRead;
   organizationId: string;
 }): Promise<PlanRead> {
   const bytes = await readCustomerFileBytes(input.file);
@@ -441,6 +459,9 @@ async function readPlan(input: {
           local: input.local,
           organizationId: input.organizationId,
         });
+  if (customers === null) {
+    return { problem: plainReadErrorMessage("os clientes do aparelho") };
+  }
   return { plan: planCustomerImport(read, customers) };
 }
 

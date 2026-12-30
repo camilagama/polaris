@@ -10,7 +10,7 @@ import {
 } from "../product-import/import-model";
 import { IMPORT_COLUMN_LABELS } from "../product-import-rows";
 import { IMPORT_CALL_INTERVAL_MS } from "../product-import-send";
-import type { ReceiptRefusedRow } from "./receipt-rows";
+import { PRODUCT_NOT_FOUND, type ReceiptRefusedRow } from "./receipt-rows";
 import {
   type ReceiptPlanRow,
   type ReceiptRun,
@@ -204,6 +204,8 @@ export function skipReceiptTexts(
 type ReceiptFailedKind = "error" | "unconfirmed";
 
 export interface ReceiptFailedRow {
+  /** A row that did not enter but stays out of the file to send again. */
+  heldBack?: boolean;
   kind: ReceiptFailedKind;
   name: string;
   reason: string;
@@ -216,35 +218,71 @@ const REFUSED_BY_SERVER =
 const NOT_ANSWERED =
   "Esta linha não foi confirmada. Confira o saldo no Estoque antes de dar a entrada de novo.";
 
-/** The rows that did not enter, for the table and the CSV of the result: refused in the preview, by the server, or with no answer. */
-export function receiptFailedRows(
-  plan: ReceiptPlan,
+/** What is known of a row that was to enter. */
+type RowFate = "entered" | "refused" | "unconfirmed";
+
+function fateOf(run: ReceiptRun | null, rowNumber: number): RowFate {
+  const status = run?.results.get(rowNumber)?.status;
+  if (status === undefined || run?.skipped.has(rowNumber)) {
+    return "unconfirmed";
+  }
+  return status === "refused" ? "refused" : "entered";
+}
+
+/** In the result, a repeated row says what happened to the row it repeats, not what the preview expected. */
+const REPEATED_REASON: Record<RowFate, (enteringRow: number) => string> = {
+  entered: (enteringRow) =>
+    `Linha repetida: a linha ${enteringRow}, do mesmo produto, já entrou. Envie esta só se for outra compra`,
+  refused: (enteringRow) =>
+    `Linha repetida: o produto é o mesmo da linha ${enteringRow}, que também não entrou`,
+  unconfirmed: (enteringRow) =>
+    `Linha repetida: o produto é o mesmo da linha ${enteringRow}, que não foi confirmada. Confira o saldo no Estoque antes de dar a entrada desta`,
+};
+
+function refusedInPreview(
+  row: ReceiptRefusedRow,
   run: ReceiptRun | null
-): ReceiptFailedRow[] {
-  const failed: ReceiptFailedRow[] = plan.refused.map((row) => ({
+): ReceiptFailedRow {
+  const failed: ReceiptFailedRow = {
     kind: "error",
     name: row.source.name.trim(),
     reason: refusalText(row),
     rowNumber: row.rowNumber,
     source: row.source,
-  }));
+  };
+  if (row.enteringRow === undefined) {
+    return failed;
+  }
+  const fate = fateOf(run, row.enteringRow);
+  return {
+    ...failed,
+    // alone in a new file it is no longer a repeat, and would add again what may have entered
+    heldBack: fate === "unconfirmed",
+    reason: REPEATED_REASON[fate](row.enteringRow),
+  };
+}
+
+/** The rows that did not enter, for the table and the CSV of the result: refused in the preview, by the server, or with no answer. */
+export function receiptFailedRows(
+  plan: ReceiptPlan,
+  run: ReceiptRun | null
+): ReceiptFailedRow[] {
+  const failed = plan.refused.map((row) => refusedInPreview(row, run));
   if (run !== null) {
     const sources = new Map(plan.ready.map((row) => [row.rowNumber, row]));
     for (const sent of run.rows) {
       const ready = sources.get(sent.rowNumber);
-      const result = run.results.get(sent.rowNumber);
-      if (ready === undefined || result?.status === "received") {
+      const fate = fateOf(run, sent.rowNumber);
+      if (ready === undefined || fate === "entered") {
         continue;
       }
-      if (result?.status === "repeated") {
-        continue;
-      }
-      const refused =
-        result?.status === "refused" && !run.skipped.has(sent.rowNumber);
+      const refused = fate === "refused";
       failed.push({
         kind: refused ? "error" : "unconfirmed",
         name: ready.productName,
-        reason: refused ? (result.message ?? REFUSED_BY_SERVER) : NOT_ANSWERED,
+        reason: refused
+          ? (run.results.get(sent.rowNumber)?.message ?? REFUSED_BY_SERVER)
+          : NOT_ANSWERED,
         rowNumber: sent.rowNumber,
         source: ready.source,
       });
@@ -254,13 +292,14 @@ export function receiptFailedRows(
 }
 
 /**
- * The rows to correct and send again: only the ones that surely did not enter. A row with no answer may have entered, and
- * a file made of it gets other command ids, so sending it again could add it twice: it is checked in the Estoque instead.
+ * The rows to correct and send again: only the ones that surely did not enter and that cannot add again what may have
+ * entered. A row with no answer may have entered, and a file made of it gets other command ids, so sending it again
+ * could add it twice: it is checked in the Estoque instead, and so is a row that repeats it.
  */
 export function receiptRowsToSend(
   failed: readonly ReceiptFailedRow[]
 ): ReceiptFailedRow[] {
-  return failed.filter((row) => row.kind === "error");
+  return failed.filter((row) => row.kind === "error" && !row.heldBack);
 }
 
 /** The file to correct and send again: the three cells of each row. */
@@ -277,6 +316,8 @@ export function receiptFailedCsv(failed: readonly ReceiptFailedRow[]): string {
 
 export interface ReceiptResultTexts {
   notEntered: string | null;
+  /** Said with a product not found: one registered with its stock must leave the file, or it is added twice. */
+  registered: string | null;
   /** Rows that were already in from an earlier send of the same file on the same day: the stock was not added again. */
   repeated: string | null;
   /** How to send again what did not enter (never the whole file). */
@@ -297,6 +338,10 @@ export function receiptResultTexts(
   const skipped = run?.skipped.size ?? 0;
   const unconfirmed = summary.pending + skipped;
   const notEntered = plan.refused.length + summary.failed - skipped;
+  const toSend = receiptRowsToSend(receiptFailedRows(plan, run));
+  const notFound = plan.refused.some((row) =>
+    row.errors.some((error) => error.message === PRODUCT_NOT_FOUND)
+  );
   let title = "Nenhuma entrada foi dada.";
   if (summary.entered > 0) {
     title = `Entrada em ${countText(summary.entered, "produto", "produtos")}.`;
@@ -308,12 +353,15 @@ export function receiptResultTexts(
       notEntered === 0
         ? null
         : `${countText(notEntered, "linha não entrou", "linhas não entraram")}.`,
+    registered: notFound
+      ? "Se você cadastrou um produto já com o estoque, apague a linha dele do arquivo antes de enviar."
+      : null,
     repeated:
       summary.repeated === 0
         ? null
         : `${countText(summary.repeated, "linha já tinha entrado", "linhas já tinham entrado")} com este mesmo arquivo hoje e não ${pluralWord(summary.repeated, "somou", "somaram")} de novo. Se é outra reposição igual, dê a entrada pelo Estoque.`,
     resend:
-      notEntered === 0
+      toSend.length === 0
         ? null
         : "Para enviar de novo, use um arquivo só com as linhas que não entraram: o arquivo inteiro com uma linha mudada dá entrada de novo nas que já entraram.",
     sameFile: unconfirmed === 0 ? null : RECEIPT_SAME_FILE_NOTE,

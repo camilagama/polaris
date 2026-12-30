@@ -35,6 +35,9 @@ const WHATSAPP_FORMATTING = /[\s()+.-]/g;
 const WHATSAPP_PATTERN = /^[0-9]{10,15}$/;
 const INSTAGRAM_PATTERN = /^[a-z0-9._]{1,30}$/;
 const LEADING_AT = /^@/;
+// One path segment only: a post or a reel has more, and no segment at all leaves no name to keep.
+const INSTAGRAM_PROFILE_LINK =
+  /^(?:https?:\/\/)?(?:www\.)?instagram\.com\/(@?[^/?#@\s]+)\/?(?=$|[?#])/i;
 
 export type PublicProfileRefusalCode =
   | "invalid_description"
@@ -171,9 +174,14 @@ export function whatsappDigits(raw: string): string {
   return raw.replace(WHATSAPP_FORMATTING, "");
 }
 
-/** The Instagram trimmed, with one leading "@" dropped and in lowercase; it cleans and does not validate. */
+/**
+ * The Instagram trimmed, taken out of a profile address when that is what was pasted, with one leading "@" dropped and in
+ * lowercase; it cleans and does not validate.
+ */
 export function instagramHandle(raw: string): string {
-  return raw.trim().replace(LEADING_AT, "").toLowerCase();
+  const text = raw.trim();
+  const name = INSTAGRAM_PROFILE_LINK.exec(text)?.[1] ?? text;
+  return name.replace(LEADING_AT, "").toLowerCase();
 }
 
 /**

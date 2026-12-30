@@ -167,7 +167,7 @@ describe("busca da tela de Produtos", () => {
 const none = () => undefined;
 
 describe("busca do painel do catálogo público", () => {
-  it("acha pelo SKU, e o texto do campo não muda", async () => {
+  it("acha pelo SKU, e o campo diz o que aceita", async () => {
     const user = userEvent.setup();
     render(
       <ProductsCard
@@ -183,7 +183,9 @@ describe("busca do painel do catálogo público", () => {
     const field = screen.getByRole("searchbox", { name: "Buscar produto" });
 
     const hint = field.getAttribute("aria-describedby") ?? "";
-    expect(document.getElementById(hint)?.textContent).toBe("Nome do produto");
+    expect(document.getElementById(hint)?.textContent).toBe(
+      "Produto, variante ou SKU"
+    );
     await user.type(field, "CAM-AZ-P");
 
     expect(
