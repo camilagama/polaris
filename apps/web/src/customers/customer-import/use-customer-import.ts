@@ -386,7 +386,7 @@ function localContacts(
 
 type DeviceRead = () => Promise<readonly LocalCustomerReadModel[]> | null;
 
-/** Null when the device's copy was not read. It never rejects, so a failed server read is the one told. */
+/** Null when reading the device's copy failed. It never rejects, so a failed server read is the one told. */
 async function readDeviceCustomers(
   local: DeviceRead
 ): Promise<readonly LocalCustomerReadModel[] | null> {
@@ -397,7 +397,7 @@ async function readDeviceCustomers(
   }
 }
 
-/** Null when the device's copy was not read: without it the plan could repeat a customer. */
+/** Null when reading the device's copy failed: without it the plan could repeat a customer. */
 async function readStoreCustomers(input: {
   isCurrent: () => boolean;
   local: DeviceRead;

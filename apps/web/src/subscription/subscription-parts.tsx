@@ -44,7 +44,8 @@ export const PIX_TITLE_ID = "subscription-pix-title";
 
 /**
  * Sends the focus to a heading of the screen. A heading is no stop of the keyboard: it takes the focus for this one move,
- * and gives the tabindex back when the focus leaves. Answers whether the heading was there.
+ * and gives the tabindex back when the focus leaves (one that already has a tabindex keeps it). Answers whether the
+ * heading was there.
  */
 export function focusHeading(
   id: string,
