@@ -919,8 +919,8 @@ export class OfflineRuntime {
    * empty list may hide a queue; true with an empty list means the signed-in user has nothing on this browser.
    */
   async inspectLogout(): Promise<LogoutInspection> {
-    // the stores a renewal refused by the plan left open: a new look goes as after a refused opening, asking the server
-    // who is signed in (no sync checks it in this state). A start in progress keeps what it is opening.
+    // the stores a plan refusal found with the app open left open: a new look goes as after a refused opening, asking
+    // the server who is signed in (no sync checks it in this state). A start in progress keeps what it is opening.
     if (this.snapshot.reason === PLAN_REFUSED_REASON && !this.startRun) {
       await this.closeStores();
     }

@@ -42,9 +42,7 @@ function deferred() {
 function world() {
   const server = new FakeCatalogServer();
   const calls = { issueLease: 0, posts: 0, pull: 0, push: 0 };
-  /** What the next lease request of the store throws. */
   const next: { failure?: Error | undefined } = {};
-  /** Holds the next lease request, or the next opening of the stores. */
   const gates: {
     issueLease?: Promise<void> | undefined;
     openStores?: Promise<void> | undefined;
@@ -298,7 +296,8 @@ describe("a command refused under an old access, and the plan refuses the access
 
     expect(w.calls.issueLease).toBe(issueLease + 1);
     expect(w.calls.pull).toBe(pull);
-    expect(runtime.retriesQuietly()).toBe(false);
+    expect(runtime.getSnapshot().reason).toBe(PLAN_REFUSED_REASON);
+    expect(w.erased).toEqual([]);
   });
 
   it("'Sair' whose own send meets the refusal reads the queue it kept", async () => {
