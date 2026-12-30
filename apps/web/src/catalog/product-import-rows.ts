@@ -398,7 +398,6 @@ function readRow(
   };
 }
 
-/** Whether a record has text past the last column of the header. */
 /** Names the separator the file uses: it is the one whose loose value moves the cells. */
 export function extraCellsMessage(separator: CsvSeparator | null): string {
   return separator === ";"
@@ -406,6 +405,7 @@ export function extraCellsMessage(separator: CsvSeparator | null): string {
     : "A linha tem mais colunas que o cabeçalho. Confira se um valor com vírgula está entre aspas.";
 }
 
+/** Whether a record has text past the last column of the header. */
 export function hasExtraCells(
   cells: readonly string[],
   columns: number

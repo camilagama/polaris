@@ -21,7 +21,6 @@ const COMMA_TEXT =
 
 const encode = (text: string) => new TextEncoder().encode(text);
 
-/** Row 2 has one cell more than the header; row 3 is as long as it. */
 function file(separator: string, rows: readonly (readonly string[])[]) {
   return encode(`${rows.map((row) => row.join(separator)).join("\n")}\n`);
 }
