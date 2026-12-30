@@ -16,6 +16,7 @@ import { REFRESH_FAILED_TEXT } from "../lib/refresh-failed-text";
 import { OfflineRuntimeProvider } from "../offline/runtime/runtime-provider";
 import { SentFromQueueWatch } from "../offline/runtime/sent-from-queue-watch";
 import {
+  connection,
   countQueue,
   NOW,
   ORG_A,
@@ -175,6 +176,12 @@ async function openWithASaleWaiting() {
 
 const chooseTheYear = () => fireEvent.click(screen.getByText("Este ano"));
 
+/** The control of every "not shown": the same sale and the same matcher do find the sentence over the device's copy. */
+async function sayItOverTheCopy() {
+  await connection(false);
+  expect(await screen.findByText(LEFT_OUT)).toBeTruthy();
+}
+
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
   resetDevice();
@@ -200,7 +207,6 @@ describe("a frase das alterações guardadas no período escolhido", () => {
 
     chooseTheYear();
 
-    // nothing to show of the period: the error stands in the place of the figures
     expect(await screen.findByText(LOAD_FAILED)).toBeTruthy();
     expect(screen.queryByText(LEFT_OUT)).toBeNull();
 
@@ -209,7 +215,6 @@ describe("a frase das alterações guardadas no período escolhido", () => {
     await screen.findByText("Cartões: period");
     await settled();
 
-    // the server's figures stay and the line beside the picker says only that the update failed
     failTheYear();
     fireEvent.click(
       screen.getAllByRole("button", { name: "Atualizar" })[0] as HTMLElement
@@ -219,6 +224,8 @@ describe("a frase das alterações guardadas no período escolhido", () => {
     expect(screen.getByText("Cartões: period")).toBeTruthy();
     expect(screen.queryByText(LEFT_OUT)).toBeNull();
     expect(screen.queryByText(COPY_SHOWN)).toBeNull();
+
+    await sayItOverTheCopy();
   });
 
   it("período lido agora do servidor, com a venda na fila, não mostra a frase", async () => {
@@ -233,5 +240,7 @@ describe("a frase das alterações guardadas no período escolhido", () => {
     expect(calls.periodSummary).toHaveBeenCalledWith(
       expect.objectContaining({ from: YEAR_FROM, topProducts: 5 })
     );
+
+    await sayItOverTheCopy();
   });
 });
