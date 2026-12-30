@@ -17,7 +17,9 @@ import { TABS_PILL_CLASS } from "@/ui/tabs-pill";
    The `line` tab changes with no movement: color and the stroke fade, nothing slides or scales. The segmented strip,
    at the `full` level of motion only (a phone and `prefers-reduced-motion` keep the fill on the tab itself), draws the
    open tab's fill as a pill of the list (`TABS_PILL_CLASS`, `tabs-pill.ts`) that slides to the tab in 220 ms. The open
-   panel is a tab stop (Base UI gives it `tabIndex` 0), so it draws the same focus outline. The stroke is a background
+   panel is a tab stop (Base UI gives it `tabIndex` 0), so it draws the same focus outline; it also draws it while the
+   screen title that its tab hides holds the keyboard focus (`hidden-screen-title`, `app-shell/screen-title.tsx`), since
+   an outline on an `sr-only` element does not show. The stroke is a background
    of a pseudo-element, which forced colors would drop, so it has its own system color there. */
 function Tabs({ className, ...props }: TabsPrimitive.Root.Props) {
   return (
@@ -94,7 +96,10 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
 function TabsContent({ className, ...props }: TabsPrimitive.Panel.Props) {
   return (
     <TabsPrimitive.Panel
-      className={cn("focus-ring flex-1 rounded-md text-sm", className)}
+      className={cn(
+        "focus-ring flex-1 rounded-md text-sm has-[[data-slot=hidden-screen-title]:focus-visible]:outline-3 has-[[data-slot=hidden-screen-title]:focus-visible]:outline-ring has-[[data-slot=hidden-screen-title]:focus-visible]:outline-offset-2",
+        className
+      )}
       data-slot="tabs-content"
       {...props}
     />
