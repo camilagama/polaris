@@ -10,7 +10,11 @@ import { openControlled, test } from "./support";
  * `Storage.clearDataForOrigin`, the same as DevTools or a long-lived browser profile clearing the origin), which kills
  * every fetch it still had in hand. The page has to mount by itself, as a reload by hand did.
  */
-const MOUNT_MS = 3000;
+/** From the `error` of the entry module to the start of the new document, on the browser's clock. */
+const RELOAD_MS = 1000;
+/** For the root to have the app: the download, parse and run of its files, which a loaded machine stretches. */
+const MOUNT_MS = 15_000;
+const FAILED_AT = "e2e:entry-failed-at";
 /** Without the reload, 8 of 10 of these loads stayed empty: three in a row all mount by chance about 1 time in 100. */
 const ROUNDS = 3;
 const ENTRY_SCRIPT =
@@ -51,7 +55,34 @@ function countDocuments(page: Page) {
   return counted;
 }
 
-test("o worker apagado com a página carregando: a carga pelo endereço monta a raiz sozinha, em até 3 s", async ({
+/** Leaves in the tab the instant the entry module failed, before the page's own script answers that `error`. */
+async function markEntryFailure(page: Page) {
+  await page.addInitScript((key) => {
+    window.addEventListener(
+      "error",
+      ({ target }) => {
+        if (target instanceof HTMLScriptElement && target.type === "module") {
+          window.sessionStorage.setItem(
+            key,
+            String(performance.timeOrigin + performance.now())
+          );
+        }
+      },
+      true
+    );
+  }, FAILED_AT);
+}
+
+/** How long after the failure the document now in the tab started; `null` when no entry module failed. Read once. */
+function takeReloadDelay(page: Page) {
+  return page.evaluate((key) => {
+    const failedAt = window.sessionStorage.getItem(key);
+    window.sessionStorage.removeItem(key);
+    return failedAt === null ? null : performance.timeOrigin - Number(failedAt);
+  }, FAILED_AT);
+}
+
+test("o worker apagado com a página carregando: a carga pelo endereço recarrega logo e monta a raiz sozinha", async ({
   baseURL,
   buildVersion,
   context,
@@ -60,6 +91,7 @@ test("o worker apagado com a página carregando: a carga pelo endereço monta a 
   test.setTimeout(90_000);
   buildVersion("1");
   const clear = await clearOriginWorker(context, baseURL as string);
+  await markEntryFailure(page);
   for (let round = 0; round < ROUNDS; round += 1) {
     // biome-ignore lint/performance/noAwaitInLoops: each round needs the worker the round before removed, back in control
     await openControlled(page);
@@ -72,13 +104,18 @@ test("o worker apagado com a página carregando: a carga pelo endereço monta a 
 
     await expect(page.locator("#root")).not.toBeEmpty({ timeout: MOUNT_MS });
     expect(performance.now() - committed).toBeLessThanOrEqual(MOUNT_MS);
+    // a round in which the files arrived before the worker went has no failure, and so no reload to time
+    const delay = await takeReloadDelay(page);
+    if (delay !== null) {
+      expect(delay).toBeLessThanOrEqual(RELOAD_MS);
+    }
   }
 });
 
 test.describe("sem o worker no caminho", () => {
   test.use({ serviceWorkers: "block" });
 
-  test("o módulo de entrada que não baixou: a página recarrega uma vez e monta em até 3 s", async ({
+  test("o módulo de entrada que não baixou: a página recarrega uma vez, logo, e monta", async ({
     buildVersion,
     page,
   }) => {
@@ -93,11 +130,18 @@ test.describe("sem o worker no caminho", () => {
       }
     );
     const counted = countDocuments(page);
+    await markEntryFailure(page);
 
     const started = performance.now();
     await page.goto("/inventory", { waitUntil: "commit" });
     await expect(page.locator("#root")).not.toBeEmpty({ timeout: MOUNT_MS });
     expect(performance.now() - started).toBeLessThanOrEqual(MOUNT_MS);
+    const delay = await takeReloadDelay(page);
+    expect(
+      delay,
+      "the entry module failed in the first document"
+    ).not.toBeNull();
+    expect(delay).toBeLessThanOrEqual(RELOAD_MS);
     expect(asked).toBe(2);
     expect(counted.documents).toBe(2);
   });

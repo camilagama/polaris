@@ -24,6 +24,11 @@ const OVERDUE_PAGE = "https://sandbox.asaas.com/i/e2e-overdue";
 const NOW = new Date("2026-10-23T15:00:00.000Z");
 /** The last second of a window whose first charge was on `23/10/2026`: 23:59:59 of `30/10` in São Paulo. */
 const UNTIL = "2026-10-31T02:59:59.999Z";
+/**
+ * Where the running clock starts in the tests that cross the end of the window: far enough before it that opening the
+ * screen, however slow, ends with the window still open. `pauseAt` then stops the clock at the instant asked.
+ */
+const BEFORE_WINDOW_END = new Date("2026-10-31T02:50:00.000Z");
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const CANCEL_BUTTON = { exact: true, name: "Cancelar a renovação" };
@@ -478,7 +483,7 @@ test("desistir pelo app no dia 6: o botão, o aviso com o valor e o efeito, o pe
 test("o diálogo do reembolso aberto quando a janela fecha fica, e diz a recusa do servidor (AS-33)", async ({
   page,
 }) => {
-  await page.clock.install({ time: new Date("2026-10-31T02:59:30.000Z") });
+  await page.clock.install({ time: BEFORE_WINDOW_END });
   await openScreen(page, {
     commands: {
       requestRefund: [
@@ -490,7 +495,7 @@ test("o diálogo do reembolso aberto quando a janela fecha fica, e diz a recusa 
   await page.getByRole("button", REFUND_BUTTON).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
-  await page.clock.fastForward("01:01");
+  await page.clock.pauseAt(new Date("2026-10-31T03:00:31.000Z"));
   await expect(page.locator("main footer")).toContainText(
     "Esse prazo terminou em 30/10/2026."
   );
@@ -590,15 +595,15 @@ test("Pix: a recusa 'refund_via_support' de uma aba antiga diz o caminho e ofere
 test("relógio nas bordas da janela: às 23:59:59 do 7º dia o botão está; às 00:00:00 do 8º sai e a tela relê o plano (AS-30)", async ({
   page,
 }) => {
-  await page.clock.install({ time: new Date("2026-10-31T02:59:00.000Z") });
+  await page.clock.install({ time: BEFORE_WINDOW_END });
   const calls = await openScreen(page, {
     plans: [IN_WINDOW, { ...ACTIVE, refundWindowEndedOn: "2026-10-30" }],
   });
   await expect(page.getByRole("button", REFUND_BUTTON)).toBeVisible();
-  await page.clock.fastForward("00:59");
+  await page.clock.pauseAt(new Date("2026-10-31T02:59:59.000Z"));
   // 23:59:59 of `30/10` in São Paulo: still the last second of the window
   await expect(page.getByRole("button", REFUND_BUTTON)).toBeVisible();
-  await page.clock.fastForward("00:02");
+  await page.clock.pauseAt(new Date("2026-10-31T03:00:01.000Z"));
   // 00:00:01 of `31/10`: the server's `until` has passed, and the plan read again has no refund (no clock of the
   // client hides the button: the server's answer does)
   await expect(page.getByRole("button", REFUND_BUTTON)).toHaveCount(0);
