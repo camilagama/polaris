@@ -3,10 +3,12 @@ import {
   act,
   cleanup,
   configure,
+  fireEvent,
   render,
   screen,
   waitFor,
 } from "@testing-library/react";
+import { useCallback } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearFirstSteps } from "../app-shell/first-steps";
 import { clearPeriodSummaryCaches } from "../lib/period-summary-cache";
@@ -36,6 +38,7 @@ const TWO =
 const ANY = /neste aparelho que ainda não entram? nestes números/;
 const STALE_TITLE = "Não deu para atualizar";
 const CONFIRMED = /^Confirmado em/;
+const SHOWN_COPY = "Mostrando os números de";
 const NO_CONNECTION = /^Sem conexão\. Os números/;
 
 const calls = vi.hoisted(() => ({ periodSummary: vi.fn() }));
@@ -123,9 +126,16 @@ vi.mock("./home-goal", () => ({
   OfflineGoalBlock: () => null,
 }));
 vi.mock("./home-rhythm", () => ({ RhythmBlock: () => null }));
-vi.mock("./home-period-row", () => ({
-  HomePeriodNotes: () => null,
-  HomePeriodPicker: () => null,
+vi.mock("./home-period-row", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./home-period-row")>()),
+  HomePeriodPicker({ onPreset }: { onPreset: (preset: "last-month") => void }) {
+    const pick = useCallback(() => onPreset("last-month"), [onPreset]);
+    return (
+      <button onClick={pick} type="button">
+        Mês passado
+      </button>
+    );
+  },
 }));
 
 configure({ asyncUtilTimeout: 5000 });
@@ -161,13 +171,22 @@ async function visitWithConnection() {
   cleanup();
 }
 
+/** A visit that is left open, without a connection. */
+async function visitOffline() {
+  open();
+  await screen.findByText(CONFIRMED);
+}
+
+function serverError() {
+  return Object.assign(new Error("INTERNAL_SERVER_ERROR"), {
+    code: "INTERNAL_SERVER_ERROR",
+    status: 500,
+  });
+}
+
 /** The next reads of the figures fail, in a way trying again may help. */
 function readsFail() {
-  calls.periodSummary.mockImplementation(() =>
-    Promise.reject(
-      Object.assign(new Error("NOT_FOUND"), { code: "NOT_FOUND", status: 404 })
-    )
-  );
+  calls.periodSummary.mockImplementation(() => Promise.reject(serverError()));
 }
 
 beforeEach(() => {
@@ -304,6 +323,92 @@ describe("a frase acompanha a fila", () => {
 
     await waitFor(() => expect(screen.getByText(STALE_TITLE)).toBeTruthy());
     expect(screen.queryByText(ANY)).toBeNull();
+  });
+});
+
+describe("a contagem é a do Resultado e do selo do topo", () => {
+  it("a venda recusada não entra na conta", async () => {
+    await visitWithConnection();
+    await keepSales(1);
+    await send(() => "rejected");
+    await keepSales(1);
+    offlineFromTheStart();
+    open();
+    await countQueue();
+
+    expect(await screen.findByText(ONE)).toBeTruthy();
+  });
+
+  it("a venda que está sendo enviada ainda conta", async () => {
+    await visitWithConnection();
+    await keepSales(2);
+    const answer = held<void>();
+    const sending = send(() => "accepted", answer.promise);
+    offlineFromTheStart();
+    await visitOffline();
+    await countQueue();
+    const { pending, sending: going } = await queueOf(ORG_A).snapshot();
+    expect({ pending, going }).toEqual({ pending: 0, going: 2 });
+
+    expect(screen.getByText(TWO)).toBeTruthy();
+
+    await act(async () => answer.resolve());
+    await act(() => sending);
+  });
+});
+
+describe("o período escolhido que vem da própria cópia", () => {
+  /** "Mês passado" is read once, which keeps its copy, and then stops answering. */
+  async function lastMonthFails() {
+    open();
+    await shown();
+    fireEvent.click(screen.getByText("Mês passado"));
+    await waitFor(() =>
+      expect(calls.periodSummary).toHaveBeenCalledWith(
+        expect.objectContaining({ from: "2026-09-01", topProducts: 5 })
+      )
+    );
+    await settled();
+    cleanup();
+    calls.periodSummary.mockImplementation(
+      (input: { from: string; to: string; topProducts?: number }) =>
+        input.from === "2026-09-01"
+          ? Promise.reject(serverError())
+          : Promise.resolve(periodSummaryOf(input))
+    );
+  }
+
+  it("com conexão e a leitura dele falhando, a frase vai junto do aviso ao lado do seletor, e sai com o envio", async () => {
+    await lastMonthFails();
+    await keepSales(1);
+    open();
+    await countQueue();
+    await shown();
+    expect(screen.queryByText(ANY)).toBeNull();
+
+    fireEvent.click(screen.getByText("Mês passado"));
+
+    const note = await screen.findByText(ONE);
+    expect(note.getAttribute("role")).toBe("status");
+    expect(note.previousElementSibling?.textContent).toContain(SHOWN_COPY);
+
+    await send();
+    await countQueue();
+    expect(screen.queryByText(ANY)).toBeNull();
+  });
+
+  it("com a página inteira na cópia, a frase aparece uma vez só", async () => {
+    await lastMonthFails();
+    await keepSales(1);
+    open();
+    await countQueue();
+    await shown();
+    fireEvent.click(screen.getByText("Mês passado"));
+    await screen.findByText(ONE);
+
+    await connection(false);
+
+    expect(screen.getAllByText(ANY)).toHaveLength(1);
   });
 });
 

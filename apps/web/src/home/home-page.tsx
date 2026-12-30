@@ -206,6 +206,8 @@ interface ChosenView {
 }
 
 interface NoteParts {
+  /** The changes on the device that a period read from its copy leaves out, or null. */
+  leftOut: string | null;
   retry: boolean;
   text: string;
 }
@@ -215,13 +217,16 @@ function periodNoteParts(
   picked: ReturnType<typeof useHomePeriod>,
   timezone: string,
   now: number,
-  online: boolean
+  online: boolean,
+  waiting: string | null
 ): NoteParts | null {
   const { state } = picked;
+  let leftOut: string | null = null;
   let text: string | null = null;
   if (state.error && !state.isLoading) {
     text = state.error;
   } else if (state.source === "cache" && picked.source) {
+    leftOut = waiting;
     text = copyShownText(
       picked.source.summary.generatedAt,
       timezone,
@@ -232,6 +237,7 @@ function periodNoteParts(
     return null;
   }
   return {
+    leftOut,
     retry: state.error ? !state.isLoading : online && state.serverFailed,
     text,
   };
@@ -249,7 +255,8 @@ function periodBlockRetry(picked: ReturnType<typeof useHomePeriod>): boolean {
 
 /**
  * The line beside the picker about the figures on screen: that a refresh failed (the figures are the last read) or that
- * they are the device's copy, with "Tentar novamente" when there is a connection and the server is what failed.
+ * they are the device's copy, with "Tentar novamente" when there is a connection and the server is what failed; under
+ * it, the changes on the device that the copy of the period leaves out.
  */
 function periodNote(
   parts: NoteParts | null,
@@ -260,21 +267,28 @@ function periodNote(
     return null;
   }
   return (
-    <p className={cn("flex flex-wrap items-center gap-x-2", SUPPORT_CLASS)}>
-      {parts.text}
-      {parts.retry ? (
-        <Button
-          onBlur={focus.onBlur}
-          onClick={onRetry}
-          onFocus={focus.onFocus}
-          size="sm"
-          type="button"
-          variant="ghost"
-        >
-          {RETRY_TEXT}
-        </Button>
+    <>
+      <p className={cn("flex flex-wrap items-center gap-x-2", SUPPORT_CLASS)}>
+        {parts.text}
+        {parts.retry ? (
+          <Button
+            onBlur={focus.onBlur}
+            onClick={onRetry}
+            onFocus={focus.onFocus}
+            size="sm"
+            type="button"
+            variant="ghost"
+          >
+            {RETRY_TEXT}
+          </Button>
+        ) : null}
+      </p>
+      {parts.leftOut ? (
+        <p className={cn("text-pretty", SUPPORT_CLASS)} role="status">
+          {parts.leftOut}
+        </p>
       ) : null}
-    </p>
+    </>
   );
 }
 
@@ -370,6 +384,7 @@ function useChosenPeriod({
   reload,
   timezone,
   today,
+  waiting,
 }: {
   applies: Applies;
   now: number;
@@ -379,6 +394,8 @@ function useChosenPeriod({
   reload: () => void;
   timezone: string;
   today: string;
+  /** For the line of a period read from its own copy; null where the page already says it. */
+  waiting: string | null;
 }) {
   const [selection, setSelection] = useState<HomeSelection>(THIS_MONTH);
   const handlePreset = useCallback((preset: PeriodPreset) => {
@@ -396,7 +413,7 @@ function useChosenPeriod({
   });
   const note =
     picked.chosen && picked.source
-      ? periodNoteParts(picked, timezone, now, online)
+      ? periodNoteParts(picked, timezone, now, online, waiting)
       : null;
   const noteFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
     note?.retry === true
@@ -720,7 +737,6 @@ function pageBlocks({
   waiting: string | null;
 }): {
   blocks: Blocks;
-  /** What is said right above the cards. */
   note?: React.ReactNode;
   oneLine: boolean;
   updated: React.ReactNode;
@@ -835,6 +851,15 @@ function leftOutText(snapshot: RuntimeSnapshot | null): string | null {
     snapshot ? waitingChanges(snapshot) : 0,
     "nestes números"
   );
+}
+
+/** Nothing for the line of the period when the whole page is the device's copy: it says it over the cards or in the notice. */
+function periodLeftOut(
+  waiting: string | null,
+  view: OfflineHome | null,
+  failed: OfflineHome | null
+): string | null {
+  return view || failed ? null : waiting;
 }
 
 /** Narrower than 640 px (`sm`): the short writing of the line under the title, which fits one line at 320 px; from 640 px the long one fits. */
@@ -1503,6 +1528,7 @@ export function HomePage() {
     [goals, today, timezone]
   );
   const firstSteps = useFirstStepsMemory(organizationId);
+  const waiting = leftOutText(snapshot);
   const { chosen, period, reloadAll, saysFailed, titleRef } = useChosenPeriod({
     applies: periodApplies({
       failed,
@@ -1516,6 +1542,7 @@ export function HomePage() {
     reload,
     timezone,
     today,
+    waiting: periodLeftOut(waiting, view, failed),
   });
   const refreshNotice = useRefreshNotice({
     busy: reloading,
@@ -1553,7 +1580,7 @@ export function HomePage() {
           onOpen: openSalesOfDay,
           title: retryFocus.title,
         },
-        waiting: leftOutText(snapshot),
+        waiting,
       });
   const { refresh, refreshing } = refreshGesture(
     online,
