@@ -68,6 +68,7 @@ import {
   ProfileForm,
   SwitchCard,
 } from "./public-catalog-panels";
+import { useProductsWithStock } from "./use-products-with-stock";
 
 interface LoadedState {
   products: ProductReadModel[];
@@ -113,12 +114,12 @@ const INPUT_OF_FIELD = {
 } as const;
 
 /**
- * One product row as the real one is: 12 px of air above and below the 36 px mark, the name and the switch, with the
- * 1 px rule between rows (60 px, 61 with the rule).
+ * One product row as tall as the real one with its name and support line: 64 px (65 with the 1 px rule between rows),
+ * here 14 px of air above and below the 36 px ghost.
  */
 function ProductRowShape() {
   return (
-    <div className="flex items-center gap-3 border-border border-t py-3 first:border-t-0">
+    <div className="flex items-center gap-3 border-border border-t py-3.5 first:border-t-0">
       <div className="min-w-0 flex-1">
         <RowSkeleton />
       </div>
@@ -505,6 +506,8 @@ export function PublicCatalogPage() {
     restoreRequest.current = null;
     restoreCommandFocus(pressed, titleRef.current);
   }, [restoreTick, settling, titleRef]);
+  // asked only once the products are on the screen, which never waits for it
+  const withStock = useProductsWithStock(organizationId, loaded, loading);
   const setup = loaded?.setup ?? null;
   const profile = setup?.profile ?? null;
   const planBlocks = setup !== null && !setup.enabled;
@@ -714,6 +717,7 @@ export function PublicCatalogPage() {
               planBlocks={planBlocks}
               products={loaded.products}
               shown={shown}
+              withStock={withStock}
             />
           </div>
         </div>

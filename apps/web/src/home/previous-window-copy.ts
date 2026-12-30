@@ -9,16 +9,17 @@ import { type Period, storeToday } from "./home-model";
 
 /**
  * The "janela anterior" (B) of the Início, taken from what the server last said instead of read again (ADR 0056,
- * emenda sobre a janela anterior). B is the days before the open month: it only changes with a late return, a late cancellation or an
- * expense with a past competence, so the Início reads it once per store's day. It is taken only when the copy was read
+ * emenda sobre a janela anterior). B is the days before the open month: it only changes with a late return, a late cancellation,
+ * an expense with a past competence or a sale with an earlier date, so the Início reads it once per store's day. It is taken only when the copy was read
  * on the store's today and is of exactly the period asked for; any other copy is as good as none. The month and today
  * (A) are never taken from here, and neither is any other screen: Resultado, Histórico and Meta read the server.
  *
  * The copy lives in the page's memory (the runtime off, as in production today) and, with the runtime on, on the
  * device in the Início's own copy (`home-copy.ts`). A return or a cancellation made on this device of a sale from
  * before the open month, an expense written, edited, voided or restored on this device with a competence from before
- * it, a recurring expense changed on this device (whatever it launched), or a sale from before it sent from the queue
- * of this device, takes it back at once (`invalidatePreviousWindow`); one made on another device, or in another tab, shows only the next day, or on
+ * it, a recurring expense changed on this device (whatever it launched), or a sale from before it confirmed by the
+ * server in Nova venda (or sent with no answer) or sent from the queue of this device, takes it back at once
+ * (`invalidatePreviousWindow`); one made on another device, or in another tab, shows only the next day, or on
  * "Atualizar".
  */
 

@@ -28,9 +28,11 @@ const beta: Organization = {
   timezone: "America/Manaus",
 };
 
-const storeOf = ({ id, name, timezone }: Organization) => ({
+const storeOf = ({ id, name, role, timezone }: Organization) => ({
+  billingSelfService: false,
   name,
   organizationId: id,
+  role,
   timezone,
 });
 
@@ -64,6 +66,22 @@ describe("a loja que o provider entrega em CurrentStoreContext", () => {
     expect(result.current.store).toBeNull();
 
     await waitFor(() => expect(result.current.store).toEqual(storeOf(alpha)));
+  });
+
+  it("com o autoatendimento da assinatura ligado, a loja leva isso junto", async () => {
+    listMine.mockResolvedValue({
+      billingSelfService: true,
+      organizations: [alpha, beta],
+    });
+
+    const { result } = renderStore();
+
+    await waitFor(() =>
+      expect(result.current.store).toEqual({
+        ...storeOf(alpha),
+        billingSelfService: true,
+      })
+    );
   });
 
   it("na troca de loja, entrega o nome, o id e o fuso da outra", async () => {
