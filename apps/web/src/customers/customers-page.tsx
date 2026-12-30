@@ -83,7 +83,10 @@ import {
 } from "./customers-page-parts";
 import { ResultNotice } from "@/ui/result-notice";
 import { useFeedbackFocus } from "@/ui/use-feedback-focus";
-import { useDropRestoredUndo } from "../lib/use-drop-restored-undo";
+import {
+  undoIsStale,
+  useDropRestoredUndo,
+} from "../lib/use-drop-restored-undo";
 
 const CUSTOMER_NOUN = ["cliente", "clientes"] as const;
 const OFFLINE_NOTICE_ID = "customers-offline-notice";
@@ -130,12 +133,6 @@ function versionToSend(
   customer: CustomerReadModel
 ): number {
   return reread?.id === customer.id ? reread.version : customer.version;
-}
-
-/** A restore refused for a version that moved or a customer that is gone would fail the same way again. */
-function undoIsStale(cause: unknown): boolean {
-  const code = rpcErrorCode(cause);
-  return code === "CONFLICT" || code === "NOT_FOUND";
 }
 
 function offeredUndo(offer: NoticeOffer | null): CustomerReadModel | null {

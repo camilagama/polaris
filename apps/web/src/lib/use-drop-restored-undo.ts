@@ -1,4 +1,11 @@
 import { type RefObject, useEffect } from "react";
+import { rpcErrorCode } from "./rpc-error";
+
+/** The refusal says the row is not the one the archive left, or is gone: giving it back again would only be refused. */
+export function undoIsStale(cause: unknown): boolean {
+  const code = rpcErrorCode(cause);
+  return code === "CONFLICT" || code === "NOT_FOUND";
+}
 
 interface ArchivableRow {
   id: string;
