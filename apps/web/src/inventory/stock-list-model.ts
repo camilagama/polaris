@@ -19,6 +19,7 @@ import {
   pagedMoreStarted,
 } from "../lib/paged-list";
 import { plainReadErrorMessage, readErrorMessage } from "../lib/rpc-error";
+import { NEW_PRODUCT_HREF } from "../sales/sale-form-model";
 import { canInformCost, type StockAction } from "./stock-command-model";
 import {
   costText,
@@ -569,6 +570,8 @@ export type StockListView =
       /** A balance or cost filter left the list empty: the screen offers to take every pill out. */
       clearFilters: boolean;
       message: string;
+      /** The way out of a search by text alone that found nothing: the form of a new product. */
+      newProductHref?: string;
       showCatalogLink: boolean;
     }
   | { kind: "ready"; rows: StockRow[] };
@@ -590,14 +593,17 @@ export function stockListView(
   }
   if (state.entries.length === 0) {
     const readFor = state.readFilters ?? filters;
+    const searched = readFor.query.trim() !== "";
     const unfiltered =
-      readFor.query.trim() === "" &&
-      readFor.stock === "all" &&
-      !readFor.unknownCost;
+      !searched && readFor.stock === "all" && !readFor.unknownCost;
+    const narrowed = narrowsList(readFor);
+    // only an answer that stands: none while the list is read again, nor after that read failed
+    const offersNewProduct = searched && !narrowed && state.refresh === "idle";
     return {
       kind: "empty",
-      clearFilters: narrowsList(readFor),
+      clearFilters: narrowed,
       message: stockEmptyMessage(readFor, costUnavailable),
+      ...(offersNewProduct ? { newProductHref: NEW_PRODUCT_HREF } : {}),
       showCatalogLink: unfiltered,
     };
   }

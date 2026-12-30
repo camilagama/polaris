@@ -63,6 +63,7 @@ import {
   type LocalWorkspace,
   useLocalWorkspace,
 } from "../offline/runtime/use-local-workspace";
+import { NewProductLink } from "../sales/sale-fields";
 import { receiptImportAction } from "./receipt-import-link";
 import { StockActionStrip } from "./stock-action-strip";
 import { isStockAction, type StockAction } from "./stock-command-model";
@@ -426,7 +427,7 @@ function restOfKeptList(view: StockListView, onClearFilters: () => void) {
   }
   return (
     <ListBlock.Row className="block py-6">
-      <NoResultNotice action={clearFiltersAction(view, onClearFilters)}>
+      <NoResultNotice action={noResultAction(view, onClearFilters)}>
         {view.message}
       </NoResultNotice>
     </ListBlock.Row>
@@ -448,19 +449,24 @@ const LIST_TITLE = "Saldos em estoque";
 /** The first control of a row in DOM order: the link to the product, else the first command. */
 const STOCK_ROW_CONTROL = "a[href], button:not(:disabled)";
 
-/** The way out of the filters under the sentence of a search or filter with no result. */
-function clearFiltersAction(
+/** The one way out under the sentence of a search or filter with no result: take the filters out, or register the product. */
+function noResultAction(
   view: Extract<StockListView, { kind: "empty" }>,
   onClearFilters: () => void
 ) {
-  return view.clearFilters ? (
-    <Button onClick={onClearFilters} type="button" variant="outline">
-      Limpar filtros
-    </Button>
+  if (view.clearFilters) {
+    return (
+      <Button onClick={onClearFilters} type="button" variant="outline">
+        Limpar filtros
+      </Button>
+    );
+  }
+  return view.newProductHref ? (
+    <NewProductLink href={view.newProductHref} />
   ) : null;
 }
 
-/** The sentence of a search or filter with no result, in the panel of the frame, with the way out of the filters; nothing for the other states. */
+/** The sentence of a search or filter with no result, in the panel of the frame, with its way out; nothing for the other states. */
 function frameNotice(view: StockListView, onClearFilters: () => void) {
   if (view.kind !== "empty") {
     return null;
@@ -468,7 +474,7 @@ function frameNotice(view: StockListView, onClearFilters: () => void) {
   return (
     <>
       <ListNoResult>{view.message}</ListNoResult>
-      {clearFiltersAction(view, onClearFilters)}
+      {noResultAction(view, onClearFilters)}
     </>
   );
 }
