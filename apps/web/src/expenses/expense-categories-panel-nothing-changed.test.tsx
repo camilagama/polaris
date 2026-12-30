@@ -35,7 +35,7 @@ configure({ asyncUtilTimeout: 10_000 });
 const NOTHING_CHANGED = "Nada mudou.";
 const RENAMED = /renomeada/;
 const CONFLICT_TEXT =
-  "Já existe uma categoria com esse nome, ou ela mudou em outro lugar. A lista foi atualizada.";
+  "Já existe uma categoria com esse nome, talvez em Arquivadas, ou ela mudou em outro lugar. A lista foi atualizada.";
 
 function category(
   id: string,

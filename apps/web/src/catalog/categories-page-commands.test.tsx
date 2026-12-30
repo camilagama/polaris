@@ -43,7 +43,8 @@ const shirts: CategoryReadModel = {
   updatedAt: "2026-10-14T12:00:00.000Z",
 };
 
-const NAME_TAKEN = "Já existe uma categoria com esse nome nesta loja.";
+const NAME_TAKEN =
+  "Já existe uma categoria com esse nome nesta loja. Veja também Arquivadas e Excluídas. Nome de categoria excluída não pode ser usado de novo.";
 const ADDED = "Categoria “Bonés” adicionada.";
 const RETRY = "Tentar novamente";
 

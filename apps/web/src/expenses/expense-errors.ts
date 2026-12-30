@@ -49,7 +49,7 @@ function badRequestMessage(action: ExpenseAction): string | null {
 function conflictParts(action: ExpenseAction): { head: string; tail: string } {
   if (action === "category-create" || action === "category-rename") {
     return {
-      head: "Já existe uma categoria com esse nome, ou ela mudou em outro lugar.",
+      head: "Já existe uma categoria com esse nome, talvez em Arquivadas, ou ela mudou em outro lugar.",
       tail: "A lista foi atualizada.",
     };
   }

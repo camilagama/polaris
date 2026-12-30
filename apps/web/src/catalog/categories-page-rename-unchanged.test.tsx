@@ -201,7 +201,7 @@ describe("renomear categoria sem mudar o nome", { timeout: 30_000 }, () => {
     await typeName(user, "Blusas");
     await save(user);
     await screen.findByText(
-      "Já existe uma categoria com esse nome nesta loja."
+      "Já existe uma categoria com esse nome nesta loja. Veja também Arquivadas e Excluídas. Nome de categoria excluída não pode ser usado de novo."
     );
 
     await typeName(user, "Camisetas");

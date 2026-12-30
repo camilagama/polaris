@@ -34,7 +34,7 @@ vi.setConfig({ testTimeout: 20_000 });
 configure({ asyncUtilTimeout: 10_000 });
 
 const CONFLICT_TEXT =
-  "Já existe uma categoria com esse nome, ou ela mudou em outro lugar. A lista foi atualizada.";
+  "Já existe uma categoria com esse nome, talvez em Arquivadas, ou ela mudou em outro lugar. A lista foi atualizada.";
 
 function category(
   id: string,
