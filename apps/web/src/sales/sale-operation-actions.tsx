@@ -1,5 +1,9 @@
 import { Button } from "@/ui/button";
 import { useStepClicks } from "@/ui/use-step-clicks";
+import {
+  connectionControlProps,
+  connectionDialogReasonId,
+} from "../app-shell/connection-required-notice";
 
 interface OperationActionsProps {
   closeLabel: string;
@@ -16,6 +20,8 @@ interface OperationActionsProps {
   onClose: () => void;
   onConfirm: () => void;
   onReview: () => void;
+  /** Without a connection the confirm, which writes on the server, is off and reads why; the other buttons stay. */
+  online: boolean;
   /** The attempt is locked on an unknown outcome and the confirm sends the same command again. */
   retrying: boolean;
   reviewLabel: string;
@@ -37,6 +43,7 @@ export function OperationActions({
   onClose,
   onConfirm,
   onReview,
+  online,
   retrying,
   reviewLabel,
   submitting,
@@ -56,7 +63,8 @@ export function OperationActions({
           </Button>
         )}
         <Button
-          {...onPurpose(onConfirm)}
+          {...onPurpose(online ? onConfirm : undefined)}
+          {...connectionControlProps(online, connectionDialogReasonId)}
           disabled={submitting}
           size="xl"
           type="button"
