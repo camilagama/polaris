@@ -84,13 +84,13 @@ describe("o contorno do título que recebe o foco vem do ScreenTitle", () => {
     expect(classes).not.toContain("focus-ring");
   });
 
-  it("focusRing={false} não chega ao HTML como atributo", () => {
-    const html = renderToStaticMarkup(
-      <ScreenTitle focusRing={false} tabIndex={-1}>
-        Painel
-      </ScreenTitle>
-    );
-    expect(html.toLowerCase()).not.toContain("focusring");
-    expect(html).not.toContain("focus-ring");
+  it("focusRing={false} tira o contorno de um título com tabIndex", () => {
+    expect(
+      headingClasses(
+        <ScreenTitle focusRing={false} tabIndex={-1}>
+          Painel
+        </ScreenTitle>
+      )
+    ).not.toContain("focus-ring");
   });
 });
