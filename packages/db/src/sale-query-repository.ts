@@ -34,9 +34,9 @@ export type SaleListStatusFilter = "cancelled" | "confirmed" | "with_returns";
  * Optional filters of the sale list. Dates are commercial dates (occurredOn),
  * inclusive. "confirmed" means not cancelled and "with_returns" has at least
  * one return. Every word of `query` has to be in the label snapshot of one same
- * item, in any order; `customerQuery` is searched whole in the current
- * customer's name. Both ignore accents and case. `customerId` is the current
- * customer itself: one from another organization matches no sale.
+ * item, and every word of `customerQuery` in the current customer's name, in any
+ * order. Both ignore accents and case. `customerId` is the current customer
+ * itself: one from another organization matches no sale.
  */
 export interface SaleListOptions {
   customerId?: string | null | undefined;
@@ -145,8 +145,8 @@ function saleListConditions(
         AND ${saleCustomerLinks.version} = ${latestLinkVersion}
     )`);
   }
-  const customerQuery = options.customerQuery?.trim();
-  if (customerQuery) {
+  const customerWords = searchWords(options.customerQuery ?? "");
+  if (customerWords.length > 0) {
     conditions.push(sql`EXISTS (
       SELECT 1
       FROM ${saleCustomerLinks}
@@ -156,7 +156,7 @@ function saleListConditions(
       WHERE ${saleCustomerLinks.organizationId} = ${sales.organizationId}
         AND ${saleCustomerLinks.saleId} = ${sales.id}
         AND ${saleCustomerLinks.version} = ${latestLinkVersion}
-        AND ${containsEveryPiece(customers.name, [customerQuery])}
+        AND ${containsEveryPiece(customers.name, customerWords)}
     )`);
   }
   return conditions;

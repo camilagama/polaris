@@ -1,5 +1,5 @@
 import type { SaleListEntryReadModel } from "@polaris/contracts";
-import { foldText } from "../lib/fold-text";
+import { foldText, searchWords } from "../lib/fold-text";
 import {
   HISTORY_QUERY_MAX,
   type HistoryFilters,
@@ -25,11 +25,9 @@ function matches(sale: SaleListEntryReadModel, filters: HistoryFilters) {
   if (filters.customerId) {
     return sale.customerId === filters.customerId;
   }
-  const customer = foldText(
-    filters.customer.trim().slice(0, HISTORY_QUERY_MAX)
-  );
-  return (
-    customer === "" || foldText(sale.customerName ?? "").includes(customer)
+  const name = foldText(sale.customerName ?? "");
+  return searchWords(filters.customer.trim().slice(0, HISTORY_QUERY_MAX)).every(
+    (word) => name.includes(foldText(word))
   );
 }
 
