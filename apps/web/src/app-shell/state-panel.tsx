@@ -56,6 +56,7 @@ export function StatePanel({
             <TabTitleSlotProvider value={undefined}>
               <ScreenTitle
                 className="flex items-start gap-2 outline-none"
+                focusRing={false}
                 id={titleId}
                 ref={titleRef}
                 tabIndex={tabIndex}

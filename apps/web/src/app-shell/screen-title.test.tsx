@@ -4,8 +4,8 @@ import { HelpTip } from "@/ui/help-tip";
 import { Tabs, TabsContent } from "@/ui/tabs";
 import {
   SCREEN_TITLE_CLASS,
-  SECTION_TITLE_CLASS,
   ScreenTitle,
+  SECTION_TITLE_CLASS,
   TabPanelScope,
   TitleLine,
 } from "./screen-title";
@@ -359,7 +359,7 @@ describe("ScreenTitle com help", () => {
     expect(html).toBe(`<h1 class="${SCREEN_TITLE_CLASS}">Aparelhos</h1>`);
     expect(
       renderToStaticMarkup(
-        <ScreenTitle className="focus-ring" id="t" tabIndex={-1}>
+        <ScreenTitle id="t" tabIndex={-1}>
           Aparelhos
         </ScreenTitle>
       )
@@ -381,7 +381,7 @@ describe("ScreenTitle com help", () => {
   it("os atributos e a className vão ao título, não ao embrulho", () => {
     const html = renderToStaticMarkup(
       <ScreenTitle
-        className="focus-ring"
+        className="mb-2"
         help={aboutAparelhos}
         id="titulo"
         tabIndex={-1}
@@ -390,7 +390,7 @@ describe("ScreenTitle com help", () => {
       </ScreenTitle>
     );
     expect(html).toContain(
-      `<h1 class="${SCREEN_TITLE_CLASS} focus-ring" id="titulo" tabindex="-1">Aparelhos</h1>`
+      `<h1 class="${SCREEN_TITLE_CLASS} focus-ring mb-2" id="titulo" tabindex="-1">Aparelhos</h1>`
     );
     expect(html).not.toContain("help=");
   });
