@@ -5,8 +5,6 @@ import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AreaChart, type AreaChartProps } from "../../charts/area-chart";
 
-/** The values beside the area chart as a person sees them: where they are, how many and how they are written. */
-
 vi.mock("@visx/responsive", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useParentSize: () => ({
@@ -43,7 +41,6 @@ async function settled(check: () => void) {
 
 type Shown = Pick<AreaChartProps, "data" | "formatValue" | "yLines">;
 
-/** A chart already on the screen, which `show` changes in place. */
 async function mount(props: Shown) {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   const host = document.createElement("div");
@@ -60,19 +57,19 @@ async function mount(props: Shown) {
     act(() => root.unmount());
     host.remove();
   });
-  await settled(() => expect(values(host).length).toBeGreaterThan(0));
+  await settled(() => expect(yLabels(host).length).toBeGreaterThan(0));
   return { host, show };
 }
 
-/** The values written beside the drawing (the dates under it never wrap, and are left out). */
-const values = (host: HTMLElement) => [
+// the dates under the drawing share the label class, but never wrap
+const yLabels = (host: HTMLElement) => [
   ...host.querySelectorAll<HTMLSpanElement>(
     "[data-chart-area] span.text-chart-label:not(.whitespace-nowrap)"
   ),
 ];
 
 const written = (host: HTMLElement) =>
-  values(host).map((value) => value.textContent);
+  yLabels(host).map((value) => value.textContent);
 
 const days = (...amounts: number[]) =>
   amounts.map((value, index) => ({ label: `${10 + index}/10`, value }));
@@ -83,13 +80,13 @@ const hidden = () => "•••";
 describe("the values of the y axis", () => {
   it("are on the screen, in the column at the left of the drawing", async () => {
     const { host } = await mount({ data: days(20, 90), formatValue: reais });
-    const column = values(host)[0]?.parentElement?.parentElement;
+    const column = yLabels(host)[0]?.parentElement?.parentElement;
     // the margin of the plot grows to the widest amount of the data, "R$ 90"
     expect({ left: column?.style.left, width: column?.style.width }).toEqual({
       left: "0px",
       width: "52px",
     });
-    for (const value of values(host)) {
+    for (const value of yLabels(host)) {
       expect(value.closest("[hidden]")).toBeNull();
     }
   });

@@ -6,8 +6,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AreaChart, type AreaChartProps } from "../../charts/area-chart";
 import { MARGIN } from "../../charts/chart-data";
 
-/** The lines behind the area chart as a person sees them: which way they run, where each one is and how far it goes. */
-
 vi.mock("@visx/responsive", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useParentSize: () => ({
@@ -66,12 +64,12 @@ async function mount(yLines: NonNullable<AreaChartProps["yLines"]>) {
     act(() => root.unmount());
     host.remove();
   });
-  await settled(() => expect(values(host).length).toBeGreaterThan(0));
+  await settled(() => expect(yLabels(host).length).toBeGreaterThan(0));
   return host;
 }
 
-/** The values written beside the drawing (the dates under it never wrap, and are left out). */
-const values = (host: HTMLElement) => [
+// the dates under the drawing share the label class, but never wrap
+const yLabels = (host: HTMLElement) => [
   ...host.querySelectorAll<HTMLSpanElement>(
     "[data-chart-area] span.text-chart-label:not(.whitespace-nowrap)"
   ),
@@ -108,7 +106,7 @@ describe.each([3, 4])("the background lines of a chart of %i lines", (asked) => 
 
   it("are one at the height of each value written, the zero included", async () => {
     const host = await mount(asked);
-    const beside = values(host).map(
+    const beside = yLabels(host).map(
       (value) =>
         Number.parseFloat(value.parentElement?.style.top ?? "") - MARGIN.top
     );
@@ -125,10 +123,10 @@ describe.each([3, 4])("the background lines of a chart of %i lines", (asked) => 
       ?.getAttribute("mask")
       ?.slice("url(#".length, -1);
     // the mask is what fades: a smaller one than the lines leaves part of them unpainted
-    const fade = host.querySelector(`[id="${id}"] rect`);
+    const fadeMask = host.querySelector(`[id="${id}"] rect`);
     expect({
-      height: Number(fade?.getAttribute("height")),
-      width: Number(fade?.getAttribute("width")),
+      height: Number(fadeMask?.getAttribute("height")),
+      width: Number(fadeMask?.getAttribute("width")),
     }).toEqual({ height: floor, width: PLOT_WIDTH });
   });
 });
