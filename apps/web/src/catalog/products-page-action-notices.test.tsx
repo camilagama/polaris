@@ -49,7 +49,7 @@ import { ProductsPage } from "./products-page";
 
 const organizationId = "org_1";
 const ASK_TO_REFRESH =
-  "O produto mudou em outro lugar. Atualize a lista e tente novamente.";
+  "Arquivar “Jaqueta”: O produto mudou em outro lugar. Atualize a lista e tente novamente.";
 const ALREADY = /já estava nesse estado/;
 const ARCHIVED = /“Jaqueta” arquivado/;
 

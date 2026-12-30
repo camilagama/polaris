@@ -348,6 +348,7 @@ interface Window {
   answered: ProductReadModel;
   open: (user: User) => Promise<void>;
   succeeded: string;
+  verb: "Arquivar" | "Restaurar";
 }
 
 /** The two other windows of Produtos, each opened with the command of a row on the way. */
@@ -363,6 +364,7 @@ const WINDOWS: [string, Window][] = [
         await screen.findByRole("dialog", { name: "Importar planilha" });
       },
       succeeded: "Produto “Jaqueta” arquivado.",
+      verb: "Arquivar",
     },
   ],
   [
@@ -377,6 +379,7 @@ const WINDOWS: [string, Window][] = [
         await screen.findByRole("dialog");
       },
       succeeded: "Produto “Jaqueta” restaurado.",
+      verb: "Restaurar",
     },
   ],
 ];
@@ -401,7 +404,7 @@ describe.each(WINDOWS)(
         const text =
           answer === "succeed"
             ? window_.succeeded
-            : productErrorMessage(new ORPCError("NOT_FOUND"), window_.action);
+            : `${window_.verb} “Jaqueta”: ${productErrorMessage(new ORPCError("NOT_FOUND"), window_.action)}`;
         const message = screen.getByText(text);
         expect(dialog().contains(message)).toBe(false);
       },

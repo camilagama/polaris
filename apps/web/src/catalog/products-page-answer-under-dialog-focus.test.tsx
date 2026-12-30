@@ -209,7 +209,7 @@ describe("Produtos: a resposta chega com a janela de um produto aberta", {
 
     await expectStillTyping(user, "Camisa azul");
     expect(within(dialog()).getByRole("alert").textContent).toBe(
-      productErrorMessage(new ORPCError("NOT_FOUND"), "archive")
+      `Arquivar “Jaqueta”: ${productErrorMessage(new ORPCError("NOT_FOUND"), "archive")}`
     );
   });
 

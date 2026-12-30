@@ -103,7 +103,7 @@ describe("arquivar recusado por CONFLICT com a cópia local pronta", () => {
 
     expect(
       await screen.findByText(
-        "O produto mudou em outro lugar. A lista foi atualizada."
+        "Arquivar “Jaqueta”: O produto mudou em outro lugar. A lista foi atualizada."
       )
     ).toBeTruthy();
     await waitFor(() => expect(syncNow).toHaveBeenCalledTimes(1));
