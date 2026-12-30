@@ -63,6 +63,7 @@ import {
   type LocalWorkspace,
   useLocalWorkspace,
 } from "../offline/runtime/use-local-workspace";
+import { NewProductLink } from "../sales/sale-fields";
 import { receiptImportAction } from "./receipt-import-link";
 import { StockActionStrip } from "./stock-action-strip";
 import { isStockAction, type StockAction } from "./stock-command-model";
@@ -409,8 +410,22 @@ function StockSearchBar({
   );
 }
 
+function offersNewProduct(view: StockListView): boolean {
+  return view.kind === "empty" && view.newProductHref !== undefined;
+}
+
+/** What the way out under a search or filter with no result needs from the screen. */
+interface NoResultHandlers {
+  /** The link to a new product leaves when the list is read again, maybe with the focus on it. */
+  newProductFocus: Pick<
+    ReturnType<typeof useFocusTitleWhenGone>,
+    "onBlur" | "onFocus"
+  >;
+  onClearFilters: () => void;
+}
+
 /** What the list would say without the kept row, after it: the rest of a read in progress or with no result. */
-function restOfKeptList(view: StockListView, onClearFilters: () => void) {
+function restOfKeptList(view: StockListView, handlers: NoResultHandlers) {
   if (view.kind === "loading") {
     return (
       <ListBlock.Row className="block">
@@ -426,7 +441,7 @@ function restOfKeptList(view: StockListView, onClearFilters: () => void) {
   }
   return (
     <ListBlock.Row className="block py-6">
-      <NoResultNotice action={clearFiltersAction(view, onClearFilters)}>
+      <NoResultNotice action={noResultAction(view, handlers)}>
         {view.message}
       </NoResultNotice>
     </ListBlock.Row>
@@ -448,27 +463,36 @@ const LIST_TITLE = "Saldos em estoque";
 /** The first control of a row in DOM order: the link to the product, else the first command. */
 const STOCK_ROW_CONTROL = "a[href], button:not(:disabled)";
 
-/** The way out of the filters under the sentence of a search or filter with no result. */
-function clearFiltersAction(
+/** The one way out under the sentence of a search or filter with no result: take the filters out, or register the product. */
+function noResultAction(
   view: Extract<StockListView, { kind: "empty" }>,
-  onClearFilters: () => void
+  { newProductFocus, onClearFilters }: NoResultHandlers
 ) {
-  return view.clearFilters ? (
-    <Button onClick={onClearFilters} type="button" variant="outline">
-      Limpar filtros
-    </Button>
+  if (view.clearFilters) {
+    return (
+      <Button onClick={onClearFilters} type="button" variant="outline">
+        Limpar filtros
+      </Button>
+    );
+  }
+  return view.newProductHref ? (
+    <NewProductLink
+      href={view.newProductHref}
+      onBlur={newProductFocus.onBlur}
+      onFocus={newProductFocus.onFocus}
+    />
   ) : null;
 }
 
-/** The sentence of a search or filter with no result, in the panel of the frame, with the way out of the filters; nothing for the other states. */
-function frameNotice(view: StockListView, onClearFilters: () => void) {
+/** The sentence of a search or filter with no result, in the panel of the frame, with its way out; nothing for the other states. */
+function frameNotice(view: StockListView, handlers: NoResultHandlers) {
   if (view.kind !== "empty") {
     return null;
   }
   return (
     <>
       <ListNoResult>{view.message}</ListNoResult>
-      {clearFiltersAction(view, onClearFilters)}
+      {noResultAction(view, handlers)}
     </>
   );
 }
@@ -815,6 +839,10 @@ function InventoryScreen({ opening, rememberOnLink }: InventoryScreenProps) {
       focus.title
     ),
   };
+  const newProductFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    offersNewProduct(view),
+    focus.title
+  );
   // clearing the filters of a store with no active variant takes "Filtrar" away with the whole bar
   const clearFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
     !noVariantsAtAll,
@@ -922,6 +950,10 @@ function InventoryScreen({ opening, rememberOnLink }: InventoryScreenProps) {
     [lowStockThreshold, setFilters]
   );
 
+  const noResultHandlers: NoResultHandlers = {
+    newProductFocus,
+    onClearFilters: handleClearFilters,
+  };
   const loadMoreButton = (
     <Button
       aria-disabled={more.busy || undefined}
@@ -1048,7 +1080,7 @@ function InventoryScreen({ opening, rememberOnLink }: InventoryScreenProps) {
         <ListBlock
           className={REGISTRY_LIST_WIDTH}
           count={countText ?? ""}
-          emptyNotice={frameNotice(view, handleClearFilters)}
+          emptyNotice={frameNotice(view, noResultHandlers)}
           skeleton={<RowSkeleton mark="none" />}
           state={framedState}
           title={LIST_TITLE}
@@ -1089,7 +1121,7 @@ function InventoryScreen({ opening, rememberOnLink }: InventoryScreenProps) {
               ) : null}
             </StockItem>
           ))}
-          {kept === null ? null : restOfKeptList(view, handleClearFilters)}
+          {kept === null ? null : restOfKeptList(view, noResultHandlers)}
           {moreSlots.inFrame}
         </ListBlock>
       )}
