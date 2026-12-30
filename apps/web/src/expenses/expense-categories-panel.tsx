@@ -7,6 +7,7 @@ import { DropdownMenuItem } from "@/ui/dropdown-menu";
 import { ListBlock } from "@/ui/list-block";
 import { RowMenu } from "@/ui/row-menu";
 import { SegmentedFilter } from "@/ui/segmented-filter";
+import { useFeedbackFocus } from "@/ui/use-feedback-focus";
 import { MenuRowSkeleton } from "@/ui/skeleton";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { REGISTRY_LIST_WIDTH } from "../catalog/screen-parts";
@@ -14,8 +15,13 @@ import {
   browserConnection,
   useConnectionOnline,
 } from "../lib/browser-connection";
+import { focusIsLost, focusLater } from "../lib/focus";
 import { orpcClient } from "../lib/orpc";
 import { NOTHING_CHANGED_TEXT } from "../lib/nothing-changed-text";
+import {
+  undoIsStale,
+  useDropRestoredUndo,
+} from "../lib/use-drop-restored-undo";
 import { useEditVersion } from "../lib/use-edit-version";
 import {
   type CategoryDraft,
@@ -30,7 +36,7 @@ import type { ExpenseCategoriesState } from "./use-expense-categories";
 import { FormDialogFrame } from "./form-dialog-frame";
 import { categoryFormOrigin, useFormDialog } from "./use-form-dialog";
 import { useUnansweredEdits } from "./use-unanswered-edits";
-import { ResultAlert } from "@/ui/result-notice";
+import { ResultNotice } from "@/ui/result-notice";
 
 type CategoryView = "active" | "archived";
 
@@ -146,6 +152,10 @@ function useRowsAfterCommit(rows: ExpenseCategoryReadModel[]) {
   );
 }
 
+function toggledText(name: string, archived: boolean): string {
+  return `Categoria “${name}” ${archived ? "arquivada" : "restaurada"}.`;
+}
+
 function useCategoryCommands({
   onReadAfterChange,
   onReload,
@@ -155,6 +165,15 @@ function useCategoryCommands({
 }: ExpenseCategoriesPanelProps) {
   const { busy, clearFeedback, feedback, rereadConfirmer, run } =
     useCommandRunner();
+  // the category as the archive answered with it: what "Desfazer" restores, in that version
+  const [archived, setArchived] = useState<ExpenseCategoryReadModel | null>(
+    null
+  );
+  const dropArchived = useCallback(() => setArchived(null), []);
+  const clearNotice = useCallback(() => {
+    setArchived(null);
+    clearFeedback();
+  }, [clearFeedback]);
   const { followOwnChange, keepUnconfirmed, start, takeReread, versionToSend } =
     useEditVersion(categoryContent);
   const rowsAfterCommit = useRowsAfterCommit(state.categories);
@@ -278,7 +297,7 @@ function useCategoryCommands({
   );
 
   const toggle = useCallback(
-    async (category: ExpenseCategoryReadModel) => {
+    async (category: ExpenseCategoryReadModel, isUndo = false) => {
       const archiving = category.status === "active";
       const input = {
         expectedVersion: category.version,
@@ -290,12 +309,24 @@ function useCategoryCommands({
           `toggle:${category.id}`,
           archiving ? "category-archive" : "category-restore",
           async () => {
-            const result = archiving
-              ? await orpcClient.expense.archiveCategory(input)
-              : await orpcClient.expense.restoreCategory(input);
-            followOwnChange(result.category);
-            onUpsert(result.category, "update");
-            return `Categoria “${result.category.name}” ${archiving ? "arquivada" : "restaurada"}.`;
+            // the undo keeps what it would restore until it works: a failure can be tried again
+            if (!isUndo) {
+              setArchived(null);
+            }
+            try {
+              const result = archiving
+                ? await orpcClient.expense.archiveCategory(input)
+                : await orpcClient.expense.restoreCategory(input);
+              followOwnChange(result.category);
+              onUpsert(result.category, "update");
+              setArchived(archiving && result.changed ? result.category : null);
+              return toggledText(result.category.name, archiving);
+            } catch (error) {
+              if (isUndo && undoIsStale(error)) {
+                setArchived(null);
+              }
+              throw error;
+            }
           },
           undefined,
           readAfterDoubt("update")
@@ -306,9 +337,11 @@ function useCategoryCommands({
   );
 
   return {
+    archived,
     busy,
-    clearFeedback,
+    clearNotice,
     create,
+    dropArchived,
     feedback,
     rename,
     startEdit,
@@ -326,17 +359,26 @@ export function ExpenseCategoriesPanel({
   state,
 }: ExpenseCategoriesPanelProps) {
   const [view, setView] = useState<CategoryView>("active");
-  const { busy, clearFeedback, create, feedback, rename, startEdit, toggle } =
-    useCategoryCommands({
-      onReadAfterChange,
-      onReload,
-      onUpsert,
-      organizationId,
-      state,
-    });
+  const {
+    archived,
+    busy,
+    clearNotice,
+    create,
+    dropArchived,
+    feedback,
+    rename,
+    startEdit,
+    toggle,
+  } = useCategoryCommands({
+    onReadAfterChange,
+    onReload,
+    onUpsert,
+    organizationId,
+    state,
+  });
   const form = useFormDialog<ExpenseCategoryReadModel, CategoryDraft>({
     busy: busy !== null,
-    onOpen: clearFeedback,
+    onOpen: clearNotice,
     originOf: categoryFormOrigin,
   });
   const { close: closeForm, editing, keepsEdit, openForm } = form;
@@ -366,6 +408,35 @@ export function ExpenseCategoriesPanel({
     },
     [toggle]
   );
+  const handleUndo = useCallback(async () => {
+    if (!(archived && browserConnection.isOnline())) {
+      return;
+    }
+    await toggle(archived, true);
+    // the focus was on "Desfazer": still there, or lost with the button, it goes to the notice
+    focusLater(() => {
+      if (
+        focusIsLost() ||
+        noticeRef.current?.contains(document.activeElement)
+      ) {
+        noticeRef.current?.focus();
+      }
+    });
+  }, [archived, toggle]);
+  const error = feedback?.kind === "error" ? feedback.text : null;
+  const success = feedback?.kind === "success" ? feedback.text : null;
+  const notice = archived ? toggledText(archived.name, true) : success;
+  const focusNotice = useFeedbackFocus(noticeRef);
+  const online = useConnectionOnline();
+  useDropRestoredUndo({
+    archived,
+    drop: dropArchived,
+    error,
+    feedbackRef: noticeRef,
+    focusFeedback: focusNotice,
+    notice,
+    rows: state.categories,
+  });
   // a name already used comes back as a conflict, as a version changed elsewhere: the list is read again and the
   // form stays open with what was typed and the message inside; only then does renaming again go with the version read
   const handleSave = useCallback(
@@ -396,10 +467,15 @@ export function ExpenseCategoriesPanel({
       className={`flex min-w-0 flex-col gap-3 md:gap-4 ${REGISTRY_LIST_WIDTH}`}
     >
       {/* while the form is open it covers this part of the screen: what the commands say is said inside it */}
-      {form.open || !feedback ? null : (
-        <ResultAlert ref={noticeRef} tone={feedback.kind}>
-          {feedback.text}
-        </ResultAlert>
+      {form.open ? null : (
+        <ResultNotice
+          error={error}
+          notice={notice}
+          onUndo={archived ? handleUndo : undefined}
+          regionRef={noticeRef}
+          undoDisabled={busy !== null || !online}
+          undoReasonId={connectionControlProps(online)["aria-describedby"]}
+        />
       )}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <SegmentedFilter

@@ -11,7 +11,7 @@ import {
   type ReceiptPreview,
   type ReceiptReadyRow,
   type ReceiptRefusedRow,
-  ROW_REPEATED,
+  rowRepeated,
 } from "./receipt-rows";
 
 const TODAY = "2026-12-19";
@@ -264,7 +264,7 @@ describe("repeated row", () => {
     );
     expect(result.ready.map((row) => row.rowNumber)).toEqual([2, 4]);
     expect(result.refused).toMatchObject([
-      { errors: [{ message: ROW_REPEATED }], rowNumber: 3 },
+      { errors: [{ message: rowRepeated(2) }], rowNumber: 3 },
     ]);
   });
 
