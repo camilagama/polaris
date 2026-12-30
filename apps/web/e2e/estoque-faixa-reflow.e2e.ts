@@ -13,7 +13,8 @@ import { serveHealth, WORKER_MARK } from "./worker-mark";
 /**
  * The "Precisa de ação" strip of Estoque when every count is a full page ("100 ou mais"): at 320 px with the browser
  * font at 20 px no link leaves the card or the window, and at 360 px (and around it) the count never ends a line
- * alone, because the link breaks anywhere except between the count and the word after it.
+ * alone, because a long link breaks anywhere except between the count and the word after it (a short one does not
+ * break at all).
  */
 skipOutsideChromium();
 

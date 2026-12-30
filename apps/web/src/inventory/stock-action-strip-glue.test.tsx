@@ -42,7 +42,7 @@ describe("StockActionStrip link text", () => {
     expect(linkText("sem saldo")).toBe("sem saldo");
   });
 
-  it("never puts nowrap on the link or on a wrapper", () => {
+  it("never puts nowrap on a long link or on a wrapper", () => {
     const html = renderToStaticMarkup(
       <StockActionStrip
         links={[
@@ -57,5 +57,19 @@ describe("StockActionStrip link text", () => {
       />
     );
     expect(html).not.toContain("whitespace-nowrap");
+  });
+
+  it.each([
+    ["100 ou mais sem custo", true],
+    ["1 item com saldo baixo", false],
+  ])("keeps %s in one line only up to 21 characters", (text, unbroken) => {
+    const html = renderToStaticMarkup(
+      <StockActionStrip
+        links={[{ href: "/inventory", id: "unknown-cost", text }]}
+        onApply={noop}
+        unavailable={false}
+      />
+    );
+    expect(html.includes("whitespace-nowrap")).toBe(unbroken);
   });
 });
