@@ -162,7 +162,7 @@ test("salvar diz o resultado no alto, com o foco, e guarda a cópia no aparelho"
 
   const status = notice(page);
   await expect(status).toContainText(
-    "Aviso ligado: variantes com até 1 unidade aparecem como Baixo."
+    "Aviso ligado: itens com até 1 unidade aparecem como Baixo."
   );
   await expect(page.getByRole("group").filter({ has: status })).toBeFocused();
   expect(calls.saves).toEqual([
