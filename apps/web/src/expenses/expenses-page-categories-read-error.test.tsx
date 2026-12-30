@@ -23,6 +23,10 @@ import { ExpensesPage } from "./expenses-page";
 // the notice drops "Tente novamente." from the sentence: its button already asks
 const EXPENSES = "Não foi possível carregar as despesas.";
 const CATEGORIES = "Não foi possível carregar as categorias.";
+const EXPENSES_NO_ANSWER =
+  "Não foi possível carregar as despesas: a conexão falhou.";
+const CATEGORIES_NO_ANSWER =
+  "Não foi possível carregar as categorias: a conexão falhou.";
 const MISSING = "falta aceitar os Termos de Uso e a Política de Privacidade.";
 
 const emptyMonth = {
@@ -73,7 +77,7 @@ afterEach(() => {
 
 describe("Despesas: a read that failed names what did not load", () => {
   it.each([
-    ["no answer", noAnswer, CATEGORIES],
+    ["no answer", noAnswer, CATEGORIES_NO_ANSWER],
     ["a failure with no reason", () => new Error("boom"), CATEGORIES],
     ["no session", () => new ORPCError("UNAUTHORIZED"), CATEGORIES],
     [
@@ -96,7 +100,7 @@ describe("Despesas: a read that failed names what did not load", () => {
   });
 
   it.each([
-    ["no answer", noAnswer, CATEGORIES, EXPENSES],
+    ["no answer", noAnswer, CATEGORIES_NO_ANSWER, EXPENSES_NO_ANSWER],
     ["no session", () => new ORPCError("UNAUTHORIZED"), CATEGORIES, EXPENSES],
     [
       "no legal acceptance",

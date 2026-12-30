@@ -112,10 +112,14 @@ describe("o texto da escrita em dúvida", () => {
     expect(priceErrorMessage(cut)).toBe(CHANGE_CUT_BY_SERVER);
   });
 
-  it.each(IN_DOUBT)("%s: a leitura mantém as frases de antes", (name, make) => {
-    const expected = name.startsWith("503")
-      ? CATALOG_UNAVAILABLE_TEXT
-      : "Não foi possível carregar as variantes. Tente novamente.";
+  it.each(IN_DOUBT)("%s: a leitura diz a causa que conhece", (name, make) => {
+    let expected = "Não foi possível carregar as variantes. Tente novamente.";
+    if (name === "sem resposta") {
+      expected =
+        "Não foi possível carregar as variantes: a conexão falhou. Tente novamente.";
+    } else if (name.startsWith("503")) {
+      expected = CATALOG_UNAVAILABLE_TEXT;
+    }
     expect(variantErrorMessage(make(), "as variantes")).toBe(expected);
   });
 
