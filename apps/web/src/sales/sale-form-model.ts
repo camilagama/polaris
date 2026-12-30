@@ -872,7 +872,7 @@ export type CatalogView =
 export const SALE_NOT_FOUND_TEXT =
   "Esta venda não foi encontrada nesta loja. Abra a venda pelo Histórico.";
 
-/** Message for a failed server read of the sale screens; a read of the device's copy does not come through here. */
+/** Message for a failed server read; a read of the device's copy does not come through here. */
 export const loadErrorMessage = readErrorMessage;
 
 export function productsView(

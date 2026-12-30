@@ -98,6 +98,21 @@ function catalog(local: LocalWorkspace | null = null) {
 const onScreen = (sentence: string) =>
   sentence.replace(" Tente novamente.", "");
 
+type LocalSearch = Parameters<typeof VariantSearch>[0]["localSearch"];
+
+function openPicker(localSearch?: LocalSearch) {
+  render(
+    createElement(VariantSearch, {
+      error: undefined,
+      id: "line",
+      localSearch,
+      onPick: ignore,
+      organizationId: "org",
+    })
+  );
+  fireEvent.keyDown(screen.getByRole("combobox"), { key: "ArrowDown" });
+}
+
 beforeEach(() => {
   for (const read of Object.values(reads)) {
     read.mockReset();
@@ -209,27 +224,29 @@ describe.each(FAILURES)("leitura do servidor $name", ({ error, text }) => {
   it("as variantes nas Imagens do produto", async () => {
     reads.getVariants.mockRejectedValue(error());
 
+    const panel = createElement(ProductMediaPanel, {
+      organizationId: "o1",
+      product: { id: "p1", name: "Camiseta", version: 1 } as ProductReadModel,
+    });
     render(
-      createElement(
-        StaticOrganizationProvider,
-        {
-          organization: {
-            id: "o1",
-            name: "Loja",
-            role: "owner",
-            timezone: "UTC",
-          },
+      createElement(StaticOrganizationProvider, {
+        children: panel,
+        organization: {
+          id: "o1",
+          name: "Loja",
+          role: "owner",
+          timezone: "UTC",
         },
-        createElement(ProductMediaPanel, {
-          organizationId: "o1",
-          product: {
-            id: "p1",
-            name: "Camiseta",
-            version: 1,
-          } as ProductReadModel,
-        })
-      )
+      })
     );
+
+    expect(
+      await screen.findByText(onScreen(text("as variantes")))
+    ).toBeTruthy();
+  });
+  it("a busca de variantes da Nova venda", async () => {
+    reads.listBalances.mockRejectedValue(error());
+    openPicker();
 
     expect(
       await screen.findByText(onScreen(text("as variantes")))
@@ -284,16 +301,7 @@ describe("leitura da cópia do aparelho que falha com TypeError", () => {
 
   it("a busca de variantes da Nova venda", async () => {
     const localSearch = vi.fn(() => Promise.reject(noAnswer()));
-    render(
-      createElement(VariantSearch, {
-        error: undefined,
-        id: "line",
-        localSearch,
-        onPick: ignore,
-        organizationId: "org",
-      })
-    );
-    fireEvent.keyDown(screen.getByRole("combobox"), { key: "ArrowDown" });
+    openPicker(localSearch);
 
     expect(
       await screen.findByText(onScreen(plain("as variantes")))
