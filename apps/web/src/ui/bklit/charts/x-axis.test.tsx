@@ -31,6 +31,8 @@ MotionGlobalConfig.skipAnimations = true;
 /** The margins of the sides of the plot, while the labels of the y axis fit in the left one. */
 const LEFT = 44;
 const SIDES = LEFT + 20;
+/** A day as the axis writes it: `01/10`. */
+const DATE = /^\d{2}\/\d{2}$/;
 
 const mounted: (() => void)[] = [];
 
@@ -82,11 +84,14 @@ async function mount(count: number, plot: number) {
   return host;
 }
 
-const dates = (host: HTMLElement) => [
-  ...host.querySelectorAll<HTMLSpanElement>(
-    "[data-chart-area] span.whitespace-nowrap.text-chart-label"
-  ),
-];
+/** Every text of the chart area that is a date, apart from the strip of days inside the date pill. */
+const dates = (host: HTMLElement) =>
+  [...host.querySelectorAll<HTMLElement>("[data-chart-area] *")].filter(
+    (node) =>
+      node.children.length === 0 &&
+      DATE.test(node.textContent ?? "") &&
+      !node.closest("[data-ticker-item]")
+  );
 
 /** How strongly each date is painted, from 0 (gone) to 1. */
 const shown = (host: HTMLElement) =>

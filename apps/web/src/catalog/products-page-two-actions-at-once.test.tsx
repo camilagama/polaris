@@ -346,6 +346,7 @@ describe("Produtos: arquivar ainda no ar enquanto o formulário salva", {
 interface Window {
   action: "archive" | "restore";
   answered: ProductReadModel;
+  close: (user: User) => Promise<void>;
   open: (user: User) => Promise<void>;
   succeeded: string;
   verb: "Arquivar" | "Restaurar";
@@ -358,6 +359,7 @@ const WINDOWS: [string, Window][] = [
     {
       action: "archive",
       answered: archivedJacket,
+      close: (user) => user.keyboard("{Escape}"),
       open: async (user) => {
         await rowAction(user, jacket, "Arquivar");
         await user.click(button("Importar planilha"));
@@ -372,6 +374,7 @@ const WINDOWS: [string, Window][] = [
     {
       action: "restore",
       answered: jacket,
+      close: (user) => user.click(inDialog("Manter arquivado")),
       open: async (user) => {
         await showArchived(user);
         await rowAction(user, archivedJacket, "Restaurar");
@@ -388,7 +391,7 @@ describe.each(WINDOWS)(
   "Produtos: a resposta chega com %s aberta",
   (_name, window_) => {
     it.each(["succeed", "refuse"] as const)(
-      "o foco fica na janela e o aviso aparece na página (%s)",
+      "o foco fica na janela, e o aviso aparece na página e segue nela depois de fechar (%s)",
       async (answer) => {
         const held = hold(api[window_.action], changed(window_.answered));
         const user = await renderPage();
@@ -407,6 +410,11 @@ describe.each(WINDOWS)(
             : `${window_.verb} “Jaqueta”: ${productErrorMessage(new ORPCError("NOT_FOUND"), window_.action)}`;
         const message = screen.getByText(text);
         expect(dialog().contains(message)).toBe(false);
+
+        await window_.close(user);
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+        await settle();
+        expect(screen.getByText(text)).toBeTruthy();
       },
       30_000
     );
