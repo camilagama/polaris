@@ -119,7 +119,7 @@ export function profileRequest(
 }
 
 /**
- * The Instagram the server would keep: trimmed, one leading "@" dropped, lowercase. A lone "@" stays as typed: the server
+ * The Instagram the server would keep (the name, also out of a pasted profile address). A lone "@" stays as typed: the server
  * refuses it, so the screen lets it be sent so the refusal can say why, instead of looking like nothing changed.
  */
 function instagramValue(text: string): string {
