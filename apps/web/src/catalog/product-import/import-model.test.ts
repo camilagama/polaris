@@ -367,7 +367,7 @@ describe("a row the server never answers (Léo, VC1)", () => {
     // the file of the rows that failed says it was not confirmed, not that it was refused
     const csvLine = failedImportCsv(failed).trimEnd().split("\r\n").at(-1);
     expect(csvLine).toBe(
-      "B,,,,,,3,Esta linha não foi confirmada. Confira na lista de produtos antes de enviar de novo."
+      "B;;;;;;3;Esta linha não foi confirmada. Confira na lista de produtos antes de enviar de novo."
     );
   });
 });
@@ -722,7 +722,7 @@ describe("the template", () => {
   it("has only the six columns with the form's labels: no example row that could become a product (T446-2)", () => {
     const csv = importTemplateCsv();
     expect(csv).toBe(
-      "\uFEFFNome,Preço de tabela,Quantidade,Custo de cada unidade,Categoria,Descrição\r\n"
+      "\uFEFFNome;Preço de tabela;Quantidade;Custo de cada unidade;Categoria;Descrição\r\n"
     );
     // read back, it has the columns and no row at all
     expect(preview(csv)).toMatchObject({

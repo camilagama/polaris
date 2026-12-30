@@ -7,7 +7,7 @@ import {
   rpcErrorCode,
 } from "../../lib/rpc-error";
 import { IMPORT_MAX_BYTES } from "../product-import-csv";
-import { csvFile } from "@polaris/domain/privacy/csv";
+import { importCsv } from "@polaris/domain/privacy/csv";
 import {
   type FailedRowKind,
   failedImportRows,
@@ -617,7 +617,7 @@ export function stockText(sameDay: boolean): string {
  * become a product; the step of the file says an example in its text.
  */
 export function importTemplateCsv(): string {
-  return csvFile(
+  return importCsv.file(
     IMPORT_COLUMNS.map((column) => IMPORT_COLUMN_LABELS[column]),
     []
   );
