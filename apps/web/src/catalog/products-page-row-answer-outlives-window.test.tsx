@@ -295,6 +295,55 @@ describe("Produtos: o erro do formulário sai com a janela", () => {
   }, 30_000);
 });
 
+describe("Produtos: o salvar do formulário depois da resposta não a apaga", () => {
+  async function failSaveAfter(user: User) {
+    api.update.mockRejectedValue(new ORPCError("NOT_FOUND"));
+    await user.type(
+      within(screen.getByRole("dialog")).getByRole("textbox", {
+        name: "Nome do produto",
+      }),
+      " azul"
+    );
+    await user.click(inDialog("Salvar alterações"));
+    await within(screen.getByRole("dialog")).findByText(GONE);
+  }
+
+  it.each(["Cancelar", "Esc"] as const)(
+    "o arquivado volta à página, com o Desfazer, ao fechar por %s",
+    async (way) => {
+      const held = hold(api.archive, archivedJacket);
+      const user = await renderPage();
+      await rowAction(user, jacket, "Arquivar");
+      await openEdit(user);
+      await held.succeed();
+      await failSaveAfter(user);
+
+      await close(user, way);
+
+      expect(said(GONE)).toBeNull();
+      expect(said(ARCHIVED)).not.toBeNull();
+      expect(button("Desfazer")).toBeTruthy();
+      expect(document.activeElement).toBe(rowOf(shirt));
+    },
+    30_000
+  );
+
+  it("a recusa da linha também volta", async () => {
+    const held = hold(api.archive, archivedJacket);
+    const user = await renderPage();
+    await rowAction(user, jacket, "Arquivar");
+    await openEdit(user);
+    await held.refuse();
+    await failSaveAfter(user);
+
+    await close(user, "Cancelar");
+
+    expect(said(GONE)).toBeNull();
+    expect(said(REFUSED)).not.toBeNull();
+    expect(document.activeElement).toBe(rowOf(shirt));
+  }, 30_000);
+});
+
 describe("Produtos: a recusa diz a ação e o produto", () => {
   it.each([
     ["não existe", new ORPCError("NOT_FOUND"), GONE],

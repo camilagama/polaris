@@ -70,6 +70,7 @@ import { TabPanelScope } from "../app-shell/screen-title";
 import { StaticOrganizationProvider } from "../lib/current-organization";
 import { ProductsPage } from "./products-page";
 
+const MENU_OF_ANY_PRODUCT = /^Mais ações para /;
 const asked = (name: string) =>
   `Arquivar “${name}”: O produto mudou em outro lugar. Atualize a lista e tente novamente.`;
 const updated = (name: string) =>
@@ -125,19 +126,20 @@ async function archiveBoth() {
     </StaticOrganizationProvider>
   );
   const user = userEvent.setup();
-  const archiveByMenu = async (name: string) => {
-    await user.click(
-      await screen.findByRole("button", { name: `Mais ações para ${name}` })
-    );
+  const menus = () =>
+    screen.findAllByRole("button", { name: MENU_OF_ANY_PRODUCT });
+  const archiveByMenu = async (index: number) => {
+    await user.click((await menus())[index] as HTMLElement);
     await user.click(await screen.findByRole("menuitem", { name: "Arquivar" }));
   };
-  await archiveByMenu("Jaqueta");
-  await archiveByMenu("Camisa");
+  await archiveByMenu(0);
+  await archiveByMenu(1);
 }
 
 configure({ asyncUtilTimeout: 10_000 });
 
 beforeEach(() => {
+  products[1] = product(2, "Camisa");
   archive.mockReset();
   syncNow.mockReset();
 });
@@ -158,6 +160,21 @@ describe("duas ações no ar, as duas recusadas por CONFLICT", {
     await readForJacket();
 
     expect(screen.getByText(updated("Jaqueta"))).toBeTruthy();
+  });
+
+  it("com dois produtos de mesmo nome, a releitura da primeira não troca a frase da segunda", async () => {
+    products[1] = product(2, "Jaqueta");
+    const refuseFirst = holdArchive();
+    const refuseSecond = holdArchive();
+    const readForFirst = holdRead();
+    holdRead();
+    await archiveBoth();
+    await refuseFirst();
+    await refuseSecond();
+
+    await readForFirst();
+
+    expect(screen.getByText(asked("Jaqueta"))).toBeTruthy();
   });
 
   it("a releitura da primeira não troca a frase da segunda", async () => {
