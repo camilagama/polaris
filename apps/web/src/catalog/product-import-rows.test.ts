@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   AMBIGUOUS_VALUE,
   DESCRIPTION_TOO_LONG,
-  EXTRA_CELLS,
+  extraCellsMessage,
   FORBIDDEN_CHARACTER,
   hasExtraCells,
   IMPORT_FILE_PROBLEM_MESSAGES,
@@ -156,7 +156,7 @@ describe("AC-1: the same rules as the form of a new product", () => {
     expect(result.refused.map((row) => [row.rowNumber, row.errors])).toEqual([
       [2, [{ column: "name", message: NAME_LINE_BREAK }]],
       [3, [{ column: "name", message: FORBIDDEN_CHARACTER }]],
-      [5, [{ column: null, message: EXTRA_CELLS }]],
+      [5, [{ column: null, message: extraCellsMessage(";") }]],
     ]);
     // a tab inside a description is text, as in the form
     expect(result.ready.map((row) => row.description)).toEqual([

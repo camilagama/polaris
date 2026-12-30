@@ -5,6 +5,7 @@ import {
   clockPartsInTimezone,
 } from "../lib/dates";
 import { pluralWord, quantityText } from "../lib/count-text";
+import { waitingChangesText } from "../lib/waiting-changes-text";
 import {
   formatBrlAmount,
   formatInstant,
@@ -96,10 +97,7 @@ export function offlineCopyNotice(
 ): { pending: string | null; summary: string } {
   const { date, time } = readClock(generatedAt, timezone);
   return {
-    pending:
-      waitingChanges > 0
-        ? `Há ${quantityText(waitingChanges, "alteração guardada", "alterações guardadas")} neste aparelho que ainda não ${pluralWord(waitingChanges, "entra", "entram")} no resultado.`
-        : null,
+    pending: waitingChangesText(waitingChanges, "no resultado"),
     summary: `Mostrando o último resultado confirmado, de ${date} às ${time}. Vendas e despesas feitas depois, ou ainda não enviadas deste aparelho, não estão nestes números.`,
   };
 }
