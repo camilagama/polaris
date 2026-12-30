@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { resultAddress } from "../src/dashboard/result-period";
 import {
   addDays,
   daysBetween,
@@ -8,6 +9,7 @@ import {
   localDate,
   monthEnd,
   monthStart,
+  monthToTodayAddress,
   periodLabel,
   rangeLabel,
   SALES_LINK,
@@ -257,5 +259,54 @@ describe("the label of last month as the period button writes it, whichever day 
     expect(
       periodLabel(ymd(2027, 1, 1), ymd(2027, 1, 31), ymd(2027, 1, 15))
     ).toBe("01/01 a 31/01");
+  });
+});
+
+describe("the address of the Resultado on the month to today, whichever day it is", () => {
+  const nothing = { ate: null, de: null, periodo: null };
+  const last30 = { ate: null, de: null, periodo: "30-dias" };
+  const year = { ate: null, de: null, periodo: "este-ano" };
+  const range = (from: string, to: string) => ({
+    ate: to,
+    de: from,
+    periodo: null,
+  });
+
+  it.each([
+    ["30/12: the 30 days are the month to today", ymd(2026, 12, 30), last30],
+    ["31/12: the whole month, the default", ymd(2026, 12, 31), nothing],
+    ["01/01: the year to today", ymd(2027, 1, 1), year],
+    ["15/01: the year to today", ymd(2027, 1, 15), year],
+    ["30/01: the 30 days come before the year", ymd(2027, 1, 30), last30],
+    ["31/01: the month comes before the year", ymd(2027, 1, 31), nothing],
+    ["28/02, the last day of February", ymd(2027, 2, 28), nothing],
+    [
+      "28/02 of a leap year: a range",
+      ymd(2028, 2, 28),
+      range(ymd(2028, 2, 1), ymd(2028, 2, 28)),
+    ],
+    ["29/02, the last day of February", ymd(2028, 2, 29), nothing],
+    ["30/11, the last day of a month of 30 days", ymd(2026, 11, 30), nothing],
+  ] as const)("%s", (_name, today, address) => {
+    expect(monthToTodayAddress(today)).toEqual(address);
+  });
+
+  it("is the address the screen writes, on every day from December 2026 to the end of 2028", () => {
+    const days = everyDay().filter((day) => day >= ymd(2026, 12, 1));
+    expect(days.at(-1)).toBe(ymd(2028, 12, 31));
+    for (const today of days) {
+      const period = { from: monthStart(today), to: today };
+      const written = new URL(
+        resultAddress(period, today),
+        "https://polaris.invalid"
+      );
+      const expected = Object.entries(monthToTodayAddress(today)).filter(
+        ([, value]) => value !== null
+      );
+      expect(written.pathname, today).toBe("/dashboard");
+      expect(Object.fromEntries(written.searchParams), today).toEqual(
+        Object.fromEntries(expected)
+      );
+    }
   });
 });
