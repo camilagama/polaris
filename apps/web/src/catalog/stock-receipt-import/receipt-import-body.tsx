@@ -576,6 +576,9 @@ function ReceiptResultStep({
         <p className={SUPPORT_CLASS}>{texts.sameFile}</p>
       ) : null}
       {texts.resend ? <p className={SUPPORT_CLASS}>{texts.resend}</p> : null}
+      {texts.registered ? (
+        <p className={SUPPORT_CLASS}>{texts.registered}</p>
+      ) : null}
       <ImportRowsTable
         caption="Linhas que não entraram"
         markHeader="Motivo"
