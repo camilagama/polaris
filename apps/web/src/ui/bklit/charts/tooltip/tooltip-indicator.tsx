@@ -1,6 +1,10 @@
 "use client";
 
-import { motion, useSpring } from "motion/react";
+import {
+  motion,
+  useReducedMotionConfig as useReducedMotion,
+  useSpring,
+} from "motion/react";
 import { useEffect } from "react";
 import { type SpringConfig, useChartConfig } from "../chart-config-context";
 import { chartCssVars } from "../chart-context";
@@ -92,7 +96,7 @@ function TooltipIndicatorInner({
   colorMid = chartCssVars.crosshair,
   fadeEdges = "both",
   fadeLength = 10,
-  animate = true,
+  animate: animateProp = true,
   gradientId = "tooltip-indicator-gradient",
   springConfig,
   strokeDasharray,
@@ -109,6 +113,8 @@ function TooltipIndicatorInner({
   const lineX = x;
   const animatedX = useSpring(rectX, effectiveSpring);
   const animatedLineX = useSpring(lineX, effectiveSpring);
+  const reducedMotion = useReducedMotion() === true;
+  const animate = animateProp && !reducedMotion;
 
   if (animate) {
     animatedX.set(rectX);

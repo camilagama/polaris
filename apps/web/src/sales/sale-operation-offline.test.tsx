@@ -1,7 +1,12 @@
 // @vitest-environment happy-dom
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useSyncExternalStore } from "react";
+import {
+  cloneElement,
+  type ReactElement,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const tab = vi.hoisted(() => {
@@ -123,6 +128,22 @@ const CASES = [
   },
 ];
 
+/** The screen that owns the dialog: it closes it when the panel asks. */
+function Owner({
+  panel,
+}: {
+  panel: ReactElement<{ onClose: () => void; open: boolean }>;
+}) {
+  const [open, setOpen] = useState(true);
+  return cloneElement(panel, {
+    onClose: () => {
+      onClose();
+      setOpen(false);
+    },
+    open,
+  });
+}
+
 function connection(online: boolean) {
   return act(() => {
     tab.online = online;
@@ -197,6 +218,22 @@ describe.each(CASES)("$name sem conexão", (operation) => {
     await user.click(button(review));
     expect(noticeTitle()).not.toBeNull();
     expectOffWithReason(button(confirm), sentence);
+  });
+
+  it(`"${giveUp.name}" fecha o diálogo, e nada é enviado nem gasta a chave`, async () => {
+    const user = userEvent.setup();
+    render(<Owner panel={panel} />);
+    await fill(user);
+    await connection(false);
+    const newId = vi.spyOn(crypto, "randomUUID");
+
+    await user.click(button(giveUp));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(send).not.toHaveBeenCalled();
+    expect(newId).not.toHaveBeenCalled();
+    expect(onSaleChanged).not.toHaveBeenCalled();
   });
 
   it("na revisão, o botão de confirmar lê o motivo, e clique e Enter não enviam nem gastam a chave", async () => {

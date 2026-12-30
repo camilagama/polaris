@@ -1,6 +1,9 @@
 "use client";
 
-import { useSpring } from "motion/react";
+import {
+  useReducedMotionConfig as useReducedMotion,
+  useSpring,
+} from "motion/react";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useChartConfig } from "./chart-config-context";
 import { useChartHover, useChartStable } from "./chart-context";
@@ -44,6 +47,7 @@ export function useHighlightSegment({
 
   const xSpring = useSpring(0, highlightSpring);
   const widthSpring = useSpring(0, highlightSpring);
+  const reducedMotion = useReducedMotion() === true;
 
   // Jump on inactive→active so the band appears at the hovered point instead
   // of sliding in from x=0; ease on subsequent moves. Driven from a layout
@@ -51,7 +55,7 @@ export function useHighlightSegment({
   // MotionValues / refs during render.
   const wasActive = useRef(false);
   useLayoutEffect(() => {
-    if (bounds.isActive && !wasActive.current) {
+    if (reducedMotion || (bounds.isActive && !wasActive.current)) {
       xSpring.jump(bounds.x);
       widthSpring.jump(bounds.width);
     } else {
@@ -59,7 +63,7 @@ export function useHighlightSegment({
       widthSpring.set(bounds.width);
     }
     wasActive.current = bounds.isActive;
-  }, [bounds, xSpring, widthSpring]);
+  }, [bounds, xSpring, widthSpring, reducedMotion]);
 
   return { xSpring, widthSpring, isActive: bounds.isActive };
 }
