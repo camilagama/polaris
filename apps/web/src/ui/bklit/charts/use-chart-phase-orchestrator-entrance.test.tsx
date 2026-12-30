@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AreaChart } from "../../charts/area-chart";
 
 /**
- * The entrance of the app's area chart, frame by frame: the line comes in from the left, and the rings of the days only
- * come once it is whole, also when a chart finished at once on a phone width is widened to a desktop.
+ * The entrance of the app's area chart, frame by frame: the line comes in first, and the rings of the days only come once it
+ * is whole, also when a chart finished at once on a phone width is widened to a desktop.
  */
 
 // before the imports: the animations keep the clock and the frames they find when they load
@@ -134,13 +134,13 @@ describe("the entrance of the chart on a desktop", () => {
 
     const seen = await frames(host);
 
-    expect(seen[0].whole).toBe(false);
+    expect(seen[0]?.whole).toBe(false);
     expect(early(seen)).toEqual([]);
     expect(beforeRings(seen)).toEqual({ rings: 0, whole: true });
     expect(seen.at(-1)).toEqual({ rings: 3, whole: true });
   });
 
-  it("floats no ring over a line still coming in when a phone width grows into a desktop", async () => {
+  it("keeps every ring over a whole line when a phone width grows into a desktop", async () => {
     motion.level = "essential";
     const { host, show } = mount();
     await pass(SETTLED_MS);

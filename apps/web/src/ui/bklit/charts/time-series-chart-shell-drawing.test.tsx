@@ -38,6 +38,7 @@ vi.mock("../../../lib/motion-level", () => ({ useMotionLevel: () => "full" }));
 
 /** Longer than the entrance and than the glide of the axis. */
 const SETTLED_MS = 2000;
+const HALF_GLIDE_MS = 250;
 const PATH_COMMAND = /[MLC][^MLCZ]*/g;
 const PLOT = /^translate\(([\d.]+),([\d.]+)\)/;
 
@@ -128,11 +129,15 @@ describe("the drawing of a long period", () => {
 });
 
 describe("the drawing after the entrance", () => {
-  it("cuts no ring, not even the ones of the first day, the last day and the highest one", async () => {
+  it("cuts no ring, not even on the first day, on the last one or on the floor", async () => {
     const { host } = await mount([20, 0, 40]);
-    const clipped = host.querySelector("[data-chart-marks]");
-    expect(clipped?.closest("[clip-path]")).not.toBeNull();
-    const window = host.querySelector("[data-chart-area] clipPath rect");
+    const clip = host
+      .querySelector("[data-chart-marks]")
+      ?.closest("[clip-path]")
+      ?.getAttribute("clip-path");
+    const id = clip?.slice("url(#".length, -1);
+    const window = host.querySelector(`[id="${id}"] rect`);
+    expect(window).not.toBeNull();
     const [left, top, width, height] = ["x", "y", "width", "height"].map(
       (side) => Number.parseFloat(window?.getAttribute(side) ?? "")
     ) as [number, number, number, number];
@@ -172,6 +177,10 @@ describe("new values on a chart already on the screen", () => {
 
     show([0, 200, 100]);
     expect(highest()).toBe("20");
+
+    await pass(HALF_GLIDE_MS);
+    expect(Number(highest())).toBeGreaterThan(20);
+    expect(Number(highest())).toBeLessThan(200);
 
     await pass(SETTLED_MS);
     expect(highest()).toBe("200");
