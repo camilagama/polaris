@@ -54,7 +54,8 @@ const FIRST_ROW = /Despesa 1/;
 const THIRD_ROW = /Despesa 3/;
 const OLD_ROW = /^Frete · /;
 const NEW_ROW = /^Transporte · /;
-const LOAD_FAILED_TEXT = "Não foi possível carregar as despesas.";
+const LOAD_FAILED_TEXT =
+  "Não foi possível carregar as despesas: a conexão falhou.";
 
 const noAnswer = () => new TypeError("Failed to fetch");
 const badGateway = () =>

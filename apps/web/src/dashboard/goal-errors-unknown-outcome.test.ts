@@ -27,18 +27,18 @@ describe("goalErrorMessage de uma escrita em dúvida", () => {
 });
 
 describe("goalErrorMessage de uma leitura sem resposta", () => {
-  it("load mantém a frase de hoje", () => {
+  it("load: sem resposta diz que a conexão falhou, e o 5xx mantém a frase", () => {
     expect(goalErrorMessage(NO_ANSWER, "load")).toBe(
-      "Não foi possível carregar as metas. Tente novamente."
+      "Não foi possível carregar as metas: a conexão falhou. Tente novamente."
     );
     expect(goalErrorMessage({ status: 500 }, "load")).toBe(
       "Não foi possível carregar as metas. Tente novamente."
     );
   });
 
-  it("history mantém a frase de hoje", () => {
+  it("history: sem resposta diz que a conexão falhou, e o 5xx mantém a frase", () => {
     expect(goalErrorMessage(NO_ANSWER, "history")).toBe(
-      "Não foi possível carregar as mudanças da meta. Tente novamente."
+      "Não foi possível carregar as mudanças da meta: a conexão falhou. Tente novamente."
     );
     expect(goalErrorMessage({ status: 504 }, "history")).toBe(
       "Não foi possível carregar as mudanças da meta. Tente novamente."
