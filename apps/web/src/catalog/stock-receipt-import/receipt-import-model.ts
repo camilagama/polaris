@@ -1,4 +1,4 @@
-import { toCsv } from "@polaris/domain/privacy/csv";
+import { importCsv } from "@polaris/domain/privacy/csv";
 import { countText, pluralWord } from "../../lib/count-text";
 import { stopAfterRowText } from "../../lib/import-stop-text";
 import { formatQuantity } from "../../lib/format";
@@ -54,7 +54,7 @@ const RECEIPT_COLUMNS = ["name", "quantity", "unitCost"] as const;
 
 /** The template to download: the three columns of the entry with the labels of the form, no example row. */
 export function receiptTemplateCsv(): string {
-  return toCsv(
+  return importCsv.table(
     RECEIPT_COLUMNS.map((column) => IMPORT_COLUMN_LABELS[column]),
     []
   );
@@ -263,9 +263,9 @@ export function receiptRowsToSend(
   return failed.filter((row) => row.kind === "error");
 }
 
-/** The file to correct and send again: the three cells of each row, written as the export writes. */
+/** The file to correct and send again: the three cells of each row. */
 export function receiptFailedCsv(failed: readonly ReceiptFailedRow[]): string {
-  return toCsv(
+  return importCsv.table(
     RECEIPT_COLUMNS.map((column) => IMPORT_COLUMN_LABELS[column]),
     receiptRowsToSend(failed).map((row) => [
       row.source.name,

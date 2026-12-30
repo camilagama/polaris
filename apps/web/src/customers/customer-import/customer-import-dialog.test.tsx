@@ -378,7 +378,7 @@ describe("the file step", () => {
     );
     expect(created).toHaveLength(1);
     expect(await created[0]?.text()).toBe(
-      "\uFEFFNome,Telefone,E-mail,Observações\r\n"
+      "\uFEFFNome;Telefone;E-mail;Observações\r\n"
     );
     vi.unstubAllGlobals();
   });

@@ -40,11 +40,11 @@ describe("the CSV of the rows that failed", () => {
     expect(csv.codePointAt(0)).toBe(0xfe_ff);
     const [header, line] = csv.slice(1).split("\r\n");
     expect(header).toBe(
-      "Nome,Preço de tabela,Quantidade,Custo de cada unidade,Categoria,Descrição,Linha,Motivo"
+      "Nome;Preço de tabela;Quantidade;Custo de cada unidade;Categoria;Descrição;Linha;Motivo"
     );
     // the leading apostrophe on each one (a plain number like -2 stays a number, as in the data export)
     expect(line).toBe(
-      `"'=HYPERLINK(""http://x"")",'+SOMA(A1),-2,"'\r1",'@SUM(1),'\tescondido,2,Já existe um produto com este nome. Ficou como estava.`
+      `"'=HYPERLINK(""http://x"")";'+SOMA(A1);-2;"'\r1";'@SUM(1);'\tescondido;2;Já existe um produto com este nome. Ficou como estava.`
     );
   });
 
@@ -89,9 +89,9 @@ describe("the CSV of the rows that failed", () => {
       ],
     ]);
     const csv = failedImportCsv(rows);
-    expect(csv).toContain(`'=cmd|' /C calc'!A0,abc,`);
+    expect(csv).toContain(`'=cmd|' /C calc'!A0;abc;`);
     expect(csv).not.toContain("\n=cmd");
-    expect(csv).not.toContain(",=cmd");
+    expect(csv).not.toContain(";=cmd");
   });
 
   it("lists the rows the preview found in the store and the rows of the run with no answer", () => {

@@ -75,6 +75,7 @@ describe("the sentences that send the person to the support (AC-4)", () => {
     expect(mentioning).toEqual([
       "help/help-page.tsx",
       "offline/attention.ts",
+      "offline/logout-dialog.tsx",
       "organization/organization-setup-model.ts",
       "sign-in/entry-ui.tsx",
       "subscription/subscription-commands-model.ts",

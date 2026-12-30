@@ -370,9 +370,9 @@ test("AC-3 e AC-14: prévia de 3 grupos não grava nada; a confirmação cria s�
   const file = await download;
   const text = await (await file.createReadStream()).toArray();
   const csv = Buffer.concat(text).toString("utf8");
-  expect(csv).toContain("Linha,Motivo");
+  expect(csv).toContain("Linha;Motivo");
   expect(csv).toContain(
-    'Boné,abc,,,,,3,"Preço de tabela: Informe um valor em reais, como 59,90."'
+    'Boné;abc;;;;;3;"Preço de tabela: Informe um valor em reais, como 59,90."'
   );
 
   await tap(dialog.getByRole("button", { name: "Ver os produtos" }));

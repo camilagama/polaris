@@ -16,6 +16,7 @@ import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { Button } from "@/ui/button";
 import { CopyButton, type CopyResult } from "@/ui/copy-button";
 import { EmptyState } from "@/ui/empty-state";
+import { FactLine } from "@/ui/fact-line";
 import { FieldLegend, FieldSeparator, FieldSet } from "@/ui/field";
 import { MoneyText } from "@/ui/hidden-values";
 import { ListBlock } from "@/ui/list-block";
@@ -509,22 +510,47 @@ function catalogPriceSummary(variants: ProductReadModel["variants"]) {
   );
 }
 
+const OUT_OF_STOCK_TEXT = "Sem saldo";
+
+interface SupportLineProps {
+  id: string;
+  outOfStock: boolean;
+  price: string;
+}
+
 /** The switch is described by this line: read from the markup, a masked amount would say its dots and its words. */
-function PriceLine({ id, price }: { id: string; price: string }) {
+function SupportLine({ id, outOfStock, price }: SupportLineProps) {
   const [hidden] = useHiddenValues();
+  // an amount goes whole to the next line; only one wider than the line by itself breaks inside
+  const amount = (
+    <MoneyText
+      amountClassName="inline-block max-w-full whitespace-normal [overflow-wrap:anywhere]"
+      inline
+      text={price}
+    />
+  );
   return (
     <>
-      <span className={SUPPORT_CLASS} id={hidden ? undefined : id}>
-        {/* an amount goes whole to the next line; only one wider than the line by itself breaks inside */}
-        <MoneyText
-          amountClassName="inline-block max-w-full whitespace-normal [overflow-wrap:anywhere]"
-          inline
-          text={price}
-        />
+      {/* the clip is what hides the dot of a fact that wraps (`FactLine`) */}
+      <span
+        className={cn(SUPPORT_CLASS, "overflow-hidden")}
+        id={hidden ? undefined : id}
+      >
+        {outOfStock ? (
+          <FactLine
+            facts={[
+              { content: amount, key: "price" },
+              { content: OUT_OF_STOCK_TEXT, key: "stock" },
+            ]}
+          />
+        ) : (
+          amount
+        )}
       </span>
       {hidden ? (
         <span hidden id={id}>
           {maskMoney(price, MASKED_SPOKEN)}
+          {outOfStock ? ` · ${OUT_OF_STOCK_TEXT}` : null}
         </span>
       ) : null}
     </>
@@ -533,6 +559,7 @@ function PriceLine({ id, price }: { id: string; price: string }) {
 
 interface ProductRowProps {
   onToggle: (productId: string, show: boolean) => void;
+  outOfStock: boolean;
   pending: boolean;
   product: ProductReadModel;
   reasonId: string | undefined;
@@ -541,6 +568,7 @@ interface ProductRowProps {
 
 function ProductRow({
   onToggle,
+  outOfStock,
   pending,
   product,
   reasonId,
@@ -552,9 +580,9 @@ function ProductRow({
       onToggle(product.id, !shown);
     }
   }, [onToggle, product.id, reasonId, shown]);
-  const priceId = useId();
+  const supportId = useId();
   const price = catalogPriceSummary(product.variants);
-  const describedBy = [price === null ? undefined : priceId, reasonId]
+  const describedBy = [price === null ? undefined : supportId, reasonId]
     .filter(Boolean)
     .join(" ");
   return (
@@ -562,7 +590,9 @@ function ProductRow({
       <RowInitials>{productInitials(product.name)}</RowInitials>
       <span className="grid min-w-0 flex-1 gap-0.5">
         <span className={NAME_CLASS}>{product.name}</span>
-        {price === null ? null : <PriceLine id={priceId} price={price} />}
+        {price === null ? null : (
+          <SupportLine id={supportId} outOfStock={outOfStock} price={price} />
+        )}
       </span>
       <Switch
         aria-describedby={describedBy || undefined}
@@ -590,10 +620,12 @@ interface ProductsCardProps {
   planBlocks: boolean;
   products: ProductReadModel[];
   shown: ReadonlySet<string>;
+  /** The products with stock; absent or null while not known, and then no row speaks of stock. */
+  withStock?: ReadonlySet<string> | null;
 }
 
 export function ProductsCard(props: ProductsCardProps) {
-  const { onChange, products, shown } = props;
+  const { onChange, products, shown, withStock = null } = props;
   const shownCount = countShown(products, shown);
   const [query, setQuery] = useState("");
   const found = filterByName(products, query);
@@ -720,6 +752,7 @@ export function ProductsCard(props: ProductsCardProps) {
                 <ProductRow
                   key={product.id}
                   onToggle={handleToggle}
+                  outOfStock={withStock !== null && !withStock.has(product.id)}
                   pending={props.pending}
                   product={product}
                   reasonId={offReasonId(
