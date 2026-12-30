@@ -738,6 +738,10 @@ export class OfflineRuntime {
     if (this.lastOutcome === "no_answer") {
       throw new Error("offline");
     }
+    // the renewal met the refusal of the plan: the queue was not sent
+    if (this.snapshot.reason === PLAN_REFUSED_REASON) {
+      throw new SendNotStartedError();
+    }
   }
 
   private mayTry(): boolean {
@@ -2149,35 +2153,7 @@ export class OfflineRuntime {
     try {
       lease = await this.ensureLease(run.userId, organizationId, deviceId);
     } catch (error) {
-      if (isLegalAcceptanceRefusal(error)) {
-        // not a refused session, and not a refusal for good: the acceptance renews it at the next sync
-        if (run.generation === this.generation) {
-          this.set({
-            ...this.snapshot,
-            legalAcceptanceRequired: true,
-            syncing: false,
-          });
-        }
-      } else if (isClosedRefusal(error)) {
-        // before the session refusal (it is a FORBIDDEN too): the session is fine, the store is not
-        await this.dropLocalCopy(run, {
-          forgetDevice: false,
-          organizationClosed: true,
-        });
-      } else if (isSessionRefusal(error)) {
-        this.dependencies.keyValues.remove(SESSION_USER_KEY);
-        await this.dropLocalCopy(run, { forgetDevice: false });
-      } else if (run.generation === this.generation) {
-        // no answer is the same as offline; any other answer is a refusal that waiting does not fix
-        this.set({
-          ...this.snapshot,
-          renewalRefused: !(
-            error instanceof OfflineAccessExpiredError ||
-            (error instanceof Error && error.message === "no_lease_offline")
-          ),
-          syncing: false,
-        });
-      }
+      await this.renewalFailed(run, error);
       return false;
     }
     if (run.generation !== this.generation) {
@@ -2200,6 +2176,58 @@ export class OfflineRuntime {
       return false;
     }
     return this.snapshot.phase === "ready";
+  }
+
+  private async renewalFailed(run: RunScope, error: unknown): Promise<void> {
+    if (isLegalAcceptanceRefusal(error)) {
+      // not a refused session, and not a refusal for good: the acceptance renews it at the next sync
+      if (run.generation === this.generation) {
+        this.set({
+          ...this.snapshot,
+          legalAcceptanceRequired: true,
+          syncing: false,
+        });
+      }
+    } else if (isClosedRefusal(error)) {
+      // before the session refusal (it is a FORBIDDEN too): the session is fine, the store is not
+      await this.dropLocalCopy(run, {
+        forgetDevice: false,
+        organizationClosed: true,
+      });
+    } else if (isSessionRefusal(error)) {
+      this.dependencies.keyValues.remove(SESSION_USER_KEY);
+      await this.dropLocalCopy(run, { forgetDevice: false });
+    } else if (run.generation === this.generation && isPlanRefusal(error)) {
+      this.stayOnlineByPlan();
+    } else if (run.generation === this.generation) {
+      // no answer is the same as offline; any other answer is a refusal that waiting does not fix
+      this.set({
+        ...this.snapshot,
+        renewalRefused: !(
+          error instanceof OfflineAccessExpiredError ||
+          (error instanceof Error && error.message === "no_lease_offline")
+        ),
+        syncing: false,
+      });
+    }
+  }
+
+  /**
+   * The state of a start the plan refused. The stores stay open: a "Sair" whose own send got here still reads the
+   * queue through them.
+   */
+  private stayOnlineByPlan() {
+    this.set({
+      ...this.snapshot,
+      bootstrapped: false,
+      expiredWhileOpen: false,
+      leaseExpiresAt: null,
+      legalAcceptanceRequired: false,
+      phase: "unavailable",
+      reason: PLAN_REFUSED_REASON,
+      renewalRefused: false,
+      syncing: false,
+    });
   }
 
   /** After a failed reopening: the expired state again, or unavailable when not even the queue opens. */
