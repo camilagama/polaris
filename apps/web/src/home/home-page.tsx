@@ -284,7 +284,8 @@ function periodNote(
         ) : null}
       </p>
       {parts.leftOut ? (
-        <p className={cn("text-pretty", SUPPORT_CLASS)} role="status">
+        // the row above is a flex one, which the right alignment of the container does not move
+        <p className={cn("text-pretty text-left", SUPPORT_CLASS)} role="status">
           {parts.leftOut}
         </p>
       ) : null}
