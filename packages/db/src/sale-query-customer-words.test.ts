@@ -16,7 +16,6 @@ const identity = {
   organizationId: "org-own",
 } as unknown as TenantRequestIdentity;
 
-/** The condition of the first statement of the list, which finds no sale. */
 async function conditionOf(options: SaleListOptions) {
   const conditions: SQL[] = [];
   const query = {
