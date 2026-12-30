@@ -282,11 +282,7 @@ for (const screen of [PAYMENT_PROFILES, STOCK_ALERT, SUBSCRIPTION]) {
     const title = titleOf(page, screen);
     await expect(title).toBeFocused();
     expect((await title.boundingBox())?.width).toBeGreaterThan(1);
-    // the visible title has no `focus-ring`: its outline is the browser's own
-    expect(
-      await title.evaluate((element) => element.matches(":focus-visible"))
-    ).toBe(true);
-    await expect(title).not.toHaveCSS("outline-style", "none");
+    await expectFocusRing(title);
     await expect(page.getByRole("tabpanel")).toHaveCSS("outline-style", "none");
   });
 }
