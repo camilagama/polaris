@@ -225,6 +225,7 @@ const renderActions = (
       onClose={NOOP}
       onConfirm={NOOP}
       onReview={NOOP}
+      online
       retrying={step.retrying ?? false}
       reviewLabel="Revisar cancelamento"
       submitting={false}

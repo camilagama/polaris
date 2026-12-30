@@ -18,6 +18,8 @@ import {
   DialogTitle,
 } from "@/ui/dialog";
 import { HelpTip } from "@/ui/help-tip";
+import { ConnectionRequiredDialogNotice } from "../app-shell/connection-required-notice";
+import { useConnectionOnline } from "../lib/browser-connection";
 import { orpcClient } from "../lib/orpc";
 import { useHoldSwap } from "../lib/unsent-work";
 import { OperationFailureNotice } from "./operation-failure-notice";
@@ -130,6 +132,7 @@ export function SaleCancelPanel({
   saleItemCount,
 }: CancelPanelProps) {
   const [state, setState] = useState(openedCancel);
+  const online = useConnectionOnline();
   useHoldSwap(isCancelDraftChanged(state));
   const inFlight = useRef<boolean>(false);
   const sectionRef = useRef<HTMLDivElement>(null);
@@ -314,6 +317,11 @@ export function SaleCancelPanel({
               warning="O cancelamento pode já ter sido registrado."
             />
           </DialogBody>
+          {confirming ? (
+            <ConnectionRequiredDialogNotice online={online}>
+              Cancelar a venda precisa de conexão.
+            </ConnectionRequiredDialogNotice>
+          ) : null}
           <DialogFooter>
             <OperationActions
               closeLabel="Não cancelar"
@@ -325,6 +333,7 @@ export function SaleCancelPanel({
               onClose={handleGiveUp}
               onConfirm={handleConfirmEvent}
               onReview={handleReview}
+              online={online}
               retrying={state.submission.phase === "locked"}
               reviewLabel="Revisar cancelamento"
               submitting={submitting}
