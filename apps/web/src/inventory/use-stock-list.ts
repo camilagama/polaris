@@ -140,7 +140,9 @@ export function useStockList(
         })
         .catch((error: unknown) => {
           if (request === latest.current) {
-            setState((current) => stockLoadFailed(current, error, listKey));
+            setState((current) =>
+              stockLoadFailed(current, error, listKey, "device")
+            );
             settleWaiters(false);
           }
         });
