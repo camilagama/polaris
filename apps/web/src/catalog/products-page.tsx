@@ -227,11 +227,47 @@ function unlessOf<Kept extends { productId: string }>(
   return kept?.productId === productId ? null : kept;
 }
 
-/** The rows also leave for the skeleton of a reread; during an action the focus is headed to the notice. */
-function useRowsFocus(listIsShown: boolean, pendingAction: string | null) {
-  return useFocusTitleWhenGone<HTMLHeadingElement>(
-    listIsShown || pendingAction !== null
+/** A row's archive or restore and the open form's send can be on the way together: each ends only its own. */
+function useInFlight() {
+  const [rowAction, setRowAction] = useState<string | null>(null);
+  const [saving, setSaving] = useState<"create" | "update" | null>(null);
+  const endRowAction = useCallback((command: string) => {
+    setRowAction((current) => (current === command ? null : current));
+  }, []);
+  const isSaving = saving !== null;
+  return {
+    endRowAction,
+    isActing: isSaving || rowAction !== null,
+    isSaving,
+    rowAction,
+    saving,
+    setSaving,
+    startRowAction: setRowAction,
+  };
+}
+
+/** A window of the page is on screen. The import counts once drawn: while its code downloads there is none. */
+function isWindowShown({
+  deleteTarget,
+  importDialog,
+  importOpen,
+  productShown,
+}: {
+  deleteTarget: ProductReadModel | null;
+  importDialog: ComponentType<ProductImportDialogProps> | null;
+  importOpen: boolean;
+  productShown: boolean;
+}): boolean {
+  return (
+    productShown ||
+    deleteTarget !== null ||
+    (importOpen && importDialog !== null)
   );
+}
+
+/** The rows also leave for the skeleton of a reread; during an action the focus is headed to the notice. */
+function useRowsFocus(listIsShown: boolean, isActing: boolean) {
+  return useFocusTitleWhenGone<HTMLHeadingElement>(listIsShown || isActing);
 }
 
 /** The data a new product's form starts with when the search opened it: the searched text is its name. */
@@ -789,8 +825,9 @@ function ProductsScreen({
   const savedProductRef = useRef<ProductReadModel | null>(null);
   // the list has the product of the dialog, as of the last render: an answer reads it after its awaits
   const isListedRef = useRef<boolean>(false);
-  // the dialog is on screen, read the same way: the one open when the answer comes may not have been open at the send
-  const dialogShownRef = useRef<boolean>(false);
+  // a window of this page is on screen (product, import or delete), read the same way: the one open when the answer
+  // comes may not have been open at the send
+  const windowShownRef = useRef<boolean>(false);
   // until a later save of the same product and kind succeeds or the form is thrown away, leaving the list must not say
   // that what was sent was not saved
   const unansweredRef = useRef(returned.unanswered);
@@ -834,9 +871,15 @@ function ProductsScreen({
   const [linkFailure, setLinkFailure] = useState<ProductLinkFailure | null>(
     null
   );
-  const [pendingAction, setPendingAction] = useState<string | null>(null);
-  // the open form's send is on the way
-  const isSaving = pendingAction === "create" || pendingAction === "update";
+  const {
+    endRowAction,
+    isActing,
+    isSaving,
+    rowAction,
+    saving,
+    setSaving,
+    startRowAction,
+  } = useInFlight();
   // the names of the product the open form creates: born with the first try, kept for its retries, dropped with the form
   const newProductNames = useRef<NewProductIds | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -852,7 +895,7 @@ function ProductsScreen({
    */
   const focusFeedback = useFeedbackFocus(feedbackRef);
   const listIsShown = !(isLoading || loadError);
-  const listFocus = useRowsFocus(listIsShown, pendingAction);
+  const listFocus = useRowsFocus(listIsShown, isActing);
   /** After a save: the alert takes the focus, or the category when the category was refused (the form moves it). */
   const focusAfterSave = useCallback(
     (categoryRefused: boolean) => {
@@ -1071,7 +1114,7 @@ function ProductsScreen({
       const action = editingProduct ? "update" : "create";
       // a refusal of the category takes the focus to the category instead of the alert
       let categoryRefused = false;
-      setPendingAction(action);
+      setSaving(action);
       setError(null);
       setNotice(null);
       setUndoProduct(null);
@@ -1099,6 +1142,8 @@ function ProductsScreen({
           await keepLocalRow(workspace, result.product);
           const unsent = unsentTabsRef.current;
           setNotice(editNotice(result.product, result.changed, unsent));
+          // an archive may have answered during the send: its "Desfazer" does not go beside another sentence
+          setUndoProduct(null);
           if (staysAfterSave(result.product, unsent)) {
             refresh();
             return;
@@ -1120,6 +1165,7 @@ function ProductsScreen({
             return;
           }
           setNotice(created);
+          setUndoProduct(null);
           setUsageVersion((version) => version + 1);
           setQuery((current) => queryThatFinds(current, draft.name));
           newProductNames.current = null;
@@ -1144,7 +1190,7 @@ function ProductsScreen({
         categoryRefused = isCategoryRefusal(cause, action);
         refresh();
       } finally {
-        setPendingAction(null);
+        setSaving(null);
         focusAfterSave(categoryRefused);
       }
     },
@@ -1162,6 +1208,7 @@ function ProductsScreen({
       organizationId,
       products,
       refresh,
+      setSaving,
       workspace,
     ]
   );
@@ -1407,7 +1454,8 @@ function ProductsScreen({
       action: ProductAction,
       isUndo = false
     ) => {
-      setPendingAction(`${action}:${product.id}`);
+      const command = `${action}:${product.id}`;
+      startRowAction(command);
       lastProductAttempt.current += 1;
       const attempt = lastProductAttempt.current;
       setError(null);
@@ -1453,20 +1501,22 @@ function ProductsScreen({
           }
         });
       } finally {
-        setPendingAction(null);
+        endRowAction(command);
         listFocus.release();
-        // an open dialog keeps it: the answer is said inside it
-        if (!dialogShownRef.current) {
+        // an open window keeps it: the product's says the answer inside it, the others leave it on the page
+        if (!windowShownRef.current) {
           focusFeedback();
         }
       }
     },
     [
+      endRowAction,
       focusFeedback,
       listFocus.release,
       organizationId,
       refresh,
       sendOwnWrite,
+      startRowAction,
       workspace,
     ]
   );
@@ -1506,7 +1556,7 @@ function ProductsScreen({
   const dialogRow = useRowKeptWhileSending(
     listedProduct,
     dialogProductId,
-    pendingAction === "update"
+    saving === "update"
   );
   const dialogProduct = dialogRow
     ? newestOf(dialogRow, savedProductRef.current)
@@ -1514,7 +1564,6 @@ function ProductsScreen({
   const dialogStockHref = productStockHref(dialogProduct, organization.role);
   const dialogShown =
     dialogOpen && (dialogProductId === null || dialogProduct !== null);
-  dialogShownRef.current = dialogShown;
   const onDialogClosed = useUnlessAwaitingProduct(
     dialogOpen,
     dialogShown,
@@ -1610,19 +1659,20 @@ function ProductsScreen({
   const leftListRef = useRef<boolean>(false);
   const handleDeleteStart = useCallback(() => {
     leftListRef.current = false;
-    setError(null);
-    setNotice(null);
-    setUndoProduct(null);
-  }, []);
+    // the address's failure goes too: shown again after a reread, it would take the focus from the question
+    clearMessages();
+  }, [clearMessages]);
   const handleDeleted = useCallback((product: ProductReadModel) => {
     setKeptEdit((current) => unlessOf(current, product.id));
     setVariantsDraft((current) => unlessOf(current, product.id));
     setNotice(`Produto “${product.name}” excluído.`);
+    setUndoProduct(null);
     setUsageVersion((version) => version + 1);
   }, []);
   const handleLeftList = useCallback((message: string) => {
     leftListRef.current = true;
     setNotice(message);
+    setUndoProduct(null);
   }, []);
   const productDelete = useProductDelete({
     isLoading,
@@ -1634,12 +1684,21 @@ function ProductsScreen({
     refresh,
     workspace,
   });
+  windowShownRef.current = isWindowShown({
+    deleteTarget: productDelete.target,
+    importDialog: ImportDialog,
+    importOpen,
+    productShown: dialogShown,
+  });
   const deleteFinalFocus = productDelete.finalFocus;
-  const handleDeleteFinalFocus = useCallback(
-    () =>
-      leftListRef.current ? (feedbackRef.current ?? true) : deleteFinalFocus(),
-    [deleteFinalFocus]
-  );
+  const handleDeleteFinalFocus = useCallback(() => {
+    if (leftListRef.current) {
+      return feedbackRef.current ?? true;
+    }
+    const target = deleteFinalFocus();
+    // no menu to go back to: an answer that came with the question open has the list being read again
+    return target === true ? (listFocus.title.current ?? true) : target;
+  }, [deleteFinalFocus, listFocus.title]);
   const askDelete = productDelete.ask;
   const handleDeleteProduct = useCallback(
     (product: ProductReadModel) => askDelete(product, page.items),
@@ -1702,7 +1761,7 @@ function ProductsScreen({
                 onRetryFocus={retryFocus.onFocus}
                 onUndo={undoProduct ? handleUndoArchive : undefined}
                 regionRef={feedbackRef}
-                undoDisabled={isOffline || pendingAction !== null}
+                undoDisabled={isOffline || isActing}
                 undoReasonId={isOffline ? OFFLINE_NOTICE_ID : undefined}
               />
 
@@ -1831,7 +1890,7 @@ function ProductsScreen({
                     onManageMedia={handleManageMedia}
                     onManageVariants={handleManageVariants}
                     onRestore={handleRestoreProduct}
-                    pendingAction={pendingAction}
+                    pendingAction={rowAction}
                     products={page.items}
                     query={query}
                     status={status}
