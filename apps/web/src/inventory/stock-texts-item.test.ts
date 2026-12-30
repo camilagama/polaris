@@ -35,7 +35,7 @@ const FOLDERS = ["home", "inventory"];
 const SOURCE_FILE = /\.tsx?$/;
 const TEST_FILE = /\.test\.tsx?$/;
 /** A palavra inteira: `variantId` e `variantEntryHref`, nomes no código, não contam. */
-const THE_WORD = /(?<!\p{L})variantes?(?!\p{L})/giu;
+const THE_WORD = /(?:(?<!\p{L})|(?<=\\[nt]))variantes?(?!\p{L})/giu;
 
 interface SourceFile {
   path: string;
@@ -95,6 +95,7 @@ describe("a palavra no código do Estoque e do Início", () => {
     ["string", 'const title = "1 variante sem custo";'],
     ["template", "const title = `há variantes`;"],
     ["maiúsculas", 'const title = "VARIANTE";'],
+    ["depois de um escape", 'const title = "Estoque\\nvariante";'],
   ])("reprova em %s", (_name, text) => {
     expect(mentions([{ path: "inventory/plantado.tsx", text }])).toEqual([
       `inventory/plantado.tsx: ${text}`,

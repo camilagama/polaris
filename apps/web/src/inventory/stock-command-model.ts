@@ -887,7 +887,16 @@ interface ReasonOutcome {
   reloadList?: boolean;
 }
 
-const variantGoneMessage = "Este item não existe mais nesta loja.";
+/**
+ * As recusas do recebimento que nomeiam a linha. A entrada por planilha, de Produtos, lê as frases de `mapStockError`
+ * e troca estas pela dela.
+ */
+export const ITEM_REFUSALS = {
+  deleted:
+    "O produto deste item foi removido; o estoque não pode mais ser alterado.",
+  gone: "Este item não existe mais nesta loja.",
+  limit: `A quantidade ultrapassa o limite de ${MAX_QUANTITY_TEXT} unidades por item. Reduza a quantidade.`,
+};
 const invalidDataMessage =
   "O Polaris recusou os dados na validação. Revise quantidade, data e demais campos.";
 const incompatibleMessage =
@@ -906,7 +915,7 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
   [
     "inventory_quantity_limit",
     {
-      message: `A quantidade ultrapassa o limite de ${MAX_QUANTITY_TEXT} unidades por item. Reduza a quantidade.`,
+      message: ITEM_REFUSALS.limit,
     },
   ],
   [
@@ -936,20 +945,19 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
   [
     "product_deleted",
     {
-      message:
-        "O produto deste item foi removido; o estoque não pode mais ser alterado.",
+      message: ITEM_REFUSALS.deleted,
       reloadList: true,
     },
   ],
   [
     "inventory_variant_not_found",
-    { message: variantGoneMessage, reloadList: true },
+    { message: ITEM_REFUSALS.gone, reloadList: true },
   ],
   [
     "product_variant_not_found",
-    { message: variantGoneMessage, reloadList: true },
+    { message: ITEM_REFUSALS.gone, reloadList: true },
   ],
-  ["product_not_found", { message: variantGoneMessage, reloadList: true }],
+  ["product_not_found", { message: ITEM_REFUSALS.gone, reloadList: true }],
   [
     "invalid_unit_cost",
     {
@@ -1025,7 +1033,7 @@ function genericFailure(code: string | undefined): StockFailure {
         "O movimento de estoque não foi registrado: o pedido ficou grande demais. Recarregue a página e tente novamente."
       );
     case "NOT_FOUND":
-      return stockFailure(variantGoneMessage, { reloadList: true });
+      return stockFailure(ITEM_REFUSALS.gone, { reloadList: true });
     default:
       return stockFailure(
         "O estado do estoque mudou. Atualizamos o saldo; revise e tente novamente.",

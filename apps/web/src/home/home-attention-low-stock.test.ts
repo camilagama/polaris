@@ -25,7 +25,7 @@ describe("a linha de saldo baixo em Precisa de ação", () => {
     ]);
   });
 
-  it("no singular com uma variante", () => {
+  it("no singular com um item", () => {
     expect(attentionLines({ ...NONE, lowStock: page(1) })[0]?.text).toBe(
       "1 item com saldo baixo"
     );
