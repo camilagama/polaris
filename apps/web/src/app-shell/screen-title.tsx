@@ -92,12 +92,17 @@ export function ScreenTitle({
   const slot = useTitleInArrowLine();
   const inArrowLine = inTab && !tabNamesIt && slot !== undefined;
   let base = inTab && !inArrowLine ? H2_CLASS : H1_CLASS;
-  if (inTab && tabNamesIt) {
+  const hidden = inTab && tabNamesIt;
+  if (hidden) {
     base = `${base} sr-only`;
   }
   const merged = className ? `${base} ${className}` : base;
   const title = inTab ? (
-    <h2 className={merged} {...props} />
+    <h2
+      className={merged}
+      data-slot={hidden ? "hidden-screen-title" : undefined}
+      {...props}
+    />
   ) : (
     <h1 className={merged} {...props} />
   );

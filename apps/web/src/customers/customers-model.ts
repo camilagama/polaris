@@ -6,6 +6,7 @@ import {
 } from "@polaris/domain/customers/customer";
 import { searchKey } from "../catalog/product-search-model";
 import { SERVER_EMAIL_PATTERN } from "../lib/email-pattern";
+import { searchWords } from "../lib/fold-text";
 import { NOTHING_CHANGED_TEXT } from "../lib/nothing-changed-text";
 import { personInitials } from "../lib/person-initials";
 import {
@@ -100,9 +101,9 @@ function withoutCountryCode(typed: string): string {
 }
 
 /**
- * The customers whose name, phone or e-mail has the typed text (an empty text keeps them all), in the order they
- * came. The name and the e-mail ignore accents and case; a query made of digits and phone marks compares digits only,
- * so "(11) 9000", "119000" and "11 9000" find the same customer.
+ * The customers whose name has every typed word, in any order, or whose phone or e-mail has the typed text (an empty
+ * text keeps them all), in the order they came. The name and the e-mail ignore accents and case; a query made of
+ * digits and phone marks compares digits only, so "(11) 9000", "119000" and "11 9000" find the same customer.
  */
 export function filterCustomers<
   T extends Pick<CustomerReadModel, "email" | "name" | "phone">,
@@ -115,14 +116,17 @@ export function filterCustomers<
   const digits = PHONE_TYPED.test(query.trim())
     ? withoutCountryCode(query)
     : "";
-  return customers.filter(
-    (customer) =>
-      searchKey(customer.name).includes(key) ||
+  const words = searchWords(key);
+  return customers.filter((customer) => {
+    const name = searchKey(customer.name);
+    return (
+      words.every((word) => name.includes(word)) ||
       (customer.email !== null && searchKey(customer.email).includes(key)) ||
       (digits !== "" &&
         customer.phone !== null &&
         customer.phone.replace(NOT_DIGIT, "").includes(digits))
-  );
+    );
+  });
 }
 
 const HAS_DIGIT = /\d/;
