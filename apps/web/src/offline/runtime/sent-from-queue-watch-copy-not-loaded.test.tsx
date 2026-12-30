@@ -1,11 +1,5 @@
 // @vitest-environment happy-dom
-import {
-  cleanup,
-  configure,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { cleanup, configure, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DashboardPage } from "../../dashboard/dashboard-page";
 import { OfflineRuntimeProvider } from "./runtime-provider";
@@ -83,8 +77,6 @@ vi.mock("../../dashboard/use-goals", () => ({
 configure({ asyncUtilTimeout: 10_000 });
 vi.setConfig({ testTimeout: 30_000 });
 
-const FIGURES = "Como chegamos a este resultado";
-
 const screenText = () =>
   (document.body.textContent ?? "").replaceAll("\u00A0", " ");
 
@@ -110,7 +102,8 @@ describe("o envio quando a cópia do Início não carrega", () => {
         <DashboardPage />
       </OfflineRuntimeProvider>
     );
-    await screen.findByText(FIGURES);
+    // the figures, not the title: the skeleton has the title too
+    await waitFor(() => expect(screenText()).toContain("R$ 0,00"));
     expect(screenText()).not.toContain("R$ 10,00");
 
     await send();

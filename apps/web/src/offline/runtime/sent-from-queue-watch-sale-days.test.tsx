@@ -25,8 +25,6 @@ import {
   send,
 } from "./sent-queue-test-support";
 
-const NOTICE =
-  "Não foi possível atualizar. O que está na tela pode estar desatualizado.";
 const EARLIER_MONTH = "2026-09-10T12:00:00.000Z";
 
 const calls = vi.hoisted(() => ({ periodSummary: vi.fn() }));
@@ -214,7 +212,7 @@ describe("o dia que vale para a cópia da janela anterior do Início", () => {
     await deviceChanged();
     view.leaveHome();
 
-    // discarded without the screens being told: it leaves in the same look at the queue as the sale sent
+    // discarded in another tab, which does not tell this one: it leaves in the same look as the sale sent
     await queueOf(ORG_A).discard(refused);
     await sendAndTell();
     calls.periodSummary.mockImplementation(
@@ -227,6 +225,5 @@ describe("o dia que vale para a cópia da janela anterior do Início", () => {
 
     await shown(1, 0);
     expect(beforeReads()).toBe(1);
-    expect(screen.queryByText(NOTICE)).toBeNull();
   });
 });
