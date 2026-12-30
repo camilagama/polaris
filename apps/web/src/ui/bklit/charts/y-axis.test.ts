@@ -108,6 +108,7 @@ describe("the values of the y axis", () => {
       yLines: 3,
     });
     // hidden amounts all read the same, and each still has to give way to its own value
+    expect(written(host)).toEqual(["•••", "•••", "•••"]);
     show({ data, formatValue: reais, yLines: 3 });
     await settled(() =>
       expect(written(host)).toEqual(["R$ 0", "R$ 50", "R$ 100"])

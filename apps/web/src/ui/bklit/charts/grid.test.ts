@@ -128,5 +128,12 @@ describe.each([3, 4])("the background lines of a chart of %i lines", (asked) => 
       height: Number(fadeMask?.getAttribute("height")),
       width: Number(fadeMask?.getAttribute("width")),
     }).toEqual({ height: floor, width: PLOT_WIDTH });
+    const paint = fadeMask?.getAttribute("fill")?.slice("url(#".length, -1);
+    // clear at the two ends and solid between them, or the mask hides what it should only soften
+    expect(
+      [...host.querySelectorAll<SVGStopElement>(`[id="${paint}"] stop`)].map(
+        (stop) => Number(stop.style.stopOpacity)
+      )
+    ).toEqual([0, 1, 1, 0]);
   });
 });
