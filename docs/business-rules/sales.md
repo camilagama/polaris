@@ -69,7 +69,7 @@ Itens marcados como "decidido na revisão do checkpoint Gate 4 (13/10/2026)" sã
 
 - "Cliente" e "Produto vendido" ignoram acentos e maiúsculas, no texto digitado e no guardado, como a [busca de variante](inventory.md#busca-de-variante), e têm no máximo 100 caracteres cada um.
 - "Produto vendido" procura no rótulo gravado na venda, não no nome atual do produto: todas as palavras precisam estar no rótulo do mesmo item, em qualquer ordem. Palavras em itens diferentes da mesma venda não contam.
-- "Cliente" procura a frase inteira no nome do cliente atual da venda.
+- "Cliente" procura no nome do cliente atual da venda: todas as palavras precisam estar no nome, em qualquer ordem, com e sem conexão.
 
 ## Cancelamento da venda
 

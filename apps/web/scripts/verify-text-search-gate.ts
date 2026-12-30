@@ -386,10 +386,17 @@ async function run() {
       for (const customerQuery of ["joao", "JOÃO", "joao da silva"]) {
         assert.deepEqual(await history({ customerQuery }), [both.sale.id]);
       }
+      for (const customerQuery of ["silva joao", "  SILVA   João "]) {
+        assert.deepEqual(
+          await history({ customerQuery }),
+          [both.sale.id],
+          "every word of the customer's name, in any order"
+        );
+      }
+      assert.deepEqual(await history({ customerQuery: "joao souza" }), []);
       assert.deepEqual(
-        await history({ customerQuery: "silva joao" }),
-        [],
-        "the customer is searched by the whole phrase"
+        await history({ customerQuery: "silva joao" }, otherStore),
+        []
       );
       assert.deepEqual(await history({ customerQuery: "%" }), []);
       notes += 1;
