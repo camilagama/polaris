@@ -5,8 +5,9 @@
  * color. What a chart draws is display only: the exact text of an amount comes from the caller (it formats the decimal
  * the server sent), never from here (docs/business-rules/money.md).
  *
- * Values below zero are drawn on the floor and a value that is not a finite number is drawn as zero: the series of
- * the app are sums of days, never negative or unknown. The text keeps the value the caller gave.
+ * In the area chart built on these points, a value below zero is drawn on the floor and a value that is not a finite
+ * number is drawn as zero; the text keeps the value the caller gave. The miniature (`sparkline.tsx`) does not go
+ * through these points: it draws a value below zero under zero, as the Resultado estimado can be.
  */
 
 /**
