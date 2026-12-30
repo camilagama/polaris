@@ -10,7 +10,11 @@ import { openControlled, test } from "./support";
  * `Storage.clearDataForOrigin`, the same as DevTools or a long-lived browser profile clearing the origin), which kills
  * every fetch it still had in hand. The page has to mount by itself, as a reload by hand did.
  */
-const MOUNT_MS = 3000;
+/** From the `error` of the entry module until its document starts to leave, on that document's clock. */
+const RELOAD_MS = 1000;
+/** Deadline for what a loaded machine stretches: the download, parse and run of the page's files. */
+const MOUNT_MS = 15_000;
+const RELOAD_DELAY_KEY = "e2e:entry-reload-delay";
 /** Without the reload, 8 of 10 of these loads stayed empty: three in a row all mount by chance about 1 time in 100. */
 const ROUNDS = 3;
 const ENTRY_SCRIPT =
@@ -51,7 +55,40 @@ function countDocuments(page: Page) {
   return counted;
 }
 
-test("o worker apagado com a página carregando: a carga pelo endereço monta a raiz sozinha, em até 3 s", async ({
+/** Times, in each document, from the failure of its entry module to its leaving; kept in the tab, for the next one. */
+async function timeReload(page: Page) {
+  await page.addInitScript((key) => {
+    let failedAt: number | null = null;
+    window.addEventListener(
+      "error",
+      ({ target }) => {
+        if (target instanceof HTMLScriptElement && target.type === "module") {
+          failedAt = performance.now();
+        }
+      },
+      true
+    );
+    window.addEventListener("beforeunload", () => {
+      if (failedAt !== null) {
+        window.sessionStorage.setItem(
+          key,
+          String(performance.now() - failedAt)
+        );
+      }
+    });
+  }, RELOAD_DELAY_KEY);
+}
+
+/** The time of the reload that brought the document now in the tab; `null` when no entry module failed. Read once. */
+function takeReloadDelay(page: Page) {
+  return page.evaluate((key) => {
+    const delay = window.sessionStorage.getItem(key);
+    window.sessionStorage.removeItem(key);
+    return delay === null ? null : Number(delay);
+  }, RELOAD_DELAY_KEY);
+}
+
+test("o worker apagado com a página carregando: a carga pelo endereço recarrega logo e monta a raiz sozinha", async ({
   baseURL,
   buildVersion,
   context,
@@ -60,6 +97,7 @@ test("o worker apagado com a página carregando: a carga pelo endereço monta a 
   test.setTimeout(90_000);
   buildVersion("1");
   const clear = await clearOriginWorker(context, baseURL as string);
+  await timeReload(page);
   for (let round = 0; round < ROUNDS; round += 1) {
     // biome-ignore lint/performance/noAwaitInLoops: each round needs the worker the round before removed, back in control
     await openControlled(page);
@@ -72,13 +110,18 @@ test("o worker apagado com a página carregando: a carga pelo endereço monta a 
 
     await expect(page.locator("#root")).not.toBeEmpty({ timeout: MOUNT_MS });
     expect(performance.now() - committed).toBeLessThanOrEqual(MOUNT_MS);
+    // a round in which the files arrived before the worker went has no failure, and so no reload to time
+    const delay = await takeReloadDelay(page);
+    if (delay !== null) {
+      expect(delay).toBeLessThanOrEqual(RELOAD_MS);
+    }
   }
 });
 
 test.describe("sem o worker no caminho", () => {
   test.use({ serviceWorkers: "block" });
 
-  test("o módulo de entrada que não baixou: a página recarrega uma vez e monta em até 3 s", async ({
+  test("o módulo de entrada que não baixou: a página recarrega uma vez, logo, e monta", async ({
     buildVersion,
     page,
   }) => {
@@ -93,11 +136,15 @@ test.describe("sem o worker no caminho", () => {
       }
     );
     const counted = countDocuments(page);
+    await timeReload(page);
 
     const started = performance.now();
     await page.goto("/inventory", { waitUntil: "commit" });
     await expect(page.locator("#root")).not.toBeEmpty({ timeout: MOUNT_MS });
     expect(performance.now() - started).toBeLessThanOrEqual(MOUNT_MS);
+    const delay = await takeReloadDelay(page);
+    expect(delay, "the document whose entry module failed left").not.toBeNull();
+    expect(delay).toBeLessThanOrEqual(RELOAD_MS);
     expect(asked).toBe(2);
     expect(counted.documents).toBe(2);
   });
