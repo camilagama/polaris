@@ -76,3 +76,15 @@ describe.each([
     expect(title().getAttribute("tabindex")).toBe("-1");
   });
 });
+
+describe("o título Plano Pro, que o Ver o Pro leva ao topo", () => {
+  it("guarda folga para o contorno não ficar sob o cabeçalho", () => {
+    renderOffer();
+
+    const row = screen
+      .getByRole("heading", { level: 2, name: "Plano Pro" })
+      .closest('[data-slot="block-header"]');
+
+    expect(row?.classList).toContain("[&_h2]:scroll-mt-4");
+  });
+});

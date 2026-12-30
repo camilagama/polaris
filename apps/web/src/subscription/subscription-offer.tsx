@@ -460,7 +460,13 @@ export function OfferCard({
   });
   return (
     <Block aria-labelledby="subscription-offer-title">
-      <BlockHeader id={OFFER_TITLE_ID} title="Plano Pro" titleRef={titleRef} />
+      {/* "Ver o Pro" scrolls to this title: without the margin the header of the app covers the top of its ring */}
+      <BlockHeader
+        className="[&_h2]:scroll-mt-4"
+        id={OFFER_TITLE_ID}
+        title="Plano Pro"
+        titleRef={titleRef}
+      />
       <BlockPanel>
         <p className={cn("m-0", SUPPORT_CLASS)}>{PRO_PITCH}</p>
         <form
