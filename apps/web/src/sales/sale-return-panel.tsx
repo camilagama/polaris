@@ -17,6 +17,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/ui/dialog";
+import { ConnectionRequiredDialogNotice } from "../app-shell/connection-required-notice";
+import { useConnectionOnline } from "../lib/browser-connection";
 import { orpcClient } from "../lib/orpc";
 import { useHoldSwap } from "../lib/unsent-work";
 import { OperationFailureNotice } from "./operation-failure-notice";
@@ -123,6 +125,7 @@ export function SaleReturnPanel({
   saleId,
 }: ReturnPanelProps) {
   const [state, setState] = useState(() => openedReturn(rows));
+  const online = useConnectionOnline();
   useHoldSwap(isReturnDraftChanged(state));
   const inFlight = useRef<boolean>(false);
   const sectionRef = useRef<HTMLDivElement>(null);
@@ -319,6 +322,11 @@ export function SaleReturnPanel({
               warning="A devolução pode já ter sido registrada."
             />
           </DialogBody>
+          {confirming ? (
+            <ConnectionRequiredDialogNotice online={online}>
+              Registrar a devolução precisa de conexão.
+            </ConnectionRequiredDialogNotice>
+          ) : null}
           <DialogFooter>
             <OperationActions
               closeLabel="Não devolver"
@@ -330,6 +338,7 @@ export function SaleReturnPanel({
               onClose={handleGiveUp}
               onConfirm={handleConfirmEvent}
               onReview={handleReview}
+              online={online}
               retrying={state.submission.phase === "locked"}
               reviewLabel="Revisar devolução"
               submitting={state.submission.phase === "submitting"}
