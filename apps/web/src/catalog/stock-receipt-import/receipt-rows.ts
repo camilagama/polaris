@@ -9,7 +9,7 @@ import { decodeSpreadsheet, parseCsv } from "../product-import-csv";
 import {
   AMBIGUOUS_VALUE,
   columnOfHeader,
-  EXTRA_CELLS,
+  extraCellsMessage,
   hasExtraCells,
   IMPORT_FILE_PROBLEM_MESSAGES,
   type ImportColumn,
@@ -324,7 +324,9 @@ export function previewReceipts(
     const source = sourceOf(cells, columns.positions);
     if (hasExtraCells(cells, parsed.header.length)) {
       refused.push({
-        errors: [{ column: null, message: EXTRA_CELLS }],
+        errors: [
+          { column: null, message: extraCellsMessage(parsed.separator) },
+        ],
         rowNumber,
         source,
       });
