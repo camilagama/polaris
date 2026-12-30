@@ -1,6 +1,11 @@
 /// <reference lib="dom" />
 
-import { addDays, isMonthEnd, localDate, SALES_LINK } from "../calendar";
+import {
+  addDays,
+  localDate,
+  monthToTodayAddress,
+  SALES_LINK,
+} from "../calendar";
 import { seedDatedSale } from "../dated-sales";
 import { expect, openJourney, testNow, test } from "../fixtures";
 import {
@@ -296,7 +301,7 @@ test("o Histórico com o período leva ao Resultado no mesmo período, e recarre
   );
   await seedSales(journey, 3);
   const { page } = journey;
-  const { from, label, to } = monthToToday();
+  const { label, to } = monthToToday();
 
   await page.goto("/dashboard");
   await salesCard(page).getByRole("button", { name: SALES_LINK }).click();
@@ -308,15 +313,12 @@ test("o Histórico com o período leva ao Resultado no mesmo período, e recarre
   });
   await expect(back).toHaveText("Ver o resultado deste período");
   await back.click();
-  // on the last day of the month the period of the card is the whole month: "Este mês", the default, which writes no
-  // parameter in the address; any other day it is a range
+  // the period of the card is the month to today, which on some days is also a shortcut's
+  const address = Object.entries(monthToTodayAddress(to));
   await expect(page).toHaveURL(
     (url) =>
       url.pathname === "/dashboard" &&
-      (isMonthEnd(to)
-        ? ["de", "ate", "periodo"].every((name) => !url.searchParams.has(name))
-        : url.searchParams.get("de") === from &&
-          url.searchParams.get("ate") === to)
+      address.every(([name, value]) => url.searchParams.get(name) === value)
   );
   await expect(
     page.getByRole("button", { exact: true, name: `Período: ${label}, editar` })
