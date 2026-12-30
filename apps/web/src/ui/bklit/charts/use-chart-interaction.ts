@@ -241,6 +241,8 @@ export function useChartInteraction({
       }
       isDraggingRef.current = true;
       dragStartXRef.current = chartX;
+      // A short tap ends with made-up mousemove and mousedown after touchend: the move stores the position again.
+      lastHoveredXRef.current = null;
       clearTooltip();
       setSelection(null);
     },
@@ -332,6 +334,7 @@ export function useChartInteraction({
   );
 
   const handleTouchEnd = useCallback(() => {
+    lastHoveredXRef.current = null;
     clearTooltip();
     setSelection(null);
   }, [clearTooltip]);
