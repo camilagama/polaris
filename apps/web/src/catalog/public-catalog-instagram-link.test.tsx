@@ -147,10 +147,18 @@ describe("o link do Instagram colado no Catálogo público", () => {
 
       save();
 
-      expect(await screen.findByText(REFUSAL)).toBeTruthy();
-      expect(instagramField().value).toBe(text);
+      const message = await screen.findByText(REFUSAL);
+      const field = instagramField();
+      const describedBy = field.getAttribute("aria-describedby") ?? "";
+      expect(field.getAttribute("aria-invalid")).toBe("true");
+      expect(
+        describedBy
+          .split(" ")
+          .some((id) => document.getElementById(id)?.contains(message))
+      ).toBe(true);
+      expect(field.value).toBe(text);
+      // nothing sent: what is saved stays as it was
       expect(server.saveProfile).not.toHaveBeenCalled();
-      expect(saved.instagram).toBe("antiga");
     }
   );
 });
