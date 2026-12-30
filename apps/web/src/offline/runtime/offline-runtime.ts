@@ -269,8 +269,8 @@ export interface RuntimeSnapshot {
   /**
    * Why the runtime is unavailable or the last sync failed; null when fine. A failed sync is `server_busy` when the
    * server got the call and died on it (`isPlatformCut`: the regime of the Free plan, past the 60 s of quiet), and
-   * `sync_failed` for any other failure (`syncFailed`). When the start was refused because the plan has no offline
-   * writes it is `PLAN_REFUSED_REASON`.
+   * `sync_failed` for any other failure (`syncFailed`). When the start, or the renewal of an expired access, was refused because the
+   * plan has no offline writes it is `PLAN_REFUSED_REASON`.
    */
   reason: string | null;
   /**
@@ -738,7 +738,7 @@ export class OfflineRuntime {
     if (this.lastOutcome === "no_answer") {
       throw new Error("offline");
     }
-    // the renewal met the refusal of the plan: the queue was not sent
+    // refused by the plan: the queue was not sent, the same as a send that never started
     if (this.snapshot.reason === PLAN_REFUSED_REASON) {
       throw new SendNotStartedError();
     }
@@ -919,6 +919,11 @@ export class OfflineRuntime {
    * empty list may hide a queue; true with an empty list means the signed-in user has nothing on this browser.
    */
   async inspectLogout(): Promise<LogoutInspection> {
+    // the stores a renewal refused by the plan left open: a new look goes as after a refused opening, asking the server
+    // who is signed in (no sync checks it in this state). A start in progress keeps what it is opening.
+    if (this.snapshot.reason === PLAN_REFUSED_REASON && !this.startRun) {
+      await this.closeStores();
+    }
     const current = this.logoutWorkspace();
     if (!current) {
       return await this.closedLogoutInspection();
@@ -2213,8 +2218,8 @@ export class OfflineRuntime {
   }
 
   /**
-   * The state of a start the plan refused. The stores stay open: a "Sair" whose own send got here still reads the
-   * queue through them.
+   * The state of a start the plan refused, except that the stores stay open: a "Sair" whose own send got here still
+   * reads the queue through them. The next look at the logout closes them (`inspectLogout`).
    */
   private stayOnlineByPlan() {
     this.set({

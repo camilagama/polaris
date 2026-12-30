@@ -126,7 +126,7 @@ describe("the plan refusal takes the expired notice away", () => {
     expect(document.activeElement).toBe(menu);
   });
 
-  it("a later ready, with no expired access before it, announces nothing", () => {
+  it("a ready that comes after the refusal announces nothing", () => {
     const { host, set } = mount();
     set(refusedByPlan);
 

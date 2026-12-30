@@ -36,6 +36,9 @@ function world() {
   const server = new FakeCatalogServer();
   const network = { online: true };
   const plan: { offline: boolean } = { offline: true };
+  const session = { user: USER };
+  /** What the next lease request throws, whatever the plan says. */
+  const next: { failure?: Error } = {};
   const calls = { issueLease: 0, push: 0 };
   let clock = new Date(START);
   const data = new Map<string, string>();
@@ -59,6 +62,9 @@ function world() {
     deviceIsMine: () => Promise.resolve(true),
     issueLease: async (deviceId, organizationId) => {
       calls.issueLease += 1;
+      if (next.failure) {
+        throw next.failure;
+      }
       if (!plan.offline) {
         throw planRefusal();
       }
@@ -85,7 +91,7 @@ function world() {
       return server.push(input);
     },
     registerDevice: () => Promise.resolve(uuid(701)),
-    sessionUserId: () => Promise.resolve(USER),
+    sessionUserId: () => Promise.resolve(session.user),
     signedInSession: () => Promise.resolve({ sessionId: null, userId: USER }),
     source: () => server,
   };
@@ -176,7 +182,9 @@ function world() {
     },
     make,
     network,
+    next,
     plan,
+    session,
   };
 }
 
@@ -306,6 +314,7 @@ describe("the plan stopped including offline use, found by the renewal of an exp
     w.plan.offline = false;
     w.network.online = true;
     await runtime.syncNow();
+    expectPlanState(runtime, w);
     await runtime.stop();
 
     w.plan.offline = true;
@@ -334,5 +343,49 @@ describe("the plan stopped including offline use, found by the renewal of an exp
       status: "blocked",
     });
     expectPlanState(runtime, w);
+  });
+
+  it("a later 'Sair' goes as after a refused opening: the copy goes, the queue stays", async () => {
+    const { runtime, w } = await openedExpired();
+    w.plan.offline = false;
+    w.network.online = true;
+    await runtime.syncNow();
+
+    const outcome = await attemptLogout(await runtime.logoutWorkspaces());
+
+    expect(outcome).toMatchObject({
+      blocked: [{ pending: 1, unsent: "not_started" }],
+      status: "blocked",
+    });
+    expect(w.erased).toEqual([`${USER}-${ORG}`]);
+    expect(await queuedOnDisk(runtime)).toBe(1);
+  });
+
+  it("another person signed in meanwhile does not get this queue on 'Sair'", async () => {
+    const { runtime, w } = await openedExpired();
+    w.plan.offline = false;
+    w.network.online = true;
+    await runtime.syncNow();
+    w.session.user = "user-2";
+
+    expect(await runtime.inspectLogout()).toEqual({
+      readable: true,
+      workspaces: [],
+    });
+  });
+
+  it("a conflict for another reason still keeps the expired notice", async () => {
+    const { runtime, w } = await openedExpired();
+    w.next.failure = new ORPCError("CONFLICT", {
+      data: { reason: "offline_lease_not_available" },
+    });
+    w.network.online = true;
+
+    await runtime.syncNow();
+
+    expect(runtime.getSnapshot()).toMatchObject({
+      phase: "expired",
+      renewalRefused: true,
+    });
   });
 });
