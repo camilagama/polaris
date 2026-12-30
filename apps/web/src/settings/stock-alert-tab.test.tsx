@@ -188,7 +188,7 @@ describe("o resultado de salvar", () => {
 
     const status = await screen.findByRole("status");
     expect(status.textContent).toContain(
-      "Aviso ligado: variantes com até 3 unidades aparecem como Baixo."
+      "Aviso ligado: itens com até 3 unidades aparecem como Baixo."
     );
     await waitFor(() =>
       expect(document.activeElement).toBe(status.closest('[role="group"]'))
@@ -204,7 +204,7 @@ describe("o resultado de salvar", () => {
     fireEvent.click(screen.getByRole("button", SAVE));
 
     expect((await screen.findByRole("status")).textContent).toContain(
-      "Aviso ligado: variantes com até 1 unidade aparecem como Baixo."
+      "Aviso ligado: itens com até 1 unidade aparecem como Baixo."
     );
   });
 

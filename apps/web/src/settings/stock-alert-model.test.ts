@@ -52,10 +52,10 @@ describe("the texts around the field", () => {
 
   it("says what saving did with the limit the server kept", () => {
     expect(savedNotice(3)).toBe(
-      "Aviso ligado: variantes com até 3 unidades aparecem como Baixo."
+      "Aviso ligado: itens com até 3 unidades aparecem como Baixo."
     );
     expect(savedNotice(1)).toBe(
-      "Aviso ligado: variantes com até 1 unidade aparecem como Baixo."
+      "Aviso ligado: itens com até 1 unidade aparecem como Baixo."
     );
     expect(savedNotice(null)).toBe(STOCK_ALERT_OFF_NOTICE);
     expect(STOCK_ALERT_OFF_NOTICE).toBe("Aviso desligado.");
