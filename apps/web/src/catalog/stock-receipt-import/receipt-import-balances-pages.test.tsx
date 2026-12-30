@@ -104,7 +104,11 @@ describe("an entry by spreadsheet when the balances take two pages", () => {
     expect(
       screen.getByText("Saldo agora 5. Entram 3. Saldo depois 8.")
     ).toBeTruthy();
-    expect(screen.queryByText("Produto não encontrado")).toBeNull();
+    expect(
+      screen.queryByText(
+        "Produto não encontrado: confira o nome. Se for novo, cadastre em Produtos já com o estoque"
+      )
+    ).toBeNull();
     expect(listBalances).toHaveBeenCalledTimes(2);
     expect(listBalances.mock.calls[0]?.[0]).not.toHaveProperty("cursor");
     expect(listBalances.mock.calls[0]?.[0]).toMatchObject(EVERY_VARIANT);
