@@ -106,7 +106,11 @@ describe.each([
       await screen.findByRole("menuitem", { name: scenario.item })
     );
 
-    expect(await screen.findByText(CHANGED_ELSEWHERE)).toBeTruthy();
+    expect(
+      await screen.findByText(
+        `${scenario.item} “Jaqueta”: ${CHANGED_ELSEWHERE}`
+      )
+    ).toBeTruthy();
     expect(scenario.mock).toHaveBeenCalledWith(
       expect.objectContaining({ expectedVersion: 1, organizationId })
     );

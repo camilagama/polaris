@@ -41,7 +41,7 @@ import { ProductsPage } from "./products-page";
 const organizationId = "org_1";
 const REFRESHED = "A lista foi atualizada.";
 const ASK_TO_REFRESH =
-  "O produto mudou em outro lugar. Atualize a lista e tente novamente.";
+  "Arquivar “Jaqueta”: O produto mudou em outro lugar. Atualize a lista e tente novamente.";
 const LOAD_FAILED = /Não foi possível carregar os produtos/;
 
 const product = (status: "active" | "archived"): ProductReadModel => ({

@@ -164,10 +164,12 @@ function pendingLabelFor(
   pendingAction: string | null,
   productId: string
 ): string | null {
-  if (pendingAction === `archive:${productId}`) {
+  if (pendingAction?.includes(`archive:${productId}`)) {
     return "Arquivando…";
   }
-  return pendingAction === `restore:${productId}` ? "Restaurando…" : null;
+  return pendingAction?.includes(`restore:${productId}`)
+    ? "Restaurando…"
+    : null;
 }
 
 /** The reason is in the row for a product not confirmed yet, and in the notice at the top without a connection. */
@@ -265,8 +267,8 @@ function ProductRow({
   onEdit,
   ...actions
 }: ProductRowProps) {
-  const pending = pendingAction?.endsWith(product.id) ?? false;
   const pendingLabel = pendingLabelFor(pendingAction, product.id);
+  const pending = pendingLabel !== null;
   const handleOpen = useCallback(() => onEdit(product), [onEdit, product]);
   const reasonId = `product-locked-${product.id}`;
   const supportId = `product-support-${product.id}`;
@@ -358,6 +360,7 @@ interface ProductListProps extends RowActions {
   isLoading: boolean;
   /** Working from this device's collections while the connection is down. */
   isOffline: boolean;
+  /** The commands in flight, as `action:id`, or null. */
   pendingAction: string | null;
   /** What loads the next page: the last line of the frame, before the end of the list. */
   loadMore?: ReactNode;
