@@ -40,12 +40,17 @@ export const RECEIPT_FILE_PROBLEM_MESSAGES: Record<ReceiptFileProblem, string> =
       'O arquivo precisa de uma coluna "Custo de cada unidade".',
   };
 
-export const PRODUCT_NOT_FOUND = "Produto não encontrado";
-export const PRODUCT_NAME_TWICE = "Tem mais de um produto com este nome";
+// "já com o estoque": a product registered with its stock must not have this row sent again, which would add the
+// same units twice.
+export const PRODUCT_NOT_FOUND =
+  "Produto não encontrado: confira o nome. Se for novo, cadastre em Produtos já com o estoque";
+export const PRODUCT_NAME_TWICE =
+  "Tem mais de um produto com este nome: dê a entrada pelo Estoque";
 export const PRODUCT_HAS_VARIANTS =
   "Este produto tem variantes: dê a entrada pelo Estoque";
-export const PRODUCT_ARCHIVED = "Produto arquivado";
-export const ROW_REPEATED = "Linha repetida";
+export const PRODUCT_ARCHIVED = "Produto arquivado: restaure em Produtos";
+export const rowRepeated = (enteringRow: number) =>
+  `Linha repetida: o produto é o mesmo da linha ${enteringRow}, e só aquela entra`;
 
 interface ReceiptSourceCells {
   name: string;
@@ -319,7 +324,7 @@ export function previewReceipts(
   const byName = balancesByName(balances);
   const ready: ReceiptReadyRow[] = [];
   const refused: ReceiptRefusedRow[] = [];
-  const variantsOfRows = new Set<string>();
+  const rowOfVariant = new Map<string, number>();
   for (const { cells, rowNumber } of parsed.records) {
     const source = sourceOf(cells, columns.positions);
     if (hasExtraCells(cells, parsed.header.length)) {
@@ -337,15 +342,16 @@ export function previewReceipts(
       refused.push({ errors: reading.errors, rowNumber, source });
       continue;
     }
-    if (variantsOfRows.has(reading.row.variantId)) {
+    const enteringRow = rowOfVariant.get(reading.row.variantId);
+    if (enteringRow !== undefined) {
       refused.push({
-        errors: [{ column: "name", message: ROW_REPEATED }],
+        errors: [{ column: "name", message: rowRepeated(enteringRow) }],
         rowNumber,
         source,
       });
       continue;
     }
-    variantsOfRows.add(reading.row.variantId);
+    rowOfVariant.set(reading.row.variantId, rowNumber);
     ready.push(reading.row);
   }
   return { ignoredHeaders: columns.ignoredHeaders, kind: "ok", ready, refused };

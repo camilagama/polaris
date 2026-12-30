@@ -96,7 +96,6 @@ function Heading({
         note={updated ? <span>Atualizado {updated}</span> : null}
       >
         <ScreenTitle
-          className="focus-ring"
           help={
             <HelpTip about="Resultado">
               Estimativa com as vendas confirmadas e as despesas do período. Não
