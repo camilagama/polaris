@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { HelpTip } from "@/ui/help-tip";
+import { Tabs, TabsContent } from "@/ui/tabs";
 import {
   SCREEN_TITLE_CLASS,
   SECTION_TITLE_CLASS,
@@ -12,6 +13,8 @@ import {
 const BACK = { href: "/sales/history", label: "Voltar para o histórico" };
 const WORD_ON_SCREEN = />\s*Voltar/;
 
+const PANEL_CLASS = /<div[^>]*role="tabpanel"[^>]*class="([^"]*)"/;
+const HEADING_TAG = /<h[12][^>]*>/;
 const ACTION_BOX = /<div class="([^"]*)" data-title-actions=""/;
 
 describe("TitleLine with an action that keeps its width", () => {
@@ -406,5 +409,54 @@ describe("ScreenTitle com help", () => {
     expect(html.slice(html.indexOf("</h2>"))).not.toContain("sr-only");
     expect(html).toContain('<div class="flex items-center gap-1"><h2');
     expect(html).toContain('aria-label="Sobre Aparelhos"');
+  });
+});
+
+const HIDDEN_SLOT = "hidden-screen-title";
+
+describe("anel do título que a aba esconde", () => {
+  const title = <ScreenTitle tabIndex={-1}>Produtos</ScreenTitle>;
+  const h2Of = (node: React.ReactNode) =>
+    HEADING_TAG.exec(renderToStaticMarkup(node))?.[0] ?? "";
+
+  it("marca só o título escondido: em aba cuja aba já diz o nome", () => {
+    expect(
+      h2Of(
+        <TabPanelScope>
+          <TitleLine tabNamesIt>{title}</TitleLine>
+        </TabPanelScope>
+      )
+    ).toContain(`data-slot="${HIDDEN_SLOT}"`);
+  });
+
+  it.each([
+    { inTab: true, tabNamesIt: false },
+    { inTab: false, tabNamesIt: true },
+    { inTab: false, tabNamesIt: false },
+  ])(
+    "não marca o título que se vê (em aba: $inTab, a aba diz o nome: $tabNamesIt)",
+    ({ inTab, tabNamesIt }) => {
+      const line = <TitleLine tabNamesIt={tabNamesIt}>{title}</TitleLine>;
+      const tag = h2Of(inTab ? <TabPanelScope>{line}</TabPanelScope> : line);
+      expect(tag).not.toBe("");
+      expect(tag).not.toContain(HIDDEN_SLOT);
+    }
+  );
+
+  it("o painel da aba desenha o contorno só quando esse título tem o foco do teclado", () => {
+    const html = renderToStaticMarkup(
+      <Tabs value="produtos">
+        <TabsContent value="produtos">conteúdo</TabsContent>
+      </Tabs>
+    );
+    const classes = (PANEL_CLASS.exec(html)?.[1] ?? "").split(" ");
+    const when = `has-[[data-slot=${HIDDEN_SLOT}]:focus-visible]`;
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        `${when}:outline-3`,
+        `${when}:outline-ring`,
+        `${when}:outline-offset-2`,
+      ])
+    );
   });
 });
