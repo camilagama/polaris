@@ -80,7 +80,8 @@ async function shade() {
     return {
       at: Number.parseFloat(stop.getAttribute("offset") ?? ""),
       color: style.getPropertyValue("stop-color"),
-      opacity: Number(style.getPropertyValue("stop-opacity")),
+      // a stop with no opacity is opaque in SVG
+      opacity: Number(style.getPropertyValue("stop-opacity") || 1),
     };
   });
   return { gradient, stops };

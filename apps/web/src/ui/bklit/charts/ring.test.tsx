@@ -146,7 +146,7 @@ describe("the entrance of the ring on a desktop", () => {
     expect(seen.at(-1)?.open).toBe(1);
   });
 
-  it("then grows the arc clockwise from 9 o'clock, with round tips, up to the progress", async () => {
+  it("grows the arc clockwise from 9 o'clock, with round tips, up to the progress", async () => {
     motion.level = "full";
     const host = mount(0.5);
 
