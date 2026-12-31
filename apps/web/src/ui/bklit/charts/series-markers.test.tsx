@@ -91,7 +91,7 @@ const loaded = (host: HTMLElement) =>
 
 const SALES = "var(--chart-line-primary)";
 
-/** The points of the sales as drawn with the line, from the bottom of the stack to the top. */
+/** The points the series of the sales draws (not the dot of the reading), from the bottom of the stack to the top. */
 const points = (host: HTMLElement) => [
   ...host.querySelectorAll(`[data-chart-area] circle[cx='0'][fill='${SALES}']`),
 ];
@@ -112,7 +112,6 @@ const sizeOf = (point: Element | undefined) =>
     )?.[1] ?? 1
   );
 
-/** Whether anything around the point lets it show through or blurs it. */
 function isFaded(point: Element | undefined) {
   for (let node = point; node; node = node.parentElement ?? undefined) {
     const style = node.getAttribute("style") ?? "";
@@ -179,6 +178,7 @@ describe("the point of a period of one day", () => {
   it("grows, in full ink, when the day is read", async () => {
     const { host } = mount(ONE_DAY);
     await loaded(host);
+    expect(sizeOf(points(host)[0])).toBe(1);
 
     await readDay(host);
 
@@ -190,13 +190,20 @@ describe("the point of a period of one day", () => {
   it("grows when the day is read on a computer too, after the entrance", async () => {
     motionLevel.current = "full";
     const { host } = mount(ONE_DAY);
+    // it fades in: the entrance is still running
+    expect(isFaded(points(host)[0])).toBe(true);
+    expect(sizeOf(points(host)[0])).toBe(1);
 
     await readDay(host);
 
     await settled(() => expect(sizeOf(points(host).at(-1))).toBeGreaterThan(1));
   });
 
-  it("is there finished from the first frame on a phone, with no fade in", () => {
+  it.each([
+    ["on a phone", "essential"],
+    ["with reduced motion", "none"],
+  ])("is there finished from the first frame %s, with no fade in", (_, level) => {
+    motionLevel.current = level;
     const { host } = mount(ONE_DAY);
 
     expect(points(host)).toHaveLength(1);
