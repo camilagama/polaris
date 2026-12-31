@@ -10,7 +10,7 @@ export const HELP_TIP_MAX_CHARS = 160;
 /** The most sentences of one help text. */
 const HELP_TIP_MAX_SENTENCES = 2;
 
-// a sentence ends at a terminator followed by a space or by the end, so "R$ 1.234,56" and "1 a 23/10" do not count; the
+// a terminator ends a sentence only before a space or the end, so the dot inside "R$ 1.234,56" splits nothing; the
 // "vs." that DESIGN.md allows inside a help text is an abbreviation, not an end
 const SENTENCE_END = /(?<!\bvs)[.!?…]+(?=\s|$)/g;
 
