@@ -209,7 +209,8 @@ function isEnded(data: unknown): data is EndedEntitlement {
  * succeeds or its grant is known to have been ended, so a repeat after a lost answer is one grant. An ended grant must be
  * forgotten: the server refuses its ID from then on. The caller owns `screen` because this panel is remade at every
  * read of the case: an answer that reaches a replaced panel is said by the one on screen, on a line of its own, without
- * taking the focus (unless the focused part was taken away) or touching what is being filled in. An end this screen saw
+ * taking the focus (unless the focused part was taken away, or the focus was on the sentence said there before) or
+ * touching what is being filled in. An end this screen saw
  * succeed is not denied nor put in doubt by a later answer about the same grant. The grants in force are read when
  * asked and once after each answer, from the diagnostics (not audited); ending goes by the ID the diagnostics give, and with none there is no way to
  * end. The page checks the form's shape and length only: what a grant may be is the server's to say, and its refusal

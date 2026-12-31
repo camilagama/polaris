@@ -311,17 +311,17 @@ describe("success message says what went back to stock", () => {
 
   it("keeps the item-by-item sentence when every item went back", () => {
     expect(cancelSuccessMessage(withRestocked(2), 2)).toBe(
-      "Venda cancelada. O estoque foi devolvido item a item (2 itens)."
+      "Venda cancelada. O estoque foi devolvido item a item (2 itens). No Resultado, o valor sai na data da venda, não na de hoje."
     );
     expect(cancelSuccessMessage(withRestocked(1), 1)).toBe(
-      "Venda cancelada. O estoque foi devolvido item a item (1 item)."
+      "Venda cancelada. O estoque foi devolvido item a item (1 item). No Resultado, o valor sai na data da venda, não na de hoje."
     );
   });
 
   it("says nothing went back, and why, when no item has a movement", () => {
     const message = cancelSuccessMessage(withRestocked(0), 2);
     expect(message).toBe(
-      "Venda cancelada. Nenhum item voltou ao estoque, porque os produtos desta venda foram removidos."
+      "Venda cancelada. Nenhum item voltou ao estoque, porque os produtos desta venda foram removidos. No Resultado, o valor sai na data da venda, não na de hoje."
     );
     expect(message).not.toContain("0 itens");
     expect(message).not.toContain("item a item");
@@ -329,10 +329,10 @@ describe("success message says what went back to stock", () => {
 
   it("counts the items that went back out of the sale total", () => {
     expect(cancelSuccessMessage(withRestocked(2), 3)).toBe(
-      "Venda cancelada. O estoque foi devolvido em 2 de 3 itens. Item de produto removido não volta ao estoque."
+      "Venda cancelada. O estoque foi devolvido em 2 de 3 itens. Item de produto removido não volta ao estoque. No Resultado, o valor sai na data da venda, não na de hoje."
     );
     expect(cancelSuccessMessage(withRestocked(1), 3)).toBe(
-      "Venda cancelada. O estoque foi devolvido em 1 de 3 itens. Item de produto removido não volta ao estoque."
+      "Venda cancelada. O estoque foi devolvido em 1 de 3 itens. Item de produto removido não volta ao estoque. No Resultado, o valor sai na data da venda, não na de hoje."
     );
   });
 

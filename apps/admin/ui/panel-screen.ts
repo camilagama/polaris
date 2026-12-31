@@ -61,7 +61,8 @@ export function saidElsewhere<A>(
 
 /**
  * The line of a late answer. It is not the panel's notice: that one takes the focus, and every line said there covers
- * the one before. It takes the focus only when the panel moves it there.
+ * the one before. It takes the focus only when the panel moves it there, or when it had it: the focus on the sentence
+ * before goes to the new one.
  */
 export function lateLine(dom: Dom) {
   const status = dom.el("p", {
@@ -84,14 +85,19 @@ export function lateLine(dom: Dom) {
     element: dom.el("div", { class: "notice" }, status, alert),
     forget,
     say: (text: string, problem: boolean): HTMLElement => {
+      // read before forgetting: a browser takes the focus off a line as it is hidden
+      const { activeElement } = dom.document;
+      const held = activeElement === status || activeElement === alert;
       forget();
+      const line = problem ? alert : status;
+      line.textContent = text;
       if (problem) {
-        alert.textContent = text;
         alert.removeAttribute("hidden");
-        return alert;
       }
-      status.textContent = text;
-      return status;
+      if (held) {
+        line.focus();
+      }
+      return line;
     },
   };
 }
