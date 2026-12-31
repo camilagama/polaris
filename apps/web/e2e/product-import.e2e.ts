@@ -232,9 +232,10 @@ async function openProducts(
     }
   });
   await page.goto("/products");
+  // the first load downloads and starts the whole app: on a slow CPU it passes the default 5 s
   await expect(
     page.getByRole("heading", { level: 1, name: "Produtos" })
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 15_000 });
   return store;
 }
 
