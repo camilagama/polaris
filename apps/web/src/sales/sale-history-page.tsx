@@ -393,6 +393,7 @@ function SaleHistoryScreen({
     offline,
     read: periodRead,
     sales: state.sales,
+    staleRows: state.listKey !== listKey,
   });
   const handleClearFilters = useCallback(
     () => setFilters(emptyHistoryFilters),

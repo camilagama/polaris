@@ -11,6 +11,7 @@ import {
   PERIOD_TOTAL_TOO_LONG_NOTICE,
   type PeriodTotalRead,
   periodTotalPeriod,
+  PRODUCT_TOTAL_NOTICE,
   SCREEN_TOTAL_LABEL,
 } from "./sale-history-model";
 
@@ -229,7 +230,9 @@ describe("historyFooterView", () => {
       ""
     );
     expect(view({ filters: { ...longer, customer: "Ana" } }).notice).toBe("");
-    expect(view({ filters: { ...longer, query: "camisa" } }).notice).toBe("");
+    expect(view({ filters: { ...longer, query: "camisa" } }).notice).toBe(
+      PRODUCT_TOTAL_NOTICE
+    );
     expect(view({ filters: { ...longer, to: "" } }).notice).toBe("");
     expect(view({ filters: longer, offline: true }).notice).toBe(
       PERIOD_TOTAL_OFFLINE_NOTICE
