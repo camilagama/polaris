@@ -39,6 +39,12 @@ function markedId(): string | null {
   return typeof id === "string" ? id : null;
 }
 
+/** The filter `list` was left with at this entry, before its screen asks who is signed in; null for a clean opening. */
+export function filterLeftAt(list: string): string | null {
+  const stored = readStored(markedId());
+  return stored?.list === list ? stored.filter : null;
+}
+
 /** Takes the mark out of the current entry, and what it pointed at out of the tab. */
 function forgetMarked(): void {
   const id = markedId();

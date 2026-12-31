@@ -342,6 +342,7 @@ export const FILE_SCREENS = [
     files: [
       "apps/web/src/catalog/product-list.tsx",
       "apps/web/src/catalog/products-page-parts.tsx",
+      "apps/web/src/catalog/products-title-actions.tsx",
     ],
     screens: ["customers", "products", "settings"],
   },
@@ -1109,6 +1110,11 @@ export const SPEC_SCREENS = {
   ],
   "apps/web/e2e/product-variants-notice-edge.e2e.ts": ["products"],
   "apps/web/e2e/products-screen.e2e.ts": ["inventory", "products"],
+  "apps/web/e2e/products-title-actions.e2e.ts": [
+    "home",
+    "inventory",
+    "products",
+  ],
   "apps/web/e2e/produto-dialogo-variantes-importacao.e2e.ts": ["products"],
   "apps/web/e2e/produto-variantes-estoque-reflow.e2e.ts": [
     "inventory",

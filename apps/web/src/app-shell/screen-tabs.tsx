@@ -91,6 +91,12 @@ export interface TabPhone {
   showMenu: boolean;
 }
 
+/** The open tab and the way to open another one, for what is drawn above the tabs. */
+export interface OpenScreenTab {
+  select: (value: string) => void;
+  value: string;
+}
+
 /**
  * Tells the tabs whether the screen inside this panel holds work typed and not sent (`useHoldSwap`), to keep the panel
  * drawn while another tab is open.
@@ -191,6 +197,7 @@ export function ScreenTabs({
   reserved = [],
   screen,
   title,
+  titleAction,
 }: {
   /** The name of the list of tabs, for a screen reader. */
   label: string;
@@ -202,6 +209,11 @@ export function ScreenTabs({
   reserved?: readonly string[];
   screen: TabScreenId;
   title: string;
+  /**
+   * The screen's action on the line of the title, above the tabs and in all of them (Produtos), or null for none now; the
+   * line takes the width of the strip.
+   */
+  titleAction?: (tab: OpenScreenTab) => ReactNode;
 }) {
   const available = panels.map((panel) => panel.value);
   const [value, select] = useScreenTab(screen, available, {
@@ -215,6 +227,17 @@ export function ScreenTabs({
   const phoneBack = phone && !phone.showMenu ? phone.back : undefined;
   // one tab alone has nothing to choose between: the screen shows its content under the title
   const showStrip = !phone && tabs.length > 1;
+  const heading = <ScreenTitle>{title}</ScreenTitle>;
+  const titleLine = titleAction ? (
+    <TitleLine
+      action={titleAction({ select, value })}
+      className={listClassName ?? ""}
+    >
+      {heading}
+    </TitleLine>
+  ) : (
+    heading
+  );
   return (
     <div className="grid gap-4">
       {/* the tab's own screen draws its title in the slot after the arrow, on the same line: the list's name stays for a screen reader, not twice */}
@@ -224,7 +247,7 @@ export function ScreenTabs({
           <div className="min-w-0" ref={setTitleSlot} />
         </TitleLine>
       ) : (
-        <ScreenTitle>{title}</ScreenTitle>
+        titleLine
       )}
       <SectionTabs
         hideList={!showStrip}

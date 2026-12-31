@@ -53,14 +53,18 @@ async function readProducts(
  * Opens what the address of `/products` asks for, once. The address is read when the screen opens and never
  * again. A read that failed is tried again when the connection or the copy on the device changes, and by the
  * `retry` it returns (the "Tentar novamente" of the screen); a product that is not there (also one of another
- * store) is said once, with the same words.
+ * store) is said once, with the same words. `skip`, read when the screen opens, leaves the address alone: the person
+ * already asked for something else.
  */
 export function useProductsLink(
   workspace: Workspace,
   organizationId: string,
-  handlers: ProductsLinkHandlers
+  handlers: ProductsLinkHandlers,
+  skip = false
 ): { retry: () => void } {
-  const [link] = useState(() => readProductsLink(window.location.search));
+  const [link] = useState(() =>
+    readProductsLink(skip ? "" : window.location.search)
+  );
   const handled = useRef<boolean>(false);
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => setAttempt((count) => count + 1), []);

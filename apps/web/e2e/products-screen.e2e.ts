@@ -783,7 +783,7 @@ const TITLE_LINE_VIEWS = {
 } as const;
 
 for (const [name, view] of Object.entries(TITLE_LINE_VIEWS)) {
-  test(`Produtos em Arquivados a ${view.width} px: a linha do título ${name === "phone" ? "não ocupa lugar na grade" : "guarda a altura do botão"}`, async ({
+  test(`Produtos em Arquivados a ${view.width} px: a linha do título ${name === "phone" ? "fica só com o título" : "guarda a altura do botão"}`, async ({
     page,
   }) => {
     await page.setViewportSize({ height: view.height, width: view.width });
@@ -801,19 +801,20 @@ for (const [name, view] of Object.entries(TITLE_LINE_VIEWS)) {
     const filter = page.locator('[aria-label="Estado dos produtos"]');
     const newProduct = page.getByRole("button", { name: "Novo produto" });
     const activeTop = (await filter.boundingBox())?.y ?? Number.NaN;
-    const buttonHeight = (await line.boundingBox())?.height ?? Number.NaN;
+    const lineHeight = (await line.boundingBox())?.height ?? Number.NaN;
     expect(
-      buttonHeight,
+      lineHeight,
       "a linha do título guarda os botões de Novo produto e Importar planilha"
     ).toBeGreaterThanOrEqual((await newProduct.boundingBox())?.height ?? 0);
-    const pageGridGap = await page
-      .locator(".products-page > div")
-      .first()
-      .evaluate((grid) => Number.parseFloat(getComputedStyle(grid).rowGap));
-    expect(
-      pageGridGap,
-      "o gap da grade da página vem do estilo"
-    ).toBeGreaterThan(0);
+    const actionsHeight =
+      (await line.locator("[data-title-actions]").boundingBox())?.height ??
+      Number.NaN;
+    const lineGap = await line.evaluate((grid) =>
+      Number.parseFloat(getComputedStyle(grid).rowGap)
+    );
+    if (name === "phone") {
+      expect(lineGap, "o gap da linha vem do estilo").toBeGreaterThan(0);
+    }
     await statusTab(page, "Arquivados").click();
     await expect(statusTab(page, "Arquivados")).toHaveAttribute(
       "aria-selected",
@@ -821,7 +822,7 @@ for (const [name, view] of Object.entries(TITLE_LINE_VIEWS)) {
     );
     await expect(page.getByText("Produto 02").first()).toBeVisible();
     const archivedTop = (await filter.boundingBox())?.y ?? Number.NaN;
-    const expectedRise = name === "phone" ? buttonHeight + pageGridGap : 0;
+    const expectedRise = name === "phone" ? actionsHeight + lineGap : 0;
     expect(
       Math.abs(activeTop - archivedTop - expectedRise),
       name === "phone"
