@@ -170,7 +170,7 @@ describe("the result", () => {
     expect(texts.notEntered).toBe("2 linhas não entraram.");
     expect(texts.repeated).toBeNull();
     expect(texts.resend).toContain(
-      "um arquivo só com as linhas que não entraram"
+      "corrija o arquivo baixado aqui e envie só ele"
     );
   });
 

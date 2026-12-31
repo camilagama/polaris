@@ -103,7 +103,7 @@ function conflictMessage(
     return GONE_ELSEWHERE_TEXT;
   }
   if (action === "create" || action === "rename") {
-    return "Já existe uma categoria com esse nome nesta loja.";
+    return "Já existe uma categoria com esse nome nesta loja. Veja também Arquivadas e Excluídas. Nome de categoria excluída não pode ser usado de novo.";
   }
   if (action === "restore") {
     return "Categorias excluídas não podem ser restauradas.";

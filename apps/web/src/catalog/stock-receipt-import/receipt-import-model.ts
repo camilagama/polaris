@@ -229,10 +229,10 @@ function fateOf(run: ReceiptRun | null, rowNumber: number): RowFate {
   return status === "refused" ? "refused" : "entered";
 }
 
-/** In the result, a repeated row says what happened to the row it repeats, not what the preview expected. */
+/** In the result, a row of the product of an entering row says what happened to that one, not what the preview said. */
 const REPEATED_REASON: Record<RowFate, (enteringRow: number) => string> = {
   entered: (enteringRow) =>
-    `Linha repetida: a linha ${enteringRow}, do mesmo produto, já entrou. Envie esta só se for outra compra`,
+    `Linha repetida: a linha ${enteringRow}, do mesmo produto, já entrou. Se for outra compra, dê a entrada pelo Estoque`,
   refused: (enteringRow) =>
     `Linha repetida: o produto é o mesmo da linha ${enteringRow}, que também não entrou`,
   unconfirmed: (enteringRow) =>
@@ -254,10 +254,14 @@ function refusedInPreview(
     return failed;
   }
   const fate = fateOf(run, row.enteringRow);
+  // nothing of the product entered, so a row with its own error is still the one to correct
+  if (fate === "refused" && !row.onlyRepeated) {
+    return failed;
+  }
   return {
     ...failed,
-    // alone in a new file it is no longer a repeat, and would add again what may have entered
-    heldBack: fate === "unconfirmed",
+    // alone in a new file it would add again what entered or may have entered
+    heldBack: fate !== "refused",
     reason: REPEATED_REASON[fate](row.enteringRow),
   };
 }
@@ -292,14 +296,20 @@ export function receiptFailedRows(
 }
 
 /**
- * The rows to correct and send again: only the ones that surely did not enter and that cannot add again what may have
- * entered. A row with no answer may have entered, and a file made of it gets other command ids, so sending it again
- * could add it twice: it is checked in the Estoque instead, and so is a row that repeats it.
+ * The rows to correct and send again: only the ones that surely did not enter and that cannot add again what entered or
+ * may have entered. A row with no answer may have entered, and a file made of it gets other command ids, so sending it
+ * again could add it twice: it is checked in the Estoque instead, and so is another row of its product.
  */
 export function receiptRowsToSend(
   failed: readonly ReceiptFailedRow[]
 ): ReceiptFailedRow[] {
   return failed.filter((row) => row.kind === "error" && !row.heldBack);
+}
+
+export function receiptDownloadLabel(count: number): string {
+  return count === 1
+    ? "Baixar a linha para enviar de novo (CSV)"
+    : `Baixar as ${formatQuantity(count)} linhas para enviar de novo (CSV)`;
 }
 
 /** The file to correct and send again: the three cells of each row. */
@@ -363,7 +373,7 @@ export function receiptResultTexts(
     resend:
       toSend.length === 0
         ? null
-        : "Para enviar de novo, use um arquivo só com as linhas que não entraram: o arquivo inteiro com uma linha mudada dá entrada de novo nas que já entraram.",
+        : "Para enviar de novo, corrija o arquivo baixado aqui e envie só ele: o arquivo inteiro com uma linha mudada dá entrada de novo nas que já entraram.",
     sameFile: unconfirmed === 0 ? null : RECEIPT_SAME_FILE_NOTE,
     title,
     unconfirmed:

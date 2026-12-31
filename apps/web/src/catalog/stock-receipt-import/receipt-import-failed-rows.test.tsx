@@ -35,7 +35,7 @@ const refused: ReceiptPlan["refused"][number] = {
 const DOWNLOAD = /^Baixar /;
 const REFUSED_LINE = /Fantasma.+2.+5,00/;
 const HOW_TO_RESEND =
-  /^Para enviar de novo, use um arquivo só com as linhas que não entraram/;
+  /^Para enviar de novo, corrija o arquivo baixado aqui e envie só ele/;
 
 /** The result of a run that stopped with its only sent row unanswered, plus the rows the preview refused. */
 function renderResult(refusedRows: ReceiptPlan["refused"]) {
@@ -106,7 +106,9 @@ describe("the rows that did not enter, in the result of an entry by file", () =>
     renderResult([refused]);
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Baixar a linha que falhou (CSV)" })
+      screen.getByRole("button", {
+        name: "Baixar a linha para enviar de novo (CSV)",
+      })
     );
 
     expect(saved.name).toBe("linhas-que-nao-entraram.csv");

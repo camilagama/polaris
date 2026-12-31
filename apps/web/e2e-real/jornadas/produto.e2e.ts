@@ -155,7 +155,8 @@ test("produto: categoria, produto, preço e estoque de abertura num passo aparec
   await expect(item.getByLabel("Preço de tabela")).toHaveValue(price);
 });
 
-const DUPLICATE_NAME = "Já existe uma categoria com esse nome nesta loja.";
+const DUPLICATE_NAME =
+  "Já existe uma categoria com esse nome nesta loja. Veja também Arquivadas e Excluídas. Nome de categoria excluída não pode ser usado de novo.";
 const productsLinked = (name: string) =>
   `“${name}” não pode ser excluída: há produtos nela, e os excluídos também contam. Se não der para trocar a categoria deles, deixe-a arquivada.`;
 
