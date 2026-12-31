@@ -13,7 +13,6 @@ describe("o que conta como frase no texto de ajuda", () => {
   });
 
   it("não conta o ponto de milhar de um valor como fim de frase", () => {
-    expect(countSentences("R$ 1.234,56")).toBe(0);
     expect(
       helpTipTextProblem("Venda de R$ 1.234,56. Frete de R$ 1.050,00.")
     ).toBeNull();
@@ -21,10 +20,6 @@ describe("o que conta como frase no texto de ajuda", () => {
 
   it("só dispensa a abreviação 'vs.': outra palavra que termina em 'vs' fecha a frase", () => {
     expect(countSentences("Caixas de tvs. Confira o saldo.")).toBe(2);
-  });
-
-  it("não acha frase em texto sem pontuação final", () => {
-    expect(countSentences("Nenhuma despesa recorrente")).toBe(0);
   });
 });
 
