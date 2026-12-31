@@ -110,7 +110,7 @@ test.describe("the focus when the step changes", () => {
   }) => {
     await openDetail(page);
     await openSaleAction(page, "Registrar devolução");
-    const first = page.getByLabel("Devolver agora: Calça jeans — 42 (até 2)");
+    const first = page.getByLabel("Devolver agora: Calça jeans · 42 (até 2)");
     await first.fill("1");
     await tabTo(page, "Revisar devolução");
     await page.keyboard.press("Enter");
@@ -126,7 +126,7 @@ test.describe("the focus when the step changes", () => {
     await openDetail(page);
     await openSaleAction(page, "Registrar devolução");
     const dialog = page.getByRole("dialog", { name: "Registrar devolução" });
-    const first = page.getByLabel("Devolver agora: Calça jeans — 42 (até 2)");
+    const first = page.getByLabel("Devolver agora: Calça jeans · 42 (até 2)");
     await first.fill("1");
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
@@ -766,12 +766,12 @@ const STEP_FLOWS = [
     confirm: "Confirmar devolução",
     async fill(page: Page) {
       await page
-        .getByLabel("Devolver agora: Calça jeans — 42 (até 2)")
+        .getByLabel("Devolver agora: Calça jeans · 42 (até 2)")
         .fill("1");
     },
     async kept(page: Page) {
       await expect(
-        page.getByLabel("Devolver agora: Calça jeans — 42 (até 2)")
+        page.getByLabel("Devolver agora: Calça jeans · 42 (até 2)")
       ).toHaveValue("1");
     },
     procedure: "sale/return",
