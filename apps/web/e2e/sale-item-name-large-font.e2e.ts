@@ -52,7 +52,7 @@ const rpc = (json: unknown) => ({
 
 async function openItem(
   page: Page,
-  { font, thumbs, width }: { font: number; thumbs: boolean; width: 320 | 360 }
+  { font, thumbs, width }: { font: number; thumbs: boolean; width: number }
 ): Promise<Locator> {
   await page.setViewportSize({ height: 740, width });
   await setBrowserFont(page, font);
@@ -157,11 +157,15 @@ const NARROW = [
   { font: 20, width: 320 },
   { font: 24, width: 320 },
   { font: 24, width: 360 },
+  // 17.4 rem, just below the cut
+  { font: 20, width: 348 },
 ] as const;
 const WIDE = [
   { font: 16, width: 320 },
   { font: 16, width: 360 },
   { font: 20, width: 360 },
+  // 17.5 rem, the cut itself
+  { font: 20, width: 350 },
 ] as const;
 
 for (const thumbs of [false, true]) {
