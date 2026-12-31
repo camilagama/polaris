@@ -16,7 +16,7 @@ const RESTOCKED_QUANTITY = 1;
 const KEPT_QUANTITY = 3;
 const CANCELLED_QUANTITY = 1;
 const CANCEL_DONE =
-  /^Venda cancelada\. Nenhum item voltou ao estoque, porque os produtos desta venda foram removidos\.$/;
+  /^Venda cancelada\. Nenhum item voltou ao estoque, porque os produtos desta venda foram removidos\. No Resultado, o valor sai na data da venda, não na de hoje\.$/;
 
 /**
  * Excluir produto arquivado, na pilha de verdade: o produto arquivado e sem estoque sai da lista e a vaga volta; as vendas
