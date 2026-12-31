@@ -46,7 +46,7 @@ interface ProductsTitleLink {
   ask: (action: ProductsTitleAction) => boolean;
   /** The tab takes the actions from here on, with the one that was waiting; returns how to stop. */
   connect: (run: (action: ProductsTitleAction) => void) => () => void;
-  /** Forgets the action that waits: the person went to another tab before it opened. */
+  /** Forgets the action that waits: the person went to another tab, or the tab did not download. */
   forget: () => void;
   /** Whether an action waits for the tab: it is newer than what the address asks for. */
   isWaiting: () => boolean;

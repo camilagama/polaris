@@ -73,6 +73,7 @@ vi.mock("../lib/browser-connection", async (importOriginal) => {
 
 import { TabPanelScope } from "../app-shell/screen-title";
 import { StaticOrganizationProvider } from "../lib/current-organization";
+import { CatalogProductsScreen } from "./catalog-products-screen";
 import { ProductsPage } from "./products-page";
 
 const organizationId = "org_1";
@@ -105,20 +106,25 @@ const archivedCap = product(3, "Boné", "archived");
 
 type User = ReturnType<typeof userEvent.setup>;
 
-async function renderPage(address = "/products") {
+const ORGANIZATION = {
+  id: organizationId,
+  name: "Loja do teste",
+  role: "owner",
+  timezone: "America/Sao_Paulo",
+};
+
+async function renderPage(
+  address = "/products",
+  screenOf = (
+    <TabPanelScope>
+      <ProductsPage />
+    </TabPanelScope>
+  )
+) {
   window.history.replaceState(null, "", address);
   render(
-    <StaticOrganizationProvider
-      organization={{
-        id: organizationId,
-        name: "Loja do teste",
-        role: "owner",
-        timezone: "America/Sao_Paulo",
-      }}
-    >
-      <TabPanelScope>
-        <ProductsPage />
-      </TabPanelScope>
+    <StaticOrganizationProvider organization={ORGANIZATION}>
+      {screenOf}
     </StaticOrganizationProvider>
   );
   await screen.findByRole("button", { name: "Mais ações para Jaqueta" });
@@ -234,7 +240,7 @@ describe("Produtos: outra janela desiste da importação que ainda baixa", {
 }, () => {
   it.each(WINDOWS)(
     "%s: nada abre por cima quando o código chega, e o foco não se move",
-    async (_name, open) => {
+    async (name, open) => {
       const user = await renderPage();
       await user.click(importButton());
       expect(busy()).toBe("true");
@@ -244,11 +250,12 @@ describe("Produtos: outra janela desiste da importação que ainda baixa", {
       const kept = focused();
       expect(screen.getByRole("dialog").contains(kept)).toBe(true);
       // the delete question is on "Arquivados", where the title has no buttons
-      expect(
-        screen
-          .queryByRole("button", { hidden: true, name: IMPORT })
-          ?.getAttribute("aria-busy") ?? null
-      ).toBeNull();
+      const title = screen.queryByRole("button", {
+        hidden: true,
+        name: IMPORT,
+      });
+      expect(title === null).toBe(name === "a confirmação de excluir");
+      expect(title?.getAttribute("aria-busy") ?? null).toBeNull();
 
       await answer("arrive");
 
@@ -325,5 +332,49 @@ describe("Produtos: outra janela desiste da importação que ainda baixa", {
 
     expect(screen.getByText(LOAD_FAILED)).toBeTruthy();
     expect(chunk.loads).toBe(1);
+  });
+});
+
+/** A new product's form left typed keeps the tab Produtos drawn, hidden, when the person goes to Categorias. */
+async function goToCategoriesWithKeptDraft() {
+  const user = await renderPage("/products", <CatalogProductsScreen />);
+  await openNew(user);
+  await user.keyboard("Meia");
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(dialog()).toBeNull());
+  return user;
+}
+
+describe("Produtos: a aba que segue montada em Categorias", {
+  timeout: 30_000,
+}, () => {
+  it("ir a Categorias com o código baixando desiste: nada abre por cima de “Nova categoria”", async () => {
+    const user = await goToCategoriesWithKeptDraft();
+    await user.click(importButton());
+    expect(busy()).toBe("true");
+
+    await user.click(screen.getByRole("tab", { name: "Categorias" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Nova categoria" })
+    );
+    await screen.findByRole("dialog");
+    await settle();
+    const kept = focused();
+    await answer("arrive");
+
+    expect(importDialog()).toBeNull();
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    expect(focused()).toBe(kept);
+  });
+
+  it("o toque de Categorias em “Importar planilha” abre a importação como antes", async () => {
+    const user = await goToCategoriesWithKeptDraft();
+    await user.click(screen.getByRole("tab", { name: "Categorias" }));
+    await screen.findByRole("button", { name: "Nova categoria" });
+
+    await user.click(importButton());
+    await answer("arrive");
+
+    expect(await screen.findByRole("dialog", { name: IMPORT })).toBeTruthy();
   });
 });

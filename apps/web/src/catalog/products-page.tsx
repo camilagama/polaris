@@ -16,6 +16,7 @@ import {
 import { SegmentedFilter } from "@/ui/segmented-filter";
 import { OfflineNotice } from "../app-shell/offline-notice";
 import { PageLoading } from "../app-shell/page-loading";
+import { useTabActive } from "../app-shell/screen-title";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { browserConnection } from "../lib/browser-connection";
 import { calendarDayInTimezone } from "../lib/dates";
@@ -1019,6 +1020,13 @@ function ProductsScreen({
     open: importOpen,
     openImport,
   } = useImportDialog(handleImportLoadFailed);
+  // a tab with unsent work stays drawn after the person leaves it: the import would arrive over the other tab
+  const tabActive = useTabActive();
+  useLayoutEffect(() => {
+    if (!tabActive && importLoading) {
+      closeImport();
+    }
+  }, [closeImport, importLoading, tabActive]);
   const [importOpenIn, setImportOpenIn] = useState<ImportMode>("products");
   const handleImport = useCallback(
     (mode: ImportMode) => {
