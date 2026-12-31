@@ -72,7 +72,7 @@ const LEVELS: HeatmapLevelStyles = [
 
 /**
  * The fade of one cell, shorter than the 1 600 ms of the map so the delays of the block have room to differ: with the
- * fade as long as the map every delay is 0. A constant, because the block reads it on every render.
+ * fade as long as the map every delay is 0.
  */
 const CELL_ENTRANCE: Transition = {
   ...HEATMAP_DEFAULT_ENTER_TRANSITION,
@@ -403,7 +403,7 @@ function DayTooltip({
 /**
  * The map of the Início: Bklit UI's `HeatmapChart` with its cells (on the `full` level only, a wave: each cell fades
  * in for 450 ms after a delay the block draws from a fixed seed, which for seeds this small grows with the weekday and,
- * less, with the week, so the map fills from the top left to the bottom right, within the 1 600 ms of the entrance),
+ * less, with the week, so the map fills from the top left to the bottom right in about a second, inside the 1 600 ms of the entrance),
  * a cell of a fixed size, Sunday on top, the four levels of the green ramp and our
  * marks over it. The value of a day is in a tooltip over its cell (no dimming of the other cells), and a finger reads
  * the cell nearest to it and follows it as it drags. The drawing is `aria-hidden` (the block's `svg`); the summary, the

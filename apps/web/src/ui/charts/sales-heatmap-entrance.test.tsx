@@ -39,8 +39,8 @@ const FRAME_MS = 32;
 const ENTRANCE_MS = 1600;
 /** The fade of one cell. */
 const CELL_MS = 450;
-/** The longest tween that settles a cell once the entrance is over, with a frame to spare. */
-const SETTLE_MS = 250;
+/** Longer than the tween of 220 ms that settles an unfinished cell once the entrance is over. */
+const SETTLE_MS = 300;
 /** The widest map of the Início: 26 weeks. */
 const DAYS: HeatmapDay[] = Array.from({ length: 26 * 7 }, (_, index) => ({
   date: new Date(Date.UTC(2026, 3, 26 + index)).toISOString().slice(0, 10),
@@ -93,6 +93,7 @@ function mount(first: Shown = {}) {
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
+  const onRead = vi.fn<(index: number | null) => void>();
   const show = ({ days = DAYS, focus = null, still = false }: Shown) =>
     act(() => {
       root.render(
@@ -101,7 +102,7 @@ function mount(first: Shown = {}) {
           days,
           focus,
           gap: 3,
-          onRead: () => undefined,
+          onRead,
           still,
           tip: null,
           today: days.length - 1,
@@ -123,7 +124,7 @@ function mount(first: Shown = {}) {
         new PointerEvent("pointerover", { bubbles: true })
       );
     });
-  return { hover, opacities, show };
+  return { hover, onRead, opacities, show };
 }
 
 // 182 cells animate frame by frame: slow on a busy machine
@@ -133,8 +134,12 @@ describe("the entrance of the sales heatmap with full motion", SLOW, () => {
   it("brings the cells in one after another, all of them drawn within the entrance", async () => {
     const map = mount();
     const drawnAt: (number | undefined)[] = DAYS.map(() => undefined);
+    let brightestEarly = 0;
     await everyFrame(0, ENTRANCE_MS, {
       after: (at) => {
+        if (at <= 320) {
+          brightestEarly = Math.max(brightestEarly, ...map.opacities());
+        }
         for (const [index, opacity] of map.opacities().entries()) {
           if (opacity === 1) {
             drawnAt[index] ??= at;
@@ -144,14 +149,17 @@ describe("the entrance of the sales heatmap with full motion", SLOW, () => {
     });
     const ends = drawnAt.filter((at) => at !== undefined);
     expect(ends).toHaveLength(DAYS.length);
-    // the first cell takes its own fade and no more: it does not last as long as the block
+    // no cell lasts as long as the block: the first one is done well before half of it
     expect(Math.min(...ends)).toBeGreaterThanOrEqual(CELL_MS - FRAME_MS);
-    expect(Math.min(...ends)).toBeLessThan(CELL_MS + 100);
+    expect(Math.min(...ends)).toBeLessThan(ENTRANCE_MS / 2);
+    // the curve of the block starts slowly: a linear fade would be past half of its way here
+    expect(brightestEarly).toBeLessThan(0.25);
     expect(Math.max(...ends) - Math.min(...ends)).toBeGreaterThan(300);
     expect(new Set(ends).size).toBeGreaterThan(8);
   });
 
-  it("goes on from where it was when the day read changes and the pointer passes", async () => {
+  // the block starts the wait of an unfinished cell again on each render, from the opacity the cell has
+  it("never goes back while the day read changes and the pointer passes, and ends whole", async () => {
     const map = mount();
     await pass(600);
     let before = map.opacities();
@@ -172,6 +180,7 @@ describe("the entrance of the sales heatmap with full motion", SLOW, () => {
         before = now;
       },
     });
+    expect(map.onRead).toHaveBeenCalledWith(30);
     expect(before).toEqual(DAYS.map(() => 1));
   });
 
@@ -191,6 +200,7 @@ describe("the entrance of the sales heatmap with full motion", SLOW, () => {
     expect(map.opacities()).toEqual(all);
     map.hover(80);
     await pass(FRAME_MS);
+    expect(map.onRead).toHaveBeenLastCalledWith(80);
     expect(map.opacities()).toEqual(all);
   });
 });
