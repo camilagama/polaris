@@ -16,6 +16,7 @@ import {
 import { SegmentedFilter } from "@/ui/segmented-filter";
 import { OfflineNotice } from "../app-shell/offline-notice";
 import { PageLoading } from "../app-shell/page-loading";
+import { useTabActive } from "../app-shell/screen-title";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { browserConnection } from "../lib/browser-connection";
 import { calendarDayInTimezone } from "../lib/dates";
@@ -1019,6 +1020,13 @@ function ProductsScreen({
     open: importOpen,
     openImport,
   } = useImportDialog(handleImportLoadFailed);
+  // a tab with unsent work stays drawn after the person leaves it: the import would arrive over the other tab
+  const tabActive = useTabActive();
+  useLayoutEffect(() => {
+    if (!tabActive && importLoading) {
+      closeImport();
+    }
+  }, [closeImport, importLoading, tabActive]);
   const [importOpenIn, setImportOpenIn] = useState<ImportMode>("products");
   const handleImport = useCallback(
     (mode: ImportMode) => {
@@ -1077,6 +1085,10 @@ function ProductsScreen({
       tab: ProductTab,
       fromSearch?: ProductDraft
     ) => {
+      // an import still downloading would arrive over this window; one already on screen stays
+      if (importLoading) {
+        closeImport();
+      }
       // what an earlier send said left the screen with the dialog it was said in
       unansweredRef.current = unansweredRef.current.map((mark) => ({
         ...mark,
@@ -1128,7 +1140,9 @@ function ProductsScreen({
     },
     [
       clearMessages,
+      closeImport,
       editBaseRef,
+      importLoading,
       keptEdit,
       keptNew,
       listFocus.title,
@@ -1792,7 +1806,8 @@ function ProductsScreen({
     leftListRef.current = false;
     // the address's failure goes too: shown again after a reread, it would take the focus from the question
     clearMessages();
-  }, [clearMessages]);
+    closeImport();
+  }, [clearMessages, closeImport]);
   const handleDeleted = useCallback((product: ProductReadModel) => {
     setKeptEdit((current) => unlessOf(current, product.id));
     setVariantsDraft((current) => unlessOf(current, product.id));
