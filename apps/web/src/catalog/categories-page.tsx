@@ -23,13 +23,13 @@ import { type NewestRead, overtakenResult } from "../lib/newest-read";
 import { NOTHING_CHANGED_TEXT } from "../lib/nothing-changed-text";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
+import { rpcErrorCode } from "../lib/rpc-error";
 import { useHoldSwap } from "../lib/unsent-work";
 import {
   undoIsStale,
   useDropRestoredUndo,
 } from "../lib/use-drop-restored-undo";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
-import { isSessionOver } from "../offline/runtime/session-ended";
 import {
   type CategoryAction,
   type CategoryFailure,
@@ -123,14 +123,17 @@ export function CategoriesPage() {
    */
   const focusFeedback = useFeedbackFocus(feedbackRef);
   const showSessionNotice = useShowSessionEndedNotice(feedbackRef);
-  // with the session over, the focus belongs to the shell's notice: it is what resolves the refusal
-  const focusResult = useCallback(() => {
-    if (isSessionOver()) {
-      showSessionNotice();
-    } else {
-      focusFeedback();
-    }
-  }, [focusFeedback, showSessionNotice]);
+  // refused for lack of a session, the focus belongs to the shell's notice: it is what resolves it
+  const focusResult = useCallback(
+    (refusal: unknown) => {
+      if (rpcErrorCode(refusal) === "UNAUTHORIZED") {
+        showSessionNotice();
+      } else {
+        focusFeedback();
+      }
+    },
+    [focusFeedback, showSessionNotice]
+  );
 
   const mounted = useRef<boolean>(true);
   useEffect(() => {
@@ -387,6 +390,7 @@ export function CategoriesPage() {
       if (!isUndo) {
         setNotice(null);
       }
+      let refusal: unknown;
       try {
         const result = await orpcClient.category[action]({
           id: category.id,
@@ -413,6 +417,7 @@ export function CategoriesPage() {
           refresh();
         }
       } catch (cause: unknown) {
+        refusal = cause;
         setError(
           await refusalMessage(cause, action, category.id, category.name)
         );
@@ -429,7 +434,7 @@ export function CategoriesPage() {
         listFocus.release();
         // an open dialog keeps it: the notice is drawn on the page behind
         if (!dialogOpen.current) {
-          focusResult();
+          focusResult(refusal);
         }
       }
     },

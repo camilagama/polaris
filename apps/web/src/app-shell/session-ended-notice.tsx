@@ -22,6 +22,8 @@ import { leaveSessionOver } from "../offline/runtime/session-over";
 
 const NOTICE = "[data-notice='session-ended']";
 const FIELDS = "input, textarea, select, [contenteditable='true']";
+// a form dialog may be on a step with only its buttons; a small dialog counts only while it has a field
+const FORM_WINDOW = `[aria-modal="true"][data-layout="form"], [aria-modal="true"] :is(${FIELDS})`;
 
 function bringIntoView(
   notice: HTMLElement | null,
@@ -86,7 +88,7 @@ export function SessionEndedNotice({
     const notice = noticeRef.current;
     // a field of a window is off, so without the focus, while its command runs: the window tells it. The notice is
     // behind it, and the scroll anchoring of the browser has moved the page by the height of the notice
-    if (document.querySelector(`[aria-modal="true"] :is(${FIELDS})`)) {
+    if (document.querySelector(FORM_WINDOW)) {
       window.scrollTo(window.scrollX, scrollOnArrival);
       return;
     }
