@@ -181,8 +181,13 @@ describe("the entrance of the map on a wide screen", () => {
     expect(cellsOf(host)).toHaveLength(SIX_WEEKS.length);
     expect(Math.max(...shownOf(host))).toBeLessThan(0.5);
 
-    // each square fades with its own delay, so all of them are in before the 1 600 ms of the map end
-    await passes(1100);
+    // some squares are in while others are still coming: the entrance is not cut short
+    await passes(350);
+    expect(Math.max(...shownOf(host))).toBe(1);
+    expect(Math.min(...shownOf(host))).toBeLessThan(0.5);
+
+    // a fade of 450 ms that starts within 690 ms: every square is in before the 1 600 ms of the map end
+    await passes(750);
     expect(new Set(shownOf(host))).toEqual(new Set([1]));
 
     await passes(1000);
