@@ -94,6 +94,11 @@ async function openItem(
   const item = page.getByRole("group", { exact: true, name: "Item 1" });
   await expect(item.getByText("Saldo 7")).toBeVisible();
   await expect(item.locator("[data-thumbnail]")).toHaveCount(thumbs ? 1 : 0);
+  // a second line draws the trash of the first, which takes width from the name as in a real sale
+  await page.getByRole("button", { name: "Adicionar item" }).click();
+  await expect(
+    item.getByRole("button", { name: `Remover ${NAME}` })
+  ).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   return item;
 }
@@ -171,6 +176,11 @@ for (const thumbs of [false, true]) {
       const { change, changeText, nameBox, words } = await measure(item);
       expect(words.count).toBe(NAME.split(" ").length);
       expect(words.broken).toEqual([]);
+      const trash = await item
+        .getByRole("button", { name: `Remover ${NAME}` })
+        .boundingBox();
+      expect(trash?.x ?? 0).toBeGreaterThan(nameBox.left);
+      expect(trash?.y ?? 0).toBeLessThan(changeText.top);
       expect(changeText.top).toBeGreaterThanOrEqual(nameBox.bottom);
       expect(Math.abs(changeText.left - nameBox.left)).toBeLessThanOrEqual(1);
       const support = await item.getByRole("status").boundingBox();

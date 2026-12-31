@@ -150,7 +150,12 @@ export function ItemEditor({
   return (
     <fieldset className="grid min-w-0 gap-3 border-border border-t pt-4 first-of-type:border-t-0 first-of-type:pt-0">
       <legend className="sr-only">Item {index + 1}</legend>
-      <div className="flex items-start gap-3">
+      <div
+        className={cn(
+          "flex items-start gap-3",
+          !searching && "max-[17.5rem]:gap-0"
+        )}
+      >
         <div className="grid min-w-0 flex-1 gap-1">
           {searching ? (
             <VariantSearch
@@ -246,7 +251,8 @@ interface ChosenVariantProps {
  * never the stock beside the name, where its dot could start the wrapped line. Below 17.5 rem of window "Trocar" goes
  * under the name, so no word of the name breaks: the basis of the name is the row less what comes before it (1.5 rem,
  * or 2 rem of icon and gaps plus the 32 px of the thumbnail, which does not grow with the font), and the margin of the
- * button discounts its border and side padding, so its text starts where the name starts.
+ * button discounts its border and side padding, so its text starts where the name starts. There the name also takes the
+ * gap before the trash, whose button has its own room around the icon.
  */
 function ChosenVariant({
   changeId,
