@@ -88,6 +88,7 @@ async function chart() {
   await settled(() =>
     expect(host.querySelector("[data-chart-marks]")).not.toBeNull()
   );
+  // the effects of that render, and the render they ask for, run on later turns
   await act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
   return host;
 }
@@ -150,6 +151,7 @@ describe("the line of the day read, on a desktop", () => {
   it("stays inside the plot on the day the arrows walk to", async () => {
     const host = await chart();
     focus(host);
+    await settled(() => expect(line(host)).toEqual(through(host, 2)));
 
     walk(host, 1);
 

@@ -90,6 +90,7 @@ async function chart() {
   await settled(() =>
     expect(host.querySelector("[data-chart-marks]")).not.toBeNull()
   );
+  // the effects of that render, and the render they ask for, run on later turns
   await act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
   return host;
 }
@@ -124,6 +125,7 @@ const discs = (host: HTMLElement) =>
     .filter((circle) => !circle.closest("[data-chart-marks]"))
     .map((circle) => ({
       color: circle.getAttribute("fill"),
+      opacity: Number(circle.getAttribute("fill-opacity") ?? 1),
       radius: number(circle, "r"),
       x: Math.round(number(circle, "cx")),
       y: Math.round(number(circle, "cy")),
@@ -138,8 +140,8 @@ function day(host: HTMLElement, index: number) {
 }
 
 const marking = (host: HTMLElement, index: number) => [
-  { color: SALES, radius: 13, ...day(host, index) },
-  { color: SALES, radius: 5, ...day(host, index) },
+  { color: SALES, opacity: 0.3, radius: 13, ...day(host, index) },
+  { color: SALES, opacity: 1, radius: 5, ...day(host, index) },
 ];
 
 describe("the dot of the day read, on a desktop", () => {
