@@ -256,6 +256,12 @@ export function ExpensesPage() {
       reloadCategories();
     }
   });
+  const [rulesReadFailed, setRulesReadFailed] = useState(false);
+  // the part in front says its own failed read, and its retry reads the categories too
+  const partReadFailed =
+    (view === "lancamentos" && state.error !== null) ||
+    (view === "recorrentes" && rulesReadFailed);
+  const categoriesNotice = partReadFailed ? null : categories.state.error;
   // the three notices share the one title: each hook moves the focus only for the retry button of its own notice
   const listFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
     state.error !== null
@@ -264,7 +270,7 @@ export function ExpensesPage() {
     state.nextCursor !== null
   );
   const categoriesFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
-    categories.state.error !== null
+    categoriesNotice !== null
   );
   const rulesTitle = useRef<HTMLHeadingElement | null>(null);
   const listTitle = listFocus.title;
@@ -625,9 +631,16 @@ export function ExpensesPage() {
     await refreshKeepingPages();
   }, [refreshKeepingPages, reloadCategories, totalsByCategory]);
 
+  const categoriesFailed = categories.state.error !== null;
+  const retryFailedCategories = useCallback(() => {
+    if (categoriesFailed) {
+      reloadCategories();
+    }
+  }, [categoriesFailed, reloadCategories]);
   const handleRetry = useCallback(() => {
     refresh();
-  }, [refresh]);
+    retryFailedCategories();
+  }, [refresh, retryFailedCategories]);
   const handleCategoriesRetry = useCallback(() => {
     reloadCategories();
   }, [reloadCategories]);
@@ -637,10 +650,10 @@ export function ExpensesPage() {
   return (
     <div className="grid gap-4">
       <Heading busy={busy !== null} onNew={handleNew} titleRef={handleTitle} />
-      {categories.state.error ? (
+      {categoriesNotice ? (
         <LoadError
           busy={categories.state.isLoading}
-          message={categories.state.error}
+          message={categoriesNotice}
           onBlur={categoriesFocus.onBlur}
           onFocus={categoriesFocus.onFocus}
           onRetry={handleCategoriesRetry}
@@ -731,6 +744,8 @@ export function ExpensesPage() {
             categories={categories.state.categories}
             enabled={rulesAsked}
             onChanged={handleRulesChanged}
+            onReadFailedChange={setRulesReadFailed}
+            onRetry={retryFailedCategories}
             onTypingHeld={setRuleTypingHeld}
             organizationId={organizationId}
             titleRef={rulesTitle}
