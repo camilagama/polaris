@@ -486,6 +486,7 @@ export function ExpenseCategoriesPanel({
           value={view}
         />
         <Button
+          className="ml-auto"
           data-category-new=""
           disabled={busy !== null}
           onClick={handleNew}
