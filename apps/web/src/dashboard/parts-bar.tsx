@@ -116,8 +116,10 @@ function PartPercent({ percent }: { percent: number }) {
  * A line of the legend is a wrapping row pulled left by the room of one "·", inside a box that cuts what leaves it on
  * the left: CSS cannot tell where a row wrapped, so every piece that can open a line carries that room before its
  * words, and a "·" that lands there is not seen. The room is the 6 px on each side plus the advance of "·" in Geist.
+ * Only the left side is cut: an amount wider than the line has to stay readable.
  */
 const DOT_ROOM = "[--dot-room:calc(0.75rem+0.2em)]";
+const CUT_AT_THE_LEFT = "min-w-0 [clip-path:inset(0_-100vmax_0_0)]";
 const PULLED_ROW = "-ml-(--dot-room) flex flex-wrap items-center gap-y-0.5";
 
 function Dot() {
@@ -153,7 +155,7 @@ function PartItem({
     </span>
   ) : null;
   return (
-    <li className="min-w-0 overflow-x-clip">
+    <li className={CUT_AT_THE_LEFT}>
       <div className={PULLED_ROW}>
         <span className="flex items-center gap-x-1.5 pl-(--dot-room)">
           <span
@@ -164,7 +166,7 @@ function PartItem({
         </span>
         <div className="flex min-w-0 items-center">
           <Dot />
-          <div className="min-w-0 overflow-x-clip">
+          <div className={CUT_AT_THE_LEFT}>
             <div className={PULLED_ROW}>
               <span className="flex flex-wrap items-center gap-x-1.5 pl-(--dot-room)">
                 <span className="font-medium">

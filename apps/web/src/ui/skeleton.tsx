@@ -386,10 +386,10 @@ function ImageRowSkeleton() {
  */
 function LegendFiguresSkeleton() {
   return (
-    <>
+    <span className="flex items-center gap-x-1.5">
       <Skeleton aria-hidden="true" className="h-4 w-16" />
       <Skeleton aria-hidden="true" className="h-4 w-8" />
-    </>
+    </span>
   );
 }
 
