@@ -113,6 +113,11 @@ async function setChecked(browser: Browser, label: string, checked: boolean) {
 
 /** Toca num elemento como a pessoa faria: com o teclado fechado e o elemento no centro da tela. */
 async function tap(browser: Browser, element: WebdriverIO.Element) {
+  await settleForTap(browser, element);
+  await element.click();
+}
+
+async function settleForTap(browser: Browser, element: WebdriverIO.Element) {
   await element.waitForExist({ timeout: WAIT_MS });
   // fechar o teclado antes: se ele fechar entre o apertar e o soltar, o layout se move e o toque se perde
   await browser.execute((target) => {
@@ -121,7 +126,139 @@ async function tap(browser: Browser, element: WebdriverIO.Element) {
   }, element);
   await browser.pause(1000);
   await element.waitForClickable({ timeout: WAIT_MS });
-  await element.click();
+}
+
+/**
+ * O `click` do WebDriver não é toque: no iOS é um script na página, no Android é um mouse. No iOS, `nativeWebTapStrict` o
+ * leva ao XCUITest por coordenadas, sem a busca nativa pelo valor do campo, que com "1" poderia acertar outro "1" da tela.
+ */
+async function fingerTap(browser: Browser, element: WebdriverIO.Element) {
+  if (!browser.isIOS) {
+    await browser
+      .action("pointer", { parameters: { pointerType: "touch" } })
+      .move({ origin: element })
+      .down()
+      .pause(100)
+      .up()
+      .perform();
+    return;
+  }
+  const nativeTap = (on: boolean) =>
+    browser.updateSettings({ nativeWebTap: on, nativeWebTapStrict: on });
+  await nativeTap(true);
+  try {
+    await element.click();
+  } finally {
+    await nativeTap(false);
+  }
+}
+
+const POINTERS = "__gate5Pointers";
+
+const fieldValue = (browser: Browser, field: WebdriverIO.Element) =>
+  browser.execute(
+    (target) => (target as unknown as HTMLInputElement).value,
+    field
+  );
+
+async function expectQuantity(
+  browser: Browser,
+  field: WebdriverIO.Element,
+  expected: string,
+  when: string
+) {
+  let read = "";
+  await browser
+    .waitUntil(
+      async () => {
+        read = await fieldValue(browser, field);
+        return read === expected;
+      },
+      { timeout: 5000 }
+    )
+    .catch((error: unknown) => {
+      throw new Error(
+        `${when}, a quantidade devia ser "${expected}" e o valor lido foi "${read}"`,
+        { cause: error }
+      );
+    });
+}
+
+const watchPointers = (browser: Browser, field: WebdriverIO.Element) =>
+  browser.execute(
+    (target, name) => {
+      const seen: string[] = [];
+      (window as unknown as Record<string, string[]>)[name] = seen;
+      (target as unknown as HTMLElement).addEventListener(
+        "pointerdown",
+        (event) => {
+          seen.push(event.isTrusted ? event.pointerType : "script");
+        }
+      );
+    },
+    field,
+    POINTERS
+  );
+
+/** Toque que erra o campo ou é simulado não prova nada. */
+async function touchField(
+  browser: Browser,
+  field: WebdriverIO.Element,
+  touches: number
+) {
+  await fingerTap(browser, field);
+  const wanted = JSON.stringify(Array.from({ length: touches }, () => "touch"));
+  let seen = "[]";
+  await browser
+    .waitUntil(
+      async () => {
+        seen = await browser.execute(
+          (name) =>
+            JSON.stringify(
+              (window as unknown as Record<string, string[]>)[name]
+            ),
+          POINTERS
+        );
+        return seen === wanted;
+      },
+      { timeout: 5000 }
+    )
+    .catch(async (error: unknown) => {
+      throw new Error(
+        `o campo não recebeu um toque de dedo: chegou ${seen} (valor lido "${await fieldValue(browser, field)}")`,
+        { cause: error }
+      );
+    });
+}
+
+/**
+ * Tocar na quantidade que abre em "1" e digitar "2" tem de trocar o número, e o segundo toque não muda o valor. Digita
+ * por `keys`: `setValue` e `addValue` limpam o campo ou movem o cursor, e a prova seria falsa.
+ */
+export async function replaceByTouchAndKey(
+  browser: Browser,
+  field: WebdriverIO.Element
+) {
+  await settleForTap(browser, field);
+  await expectQuantity(browser, field, "1", "antes do toque");
+  await watchPointers(browser, field);
+  await touchField(browser, field, 1);
+  await browser
+    .waitUntil(() => field.isFocused(), { timeout: 5000 })
+    .catch(async (error: unknown) => {
+      throw new Error(
+        `o toque não deu o foco à quantidade (valor lido "${await fieldValue(browser, field)}")`,
+        { cause: error }
+      );
+    });
+  await browser.keys("2");
+  await expectQuantity(browser, field, "2", 'depois de tocar e digitar "2"');
+  // sem a pausa, os dois toques seriam um toque duplo
+  await browser.pause(1000);
+  await touchField(browser, field, 2);
+  // o valor já é "2": sem a pausa, a leitura chegaria antes do efeito do toque
+  await browser.pause(1000);
+  await expectQuantity(browser, field, "2", "depois do segundo toque");
 }
 
 const click = async (browser: Browser, selector: string) =>
@@ -517,7 +654,9 @@ async function saleFlow(
       await searchShirt(browser);
       // a variante é uma opção da lista que abre sob a busca
       await clickButtonContaining(browser, shirt, '[role="option"]');
-      await (await control(browser, "Quantidade")).setValue("2");
+      const quantity = await control(browser, "Quantidade");
+      await replaceByTouchAndKey(browser, quantity);
+      await quantity.setValue("2");
       await chooseMethod(browser, "pix");
       await chooseFromSelect(browser, "#sale-profile", "Não informar");
     }
