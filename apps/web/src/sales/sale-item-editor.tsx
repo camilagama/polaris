@@ -241,7 +241,13 @@ interface ChosenVariantProps {
   stockState: StockView | null;
 }
 
-/** "✓ Camiseta · Preta   Trocar": the chosen variant in one line; under it, the stock and the cost on one line of support, never the stock beside the name, where its dot could start the wrapped line. */
+/**
+ * "✓ Camiseta · Preta   Trocar": the chosen variant in one line; under it, the stock and the cost on one line of support,
+ * never the stock beside the name, where its dot could start the wrapped line. Below 17.5 rem of window "Trocar" goes
+ * under the name, so no word of the name breaks: the basis of the name is the row less what comes before it (1.5 rem,
+ * or 2 rem of icon and gaps plus the 32 px of the thumbnail, which does not grow with the font), and the margin of the
+ * button discounts its border and side padding, so its text starts where the name starts.
+ */
 function ChosenVariant({
   changeId,
   cover,
@@ -255,7 +261,10 @@ function ChosenVariant({
   return (
     <div className="grid gap-0.5">
       <div
-        className={cn("flex gap-2", thumbs ? "items-center" : "items-start")}
+        className={cn(
+          "flex gap-2 max-[17.5rem]:flex-wrap",
+          thumbs ? "items-center" : "items-start"
+        )}
       >
         {thumbs ? (
           <ProductThumbnail assetId={cover} name={item.label} size={32} />
@@ -267,11 +276,23 @@ function ChosenVariant({
             thumbs ? "" : "mt-0.5"
           )}
         />
-        <p className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+        <p
+          className={cn(
+            "min-w-0 flex-1 [overflow-wrap:anywhere]",
+            thumbs
+              ? "max-[17.5rem]:basis-[calc(100%-2rem-32px)]"
+              : "max-[17.5rem]:basis-[calc(100%-1.5rem)]"
+          )}
+        >
           <span className="font-medium">{item.label}</span>
         </p>
         <Button
-          className="shrink-0 text-support"
+          className={cn(
+            "shrink-0 text-support",
+            thumbs
+              ? "max-[17.5rem]:ms-[calc(1.375rem+31px)]"
+              : "max-[17.5rem]:ms-[calc(0.875rem-1px)]"
+          )}
           id={changeId}
           onClick={onChange}
           size="sm"
@@ -286,7 +307,7 @@ function ChosenVariant({
           className={cn(
             SUPPORT_CLASS,
             "[overflow-wrap:anywhere]",
-            thumbs ? "pl-16" : "pl-6"
+            thumbs ? "pl-16 max-[17.5rem]:pl-[calc(2rem+32px)]" : "pl-6"
           )}
         >
           {stockState ? (
