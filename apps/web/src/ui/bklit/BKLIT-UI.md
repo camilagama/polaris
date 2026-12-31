@@ -40,3 +40,5 @@ O resto (animação de revelação, `yDomainTween`, morph do caminho, `ChartTool
 16. **Eixo Y na mesma família do eixo X**: `y-axis.tsx` escrevia os rótulos em `font-mono`; passa a `font-sans` com `tabular-nums`, como o eixo X, para o gráfico ter um tratamento só nos eixos.
 
 17. **Posição esquecida ao tirar o dedo**: o `use-chart-interaction.ts` guarda a última posição lida para repor a caixa quando os dados ou a largura mudam, e só a esquecia quando o mouse saía; a caixa voltava sozinha depois do toque. `handleTouchEnd` (tirar o dedo e `touchcancel`) e `handleMouseDown` passam a esquecê-la. O segundo é por causa do toque curto: depois do `touchend` o navegador ainda envia `mousemove`, `mousedown` e `mouseup`, e o `mousemove` guardaria a posição de novo. Com o mouse, a caixa que o clique fecha só volta quando o ponteiro se mexe.
+
+18. **Pausa do pulso cancelada**: o `area.tsx` armava a pausa entre duas passagens do pulso de carregamento sem guardar o temporizador, que disparava depois de o gráfico sair da tela. Guarda o temporizador e o cancela ao desmontar e quando o modo do pulso muda; a pausa e a repetição são as mesmas.
