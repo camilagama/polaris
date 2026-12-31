@@ -6,6 +6,7 @@ import {
   type MouseEvent,
   type RefObject,
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -39,6 +40,11 @@ import {
   useNearLimit,
 } from "../subscription/limit-help";
 import { isLimitReached } from "../subscription/limit-help-model";
+import {
+  type ProductsTitle,
+  type ProductsTitleAction,
+  ProductsTitleContext,
+} from "./products-title";
 import {
   createProduct,
   keepLocalRow,
@@ -755,6 +761,45 @@ function useRowKeptWhileSending(
   return last.current?.id === productId ? last.current : undefined;
 }
 
+/** The two buttons of the title: above the tabs when the page is one of them, on the page's own title line when alone. */
+function useTitleButtons() {
+  const title = useContext(ProductsTitleContext);
+  const [askedByTitle] = useState(() => title?.isWaiting() ?? false);
+  const ownNewButtonRef = useRef<HTMLButtonElement>(null);
+  const ownImportButtonRef = useRef<HTMLButtonElement>(null);
+  return {
+    askedByTitle,
+    importButtonRef: title?.importButtonRef ?? ownImportButtonRef,
+    newButtonRef: title?.newButtonRef ?? ownNewButtonRef,
+    title,
+  };
+}
+
+/**
+ * Inside the tabs: does what the buttons above them ask, and tells them the list on screen (Arquivados has no button) and
+ * the import on its way.
+ */
+function useTitleActions(
+  title: ProductsTitle | null,
+  onAction: (action: ProductsTitleAction) => void,
+  loadingImport: boolean,
+  status: ProductListStatus
+): void {
+  const latest = useRef(onAction);
+  latest.current = onAction;
+  useEffect(() => title?.connect((action) => latest.current(action)), [title]);
+  // before the paint: the buttons and the list change together
+  useLayoutEffect(
+    () => title?.report({ loadingImport, status }),
+    [loadingImport, status, title]
+  );
+  // out of the screen it shows no list: when it is drawn again it says which one it opened on
+  useLayoutEffect(
+    () => () => title?.report({ loadingImport: false, status: "active" }),
+    [title]
+  );
+}
+
 /** Already in "Arquivados" the second line has no link to it. */
 const FREEABLE_LINE: Record<
   ProductListStatus,
@@ -913,8 +958,8 @@ function ProductsScreen({
   // the names of the product the open form creates: born with the first try, kept for its retries, dropped with the form
   const newProductNames = useRef<NewProductIds | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
-  const newButtonRef = useRef<HTMLButtonElement>(null);
-  const importButtonRef = useRef<HTMLButtonElement>(null);
+  const { askedByTitle, importButtonRef, newButtonRef, title } =
+    useTitleButtons();
   const feedbackRef = useRef<HTMLDivElement>(null);
   const noticeRef = useRef<string | null>(null);
   noticeRef.current = notice;
@@ -996,7 +1041,7 @@ function ProductsScreen({
   // after "Ver os produtos" the focus goes to the notice of what entered, not back to the button
   const importFinalFocus = useCallback(
     () => (noticeRef.current ? false : (importButtonRef.current ?? true)),
-    []
+    [importButtonRef]
   );
   const handleShowImported = useCallback(
     (entered: number) => {
@@ -1081,7 +1126,14 @@ function ProductsScreen({
       noticeKeptRef.current = null;
       setDialogOpen(true);
     },
-    [clearMessages, editBaseRef, keptEdit, keptNew, listFocus.title]
+    [
+      clearMessages,
+      editBaseRef,
+      keptEdit,
+      keptNew,
+      listFocus.title,
+      newButtonRef,
+    ]
   );
 
   const handleDraftChange = useCallback(
@@ -1295,28 +1347,33 @@ function ProductsScreen({
   }, [dialogOpen, dialogProductId, draft, start]);
 
   // `?produto=`, `?novo=1` and `?arquivados=1`: the dialog the address names opens, on the variants of the product or for a new one
-  const { retry: retryLink } = useProductsLink(workspace, organizationId, {
-    onArchived: archivedOfAddress(listStart.restored, handleViewArchived),
-    onImport: handleImport,
-    onNew: () => openDialog(null, "dados"),
-    onNotice: (message) => {
-      setLinkFailure(null);
-      setError(message);
-      focusFeedback();
+  const { retry: retryLink } = useProductsLink(
+    workspace,
+    organizationId,
+    {
+      onArchived: archivedOfAddress(listStart.restored, handleViewArchived),
+      onImport: handleImport,
+      onNew: () => openDialog(null, "dados"),
+      onNotice: (message) => {
+        setLinkFailure(null);
+        setError(message);
+        focusFeedback();
+      },
+      onProduct: (product, variantId) => {
+        // nothing takes a form away while its send is on the way: what it answers belongs to that form
+        if (isSaving || isOfTheListLeftBehind(listStart, product)) {
+          return;
+        }
+        // the address can answer over a new product's form already filled
+        keepTypedNew();
+        setStatus(product.status === "archived" ? "archived" : "active");
+        openDialog(product, "variantes");
+        setFocusVariantId(variantId);
+      },
+      onReadFailed: setLinkFailure,
     },
-    onProduct: (product, variantId) => {
-      // nothing takes a form away while its send is on the way: what it answers belongs to that form
-      if (isSaving || isOfTheListLeftBehind(listStart, product)) {
-        return;
-      }
-      // the address can answer over a new product's form already filled
-      keepTypedNew();
-      setStatus(product.status === "archived" ? "archived" : "active");
-      openDialog(product, "variantes");
-      setFocusVariantId(variantId);
-    },
-    onReadFailed: setLinkFailure,
-  });
+    askedByTitle
+  );
   const handleRetryLink = useCallback(() => {
     setLinkFailure(null);
     retryLink();
@@ -1328,6 +1385,21 @@ function ProductsScreen({
   }, [handleRetryLink, refresh]);
 
   const handleNew = useCallback(() => openDialog(null, "dados"), [openDialog]);
+  useTitleActions(
+    title,
+    (action) => {
+      if (status !== "active") {
+        handleStatus("active");
+      }
+      if (action === "new") {
+        handleNew();
+      } else {
+        handleHeaderImport();
+      }
+    },
+    importLoading,
+    status
+  );
   const handleNewFromSearch = useCallback(
     () => openDialog(null, "dados", draftFromSearch(query)),
     [openDialog, query]

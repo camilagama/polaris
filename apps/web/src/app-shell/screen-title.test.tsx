@@ -305,22 +305,6 @@ describe("TitleLine decide sozinho se o título é só para o leitor de tela", (
     expect(screenOf(html).lineClasses).not.toContain("contents");
   });
 
-  it("tela que pode ter ação, sem ação agora: sem caixa no toque e com a altura do botão a partir de 760 px", () => {
-    const html = renderToStaticMarkup(
-      <TabPanelScope>
-        <TitleLine canHaveAction tabNamesIt>
-          <ScreenTitle>Produtos</ScreenTitle>
-        </TitleLine>
-      </TabPanelScope>
-    );
-    const { drawn, lineClasses: classes } = screenOf(html);
-    expect(drawn).toBe(false);
-    expect(classes).toContain("contents");
-    expect(classes).not.toContain("grid");
-    expect(classes).toContain("min-[47.5rem]:flex");
-    expect(classes).toContain("min-[47.5rem]:min-h-ctl-md");
-  });
-
   it("o ScreenTitle não aceita a flag: ela só existe no TitleLine", () => {
     const html = renderToStaticMarkup(
       <TabPanelScope>
