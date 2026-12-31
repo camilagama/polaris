@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { allElements, byTag, FakeElement, visibleText } from "../test-dom";
 import { json, mount, OWNER, screenContext } from "../test-page";
@@ -14,6 +15,12 @@ import type {
 
 const ID = "0199a0a0-0000-7000-8000-00000000f00d";
 const STORE = "0199a0a0-0000-7000-8000-0000000000a1";
+
+const sheet = readFileSync(new URL("../admin.css", import.meta.url), "utf8");
+const SUBJECT_FROM_A_WIDE_CARD =
+  /@container \(min-width: 44rem\) \{\s*\.grid\.incidents code\.subject \{\s*overflow-wrap: break-word;\s*\}\s*\}/;
+const SUBJECT_IN_A_TIGHT_TABLE =
+  /@container \(width > 40rem\) and \(width < 44rem\) \{\s*\.grid\.incidents code\.subject \{\s*line-break: anywhere;\s*\}\s*\}/;
 
 const incident = (subject: string): OperationalIncidentSummary => ({
   cause: "retries_exhausted",
@@ -126,6 +133,12 @@ describe("the subject in the list of falhas de envio", () => {
       expect(classesOf(code)).toContain("subject");
     }
   );
+
+  it("asks for whole words only from a card of 44 rem", () => {
+    expect(sheet).toMatch(SUBJECT_FROM_A_WIDE_CARD);
+    expect(sheet).toMatch(SUBJECT_IN_A_TIGHT_TABLE);
+    expect(sheet.split(".grid.incidents code.subject")).toHaveLength(3);
+  });
 
   it("keeps the cut at 80 characters", async () => {
     const { root } = await list(`billing.${"a".repeat(100)}`);

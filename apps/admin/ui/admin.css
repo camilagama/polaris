@@ -1808,8 +1808,15 @@
     max-width: 100%;
     content: "";
   }
-  .grid.incidents code.subject {
-    overflow-wrap: break-word;
+  @container (width > 40rem) and (width < 44rem) {
+    .grid.incidents code.subject {
+      line-break: anywhere;
+    }
+  }
+  @container (min-width: 44rem) {
+    .grid.incidents code.subject {
+      overflow-wrap: break-word;
+    }
   }
   .access-form {
     max-width: 28rem;
