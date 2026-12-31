@@ -372,6 +372,7 @@ function extractExpectations(suiteSource: string): Expectation[] {
  * digitados, nome de captura, valor esperado de um contador): a guarda não os confere e não os confunde com os outros.
  */
 const DATA_ARGUMENTS: Record<string, number[]> = {
+  expectQuantity: [2, 3],
   openCompetence: [1],
   openScreensLab: [2],
   registerCustomer: [1, 2],

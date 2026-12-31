@@ -302,6 +302,7 @@ for (const { font, width } of WIDE) {
 // inside the list's frame: the skeleton of a page still loading its code has the same rows, before the list is asked
 const SKELETON_ROW = '[data-list-block] [data-slot="row-skeleton"]';
 const SKELETON_CIRCLE = `${SKELETON_ROW} > .rounded-full`;
+const SKELETON_PHOTO = `${SKELETON_ROW} > .rounded-md`;
 
 /** Where the text of the first skeleton row starts. */
 function skeletonTextX(page: Page) {
@@ -348,6 +349,6 @@ reflowTest(
       thumbs: true,
       width: 320,
     });
-    await expect(page.locator(SKELETON_CIRCLE).first()).toBeVisible();
+    await expect(page.locator(SKELETON_PHOTO).first()).toBeVisible();
   }
 );
