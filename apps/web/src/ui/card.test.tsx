@@ -1,22 +1,18 @@
 // @vitest-environment happy-dom
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { CardFrame, CardFrameHeader } from "./card";
 
 function draw(hidden: boolean) {
-  document.body.innerHTML = renderToStaticMarkup(
+  const html = renderToStaticMarkup(
     <CardFrame>
       <CardFrameHeader {...(hidden ? { "aria-hidden": true } : {})}>
         <h2>Vendas × custos por dia</h2>
       </CardFrameHeader>
     </CardFrame>
   );
-  return document.querySelector("h2");
+  return new DOMParser().parseFromString(html, "text/html").querySelector("h2");
 }
-
-beforeEach(() => {
-  document.body.innerHTML = "";
-});
 
 describe("CardFrameHeader", () => {
   it("escondido do leitor de tela por quem chama, o título da moldura não é anunciado", () => {
