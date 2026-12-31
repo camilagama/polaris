@@ -155,7 +155,8 @@ function keptRow(
   asked: StockFilters,
   read: StockFilters | null
 ) {
-  const held = open?.held;
+  // the panel above the list is never drawn as a row, whatever it holds
+  const held = open?.standalone ? undefined : open?.held;
   if (held === undefined) {
     return { gone: false, kept: null };
   }
@@ -410,8 +411,14 @@ function StockSearchBar({
   );
 }
 
-function offersNewProduct(view: StockListView): boolean {
-  return view.kind === "empty" && view.newProductHref !== undefined;
+/** Following the link would take away what the open panel holds. */
+function offeredNewProductHref(
+  view: StockListView,
+  open: OpenCommand | null
+): string | undefined {
+  return view.kind === "empty" && !open?.held.busy
+    ? view.newProductHref
+    : undefined;
 }
 
 /** What the way out under a search or filter with no result needs from the screen. */
@@ -421,6 +428,8 @@ interface NoResultHandlers {
     ReturnType<typeof useFocusTitleWhenGone>,
     "onBlur" | "onFocus"
   >;
+  /** `undefined` when the link is not offered. */
+  newProductHref: string | undefined;
   onClearFilters: () => void;
 }
 
@@ -466,7 +475,7 @@ const STOCK_ROW_CONTROL = "a[href], button:not(:disabled)";
 /** The one way out under the sentence of a search or filter with no result: take the filters out, or register the product. */
 function noResultAction(
   view: Extract<StockListView, { kind: "empty" }>,
-  { newProductFocus, onClearFilters }: NoResultHandlers
+  { newProductFocus, newProductHref, onClearFilters }: NoResultHandlers
 ) {
   if (view.clearFilters) {
     return (
@@ -475,9 +484,9 @@ function noResultAction(
       </Button>
     );
   }
-  return view.newProductHref ? (
+  return newProductHref ? (
     <NewProductLink
-      href={view.newProductHref}
+      href={newProductHref}
       onBlur={newProductFocus.onBlur}
       onFocus={newProductFocus.onFocus}
     />
@@ -839,8 +848,9 @@ function InventoryScreen({ opening, rememberOnLink }: InventoryScreenProps) {
       focus.title
     ),
   };
+  const newProductHref = offeredNewProductHref(view, open);
   const newProductFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
-    offersNewProduct(view),
+    newProductHref !== undefined,
     focus.title
   );
   // clearing the filters of a store with no active variant takes "Filtrar" away with the whole bar
@@ -952,6 +962,7 @@ function InventoryScreen({ opening, rememberOnLink }: InventoryScreenProps) {
 
   const noResultHandlers: NoResultHandlers = {
     newProductFocus,
+    newProductHref,
     onClearFilters: handleClearFilters,
   };
   const loadMoreButton = (
@@ -1033,6 +1044,7 @@ function InventoryScreen({ opening, rememberOnLink }: InventoryScreenProps) {
             key={`${open.target.variantId}-${open.action}`}
             local={offlineWorkspace ?? undefined}
             onBalance={applyBalance}
+            onBusyChange={handleBusyChange}
             onClose={handleClose}
             onInformCost={handleInformCost}
             onReloadList={reload}
