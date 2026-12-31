@@ -385,8 +385,8 @@ function ImageRowSkeleton() {
 
 /**
  * The ghost of the pair a legend item ends with, the value and the share (two bars of 16 px, 64 and 32 px wide), for
- * the item whose dot and name are real. It stands in the item's own line, so the item wraps as the real one does;
- * the bars are `aria-hidden`, the list that holds the item names the wait once.
+ * the item whose dot and name are real. It stands in the item's own line, so at the default letter size the item is as
+ * tall as the real one; the bars are `aria-hidden`, the list that holds the item names the wait once.
  */
 function LegendFiguresSkeleton() {
   return (
