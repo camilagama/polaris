@@ -5,8 +5,8 @@ import {
   DeltaChip,
   HeroPercent,
   HeroValue,
-  KPI_STRIP,
   type KpiDelta,
+  KPI_STRIP,
   KpiTile,
   KpiTileSkeleton,
 } from "./kpi-card";

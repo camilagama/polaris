@@ -18,7 +18,10 @@ const TODAY = new Date(NOON).toISOString().slice(0, 10);
 
 const WIDTHS = [360, 1280] as const;
 
-/** Today and the three Fridays of the month before it sell `cents` each; the same days of the previous month, 40.000 in all. */
+/**
+ * Today and the three Fridays before it sell `cents` each. The fourth Friday back keeps 10.000 (the mean "Vendas hoje"
+ * compares with), and days 1 to 23 of the previous month add up to 40.000, what this month has with `cents` at 10.000.
+ */
 const fridays = (cents: number) =>
   new FakeServer({
     ...SOLD,

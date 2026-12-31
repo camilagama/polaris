@@ -12,19 +12,19 @@ import {
 import { formatBrlAmount } from "@/lib/format";
 import { MASKED_SPOKEN, maskMoney, useHiddenValues } from "@/lib/hidden-values";
 import { cn } from "@/lib/utils";
+import { SUPPORT_CLASS } from "./title-class";
 import { AnimatedFigure } from "./animated-figure";
 import { Card } from "./card";
 import { decimalCommaPullEm, TightDecimal } from "./figure";
 import { HelpTip } from "./help-tip";
 import { MoneyText } from "./hidden-values";
 import {
-  Money,
   maskedAmountWidthEm,
+  Money,
   monoWidthEm,
   splitAmountWidthEm,
 } from "./money";
 import { Skeleton } from "./skeleton";
-import { SUPPORT_CLASS } from "./title-class";
 
 /** From 1280 px the strip is one card: no gap, a 1 px line between the cells, the corners clipping the sparklines. */
 const STRIP_CARD =

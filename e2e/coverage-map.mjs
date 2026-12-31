@@ -956,7 +956,6 @@ export const SPEC_SCREENS = {
     "inventory",
   ],
   "apps/web/e2e/carregando-so-leitor.e2e.ts": ["home", "customers", "expenses"],
-  "apps/web/e2e/catalogo-publico-largura.e2e.ts": ["home", "settings"],
   "apps/web/e2e/cliente-da-venda-busca.e2e.ts": [
     "home",
     "inventory",
@@ -972,7 +971,9 @@ export const SPEC_SCREENS = {
     "inventory",
     "sale-detail",
   ],
+  "apps/web/e2e/catalogo-publico-largura.e2e.ts": ["home", "settings"],
   "apps/web/e2e/clientes-erros.e2e.ts": ["customers"],
+  "apps/web/e2e/customer-import.e2e.ts": ["customers"],
   "apps/web/e2e/clientes-reflow.e2e.ts": ["inventory", "customers"],
   "apps/web/e2e/close-store.e2e.ts": ["settings", "closed-store"],
   "apps/web/e2e/closed-store-device.e2e.ts": [
@@ -984,7 +985,6 @@ export const SPEC_SCREENS = {
   "apps/web/e2e/closed-store-routing.e2e.ts": ["home", "closed-store"],
   "apps/web/e2e/closed-store-sale.e2e.ts": ["sale"],
   "apps/web/e2e/closed-store.e2e.ts": ["home", "closed-store", "sign-in"],
-  "apps/web/e2e/customer-import.e2e.ts": ["customers"],
   "apps/web/e2e/dashboard/atualizar-760-lateral.e2e.ts": ["home", "dashboard"],
   "apps/web/e2e/dashboard/cadeia-esqueleto.e2e.ts": ["home", "dashboard"],
   "apps/web/e2e/dashboard/caixa-do-grafico.e2e.ts": ["home", "dashboard"],
