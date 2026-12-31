@@ -433,6 +433,8 @@ export const PERIOD_TOTAL_TOO_LONG_NOTICE =
   "O total líquido do período vale para até 1 ano.";
 export const PERIOD_TOTAL_FAILED_NOTICE =
   "Não foi possível ler o total do período agora.";
+export const PRODUCT_TOTAL_NOTICE =
+  "O total soma a venda inteira, com os outros itens.";
 
 export interface HistoryFooterView {
   count: string;
@@ -458,6 +460,19 @@ function footerNotice(
   return periodTooLong(filters) ? PERIOD_TOTAL_TOO_LONG_NOTICE : "";
 }
 
+/** The product filter picks whole sales, so their other items are in the sum too. */
+function productTotalNotice(
+  filters: HistoryFilters,
+  offline: boolean,
+  sales: readonly SaleListEntryReadModel[]
+): string {
+  const applies =
+    !offline &&
+    filters.query.trim() !== "" &&
+    sales.some((sale) => sale.status !== "cancelled");
+  return applies ? PRODUCT_TOTAL_NOTICE : "";
+}
+
 /**
  * Never pairs "Vendas líquidas do período" with the sum of the rows, nor "Total na tela" with the server figure. The
  * total of the screen is the label and the amount only: how many sales and how many were cancelled are said once, in
@@ -469,8 +484,10 @@ export function historyFooterView(input: {
   offline: boolean;
   read: PeriodTotalRead;
   sales: readonly SaleListEntryReadModel[];
+  /** The rows on screen were read for another filter, and the read for this one has not answered. */
+  staleRows?: boolean;
 }): HistoryFooterView {
-  const { filters, listLoading, offline, read, sales } = input;
+  const { filters, listLoading, offline, read, sales, staleRows } = input;
   if (read.status === "loading" || read.status === "ready") {
     return {
       count:
@@ -486,7 +503,10 @@ export function historyFooterView(input: {
     };
   }
   const total = historyTotal(sales);
-  const notice = listLoading ? "" : footerNotice(filters, offline, read);
+  const notice = listLoading
+    ? ""
+    : footerNotice(filters, offline, read) ||
+      (staleRows ? "" : productTotalNotice(filters, offline, sales));
   return {
     count: "",
     hasHelp: false,
