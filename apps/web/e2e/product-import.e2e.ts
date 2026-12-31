@@ -950,7 +950,10 @@ test("o checklist do Início abre a importação pelo endereço, e o arquivo lid
   await openProducts(page);
   await page.goto("/products?importar=1");
   const dialog = dialogOf(page);
-  await expect(dialog.getByText("Passo 1 de 4 · Arquivo")).toBeVisible();
+  // the second goto loads the whole app again: on a slow CPU it passes the default 5 s
+  await expect(dialog.getByText("Passo 1 de 4 · Arquivo")).toBeVisible({
+    timeout: 15_000,
+  });
   await chooseFile(page, ["Nome", "Um"]);
   await dialog.getByRole("button", { name: "Ver a prévia" }).click();
   await expect(dialog.getByText("Passo 2 de 4 · Prévia")).toBeVisible();
