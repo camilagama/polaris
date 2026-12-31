@@ -163,7 +163,7 @@ function mount(address = "/inventory") {
   );
 }
 
-/** The list with a panel that holds typed work, so its row stays above a search that finds nothing. */
+/** A row stays above a search that finds nothing once its typed work is undone with the panel open. */
 async function searchNothingWithPanelOpen() {
   mount();
   await screen.findByText("Camiseta");
@@ -173,6 +173,9 @@ async function searchNothingWithPanelOpen() {
   });
   search("xicara");
   await screen.findByText(NOTHING_FOUND, undefined, SLOW);
+  fireEvent.change(screen.getByLabelText("Quantidade recebida"), {
+    target: { value: "1" },
+  });
   expect(screen.getByLabelText("Quantidade recebida")).toBeTruthy();
 }
 

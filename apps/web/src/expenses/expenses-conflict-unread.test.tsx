@@ -54,7 +54,7 @@ const EXPENSE_CUT = "A despesa mudou em outro lugar.";
 const SAVE_CUT =
   "Esta despesa mudou em outro lugar, foi anulada ou a categoria escolhida não está mais disponível.";
 const CATEGORY_CUT =
-  "Já existe uma categoria com esse nome, ou ela mudou em outro lugar.";
+  "Já existe uma categoria com esse nome, talvez em Arquivadas, ou ela mudou em outro lugar.";
 const RULE_CUT = "A despesa recorrente mudou em outro lugar.";
 
 const conflict = () =>

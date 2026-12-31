@@ -292,7 +292,7 @@ test("Categorias: nome repetido é dito dentro do diálogo e o que foi digitado 
   await dialog.getByLabel("Nome da categoria").fill("Camisetas");
   await dialog.getByRole("button", { name: "Adicionar categoria" }).click();
   await expect(dialog.getByRole("alert")).toContainText(
-    "Já existe uma categoria com esse nome nesta loja."
+    "Já existe uma categoria com esse nome nesta loja. Veja também Arquivadas e Excluídas. Nome de categoria excluída não pode ser usado de novo."
   );
   await expect(dialog.getByLabel("Nome da categoria")).toHaveValue("Camisetas");
 });
