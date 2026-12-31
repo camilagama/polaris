@@ -425,6 +425,18 @@ function useRereadAtRefundEnd(
 }
 
 /**
+ * Whether the person left the scroll where it was: it is the same, or a page that got shorter pulled it back, which
+ * leaves it at the page's new end. Anywhere else, the person scrolled and the page is not moved.
+ */
+function isScrollUntouched(left: number): boolean {
+  const end = document.documentElement.scrollHeight - window.innerHeight;
+  return (
+    window.scrollY === left ||
+    (window.scrollY < left && window.scrollY >= end - 1)
+  );
+}
+
+/**
  * The three moves that take away the control that had the focus: the Pix code made (the offer leaves, the Pix block
  * comes), the method chosen again (the button leaves, the offer comes), and the plan granted (the waiting leaves).
  * The focus moves only if it was lost, and for the grant only if it was inside the waiting before.
@@ -434,12 +446,15 @@ function useFocusAfterWaitingChange(input: {
   focusAfterChange: RefObject<string | null>;
   granted: boolean;
   pix: PixHandoff | null;
+  plan: BillingPlanView | null;
   title: RefObject<HTMLHeadingElement | null>;
   waitingShown: boolean;
 }) {
-  const { choosingAgain, focusAfterChange, granted, pix, title, waitingShown } =
-    input;
+  const { choosingAgain, focusAfterChange, granted, pix, plan } = input;
+  const { title, waitingShown } = input;
   const heldInWaiting = useFocusHeldWhileWaiting();
+  // where the move to the Pix title left the page, until the plan is read after it
+  const scrollAtPixTitle = useRef<number | null>(null);
   useEffect(() => {
     const target = focusAfterChange.current;
     focusAfterChange.current = null;
@@ -448,10 +463,24 @@ function useFocusAfterWaitingChange(input: {
     }
     heldInWaiting.current = false;
     if (focusIsLost()) {
-      focusHeading(target, { scroll: false });
+      focusHeading(target, { scroll: "if-hidden" });
+      scrollAtPixTitle.current =
+        target === PIX_TITLE_ID ? window.scrollY : null;
     }
     // the change is `pix` or `choosingAgain`; the ref only says which move it was
   }, [choosingAgain, focusAfterChange, heldInWaiting, pix]);
+  // that read changes the card above the title, and a browser with no scroll anchoring lets the title slide out
+  useEffect(() => {
+    const left = scrollAtPixTitle.current;
+    scrollAtPixTitle.current = null;
+    if (
+      left !== null &&
+      isScrollUntouched(left) &&
+      document.activeElement?.id === PIX_TITLE_ID
+    ) {
+      focusHeading(PIX_TITLE_ID, { scroll: "if-hidden" });
+    }
+  }, [plan]);
   useEffect(() => {
     if (waitingShown || !granted) {
       return;
@@ -556,6 +585,7 @@ function SubscriptionScreen({ organizationId }: { organizationId: string }) {
     granted,
     pix,
     choosingAgain,
+    plan,
     title: retryFocus.title,
     waitingShown,
   });
