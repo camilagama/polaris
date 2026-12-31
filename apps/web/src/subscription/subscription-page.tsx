@@ -14,6 +14,7 @@ import { Alert, AlertDescription } from "@/ui/alert";
 import { Button, WRAPPING_LINK_CLASS } from "@/ui/button";
 import { ResultAlert } from "@/ui/result-notice";
 import { useConnectionNoticeForm } from "../app-shell/connection-required-notice";
+import { ScreenTitle, TitleLine } from "../app-shell/screen-title";
 import { useSignedInUser } from "../app-shell/signed-in-email";
 import { canManageBilling } from "../lib/billing-access";
 import { useConnectionReturn, workerAnswers } from "../lib/browser-connection";
@@ -29,6 +30,13 @@ import { browserKeyValues } from "../offline/runtime/browser-key-values";
 import { forgetPlanRefusals } from "../offline/runtime/offline-runtime";
 import { rememberPlanNotice } from "./plan-notice";
 import {
+  awaitsRefundFact,
+  type CommandDialog,
+  type CommandOutcome,
+  PlanActions,
+  RefundRetry,
+} from "./subscription-commands";
+import {
   abandonedCheckoutText,
   type CheckoutReturn,
   checkoutRefusal,
@@ -43,13 +51,6 @@ import {
   UNCONFIRMED_RETURN_TEXT,
   waitsForProvider,
 } from "./subscription-model";
-import {
-  awaitsRefundFact,
-  type CommandDialog,
-  type CommandOutcome,
-  PlanActions,
-  RefundRetry,
-} from "./subscription-commands";
 import { type CheckoutRequest, OfferCard } from "./subscription-offer";
 import {
   focusHeading,
@@ -65,11 +66,10 @@ import {
   CardConfirming,
   type PixHandoff,
   PixWaiting,
+  useFocusHeldWhileWaiting,
   WAITING_MARK,
   WaitingLine,
-  useFocusHeldWhileWaiting,
 } from "./subscription-waiting";
-import { ScreenTitle, TitleLine } from "../app-shell/screen-title";
 
 function Title({ titleRef }: { titleRef?: Ref<HTMLHeadingElement> }) {
   const phone = useIsMobile();
@@ -434,12 +434,15 @@ function useFocusAfterWaitingChange(input: {
   focusAfterChange: RefObject<string | null>;
   granted: boolean;
   pix: PixHandoff | null;
+  plan: BillingPlanView | null;
   title: RefObject<HTMLHeadingElement | null>;
   waitingShown: boolean;
 }) {
-  const { choosingAgain, focusAfterChange, granted, pix, title, waitingShown } =
-    input;
+  const { choosingAgain, focusAfterChange, granted, pix, plan } = input;
+  const { title, waitingShown } = input;
   const heldInWaiting = useFocusHeldWhileWaiting();
+  // where the move to the Pix title left the page, until the plan is read after it
+  const scrollAtPixTitle = useRef<number | null>(null);
   useEffect(() => {
     const target = focusAfterChange.current;
     focusAfterChange.current = null;
@@ -448,10 +451,25 @@ function useFocusAfterWaitingChange(input: {
     }
     heldInWaiting.current = false;
     if (focusIsLost()) {
-      focusHeading(target, { scroll: false });
+      focusHeading(target, { scroll: "if-hidden" });
+      scrollAtPixTitle.current =
+        target === PIX_TITLE_ID ? window.scrollY : null;
     }
     // the change is `pix` or `choosingAgain`; the ref only says which move it was
   }, [choosingAgain, focusAfterChange, heldInWaiting, pix]);
+  // that read changes the card above the title, and a browser with no scroll anchoring lets the title slide out. A
+  // shorter page only pulls the scroll back: further down, it is the person who scrolled, and the page is left there
+  useEffect(() => {
+    const left = scrollAtPixTitle.current;
+    scrollAtPixTitle.current = null;
+    if (
+      left !== null &&
+      window.scrollY <= left &&
+      document.activeElement?.id === PIX_TITLE_ID
+    ) {
+      focusHeading(PIX_TITLE_ID, { scroll: "if-hidden" });
+    }
+  }, [plan]);
   useEffect(() => {
     if (waitingShown || !granted) {
       return;
@@ -552,10 +570,11 @@ function SubscriptionScreen({ organizationId }: { organizationId: string }) {
       waiting,
     });
   useFocusAfterWaitingChange({
+    choosingAgain,
     focusAfterChange,
     granted,
     pix,
-    choosingAgain,
+    plan,
     title: retryFocus.title,
     waitingShown,
   });
@@ -588,8 +607,8 @@ function SubscriptionScreen({ organizationId }: { organizationId: string }) {
           <PlanCard
             headline={planHeadline(plan, now)}
             pendingAction={<RefundRetry onDialog={setDialog} plan={plan} />}
-            refundAwaited={refundAwaited}
             plan={plan}
+            refundAwaited={refundAwaited}
           >
             <WaitingPart
               onChooseAgain={chooseAgain}
@@ -619,14 +638,14 @@ function SubscriptionScreen({ organizationId }: { organizationId: string }) {
         {showOffer && plan ? (
           <OfferCard
             now={now}
+            onEdit={clearRefusal}
+            online={online}
             onReread={reread}
             onStart={start}
-            online={online}
             organizationId={organizationId}
             payerDefaults={payerDefaults}
             pending={pending}
             plan={plan}
-            onEdit={clearRefusal}
             refusal={refusal}
           />
         ) : null}

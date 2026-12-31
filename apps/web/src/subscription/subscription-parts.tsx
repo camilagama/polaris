@@ -6,9 +6,9 @@ import { formatQuantity } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Badge } from "@/ui/badge";
-import { Button } from "@/ui/button";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { BlockSentenceSkeleton, BlockSkeleton } from "@/ui/block-skeleton";
+import { Button } from "@/ui/button";
 import { MoneyText } from "@/ui/hidden-values";
 import { Progress } from "@/ui/progress";
 import { RetryButton } from "@/ui/retry-button";
@@ -43,13 +43,29 @@ export const WRAPS_XL = "h-auto min-h-ctl-xl whitespace-normal py-1.5";
 export const PIX_TITLE_ID = "subscription-pix-title";
 
 /**
+ * Whether all of the element is in what is seen of the page: below the header of the app and above its bar of
+ * destinations, which both sit over the page (from 760 px the bar is not drawn and measures nothing).
+ */
+function isWholeInView(element: Element): boolean {
+  const { top, bottom } = element.getBoundingClientRect();
+  const header = document.querySelector("[data-app-header]");
+  const bar = document
+    .querySelector("[data-bottom-bar]")
+    ?.getBoundingClientRect();
+  return (
+    top >= (header?.getBoundingClientRect().bottom ?? 0) &&
+    bottom <= (bar && bar.height > 0 ? bar.top : window.innerHeight)
+  );
+}
+
+/**
  * Sends the focus to a heading of the screen. A heading is no stop of the keyboard: it takes the focus for this one move,
  * and gives the tabindex back when the focus leaves (one that already has a tabindex keeps it). Answers whether the
  * heading was there.
  */
 export function focusHeading(
   id: string,
-  options: { scroll: boolean }
+  options: { scroll: boolean | "if-hidden" }
 ): boolean {
   const title = document.getElementById(id);
   if (!title) {
@@ -62,10 +78,12 @@ export function focusHeading(
       once: true,
     });
   }
-  if (options.scroll) {
+  const scrolls =
+    options.scroll === "if-hidden" ? !isWholeInView(title) : options.scroll;
+  if (scrolls) {
     title.scrollIntoView({ block: "start" });
   }
-  title.focus({ preventScroll: !options.scroll });
+  title.focus({ preventScroll: !scrolls });
   return true;
 }
 
