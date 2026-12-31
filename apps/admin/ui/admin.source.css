@@ -543,8 +543,9 @@
 
   /*
    * Whole words from a card of 48 rem: not `anywhere`, so the list's column is at least as wide as the longest word of a
-   * subject, which breaks at the `<wbr>` after a dot or an underscore. Between 40 and 48 rem the name breaks anywhere,
-   * and `line-break` keeps the `<wbr>` from being preferred, which would leave a dot or an underscore alone on a line.
+   * subject, which breaks at the `<wbr>` after a dot or an underscore. In a table of 40 to 48 rem the name breaks
+   * anywhere, and `line-break` keeps the `<wbr>` from being preferred, which would leave a dot or an underscore alone on
+   * a line. The list of falhas de envio is stacked at those widths and takes this back below.
    */
   @container (width > 40rem) and (width < 48rem) {
     .grid.incidents code.subject {
@@ -817,6 +818,11 @@
       gap: 0.5rem;
       padding: 0.25rem 0;
       border-bottom: 0;
+    }
+
+    /* the value has the row to itself: the subject breaks at its `<wbr>` again */
+    .grid.incident-list code.subject {
+      line-break: auto;
     }
 
     .grid.incident-list td::before {

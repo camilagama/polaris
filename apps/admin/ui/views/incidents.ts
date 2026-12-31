@@ -19,9 +19,8 @@ import { incidentLink } from "./incident-links";
 
 const PAGE_SIZE = "25";
 
-/** After a dot, underscore or hyphen and, in a run with none of them longer than any word of an event type, every 14 characters: such a run would set the column's width and push the table out of the card. */
-const SUBJECT_BREAKS =
-  /(?<=[._-])|(?<=(?:^|[._-])(?:[^._-]{14})+)(?=[^._-])/;
+/** After a dot, underscore or hyphen, and every 14 characters inside a run that has none of them (14 is longer than any word of an event type): such a run would set the column's width and push the table out of the card. */
+const SUBJECT_BREAKS = /(?<=[._-])|(?<=(?:^|[._-])(?:[^._-]{14})+)(?=[^._-])/;
 export const NO_INCIDENTS = "Nenhuma falha de envio. Tudo foi entregue.";
 
 const HEADERS = [

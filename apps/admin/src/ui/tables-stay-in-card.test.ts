@@ -39,7 +39,13 @@ describe("the rules that keep two lists inside their card", () => {
     expect(stacked).toContain(
       ".grid.incident-list thead { position: absolute;"
     );
+    expect(stacked).toContain(
+      ".grid.incident-list th { width: 1px; max-width: 1px; padding: 0; overflow: hidden; }"
+    );
     expect(stacked).toContain(".grid.incident-list tr { display: block;");
+    expect(stacked).toContain(
+      ".grid.incident-list code.subject { line-break: auto; }"
+    );
     expect(stacked).toContain(
       ".grid.incident-list td { display: grid; grid-template-columns: 8rem minmax(0, 1fr);"
     );

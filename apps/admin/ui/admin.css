@@ -2022,6 +2022,9 @@
       padding: 0.25rem 0;
       border-bottom: 0;
     }
+    .grid.incident-list code.subject {
+      line-break: auto;
+    }
     .grid.incident-list td::before {
       content: attr(data-label);
       font-size: var(--text-xs);
