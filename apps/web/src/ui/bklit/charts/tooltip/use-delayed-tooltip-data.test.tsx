@@ -11,7 +11,7 @@ interface Day {
 const FRIDAY: Day = { title: "Sexta, 23/10" };
 const SATURDAY: Day = { title: "Sábado, 24/10" };
 
-/** The panel over the map, asked for as the rhythm map of the Início asks for it on a desktop. */
+/** The panel over the map, asked for as the rhythm map of the Início asks for it on a desktop with full motion. */
 function Panel({ day }: { day: Day | null }) {
   const shown = useDelayedTooltipData(day, 0, undefined);
   return shown ? createElement("div", { role: "tooltip" }, shown.title) : null;
@@ -80,6 +80,7 @@ describe("the panel of the day under the pointer", () => {
     point(FRIDAY);
     point(null);
     wait(50);
+    expect(read()).toBe(FRIDAY.title);
     point(SATURDAY);
     expect(read()).toBe(SATURDAY.title);
     // the 120 ms counted from leaving the first day end here
