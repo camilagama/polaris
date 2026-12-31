@@ -198,7 +198,7 @@ describe("the dialog of a new category", () => {
 
     expect(
       await within(dialog).findByText(
-        "Já existe uma categoria com esse nome nesta loja."
+        "Já existe uma categoria com esse nome nesta loja. Veja também Arquivadas e Excluídas. Nome de categoria excluída não pode ser usado de novo."
       )
     ).toBeTruthy();
     expect(
@@ -344,7 +344,7 @@ describe("renaming a category in the dialog", () => {
 
     expect(
       await within(dialog).findByText(
-        "Já existe uma categoria com esse nome nesta loja."
+        "Já existe uma categoria com esse nome nesta loja. Veja também Arquivadas e Excluídas. Nome de categoria excluída não pode ser usado de novo."
       )
     ).toBeTruthy();
     expect(
@@ -409,7 +409,7 @@ describe("renaming a category in the dialog", () => {
     await user.click(within(dialog).getByRole("button", { name: SAVE_BUTTON }));
 
     await within(dialog).findByText(
-      "Já existe uma categoria com esse nome nesta loja."
+      "Já existe uma categoria com esse nome nesta loja. Veja também Arquivadas e Excluídas. Nome de categoria excluída não pode ser usado de novo."
     );
     await waitFor(() => expect(document.activeElement).toBe(field));
   });
@@ -703,7 +703,7 @@ describe("a category that changed in another place", () => {
 
     expect(
       await within(dialog).findByText(
-        "Já existe uma categoria com esse nome nesta loja."
+        "Já existe uma categoria com esse nome nesta loja. Veja também Arquivadas e Excluídas. Nome de categoria excluída não pode ser usado de novo."
       )
     ).toBeTruthy();
     expect(list).toHaveBeenCalledTimes(1);

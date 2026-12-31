@@ -61,10 +61,10 @@ describe("the limit of the name of a category", () => {
 describe("what the screen says when a call fails", () => {
   it("separates the name already in use from a state that changed", () => {
     expect(categoryErrorMessage(refusal("CONFLICT"), "create")).toBe(
-      "Já existe uma categoria com esse nome nesta loja."
+      "Já existe uma categoria com esse nome nesta loja. Veja também Arquivadas e Excluídas. Nome de categoria excluída não pode ser usado de novo."
     );
     expect(categoryErrorMessage(refusal("CONFLICT"), "rename")).toBe(
-      "Já existe uma categoria com esse nome nesta loja."
+      "Já existe uma categoria com esse nome nesta loja. Veja também Arquivadas e Excluídas. Nome de categoria excluída não pode ser usado de novo."
     );
     expect(categoryErrorMessage(refusal("CONFLICT"), "archive")).toBe(
       "O estado da categoria mudou. Atualize a lista e tente novamente."
@@ -198,7 +198,9 @@ describe("a category that is gone when the call arrives", () => {
         refusalWithReason("CONFLICT", "category_name_conflict"),
         "rename"
       )
-    ).toBe("Já existe uma categoria com esse nome nesta loja.");
+    ).toBe(
+      "Já existe uma categoria com esse nome nesta loja. Veja também Arquivadas e Excluídas. Nome de categoria excluída não pode ser usado de novo."
+    );
     expect(
       categoryErrorMessage(
         refusalWithReason("CONFLICT", "category_in_use"),
