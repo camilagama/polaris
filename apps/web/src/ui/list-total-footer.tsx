@@ -6,8 +6,8 @@ import { SUPPORT_CLASS } from "./title-class";
 
 interface ListTotalFooterProps {
   className?: string | undefined;
-  /** "14 vendas": what the total counts. Empty while it is unknown. */
-  count: string;
+  /** "14 vendas": what the total counts. Empty while it is unknown; absent when this foot never has a count. */
+  count?: string | undefined;
   help?: { about: string; text: string } | undefined;
   label?: string | undefined;
   /** Empty keeps the line in the DOM, so the height does not move. */
@@ -86,7 +86,8 @@ function FooterLabel({
  * column of the rows above reads straight down to it. The box has the same height with and without rows (the lines
  * keep a minimum), so a filter that empties the list does not move what comes after. Narrower than 19 rem (the width
  * the list gives the foot: a 320 px window at the default font, and wider ones as the browser font grows) the count
- * and the total stack, the total under the count and as wide as the box, instead of one cutting the other. The width
+ * and the total stack, the total under the count and as wide as the box, instead of one cutting the other; a foot with
+ * no count (`count` absent) keeps its line only side by side, and stacked the total comes right under the label. The width
  * is measured on a wrapper with no padding, so the foot with a padding on the right (under the figures of the rows)
  * and the one without it, the same list with and without rows, stack at the same width; the wrapper also makes the
  * foot take the width the list gives it, not the one its contents ask for. Wider than that, the total drops under the
@@ -121,7 +122,8 @@ export function ListTotalFooter({
             <p
               className={cn(
                 SUPPORT_CLASS,
-                "min-h-5 @max-[18.999rem]:whitespace-normal whitespace-nowrap"
+                "min-h-5 @max-[18.999rem]:whitespace-normal whitespace-nowrap",
+                count === undefined && "@max-[18.999rem]:hidden"
               )}
             >
               {count}
