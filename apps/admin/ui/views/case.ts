@@ -187,8 +187,11 @@ export function caseView(tools: ScreenTools): HTMLElement {
         continue;
       }
       hideReloads(panel);
+      // a line emptied by a later sentence says nothing
       const standing = (lines: Set<HTMLElement>) =>
-        [...lines].filter((line) => panel.contains(line));
+        [...lines].filter(
+          (line) => panel.contains(line) && line.textContent !== ""
+        );
       // the last answer can say nothing on screen: what the panel had said then stays
       const since = standing(answers);
       const said = since.length === 0 ? standing(earlier) : since;
