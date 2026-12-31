@@ -27,8 +27,8 @@ describe("peças de ui/ da revisão geral de UI, lote 1", () => {
 
   it("a linha-esqueleto tem o nome de 16 px e o apoio de 14 px, e sem pedido traz o círculo de 36 px e nenhuma barra de valor", () => {
     const row = renderToStaticMarkup(<RowSkeleton />);
-    expect(row).toContain("size-9 shrink-0 rounded-full");
-    expect(row).not.toContain("hidden");
+    expect(row).toContain("size-9 shrink-0 rounded-full max-[17.5rem]:hidden");
+    expect(row.replace("max-[17.5rem]:hidden", "")).not.toContain("hidden");
     expect(row).toContain("h-4 ");
     expect(row).toContain("h-3.5 ");
     expect(row).not.toContain("w-16");

@@ -1129,6 +1129,11 @@ export const SPEC_SCREENS = {
     "dashboard",
     "expenses",
   ],
+  "apps/web/e2e/row-initials-large-font.e2e.ts": [
+    "inventory",
+    "customers",
+    "products",
+  ],
   "apps/web/e2e/sale-columns.e2e.ts": ["home", "sale"],
   "apps/web/e2e/sale-draft-midnight.e2e.ts": ["sale"],
   "apps/web/e2e/sale-item-name-large-font.e2e.ts": ["sale"],
