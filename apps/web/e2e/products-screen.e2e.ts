@@ -13,7 +13,7 @@ import { solidPng } from "./media-fixtures";
 import { outboxCommands } from "./outbox-commands";
 import { expectSamePlaces, placesOf } from "./same-place";
 import { expectScreenTabsKeyboard, expectTabsKeyboard } from "./tabs-keyboard";
-import { serveLabWorker, WORKER_MARK } from "./worker-mark";
+import { serveHealth, serveLabWorker, WORKER_MARK } from "./worker-mark";
 
 /**
  * The products screen on the components of src/ui (v5.1, third migrated screen):
@@ -1112,6 +1112,8 @@ for (const viewport of FORM_VIEWPORTS) {
       "a largura é a do teste"
     );
     await page.setViewportSize(viewport);
+    // online all along: with no `/health` the reason under "Importar planilha" comes in the middle and moves the tabs
+    await serveHealth(page);
     let rows = [product(1, "Produto 01")];
     let release: () => void = () => undefined;
     const gate = new Promise<void>((resolve) => {
