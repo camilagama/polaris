@@ -281,7 +281,7 @@
     @apply bg-card text-foreground shadow-xs;
     @variant dark {
       /* dash: apps/web/src/ui/tabs.tsx */
-      @apply bg-secondary;
+      @apply border-input bg-secondary;
     }
   }
 }

@@ -43,7 +43,7 @@ const LIST_STYLE: Record<TabsVariant, string> = {
 
 const TRIGGER_STYLE: Record<TabsVariant, string> = {
   segmented:
-    "flex-1 rounded-md border border-transparent px-2.5 motion-full:transition-[background-color,color,box-shadow] data-active:bg-card data-active:text-foreground data-active:shadow-xs motion-full:data-active:bg-transparent! motion-full:data-active:shadow-none! dark:data-active:bg-secondary",
+    "flex-1 rounded-md border border-transparent px-2.5 motion-full:transition-[background-color,color,box-shadow] data-active:bg-card data-active:text-foreground data-active:shadow-xs motion-full:data-active:bg-transparent! motion-full:data-active:shadow-none! dark:data-active:border-input dark:data-active:bg-secondary motion-full:data-active:border-transparent!",
   line: "rounded-sm px-1.5 motion-full:transition-colors after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-foreground forced-colors:after:bg-[CanvasText] after:opacity-0 motion-full:after:transition-opacity data-active:text-foreground data-active:after:opacity-100",
 };
 
