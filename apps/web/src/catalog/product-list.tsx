@@ -315,7 +315,9 @@ function ProductRow({
       </div>
       {hasExtras ? (
         // under the text of the row, out of its button: a status and a link are their own parts
-        <div className={`grid gap-0.5 pb-2.5 ${thumbs ? "pl-13" : "pl-12"}`}>
+        <div
+          className={`grid gap-0.5 pb-2.5 ${thumbs ? "pl-13" : "pl-12 max-[17.5rem]:pl-0"}`}
+        >
           {syncState ? (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <Badge
@@ -397,13 +399,14 @@ export function ProductList({
     [products]
   );
   useThumbnailSequence(coverIds);
+  const thumbs = useMediaThumbsEnabled();
   if (isLoading) {
     return (
       <ListBlock
         className={REGISTRY_LIST_WIDTH}
         count={count}
         id={PRODUCT_LIST_TITLE_ID}
-        skeleton={<RowSkeleton />}
+        skeleton={<RowSkeleton mark={thumbs ? "photo" : "circle"} />}
         state="loading"
         title={PRODUCT_LIST_TITLE}
       />
