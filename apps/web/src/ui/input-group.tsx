@@ -2,13 +2,40 @@
 
 import { Input as InputPrimitive } from "@base-ui/react/input";
 import { cva, type VariantProps } from "class-variance-authority";
-import { type ComponentProps, type MouseEvent, useCallback } from "react";
+import {
+  type ComponentProps,
+  type FocusEvent,
+  type MouseEvent,
+  useCallback,
+  useRef,
+} from "react";
 import { cn } from "@/lib/utils";
 
 /* The Polaris text field. With touch the 44 px area comes from the group itself (touch-hit-field): a touch on the
    band above or below the field focuses the text. No role: one field (with or without the "R$" beside it) is no
    group of controls, and a nameless group would only add "group" to what the screen reader says. */
-function InputGroup({ className, onClick, ...props }: ComponentProps<"div">) {
+function InputGroup({
+  className,
+  onClick,
+  onMouseDown,
+  ...props
+}: ComponentProps<"div">) {
+  // A press on the band (or on the "R$") of the focused field would blur it, and the click would focus it anew:
+  // a new focus selects a number that the person was placing the caret in.
+  const keepFocusOnBand = useCallback(
+    (event: MouseEvent<HTMLDivElement>) => {
+      onMouseDown?.(event);
+      const group = event.currentTarget;
+      if (
+        event.target === group &&
+        group.querySelector("[data-slot=input-group-control]") ===
+          document.activeElement
+      ) {
+        event.preventDefault();
+      }
+    },
+    [onMouseDown]
+  );
   const focusOnBand = useCallback(
     (event: MouseEvent<HTMLDivElement>) => {
       onClick?.(event);
@@ -33,6 +60,7 @@ function InputGroup({ className, onClick, ...props }: ComponentProps<"div">) {
       )}
       data-slot="input-group"
       onClick={focusOnBand}
+      onMouseDown={keepFocusOnBand}
       {...props}
     />
   );
@@ -71,9 +99,90 @@ function InputGroupAddon({
   );
 }
 
+type InputHandlers = Pick<
+  ComponentProps<"input">,
+  "onBlur" | "onFocus" | "onMouseDown" | "onMouseUp"
+>;
+
+/* A filled number is replaced by typing, not appended to: the field selects its content when it receives the focus.
+   The press that gives the focus places the caret after the focus event, so a press selects on release instead, and
+   keeps a range dragged with the mouse. A press on a focused field with everything selected drops the selection
+   first: left there, a finger on it keeps it instead of placing the caret, and a mouse drags the text away instead of
+   choosing a part. A field that was still the active element when it blurred is not selected again: the window went
+   away, and coming back is no new focus. */
+function useSelectOnFocus(
+  enabled: boolean,
+  { onBlur, onFocus, onMouseDown, onMouseUp }: InputHandlers
+) {
+  const pressing = useRef<boolean>(false);
+  const windowLeft = useRef<boolean>(false);
+  return {
+    onBlur(event: FocusEvent<HTMLInputElement>) {
+      onBlur?.(event);
+      pressing.current = false;
+      windowLeft.current = document.activeElement === event.currentTarget;
+    },
+    onFocus(event: FocusEvent<HTMLInputElement>) {
+      onFocus?.(event);
+      const returning = windowLeft.current;
+      windowLeft.current = false;
+      if (enabled && !(returning || pressing.current)) {
+        event.currentTarget.select();
+      }
+    },
+    onMouseDown(event: MouseEvent<HTMLInputElement>) {
+      onMouseDown?.(event);
+      const input = event.currentTarget;
+      const focused = document.activeElement === input;
+      // another button may never release on the field (a context menu takes it): that focus selects at once
+      pressing.current = enabled && !focused && event.button === 0;
+      const { length } = input.value;
+      if (
+        enabled &&
+        focused &&
+        event.button === 0 &&
+        !event.shiftKey &&
+        input.selectionStart === 0 &&
+        input.selectionEnd === length
+      ) {
+        input.setSelectionRange(length, length);
+      }
+    },
+    onMouseUp(event: MouseEvent<HTMLInputElement>) {
+      onMouseUp?.(event);
+      const input = event.currentTarget;
+      const pressed = pressing.current;
+      pressing.current = false;
+      // select() would focus a field whose press was cancelled
+      if (
+        pressed &&
+        document.activeElement === input &&
+        input.selectionStart === input.selectionEnd
+      ) {
+        event.preventDefault();
+        input.select();
+      }
+    },
+  };
+}
+
 /* The control inside the group: no border of its own (border, focus and error belong to the group). 16 px only with
-   touch (iOS zooms in below that). */
-function InputGroupInput({ className, ...props }: ComponentProps<"input">) {
+   touch (iOS zooms in below that). A number field (`inputMode` numeric or decimal) selects its content on focus;
+   `selectOnFocus={false}` takes a long identifier, corrected digit by digit, out of that. */
+function InputGroupInput({
+  className,
+  onBlur,
+  onFocus,
+  onMouseDown,
+  onMouseUp,
+  selectOnFocus = true,
+  ...props
+}: ComponentProps<"input"> & { selectOnFocus?: boolean | undefined }) {
+  const handlers = useSelectOnFocus(
+    selectOnFocus &&
+      (props.inputMode === "numeric" || props.inputMode === "decimal"),
+    { onBlur, onFocus, onMouseDown, onMouseUp }
+  );
   return (
     <InputPrimitive
       className={cn(
@@ -82,6 +191,7 @@ function InputGroupInput({ className, ...props }: ComponentProps<"input">) {
       )}
       data-slot="input-group-control"
       {...props}
+      {...handlers}
     />
   );
 }

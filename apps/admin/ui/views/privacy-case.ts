@@ -268,7 +268,7 @@ export function privacyCaseView(tools: ScreenTools): HTMLElement {
     const path = storePath(item.organizationId);
     const link =
       can("organization:diagnose") && path !== null
-        ? dom.el("a", { href: path }, "Ver loja")
+        ? dom.el("a", { class: "store-link", href: path }, "Ver loja")
         : null;
     const closed = closedText(detail);
     headerDue = closed === null ? dueView(dom, privacy, now()) : null;

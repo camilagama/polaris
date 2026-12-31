@@ -28,7 +28,7 @@ import type {
 import { isUuid } from "../uuid";
 
 const PAGE_SIZE = "25";
-const BETWEEN_WORDS = /(?<=[._-])/;
+export const BETWEEN_WORDS = /(?<=[._-])/;
 const REFERENCE_SHOWN = 200;
 
 export const FOREVER_TEXT =
