@@ -1735,10 +1735,7 @@
   }
   @media (min-width: 47.5rem) {
     .grid td > .store {
-      min-width: clamp(0px, 100cqw - 30rem, 12rem);
-    }
-    .grid:has(td[data-label="Quem pede"]) td > .store {
-      min-width: clamp(0px, 100cqw - 38.5rem, 12rem);
+      min-width: clamp(0px, 100cqw - 41rem, 12rem);
     }
   }
   .store-id {

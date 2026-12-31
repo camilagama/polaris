@@ -154,6 +154,7 @@ describe("the sentence of a closed case", () => {
         element.textContent.startsWith("Atendimento fechado em")
     );
     expect(classesOf(sentence)).toContain("hint");
+    expect(classesOf(sentence)).toContain("closing-line");
   });
 
   it("leaves Ver loja in one piece", async () => {

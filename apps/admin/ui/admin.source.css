@@ -443,17 +443,14 @@
   }
 
   /*
-   * From a tablet up, the name's column of the store lists keeps a floor of 12 rem, so a name does not stack word by
-   * word beside a column with room to spare. The floor is what the card has left after the other columns (about 30 rem,
-   * 38.5 rem in the list of data requests), so it never pushes the table out of a narrow card.
+   * From a tablet up, the name's column of the store lists has a floor of up to 12 rem, so a name does not stack word
+   * by word beside a column with room to spare. The floor is what the card has left after 41 rem for the other columns:
+   * the widest of these tables (data requests, with its longest labels) needs a little over 40 rem without the name.
+   * With less than that left, a fixed floor would push the table out of the card or squeeze the reason of a case.
    */
   @media (min-width: 47.5rem) {
     .grid td > .store {
-      min-width: clamp(0px, 100cqw - 30rem, 12rem);
-    }
-
-    .grid:has(td[data-label="Quem pede"]) td > .store {
-      min-width: clamp(0px, 100cqw - 38.5rem, 12rem);
+      min-width: clamp(0px, 100cqw - 41rem, 12rem);
     }
   }
 
