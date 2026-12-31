@@ -3,6 +3,7 @@ import SearchIcon from "lucide-react/dist/esm/icons/search";
 import ShoppingBagIcon from "lucide-react/dist/esm/icons/shopping-bag";
 import {
   type ComponentProps,
+  type FocusEvent,
   type KeyboardEvent,
   useCallback,
   useEffect,
@@ -28,6 +29,12 @@ import { Field, FieldError, FieldLabel } from "@/ui/field";
 import { MoneyText } from "@/ui/hidden-values";
 import { InputGroup, InputGroupAddon } from "@/ui/input-group";
 import { RetryButton } from "@/ui/retry-button";
+import {
+  isSearchClearPress,
+  keepSearchFocus,
+  SEARCH_CANCEL_HIDDEN_CLASS,
+  SearchClearButton,
+} from "@/ui/search-field";
 import { NAME_CLASS } from "@/ui/title-class";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
@@ -226,6 +233,7 @@ export function VariantSearch({
   const open = requested && !nothingToSell;
   const groupRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const clearRef = useRef<HTMLButtonElement>(null);
   const listActionRef = useRef<HTMLElement | null>(null);
   const setListAction = useCallback((node: HTMLElement | null) => {
     listActionRef.current = node;
@@ -250,10 +258,49 @@ export function VariantSearch({
     [onPick]
   );
   const handleOpenChange = useCallback(
-    (next: boolean, details: { reason: string }) => {
+    (
+      next: boolean,
+      details: { cancel: () => void; event: Event; reason: string }
+    ) => {
+      if (isSearchClearPress(details, clearRef.current)) {
+        details.cancel();
+        return;
+      }
       setRequested(next);
-      if (!next && onCancel && DISMISS_REASONS.has(details.reason)) {
+      // the focus going to "Limpar busca" closes the list, which floats over what follows, without leaving the search
+      const { relatedTarget } = details.event as { relatedTarget?: unknown };
+      const toClear =
+        Boolean(relatedTarget) && relatedTarget === clearRef.current;
+      if (
+        !(next || toClear) &&
+        onCancel &&
+        DISMISS_REASONS.has(details.reason)
+      ) {
         onCancel();
+      }
+    },
+    [onCancel]
+  );
+  // Asked open, Base UI says when the search is left. Closed by the focus going to "Limpar busca", only the field can.
+  const handleLeave = useCallback(
+    (event: FocusEvent<HTMLDivElement>) => {
+      const next = event.relatedTarget;
+      const windowLeft =
+        next === null && document.activeElement === event.target;
+      if (!(requested || windowLeft || event.currentTarget.contains(next))) {
+        onCancel?.();
+      }
+    },
+    [onCancel, requested]
+  );
+  const handleClear = useCallback(() => {
+    inputRef.current?.focus();
+    setText("");
+  }, []);
+  const handleClearKeyDown = useCallback(
+    (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onCancel?.();
       }
     },
     [onCancel]
@@ -313,7 +360,7 @@ export function VariantSearch({
         open={open}
         value={selected}
       >
-        <InputGroup ref={groupRef}>
+        <InputGroup onBlur={handleLeave} ref={groupRef}>
           <InputGroupAddon>
             <SearchIcon aria-hidden="true" />
           </InputGroupAddon>
@@ -323,6 +370,7 @@ export function VariantSearch({
             autoComplete="off"
             // only after "Trocar", which the person just pressed on this line
             autoFocus={autoFocus}
+            className={SEARCH_CANCEL_HIDDEN_CLASS}
             // the search is cheap to type again: it does not hold the swap of the build (pwa/swap-guard.ts)
             data-swap-ignore=""
             id={searchId}
@@ -332,6 +380,14 @@ export function VariantSearch({
             ref={inputRef}
             type="search"
           />
+          {text === "" ? null : (
+            <SearchClearButton
+              onClick={handleClear}
+              onKeyDown={handleClearKeyDown}
+              onMouseDown={keepSearchFocus}
+              ref={clearRef}
+            />
+          )}
         </InputGroup>
         <ComboboxContent
           anchor={groupRef}

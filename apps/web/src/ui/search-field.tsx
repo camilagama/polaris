@@ -5,6 +5,7 @@ import XIcon from "lucide-react/dist/esm/icons/x";
 import {
   type ChangeEvent,
   type ComponentProps,
+  type MouseEvent,
   type RefObject,
   useCallback,
   useLayoutEffect,
@@ -27,6 +28,47 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@/ui/input-group";
    only "Buscar" and the screen's `placeholder` becomes a line under the field (`aria-describedby`): cut mid-word, a hint teaches nothing. */
 const NARROW_FIELD_REM = 14;
 const NARROW_PLACEHOLDER = "Buscar";
+
+/* One "X" in every search, ours: the native cancel mark of `type="search"` is hidden and `SearchClearButton` takes its
+   place, in the `SearchField` and in the search `Combobox` of a screen. */
+const SEARCH_CANCEL_HIDDEN_CLASS =
+  "[&::-webkit-search-cancel-button]:hidden [&::-webkit-search-cancel-button]:appearance-none";
+
+function SearchClearButton(
+  props: Pick<
+    ComponentProps<typeof Button>,
+    "disabled" | "onClick" | "onKeyDown" | "onMouseDown" | "ref"
+  >
+) {
+  return (
+    <Button
+      {...props}
+      aria-label="Limpar busca"
+      className="mr-1"
+      size="icon-sm"
+      type="button"
+      variant="ghost"
+    >
+      <XIcon aria-hidden="true" />
+    </Button>
+  );
+}
+
+/* For a `Combobox`, whose list closes, and whose search is left, on anything outside the input: the button is part of
+   the field. `keepSearchFocus` (on mouse down) leaves the focus where it is under a pointer or a finger, and
+   `isSearchClearPress` says that a request to close the list came from a press on the button. */
+const keepSearchFocus = (event: MouseEvent) => event.preventDefault();
+
+function isSearchClearPress(
+  { event, reason }: { event: Event; reason: string },
+  button: HTMLButtonElement | null
+) {
+  return (
+    reason === "outside-press" &&
+    button !== null &&
+    button.contains(event.target as Node)
+  );
+}
 
 interface SearchFieldProps
   extends Omit<
@@ -115,7 +157,7 @@ function SearchField({
           {...props}
           aria-describedby={describedBy}
           aria-label={label}
-          className="[&::-webkit-search-cancel-button]:hidden [&::-webkit-search-cancel-button]:appearance-none"
+          className={SEARCH_CANCEL_HIDDEN_CLASS}
           // a search is cheap to type again: it does not hold the swap of the build (pwa/swap-guard.ts)
           data-swap-ignore=""
           enterKeyHint="search"
@@ -125,18 +167,7 @@ function SearchField({
           type="search"
           value={value}
         />
-        {value === "" ? null : (
-          <Button
-            aria-label="Limpar busca"
-            className="mr-1"
-            onClick={handleClear}
-            size="icon-sm"
-            type="button"
-            variant="ghost"
-          >
-            <XIcon aria-hidden="true" />
-          </Button>
-        )}
+        {value === "" ? null : <SearchClearButton onClick={handleClear} />}
       </InputGroup>
       {hinted ? (
         <p className={cn(SUPPORT_CLASS, hintClassName)} id={hintId}>
@@ -147,4 +178,10 @@ function SearchField({
   );
 }
 
-export { SearchField };
+export {
+  isSearchClearPress,
+  keepSearchFocus,
+  SEARCH_CANCEL_HIDDEN_CLASS,
+  SearchClearButton,
+  SearchField,
+};

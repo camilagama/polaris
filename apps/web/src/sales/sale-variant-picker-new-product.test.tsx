@@ -161,9 +161,13 @@ describe.each(SOURCES)(
       expect(newProductLink()).not.toBeNull();
     });
 
-    it("do botão, Tab segue para o que vem depois do campo e fecha a lista", async () => {
+    it("do botão, Tab passa por Limpar busca, segue para o que vem depois do campo e fecha a lista", async () => {
       const { user } = await searchNothing();
       await user.tab();
+      await user.tab();
+      expect(document.activeElement?.getAttribute("aria-label")).toBe(
+        "Limpar busca"
+      );
       await user.tab();
       expect(document.activeElement).toBe(
         screen.getByRole("button", { name: "Depois do campo" })
