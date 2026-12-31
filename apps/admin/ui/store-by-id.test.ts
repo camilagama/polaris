@@ -10,8 +10,8 @@ import {
 } from "./test-page";
 
 /**
- * The name of the store that came with the address is read by its exact ID. An answer that does not bring that store
- * is "not found": another store's name is never written in its place, and an answer with no list still says so.
+ * The store that came with the address is named only by the answer that brings its exact ID. An answer
+ * without it is "not found": another store's name is never written in its place, and no list at all says the same.
  */
 
 const STORE = "0199a0a0-0000-7000-8000-0000000000a1";
@@ -31,14 +31,14 @@ const screens = [
 
 const answers: [string, unknown][] = [
   [
-    "brings another store first",
+    "brings only another store",
     {
       next: null,
       organizations: [summary({ id: OTHER, name: "Loja do Bruno" })],
     },
   ],
   ["comes without the list of stores", {}],
-  ["is empty", null],
+  ["is null", null],
 ];
 
 describe.each(screens)(
