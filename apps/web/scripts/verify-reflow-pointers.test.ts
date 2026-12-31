@@ -38,6 +38,11 @@ const SPECS: Readonly<Record<string, SpecRule>> = {
     coarse: 2,
     why: "the window of 1280 px is not a phone",
   },
+  "result-cost-parts-wrap.e2e.ts": {
+    bare: 1,
+    coarse: 0,
+    why: "the plain case reads the places of the pieces on one row with the default font, at 360 and 1280 px, not a sweep",
+  },
   "dashboard/reflow-320.e2e.ts": {
     bare: 0,
     before: ["a 320 px, o valor do cartão não quebra em duas linhas"],
@@ -139,6 +144,7 @@ const SPECS: Readonly<Record<string, SpecRule>> = {
     why: "the other cases measure the geometry of the receipt at 360 and 1280 px and the arrival of the mono face, not a reflow with the browser font",
   },
   "recibo-pagamento-reflow.e2e.ts": { bare: 0, coarse: 0, why: "" },
+  "row-initials-edge.e2e.ts": { bare: 0, coarse: 0, why: "" },
   "row-initials-large-font.e2e.ts": { bare: 0, coarse: 0, why: "" },
   "sale-item-reflow.e2e.ts": {
     bare: 1,

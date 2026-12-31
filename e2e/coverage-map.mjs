@@ -1131,6 +1131,11 @@ export const SPEC_SCREENS = {
   "apps/web/e2e/recibo-pagamento-reflow.e2e.ts": ["inventory", "sale-detail"],
   "apps/web/e2e/reflow-helper.e2e.ts": ["inventory"],
   "apps/web/e2e/reflow-rotas.e2e.ts": "all",
+  "apps/web/e2e/result-cost-parts-wrap.e2e.ts": [
+    "home",
+    "inventory",
+    "dashboard",
+  ],
   "apps/web/e2e/resultado-nova-despesa.e2e.ts": [
     "home",
     "dashboard",
@@ -1140,6 +1145,11 @@ export const SPEC_SCREENS = {
     "home",
     "dashboard",
     "expenses",
+  ],
+  "apps/web/e2e/row-initials-edge.e2e.ts": [
+    "inventory",
+    "customers",
+    "products",
   ],
   "apps/web/e2e/row-initials-large-font.e2e.ts": [
     "inventory",
