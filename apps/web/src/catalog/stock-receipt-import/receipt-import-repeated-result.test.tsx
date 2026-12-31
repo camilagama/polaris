@@ -30,7 +30,7 @@ const REGISTERED =
   "Se você cadastrou um produto já com o estoque, apague a linha dele do arquivo antes de enviar.";
 
 const ENTERED =
-  "Linha repetida: a linha 3, do mesmo produto, já entrou. Envie esta só se for outra compra";
+  "Linha repetida: a linha 3, do mesmo produto, já entrou. Se for outra compra, dê a entrada pelo Estoque";
 const REFUSED =
   "Linha repetida: o produto é o mesmo da linha 3, que também não entrou";
 const UNCONFIRMED =
@@ -177,14 +177,17 @@ describe("the result of a repeated row says what happened to the row it repeats"
   it.each<[string, Answer]>([
     ["entered now", "received"],
     ["had entered earlier the same day", "repeated"],
-  ])("sends the repeated row when the other one %s", (_, answer) => {
-    const plan = planOf(REPEATED_FILE);
-    const run = runOf(plan, { 2: answer, 3: answer, 4: answer });
+  ])(
+    "keeps the repeated row out of the file when the other one %s",
+    (_, answer) => {
+      const plan = planOf(REPEATED_FILE);
+      const run = runOf(plan, { 2: answer, 3: answer, 4: answer });
 
-    expect(reasonOf(plan, run, 7)).toBe(ENTERED);
-    expect(csvLines(plan, run)).toEqual(['Camiseta;7;"7,00"']);
-    expect(receiptResultTexts(plan, run).resend).not.toBeNull();
-  });
+      expect(reasonOf(plan, run, 7)).toBe(ENTERED);
+      expect(csvLines(plan, run)).toEqual([]);
+      expect(receiptResultTexts(plan, run).resend).toBeNull();
+    }
+  );
 
   it("follows the row of each product, not another one", () => {
     const plan = planOf([
