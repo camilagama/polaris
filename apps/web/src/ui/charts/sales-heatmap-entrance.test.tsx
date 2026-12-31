@@ -73,7 +73,7 @@ afterEach(async () => {
   await pass(ENTRANCE_MS * 2);
 });
 
-/** Passes frame by frame from `at` to `until`, telling the time before and after each one. */
+/** Passes the frames between two times, telling the time before and after each one. */
 async function everyFrame(
   at: number,
   until: number,
