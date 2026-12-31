@@ -540,8 +540,8 @@ test.describe("a 320 px com letra de 20 px", () => {
   for (const name of TABS) {
     reflowTest(
       `${name}: título, Novo produto, Importar planilha e abas, nesta ordem, sem rolagem lateral`,
-      async ({ page, pointer }) => {
-        await openReflowViewport(page, { pointer });
+      async ({ page }) => {
+        await openReflowViewport(page);
         await openScreen(page, PATHS[name]);
         await expectReflowFont(page);
         await expect(contentOf(page, name)).toBeVisible();
