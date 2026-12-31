@@ -99,6 +99,33 @@ describe("o campo de número preenchido ao receber o foco", () => {
     expect(selection(input)).toEqual([0, 5]);
   });
 
+  it("o botão direito num campo sem foco já seleciona: o soltar pode não chegar", () => {
+    const input = field({ defaultValue: "49,90", inputMode: "decimal" });
+    caretAtEnd(input);
+    mouse(input, "mousedown", { button: 2 });
+    act(() => input.focus());
+    expect(selection(input)).toEqual([0, 5]);
+  });
+
+  it("o toque na faixa do campo já focado não tira o foco dele", () => {
+    const input = field({ defaultValue: "49,90", inputMode: "decimal" });
+    const band = input.parentElement as HTMLElement;
+    const pressBand = () => {
+      const event = new MouseEvent("mousedown", {
+        bubbles: true,
+        cancelable: true,
+      });
+      dispatch(band, event);
+      return event.defaultPrevented;
+    };
+    expect(pressBand()).toBe(false);
+    press(input);
+    expect(pressBand()).toBe(true);
+    input.setSelectionRange(2, 2);
+    mouse(band, "click");
+    expect(selection(input)).toEqual([2, 2]);
+  });
+
   it("deixa o trecho que o mouse arrastou selecionado", () => {
     const input = field({ defaultValue: "49,90", inputMode: "decimal" });
     press(input, () => input.setSelectionRange(1, 3));
@@ -157,7 +184,7 @@ describe("o campo de número preenchido ao receber o foco", () => {
     expect(selection(input)).toEqual([0, 2]);
   });
 
-  it("AC-5 focar e sair não muda o valor nem avisa mudança", () => {
+  it("AC-5 focar e sair não muda o valor nem avisa mudança ao formulário", () => {
     const onChange = vi.fn();
     const input = field({
       defaultValue: "49,90",

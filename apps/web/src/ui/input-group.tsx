@@ -14,7 +14,28 @@ import { cn } from "@/lib/utils";
 /* The Polaris text field. With touch the 44 px area comes from the group itself (touch-hit-field): a touch on the
    band above or below the field focuses the text. No role: one field (with or without the "R$" beside it) is no
    group of controls, and a nameless group would only add "group" to what the screen reader says. */
-function InputGroup({ className, onClick, ...props }: ComponentProps<"div">) {
+function InputGroup({
+  className,
+  onClick,
+  onMouseDown,
+  ...props
+}: ComponentProps<"div">) {
+  // A press on the band (or on the "R$") of the focused field would blur it, and the click would focus it anew:
+  // a new focus selects a number that the person was placing the caret in.
+  const keepFocusOnBand = useCallback(
+    (event: MouseEvent<HTMLDivElement>) => {
+      onMouseDown?.(event);
+      const group = event.currentTarget;
+      if (
+        event.target === group &&
+        group.querySelector("[data-slot=input-group-control]") ===
+          document.activeElement
+      ) {
+        event.preventDefault();
+      }
+    },
+    [onMouseDown]
+  );
   const focusOnBand = useCallback(
     (event: MouseEvent<HTMLDivElement>) => {
       onClick?.(event);
@@ -39,6 +60,7 @@ function InputGroup({ className, onClick, ...props }: ComponentProps<"div">) {
       )}
       data-slot="input-group"
       onClick={focusOnBand}
+      onMouseDown={keepFocusOnBand}
       {...props}
     />
   );
@@ -112,7 +134,8 @@ function useSelectOnFocus(
       onMouseDown?.(event);
       const input = event.currentTarget;
       const focused = document.activeElement === input;
-      pressing.current = enabled && !focused;
+      // another button may never release on the field (a context menu takes it): that focus selects at once
+      pressing.current = enabled && !focused && event.button === 0;
       const { length } = input.value;
       if (
         enabled &&
