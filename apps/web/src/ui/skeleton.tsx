@@ -19,8 +19,11 @@ const MARK_CLASS: Record<Exclude<RowSkeletonMark, "none">, string> = {
   circle: "size-9 shrink-0 rounded-full max-[17.5rem]:hidden",
   "circle-from-360":
     "@max-[17.9rem]:hidden hidden size-8 shrink-0 rounded-full min-[22.5rem]:block md:size-9",
-  photo: "-my-0.5 size-[40px] shrink-0 rounded-md",
+  photo: "-my-0.5 shrink-0 rounded-md",
 };
+
+/* The box of the 40 px thumbnail (`Thumbnail`), set inline as it is there: it does not grow with the browser font. */
+const PHOTO_STYLE = { height: 40, width: 40 };
 
 const GAP_CLASS: Record<RowSkeletonMark, string> = {
   circle: "gap-3",
@@ -32,9 +35,9 @@ const GAP_CLASS: Record<RowSkeletonMark, string> = {
 /**
  * The ghost of one list row, with the heights of the real one (name 16 px, support line 14 px, mark 36 px), so a list
  * that loads does not jump when the data arrives. `mark` is what leads the rows that have one: "circle" leaves in a
- * window under 17.5 rem, as the circle of initials does; "photo" is the square of a product thumbnail, which stays at
- * every width: 40 px whatever the browser font, as the thumbnail is, with a negative margin that takes back the 0.125 rem
- * each side that the ghost row pads more than the real one, so both are as tall; "circle-from-360"
+ * window under 17.5 rem, as the circle of initials does; "photo" is the 40 px square of a product thumbnail, which
+ * stays at every width and keeps that size whatever the browser font, as the thumbnail does; its negative margin takes
+ * back the 0.125 rem each side that the ghost row pads more than the real one, so both are as tall; "circle-from-360"
  * draws it only from 360 px, 32 px wide with an 8 px gap and 36 px with a 12 px gap from 760 px, and not at all in a
  * container narrower than 17.9 rem, as the history row does. The skeleton row is that container (a container query
  * needs one above the circle); it sits inside the list's side padding, so it measures that padding less than the
@@ -60,7 +63,12 @@ function RowSkeleton({
       )}
       data-slot="row-skeleton"
     >
-      {mark === "none" ? null : <Skeleton className={MARK_CLASS[mark]} />}
+      {mark === "none" ? null : (
+        <Skeleton
+          className={MARK_CLASS[mark]}
+          style={mark === "photo" ? PHOTO_STYLE : undefined}
+        />
+      )}
       <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-1.5">
         <Skeleton className="h-4 w-40 max-w-full" />
         <Skeleton className="h-3.5 w-56 max-w-full" />
