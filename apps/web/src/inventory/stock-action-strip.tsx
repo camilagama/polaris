@@ -20,17 +20,13 @@ const NO_BREAK_SPACE = "\u00a0";
 const UNBROKEN_LINK_LENGTH = 21;
 
 /*
- * CSS cannot tell where a line broke, so every link carries the room of a "·" before it and the whole line is pulled
- * left by that room: a "·" that opens a line lands in it, under a cover in the color of the card. A cover and not a
- * clip, which would cut the focus ring of the link that opens a line; the links are positioned so they paint above it.
- * The room is the advance of " · " in Geist; a written "·" takes the width of its own glyphs, which the browser may
- * round, so one line reads as plain text does.
+ * CSS cannot tell where a line broke, so a "·" that opens one is pulled out to the left and covered. A cover and not a
+ * clip, which would cut the focus ring of the link that opens a line. The room is the advance of " · " in Geist; a
+ * written "·" keeps the width of its own glyphs, which the browser may round, so one line reads as plain text does.
  */
 const PULLED_LINE =
   "relative -ml-(--dot-room) block [--dot-room:0.7em] before:absolute before:inset-y-0 before:left-0 before:w-(--dot-room) before:bg-card";
-/** The room where no "·" is written, taken off the width the link may use. */
 const EMPTY_DOT_ROOM = "ml-(--dot-room) max-w-[calc(100%-var(--dot-room))]";
-/** The strip lists this one before the others, so no "·" ever comes before it. */
 const LEADING_LINK: StockAttentionLink["id"] = "without-stock";
 
 /**
@@ -46,10 +42,7 @@ function glueCountToNextWord(text: string) {
   return count.replaceAll(" ", NO_BREAK_SPACE) + rest;
 }
 
-/**
- * Each link keeps one shape whatever comes before it, because a change of shape would remount it and drop its focus: the
- * leading one is bare, and each of the others is in a box with its "·", which is empty while the link comes first.
- */
+/** A link keeps the same tree shape in any position: changing it would remount the link and drop its focus. */
 function AttentionLink({
   first,
   focus,

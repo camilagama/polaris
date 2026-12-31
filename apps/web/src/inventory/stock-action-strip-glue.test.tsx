@@ -6,7 +6,6 @@ import type { StockAttentionLink } from "./stock-list-model";
 const noop = () => undefined;
 const ANCHOR = /<a[^>]*>(.*?)<\/a>/;
 const NBSP = "\u00a0";
-// One inline box holding the "·" and, inside it, the link that follows: the two move to the next line together
 const SEPARATOR_AND_LINK =
   /<span class="inline-flex[^"]*"><span[^>]*> · <\/span><span[^>]*><a[^>]*href="([^"]*)"/g;
 

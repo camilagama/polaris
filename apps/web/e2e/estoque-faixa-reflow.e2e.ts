@@ -259,7 +259,6 @@ interface Piece extends Box {
   dot: boolean;
 }
 
-/** The box of every "·" written in the strip, in the order of the text. */
 function readDotBoxes(page: Page): Promise<Box[]> {
   return page.evaluate((selector) => {
     const boxes: {
@@ -287,7 +286,7 @@ function readDotBoxes(page: Page): Promise<Box[]> {
   }, STRIP);
 }
 
-/** Paints the glyph of one "·" transparent, or gives it its ink back, without touching the layout. */
+// The Highlight API takes the ink away without touching the layout
 function paintDot(page: Page, position: number, inked: boolean) {
   return page.evaluate(
     ([selector, at, visible]) => {
@@ -324,7 +323,7 @@ function paintDot(page: Page, position: number, inked: boolean) {
   );
 }
 
-/** A "·" is seen when taking its ink away changes what is on the screen where it is. */
+// A covered "·" still has a box, so only the pixels tell whether it is seen
 async function isDotSeen(page: Page, position: number, box: Box) {
   const clip = {
     height: box.height,
@@ -339,7 +338,6 @@ async function isDotSeen(page: Page, position: number, box: Box) {
   return !inked.equals(blank);
 }
 
-/** The lines drawn by the strip, each with its pieces from left to right: the fragments of the links and the seen "·". */
 async function readDrawnLines(page: Page) {
   const dots = await readDotBoxes(page);
   const pieces: Piece[] = await page.evaluate((selector) => {
@@ -437,7 +435,6 @@ for (const store of [FEW, ALL_THREE, LOW_FIRST]) {
   }
 }
 
-/** Where each link and each "·" is drawn, from the corner of the card, and the height of the card. */
 async function readPlaces(page: Page) {
   const dots = await readDotBoxes(page);
   return page.evaluate(
@@ -461,7 +458,6 @@ async function readPlaces(page: Page) {
   );
 }
 
-/** The sentence written as plain inline text, link, " · ", link, in the place of what the strip draws. */
 function writeAsPlainText(page: Page) {
   return page.evaluate(
     ([selector, unbroken]) => {
