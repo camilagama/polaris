@@ -38,6 +38,11 @@ const SPECS: Readonly<Record<string, SpecRule>> = {
     coarse: 2,
     why: "the window of 1280 px is not a phone",
   },
+  "result-cost-parts-wrap.e2e.ts": {
+    bare: 1,
+    coarse: 0,
+    why: "the plain case reads the places of the pieces on one row with the default font, at 360 and 1280 px, not a sweep",
+  },
   "dashboard/reflow-320.e2e.ts": {
     bare: 0,
     before: ["a 320 px, o valor do cartão não quebra em duas linhas"],
