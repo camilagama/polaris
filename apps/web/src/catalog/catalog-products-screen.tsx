@@ -1,5 +1,6 @@
 import { lazyScreen } from "../app-shell/lazy-screen";
 import { ScreenTabs, type TabPanel } from "../app-shell/screen-tabs";
+import { REGISTRY_LIST_WIDTH } from "./screen-parts";
 
 /** Each tab is its own chunk, as each screen was. */
 const PANELS: readonly TabPanel[] = [
@@ -26,6 +27,7 @@ export function CatalogProductsScreen() {
   return (
     <ScreenTabs
       label="Produtos e categorias"
+      listClassName={REGISTRY_LIST_WIDTH}
       panels={PANELS}
       screen="products"
       title="Produtos"
