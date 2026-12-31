@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type HeatmapDay, SalesHeatmap } from "../../../charts/sales-heatmap";
 
-/** When the squares of the sales map become visible: the entrance, the weeks that arrive later and the finished map. */
+/** How the squares of the sales map show: the entrance, the weeks that arrive later, the still map and the mouse. */
 
 // motion keeps the frame functions it finds when it is imported
 vi.hoisted(() => {
@@ -55,6 +55,7 @@ function mount({ still, weeks }: { still: boolean; weeks: number }) {
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
+  const onRead = vi.fn<(index: number | null, touch?: boolean) => void>();
   const render = (shown: number) =>
     act(() => {
       root.render(
@@ -63,7 +64,7 @@ function mount({ still, weeks }: { still: boolean; weeks: number }) {
           days: daysOf(shown),
           focus: null,
           gap: 3,
-          onRead: () => undefined,
+          onRead,
           still,
           tip: null,
           today: 0,
@@ -75,7 +76,7 @@ function mount({ still, weeks }: { still: boolean; weeks: number }) {
     act(() => root.unmount());
     host.remove();
   });
-  return { host, render };
+  return { host, onRead, render };
 }
 
 const pass = (ms: number) =>
@@ -92,20 +93,30 @@ const opacitiesOf = (host: HTMLElement) =>
 
 const full = (weeks: number) => Array.from({ length: weeks * 7 }, () => 1);
 
+function expectNoResizedSquare(host: HTMLElement) {
+  for (const square of squaresOf(host)) {
+    expect(square.parentElement?.getAttribute("style")).not.toMatch(SCALE);
+  }
+}
+
 describe("the entrance of the squares", () => {
-  it("starts with no square showing, fades them in and leaves them all full", async () => {
+  it("starts with no square showing, is still fading them in half a second later and leaves them all full", async () => {
     const { host } = mount({ still: false, weeks: 4 });
     await pass(16);
     expect(squaresOf(host)).toHaveLength(28);
     expect(Math.max(...opacitiesOf(host))).toBeLessThan(0.05);
 
-    await pass(ENTRANCE_MS * 0.75);
-    expect(
-      opacitiesOf(host).some((opacity) => opacity > 0 && opacity < 1)
-    ).toBe(true);
-    for (const square of squaresOf(host)) {
-      expect(square.parentElement?.getAttribute("style")).not.toMatch(SCALE);
+    // several instants, so that squares coming in one after another also count
+    await pass(484);
+    let fading = false;
+    for (let at = 500; at < ENTRANCE_MS - 100; at += 100) {
+      fading ||= opacitiesOf(host).some(
+        (opacity) => opacity > 0 && opacity < 1
+      );
+      await pass(100);
     }
+    expect(fading).toBe(true);
+    expectNoResizedSquare(host);
 
     await pass(ENTRANCE_MS);
     expect(opacitiesOf(host)).toEqual(full(4));
@@ -125,5 +136,23 @@ describe("the entrance of the squares", () => {
     const { host } = mount({ still: true, weeks: 4 });
     await pass(32);
     expect(opacitiesOf(host)).toEqual(full(4));
+  });
+});
+
+describe("the mouse over a square", () => {
+  it("changes neither the size nor the strength of any square", async () => {
+    const { host, onRead } = mount({ still: false, weeks: 4 });
+    await pass(ENTRANCE_MS * 2);
+
+    act(() => {
+      squaresOf(host)[10]?.dispatchEvent(
+        new PointerEvent("pointerover", { bubbles: true })
+      );
+    });
+    await pass(1000);
+
+    expect(onRead.mock.lastCall).toEqual([10]);
+    expect(opacitiesOf(host)).toEqual(full(4));
+    expectNoResizedSquare(host);
   });
 });

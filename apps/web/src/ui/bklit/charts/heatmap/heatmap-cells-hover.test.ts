@@ -5,7 +5,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type HeatmapDay, SalesHeatmap } from "../../../charts/sales-heatmap";
 
-/** What the mouse does to the squares of the sales map and to the day read as it comes and goes. */
+/** Which day the sales map reads as the mouse leaves a square without leaving the map. */
 
 vi.mock("@visx/responsive", async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -19,8 +19,6 @@ vi.mock("@visx/responsive", async (importOriginal) => ({
 
 // happy-dom rejects the animations cancelled on the way out: they finish at once
 MotionGlobalConfig.skipAnimations = true;
-
-const SCALE = /scale/;
 
 const DAYS: HeatmapDay[] = Array.from({ length: 4 * 7 }, (_, index) => ({
   date: new Date(Date.UTC(2026, 7, 2 + index)).toISOString().slice(0, 10),
@@ -68,51 +66,27 @@ const squaresOf = (host: HTMLElement) => [
   ...host.querySelectorAll<SVGRectElement>("rect[style*='cursor: pointer']"),
 ];
 
-function enter(host: HTMLElement, index: number) {
-  act(() => {
-    squaresOf(host)[index]?.dispatchEvent(
-      new PointerEvent("pointerover", { bubbles: true })
-    );
-  });
-}
-
-/** The pointer goes from a square to the bare drawing (the gap, a month, a weekday), without leaving the map. */
-function leaveForTheDrawing(host: HTMLElement, index: number) {
-  act(() => {
-    squaresOf(host)[index]?.dispatchEvent(
-      new PointerEvent("pointerout", {
-        bubbles: true,
-        relatedTarget: host.querySelector("svg"),
-      })
-    );
-  });
-}
-
-const nextFrame = () =>
-  act(
-    () => new Promise<void>((done) => requestAnimationFrame(() => done()))
-  );
-
-describe("the mouse over a square", () => {
-  it("stops reading the day once it leaves the square, still inside the map", () => {
+describe("the mouse leaving a square", () => {
+  it("stops reading the day, still inside the map", () => {
     const { host, onRead } = mount();
-    enter(host, 10);
+    const square = squaresOf(host)[10];
+    act(() => {
+      square?.dispatchEvent(
+        new PointerEvent("pointerover", { bubbles: true })
+      );
+    });
     expect(onRead.mock.lastCall).toEqual([10]);
 
-    leaveForTheDrawing(host, 10);
+    // on to the bare drawing: the gap, a month or a weekday
+    act(() => {
+      square?.dispatchEvent(
+        new PointerEvent("pointerout", {
+          bubbles: true,
+          relatedTarget: host.querySelector("svg"),
+        })
+      );
+    });
 
     expect(onRead.mock.lastCall).toEqual([null]);
-  });
-
-  it("changes neither the size nor the strength of any square", async () => {
-    const { host } = mount();
-    enter(host, 10);
-    await nextFrame();
-    await nextFrame();
-
-    for (const square of squaresOf(host)) {
-      expect(square.style.opacity).toBe("1");
-      expect(square.parentElement?.getAttribute("style")).not.toMatch(SCALE);
-    }
   });
 });
