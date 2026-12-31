@@ -13,7 +13,7 @@ import { describedByIds } from "@/lib/described-by";
 import { FILE_ROWS_LABEL } from "@/lib/import-stop-text";
 import { isPlainClick } from "@/lib/plain-click";
 import { cn } from "@/lib/utils";
-import { Button } from "@/ui/button";
+import { Button, WRAPPING_LINK_CLASS } from "@/ui/button";
 import {
   Field,
   FieldContent,
@@ -586,7 +586,7 @@ function ReceiptResultStep({
       />
       {toSend.length > 0 ? (
         <Button
-          className="w-fit"
+          className={cn("w-fit", WRAPPING_LINK_CLASS)}
           onClick={handleDownload}
           size="sm"
           type="button"
