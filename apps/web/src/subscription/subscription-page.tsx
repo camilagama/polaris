@@ -14,7 +14,6 @@ import { Alert, AlertDescription } from "@/ui/alert";
 import { Button, WRAPPING_LINK_CLASS } from "@/ui/button";
 import { ResultAlert } from "@/ui/result-notice";
 import { useConnectionNoticeForm } from "../app-shell/connection-required-notice";
-import { ScreenTitle, TitleLine } from "../app-shell/screen-title";
 import { useSignedInUser } from "../app-shell/signed-in-email";
 import { canManageBilling } from "../lib/billing-access";
 import { useConnectionReturn, workerAnswers } from "../lib/browser-connection";
@@ -30,13 +29,6 @@ import { browserKeyValues } from "../offline/runtime/browser-key-values";
 import { forgetPlanRefusals } from "../offline/runtime/offline-runtime";
 import { rememberPlanNotice } from "./plan-notice";
 import {
-  awaitsRefundFact,
-  type CommandDialog,
-  type CommandOutcome,
-  PlanActions,
-  RefundRetry,
-} from "./subscription-commands";
-import {
   abandonedCheckoutText,
   type CheckoutReturn,
   checkoutRefusal,
@@ -51,6 +43,13 @@ import {
   UNCONFIRMED_RETURN_TEXT,
   waitsForProvider,
 } from "./subscription-model";
+import {
+  awaitsRefundFact,
+  type CommandDialog,
+  type CommandOutcome,
+  PlanActions,
+  RefundRetry,
+} from "./subscription-commands";
 import { type CheckoutRequest, OfferCard } from "./subscription-offer";
 import {
   focusHeading,
@@ -66,10 +65,11 @@ import {
   CardConfirming,
   type PixHandoff,
   PixWaiting,
-  useFocusHeldWhileWaiting,
   WAITING_MARK,
   WaitingLine,
+  useFocusHeldWhileWaiting,
 } from "./subscription-waiting";
+import { ScreenTitle, TitleLine } from "../app-shell/screen-title";
 
 function Title({ titleRef }: { titleRef?: Ref<HTMLHeadingElement> }) {
   const phone = useIsMobile();
@@ -581,10 +581,10 @@ function SubscriptionScreen({ organizationId }: { organizationId: string }) {
       waiting,
     });
   useFocusAfterWaitingChange({
-    choosingAgain,
     focusAfterChange,
     granted,
     pix,
+    choosingAgain,
     plan,
     title: retryFocus.title,
     waitingShown,
@@ -618,8 +618,8 @@ function SubscriptionScreen({ organizationId }: { organizationId: string }) {
           <PlanCard
             headline={planHeadline(plan, now)}
             pendingAction={<RefundRetry onDialog={setDialog} plan={plan} />}
-            plan={plan}
             refundAwaited={refundAwaited}
+            plan={plan}
           >
             <WaitingPart
               onChooseAgain={chooseAgain}
@@ -649,14 +649,14 @@ function SubscriptionScreen({ organizationId }: { organizationId: string }) {
         {showOffer && plan ? (
           <OfferCard
             now={now}
-            onEdit={clearRefusal}
-            online={online}
             onReread={reread}
             onStart={start}
+            online={online}
             organizationId={organizationId}
             payerDefaults={payerDefaults}
             pending={pending}
             plan={plan}
+            onEdit={clearRefusal}
             refusal={refusal}
           />
         ) : null}
