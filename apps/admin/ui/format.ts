@@ -406,6 +406,8 @@ export function brasiliaTime(moment: Date): string {
 
 const INCIDENT_KINDS: Readonly<Record<string, string>> = {
   billing_amount_mismatch: "Valor da cobrança em vigor",
+  billing_reference_mismatch: "Referência da cobrança",
+  billing_refund_pending: "Reembolso pendente",
   outbox_attempts_exhausted: "Envio da caixa de saída",
   queue_dead_letter: "Fila de mensagens",
 };
@@ -418,6 +420,10 @@ const INCIDENT_CAUSES: Readonly<Record<string, string>> = {
   amount_mismatch: "Valor registrado diferente do provedor",
   attempts_exhausted: "Tentativas esgotadas",
   invalid_envelope: "Mensagem inválida",
+  reference_mismatch: "Referência diferente da assinatura",
+  reference_unresolved: "Assinatura não encontrada",
+  refund_not_completed: "Reembolso não concluído em 24 horas",
+  refund_rearm_exhausted: "Renovação não cancelada",
   retries_exhausted: "Tentativas esgotadas",
   unknown_type: "Tipo de mensagem desconhecido",
   wrong_queue: "Mensagem na fila errada",
