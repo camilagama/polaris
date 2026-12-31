@@ -4,9 +4,9 @@ import { expect, test } from "@playwright/test";
 import { serveHealth, WORKER_MARK } from "./worker-mark";
 
 /**
- * The tab "Variantes" of the product dialog takes the line and the space above its first SECTION only: a notice that
- * opens the panel (the failed read, in red or in yellow, and the success after the save) keeps its border on the four
- * sides and the same space above and below. Measured by computed style, on the real route with the API answered by the
+ * In the tab "Variantes" of the product dialog only a SECTION that opens the panel loses the line and the space above:
+ * a notice that opens it (the failed read, in red or in yellow, and the success after the save) keeps its border on the
+ * four sides and the same space above and below. Measured by computed style, on the real route with the API answered by the
  * test, at 320 and 1280 px, in the light and in the dark theme.
  */
 const ORGANIZATION = {
@@ -212,6 +212,7 @@ for (const viewport of VIEWPORTS) {
             route.fulfill(refused("NOT_FOUND", 404)),
         });
         await expectWholeFirstNotice(retryNotice(dialog));
+        await expect(retryNotice(dialog)).toHaveAttribute("role", "alert");
       });
 
       test("a releitura que falhou abre o painel com o aviso amarelo inteiro, e a seção de baixo segue separada", async ({
