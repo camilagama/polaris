@@ -1187,6 +1187,7 @@ export const SPEC_SCREENS = {
   "apps/web/e2e/subscription-commands.e2e.ts": ["settings"],
   "apps/web/e2e/subscription-screen.e2e.ts": ["home", "expenses", "settings"],
   "apps/web/e2e/subtitulos-no-i.e2e.ts": "all",
+  "apps/web/e2e/thumbnail-row-edges.e2e.ts": ["inventory", "products"],
   "apps/web/e2e/total-na-tela-largura.e2e.ts": ["sale-history", "expenses"],
   "apps/web/e2e/turnstile-real.e2e.ts": ["sign-in"],
   "apps/web/e2e/usabilidade-formularios.e2e.ts": ["settings"],
