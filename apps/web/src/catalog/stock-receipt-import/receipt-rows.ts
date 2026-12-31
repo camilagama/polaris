@@ -80,6 +80,8 @@ export interface ReceiptReadyRow {
 }
 
 export interface ReceiptRefusedRow {
+  /** Only on a repeated row: the line of the same product that enters. */
+  enteringRow?: number;
   errors: ReceiptRowError[];
   rowNumber: number;
   source: ReceiptSourceCells;
@@ -345,6 +347,7 @@ export function previewReceipts(
     const enteringRow = rowOfVariant.get(reading.row.variantId);
     if (enteringRow !== undefined) {
       refused.push({
+        enteringRow,
         errors: [{ column: "name", message: rowRepeated(enteringRow) }],
         rowNumber,
         source,

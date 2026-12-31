@@ -104,6 +104,25 @@ export function parseOptionValues(lines: string): string[] {
     .filter(Boolean);
 }
 
+const ONE_PER_LINE_HINT =
+  "Um valor por linha. Maiúsculas e minúsculas ficam como você digitar.";
+
+const valueSeparator = /[,;]/;
+// a lone comma between two digits is a decimal number ("1,5 L"), not a list
+const soleDecimalComma = /^[^,;]*\d,\d[^,;]*$/;
+
+function looksLikeSeveralValues(value: string): boolean {
+  return valueSeparator.test(value) && !soleDecimalComma.test(value);
+}
+
+/** The help under the field of values. It warns and nothing else: the line is still read as one value. */
+export function optionValuesHint(lines: string): string {
+  const value = parseOptionValues(lines).find(looksLikeSeveralValues);
+  return value === undefined
+    ? ONE_PER_LINE_HINT
+    : `“${value}” vai virar um valor só. Para serem valores separados, escreva um em cada linha.`;
+}
+
 /** Counted in code points, like the domain: an emoji is one character, not the two UTF-16 units of `.length`. */
 function characterCount(text: string): number {
   return [...text].length;

@@ -676,6 +676,7 @@ function SparklineHighlight({
   const end = points[Math.min(points.length - 1, hoverIndex + 1)]?.x ?? 0;
   const x = useSpring(start, HIGHLIGHT_SPRING);
   const width = useSpring(end - start, HIGHLIGHT_SPRING);
+  const reducedMotion = useReducedMotion();
 
   useLayoutEffect(() => {
     // Reuse the base stroke's `d` — it may be mid data-transition.
@@ -683,7 +684,7 @@ function SparklineHighlight({
       "d",
       lineRef.current?.getAttribute("d") ?? ""
     );
-    if (prefersReducedMotion()) {
+    if (reducedMotion) {
       x.jump(start);
       width.jump(end - start);
     } else {
