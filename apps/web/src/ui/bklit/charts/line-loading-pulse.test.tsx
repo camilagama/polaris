@@ -6,7 +6,7 @@ import { AreaChart } from "../../charts/area-chart";
 
 /**
  * The line that runs while the period is read, on a computer: the stretch of it that is lit at each frame of one
- * crossing of the chart.
+ * crossing of the chart, and how much of its height is lit.
  */
 
 // the frames and their clock are the test's, so the crossing is the same whatever the machine is doing. It has to be in
@@ -87,8 +87,8 @@ function litStretch(host: HTMLElement): Lit {
   return { end, from: onLine(left), to: onLine(right) };
 }
 
-/** Mounts a period being read and walks the first crossing, up to the frame where the line has gone dark again. */
-async function oneCrossing() {
+/** A period being read, from the moment its line is on the screen, before the first frame of the crossing. */
+async function periodBeingRead() {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   const host = document.createElement("div");
   document.body.append(host);
@@ -109,7 +109,14 @@ async function oneCrossing() {
   });
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", false);
   await vi.waitFor(() => expect(host.querySelector(PULSE)).not.toBeNull());
+  // the wait is outside `act`, as the blocks set their state on their own timers; what follows is inside again
+  Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+  return host;
+}
 
+/** Walks the first crossing, up to the frame where the line has gone dark again. */
+async function oneCrossing() {
+  const host = await periodBeingRead();
   const stretches: Lit[] = [];
   let crossed = false;
   while (stretches.length < FRAMES) {
@@ -145,6 +152,7 @@ describe("the line that runs across a period being read", () => {
     const arrived = stretches.findIndex((lit) => lit.to >= lit.end);
     const growing = stretches.slice(0, arrived);
 
+    expect(arrived).toBeGreaterThan(0);
     expect(growing.length).toBeGreaterThan(10);
     expect(growing.filter((lit) => lit.from !== 0)).toEqual([]);
     expect(growing.map((lit) => lit.to)).toEqual(
@@ -169,5 +177,23 @@ describe("the line that runs across a period being read", () => {
     );
     const last = leaving.at(-1);
     expect((last?.to ?? 0) - (last?.from ?? 0)).toBeLessThan(1);
+  });
+
+  it("is lit from its highest point to its lowest", async () => {
+    const host = await periodBeingRead();
+    const line = host.querySelector(PULSE);
+    const id = line?.getAttribute("clip-path")?.slice("url(#".length, -1);
+    const window = host.querySelector(`[id="${id}"] rect`);
+    const top = Number(window?.getAttribute("y"));
+    const bottom = top + Number(window?.getAttribute("height"));
+    // every y of the path, the control points of its curves included: the curve stays between them. The path is
+    // only `M` and `C` pairs, so the y values are every other number
+    const heights = (line?.getAttribute("d")?.match(/-?[\d.]+/g) ?? [])
+      .filter((_, index) => index % 2 === 1)
+      .map(Number);
+
+    expect(heights.length).toBeGreaterThan(1);
+    expect(Math.min(...heights)).toBeGreaterThanOrEqual(top);
+    expect(Math.max(...heights)).toBeLessThanOrEqual(bottom);
   });
 });
