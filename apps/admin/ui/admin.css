@@ -2332,7 +2332,7 @@
     white-space: nowrap;
   }
   #retencoes-titulo ~ .hint + .warning,
-  .closed-case > .hint,
+  .hint.closing-line,
   .area > .hint + .access-form,
   #incidente-titulo + * > .facts + .hint,
   .privacy-form > .field + p,

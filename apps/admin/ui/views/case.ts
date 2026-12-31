@@ -449,7 +449,7 @@ export function caseView(tools: ScreenTools): HTMLElement {
         { class: "closed-case" },
         dom.el(
           "p",
-          { class: "hint" },
+          { class: "hint closing-line" },
           `Atendimento fechado em ${brasiliaMomentText(item.closedAt)}. Para agir de novo, abra outro atendimento.`
         ),
         newCaseLink(dom, item.organizationId),

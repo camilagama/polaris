@@ -1175,7 +1175,7 @@
 
   /* a support sentence keeps the 0.5 rem of a paragraph from the block beside it */
   #retencoes-titulo ~ .hint + .warning,
-  .closed-case > .hint,
+  .hint.closing-line,
   .area > .hint + .access-form,
   #incidente-titulo + * > .facts + .hint,
   .privacy-form > .field + p,
