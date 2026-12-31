@@ -5,7 +5,14 @@ import { AreaClosed, LinePath } from "@visx/shape";
 
 import type { CurveFactory } from "d3-shape";
 
-import { useCallback, useId, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { AreaGradientDefs } from "./area-gradient-defs";
 import { chartCssVars, useChartStable, useYScale } from "./chart-context";
 import type { ChartPhase, LoadingStyle } from "./chart-phase";
@@ -122,10 +129,14 @@ function useAreaLoadingPulseState(
     chartPhase === "ready" ||
     chartPhase === "exitingReady";
   const [pulseEpoch, setPulseEpoch] = useState(0);
+  const loopPauseRef = useRef<number | undefined>(undefined);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: leaving a mode drops the pause it armed
+  useEffect(() => () => window.clearTimeout(loopPauseRef.current), [pulseMode]);
 
   const handleLoadingPulseComplete = useCallback(() => {
     if (pulseMode === "loop") {
-      window.setTimeout(() => {
+      loopPauseRef.current = window.setTimeout(() => {
         setPulseEpoch((epoch) => epoch + 1);
       }, LINE_LOADING_LOOP_PAUSE_MS);
       return;
