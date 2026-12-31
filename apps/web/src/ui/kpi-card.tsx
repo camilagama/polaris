@@ -12,19 +12,19 @@ import {
 import { formatBrlAmount } from "@/lib/format";
 import { MASKED_SPOKEN, maskMoney, useHiddenValues } from "@/lib/hidden-values";
 import { cn } from "@/lib/utils";
-import { SUPPORT_CLASS } from "./title-class";
 import { AnimatedFigure } from "./animated-figure";
 import { Card } from "./card";
 import { decimalCommaPullEm, TightDecimal } from "./figure";
 import { HelpTip } from "./help-tip";
 import { MoneyText } from "./hidden-values";
 import {
-  maskedAmountWidthEm,
   Money,
+  maskedAmountWidthEm,
   monoWidthEm,
   splitAmountWidthEm,
 } from "./money";
 import { Skeleton } from "./skeleton";
+import { SUPPORT_CLASS } from "./title-class";
 
 /** From 1280 px the strip is one card: no gap, a 1 px line between the cells, the corners clipping the sparklines. */
 const STRIP_CARD =
@@ -305,6 +305,7 @@ export function DeltaChip({ delta }: { delta: KpiDelta }) {
         {...named}
         className="whitespace-nowrap text-muted-foreground text-xs"
         data-kpi-delta="flat"
+        data-kpi-flat-sentence=""
       >
         {flatAgainst(delta.against)}
       </span>
@@ -461,16 +462,17 @@ const PAIR_SUPPORT = "min-[22.5rem]:max-md:min-h-9";
 const PAIR_TITLE_ROW = "min-[22.5rem]:max-md:min-h-9";
 const TILE_TITLE_ROW = "touch:min-h-11";
 /* the sentence of a flat change ("igual a setembro") and the count are two gray texts side by side: the dot between them
-   is drawn, not written, so it is not part of the text and a pill (which already stands apart) never gets one */
+   is drawn, not written, so it is not part of the text and a pill (which already stands apart) never gets one. It selects
+   the sentence's own mark, because the "0,0%" pill is `data-kpi-delta="flat"` too */
 const FLAT_THEN_NOTE =
-  "has-[[data-kpi-delta=flat]]:after:ml-2 has-[[data-kpi-delta=flat]]:after:content-['·']";
+  "has-[[data-kpi-flat-sentence]]:after:ml-2 has-[[data-kpi-flat-sentence]]:after:content-['·']";
 
 const TILE_SUPPORT =
   "group/support flex min-h-5 min-w-0 flex-wrap items-center gap-x-2 text-muted-foreground text-xs leading-4";
 /* the count that follows a flat sentence as the detail of the row: its own dot is the first thing of the box, so it goes
    and comes with the count, and the 8 px of the row's gap is on its left as the `mr-2` is on its right */
 const FLAT_THEN_DETAIL =
-  "group-has-[[data-kpi-delta=flat]]/support:before:mr-2 group-has-[[data-kpi-delta=flat]]/support:before:content-['·']";
+  "group-has-[[data-kpi-flat-sentence]]/support:before:mr-2 group-has-[[data-kpi-flat-sentence]]/support:before:content-['·']";
 /* the warning row is one line: the sign comes first and never shrinks, and the detail (the days) is the last item, which
    `WarningDetail` shows whole or not at all, never wrapped out of sight and never cut with an ellipsis */
 const TILE_WARNING = "h-5 flex-nowrap overflow-hidden";
