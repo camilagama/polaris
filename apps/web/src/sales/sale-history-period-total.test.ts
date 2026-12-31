@@ -168,7 +168,6 @@ describe("historyFooterView", () => {
         read: { status: "idle" },
       })
     ).toEqual({
-      count: "",
       hasHelp: false,
       label: SCREEN_TOTAL_LABEL,
       notice: "",
@@ -244,12 +243,14 @@ describe("historyFooterView", () => {
     expect(
       view({ filters: emptyHistoryFilters, listLoading: true })
     ).toMatchObject({
-      count: "",
       note: "",
       notice: "",
       value: null,
       valueLoading: true,
     });
+    expect(
+      view({ filters: emptyHistoryFilters, listLoading: true }).count
+    ).toBeUndefined();
     const read = view({ filters: emptyHistoryFilters });
     expect(read.valueLoading).toBe(false);
     expect(read.value).toMatch(MONEY_TEXT);

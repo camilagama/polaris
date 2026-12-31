@@ -437,7 +437,8 @@ export const PRODUCT_TOTAL_NOTICE =
   "O total soma a venda inteira, com os outros itens.";
 
 export interface HistoryFooterView {
-  count: string;
+  /** Empty while the period total is read; absent in the total of the screen, which has no count. */
+  count?: string | undefined;
   hasHelp: boolean;
   label: string;
   note: string;
@@ -508,7 +509,6 @@ export function historyFooterView(input: {
     : footerNotice(filters, offline, read) ||
       (staleRows ? "" : productTotalNotice(filters, offline, sales));
   return {
-    count: "",
     hasHelp: false,
     label: SCREEN_TOTAL_LABEL,
     note: "",
