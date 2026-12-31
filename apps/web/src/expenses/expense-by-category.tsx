@@ -5,7 +5,6 @@ import { Block } from "@/ui/block";
 import { Figure } from "@/ui/figure";
 import { Money } from "@/ui/money";
 import { ShareRowSkeleton } from "@/ui/skeleton";
-import { REGISTRY_LIST_WIDTH } from "../catalog/screen-parts";
 import { formatBrlAmount } from "../lib/format";
 import { useMotionLevel } from "../lib/motion-level";
 import { type CategoryShareRow, categoryShareRows } from "./expense-model";
@@ -193,7 +192,7 @@ export function ExpenseByCategory({
   }
   return (
     <Block
-      className={REGISTRY_LIST_WIDTH}
+      className="max-w-2xl"
       headingId={TITLE_ID}
       title="Por categoria"
       variant="plain"

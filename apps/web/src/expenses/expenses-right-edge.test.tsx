@@ -121,7 +121,7 @@ describe("a borda direita de Despesas e de Produtos", () => {
     }
   );
 
-  it("o cartão Por categoria tem a largura da lista", () => {
+  it("o cartão Por categoria fica mais estreito que a lista, para nome e valor não se afastarem", () => {
     render(
       <ExpenseByCategory
         categories={[category("c1", "Aluguel"), category("c2", "Frete")]}
@@ -146,8 +146,8 @@ describe("a borda direita de Despesas e de Produtos", () => {
     );
     const block = screen.getByRole("region", { name: "Por categoria" });
 
-    expect(block.classList.contains(REGISTRY_LIST_WIDTH)).toBe(true);
-    expect(block.classList.contains("max-w-2xl")).toBe(false);
+    expect(block.classList.contains("max-w-2xl")).toBe(true);
+    expect(block.classList.contains(REGISTRY_LIST_WIDTH)).toBe(false);
   });
 
   it("o fio das abas de Despesas para na largura da lista, sem estreitar os painéis", () => {
