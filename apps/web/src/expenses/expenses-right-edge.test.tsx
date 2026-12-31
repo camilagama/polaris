@@ -100,9 +100,10 @@ function stripOf(label: string): HTMLElement {
 
 function expectOnlyTheStripLimited(strip: HTMLElement) {
   expect(strip.classList.contains(REGISTRY_LIST_WIDTH)).toBe(true);
-  expect(strip.parentElement?.classList.contains(REGISTRY_LIST_WIDTH)).toBe(
-    false
-  );
+  const panels = screen.getAllByRole("tabpanel", { hidden: true });
+  for (const box of [strip.parentElement, ...panels]) {
+    expect(box?.classList.contains(REGISTRY_LIST_WIDTH)).toBe(false);
+  }
 }
 
 describe("a borda direita de Despesas e de Produtos", () => {
@@ -162,7 +163,7 @@ describe("a borda direita de Despesas e de Produtos", () => {
     expectOnlyTheStripLimited(stripOf("Produtos e categorias"));
   });
 
-  it("as abas de outra tela seguem na largura toda", () => {
+  it("sem o limite pedido, a faixa segue na largura toda", () => {
     render(
       <SectionTabs
         label="Outra tela"
