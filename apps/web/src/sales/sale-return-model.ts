@@ -17,6 +17,7 @@ import {
   type OperationSubmission,
   operationFailure,
   type ReasonOutcome,
+  RESULT_ON_SALE_DATE_TEXT,
   resolveOperationAttempt,
   unreadFailureMessage,
 } from "./sale-cancellation-model";
@@ -703,7 +704,7 @@ export function returnSuccessMessage(result: ReturnSaleResult): string {
     (total, line) => total + line.restockedQuantity,
     0
   );
-  return `Devolução registrada: ${reviewQuantityText(returned, "unidade", "unidades")} no total; ${restocked === 0 ? "nenhuma voltou" : reviewQuantityText(restocked, "voltou", "voltaram")} ao estoque. O Polaris não processou nenhum reembolso.`;
+  return `Devolução registrada: ${reviewQuantityText(returned, "unidade", "unidades")} no total; ${restocked === 0 ? "nenhuma voltou" : reviewQuantityText(restocked, "voltou", "voltaram")} ao estoque. O Polaris não processou nenhum reembolso. ${RESULT_ON_SALE_DATE_TEXT}`;
 }
 
 /** A definite failure reopens editing; an unknown outcome locks the attempt. */
