@@ -153,6 +153,7 @@ function PayerFields({
           autoComplete="off"
           className="max-w-[14rem]"
           inputMode="numeric"
+          selectOnFocus={false}
           {...field("taxId")}
         />
         {error("taxId")}

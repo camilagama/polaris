@@ -1,6 +1,6 @@
 import { PROBLEM_TEXT } from "../api";
 import type { ScreenTools } from "../app";
-import { tableRow } from "../blocks";
+import { breakable, tableRow } from "../blocks";
 import { labelName } from "../dom";
 import { focusAdded } from "../focus-added";
 import {
@@ -14,6 +14,7 @@ import type {
   OperationalIncidentPage,
   OperationalIncidentSummary,
 } from "../types";
+import { BETWEEN_WORDS } from "./incident";
 import { incidentLink } from "./incident-links";
 
 const PAGE_SIZE = "25";
@@ -86,7 +87,11 @@ export function incidentsView(tools: ScreenTools): HTMLElement {
     return tableRow(dom, HEADERS, [
       incidentKindText(item.kind),
       incidentCauseText(item.cause),
-      dom.el("code", {}, labelName(item.subject, 80)),
+      dom.el(
+        "code",
+        { class: "subject" },
+        ...breakable(dom, labelName(item.subject, 80), BETWEEN_WORDS)
+      ),
       String(item.occurrenceCount),
       brasiliaMomentText(item.firstSeenAt),
       brasiliaMomentText(item.lastSeenAt),

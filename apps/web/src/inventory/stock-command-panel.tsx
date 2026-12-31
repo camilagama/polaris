@@ -430,7 +430,7 @@ export function StockCommandPanel({
       }
       const element = document.getElementById(stockFieldId(prefix, field));
       element?.focus();
-      // a quantity that opens filled is replaced by typing, not appended to
+      // focus() raises no event on a field that already has it: Enter on a refused quantity selects it here
       if (
         element instanceof HTMLInputElement &&
         element.inputMode === "numeric"

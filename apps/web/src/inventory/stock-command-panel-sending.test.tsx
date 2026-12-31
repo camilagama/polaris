@@ -147,6 +147,20 @@ describe("o foco do painel", () => {
     expect([field.selectionStart, field.selectionEnd]).toEqual([0, 2]);
   });
 
+  it("Enter numa quantidade recusada deixa o número selecionado, com o foco já no campo", async () => {
+    render(panel({ action: "receive" }));
+    const field = screen.getByLabelText<HTMLInputElement>(
+      "Quantidade recebida"
+    );
+    fireEvent.change(field, { target: { value: "0" } });
+    field.setSelectionRange(1, 1);
+    fireEvent.submit(field.closest("form") as HTMLFormElement);
+    await settle();
+    await settle();
+    expect(document.activeElement).toBe(field);
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, 1]);
+  });
+
   async function writeOffRefusedByBalance(quantity: string, balance: number) {
     rpc.writeOffStock.mockRejectedValue({
       code: "CONFLICT",
