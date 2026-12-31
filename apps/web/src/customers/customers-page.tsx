@@ -5,6 +5,7 @@ import {
   type MouseEvent,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -929,6 +930,12 @@ function CustomersScreen({
     open: importOpen,
     openImport,
   } = useCustomerImportDialog(handleImportLoadFailed);
+  // the form opened over a download gives the import up: it would arrive over what is being typed
+  useLayoutEffect(() => {
+    if (formOpen) {
+      closeImport();
+    }
+  }, [closeImport, formOpen]);
   const handleImport = useCallback(() => {
     setError(null);
     showNotice(null);

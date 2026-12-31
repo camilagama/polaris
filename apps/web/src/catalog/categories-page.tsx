@@ -11,6 +11,7 @@ import {
   useConnectionNoticeForm,
 } from "../app-shell/connection-required-notice";
 import { ScreenTitle, TitleLine, useInTab } from "../app-shell/screen-title";
+import { useShowSessionEndedNotice } from "../app-shell/session-ended-notice";
 import { FormDialogFrame } from "../expenses/form-dialog-frame";
 import { useFormDialog } from "../expenses/use-form-dialog";
 import {
@@ -22,6 +23,7 @@ import { type NewestRead, overtakenResult } from "../lib/newest-read";
 import { NOTHING_CHANGED_TEXT } from "../lib/nothing-changed-text";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
+import { rpcErrorCode } from "../lib/rpc-error";
 import { useHoldSwap } from "../lib/unsent-work";
 import {
   undoIsStale,
@@ -120,6 +122,18 @@ export function CategoriesPage() {
    * focus goes back to what opened the dialog.
    */
   const focusFeedback = useFeedbackFocus(feedbackRef);
+  const showSessionNotice = useShowSessionEndedNotice(feedbackRef);
+  // refused for lack of a session, the focus belongs to the shell's notice: it is what resolves it
+  const focusResult = useCallback(
+    (refusal: unknown) => {
+      if (rpcErrorCode(refusal) === "UNAUTHORIZED") {
+        showSessionNotice();
+      } else {
+        focusFeedback();
+      }
+    },
+    [focusFeedback, showSessionNotice]
+  );
 
   const mounted = useRef<boolean>(true);
   useEffect(() => {
@@ -376,6 +390,7 @@ export function CategoriesPage() {
       if (!isUndo) {
         setNotice(null);
       }
+      let refusal: unknown;
       try {
         const result = await orpcClient.category[action]({
           id: category.id,
@@ -402,6 +417,7 @@ export function CategoriesPage() {
           refresh();
         }
       } catch (cause: unknown) {
+        refusal = cause;
         setError(
           await refusalMessage(cause, action, category.id, category.name)
         );
@@ -418,14 +434,14 @@ export function CategoriesPage() {
         listFocus.release();
         // an open dialog keeps it: the notice is drawn on the page behind
         if (!dialogOpen.current) {
-          focusFeedback();
+          focusResult(refusal);
         }
       }
     },
     [
       dropOffer,
       finish,
-      focusFeedback,
+      focusResult,
       forgetDraftOf,
       listFocus.release,
       loadList,
