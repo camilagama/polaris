@@ -389,7 +389,7 @@ function CustomerRowNotes({
     return null;
   }
   return (
-    <div className="grid gap-0.5 pb-2.5 pl-12">
+    <div className="grid gap-0.5 pb-2.5 pl-12 max-[17.5rem]:pl-0">
       {shownState ? (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <Badge
