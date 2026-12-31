@@ -121,7 +121,11 @@ export function PixWaiting({
       {...WAITING_MARK}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className={cn("focus-ring m-0", H2_CLASS)} id={PIX_TITLE_ID}>
+        {/* the margin keeps the ring below the header of the app when the page scrolls to this title */}
+        <h3
+          className={cn("focus-ring m-0 scroll-mt-4", H2_CLASS)}
+          id={PIX_TITLE_ID}
+        >
           Pix Automático
         </h3>
         <Badge variant="warning" wrap>
