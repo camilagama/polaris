@@ -185,6 +185,7 @@ function useKeptPanels(): [
  */
 export function ScreenTabs({
   label,
+  listClassName,
   panels,
   phone,
   reserved = [],
@@ -193,6 +194,8 @@ export function ScreenTabs({
 }: {
   /** The name of the list of tabs, for a screen reader. */
   label: string;
+  /** A limit on the width of the strip alone (a screen of registry lists). */
+  listClassName?: string | undefined;
   panels: readonly TabPanel[];
   /** Replaces the strip with a menu of rows and a way back (Configurações, below 760 px). */
   phone?: TabPhone | undefined;
@@ -227,6 +230,7 @@ export function ScreenTabs({
         hideList={!showStrip}
         label={label}
         leading={phone ? phoneMenu : null}
+        listClassName={listClassName}
         onValueChange={select}
         tabs={tabs}
         value={phone?.showMenu ? "" : value}

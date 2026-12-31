@@ -515,7 +515,7 @@ export function ExpenseRulesPanel({
           value={view}
         />
         <Button
-          className="h-auto min-h-ctl-md max-w-full whitespace-normal py-1 text-center"
+          className="ml-auto h-auto min-h-ctl-md max-w-full whitespace-normal py-1 text-center"
           data-rule-new=""
           disabled={busy !== null}
           onClick={handleNew}
