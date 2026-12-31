@@ -281,7 +281,7 @@
     @apply bg-card text-foreground shadow-xs;
     @variant dark {
       /* dash: apps/web/src/ui/tabs.tsx */
-      @apply bg-secondary;
+      @apply border-input bg-secondary;
     }
   }
 }
@@ -543,10 +543,9 @@
 
   /*
    * Whole words from a card of 48 rem: not `anywhere`, so the list's column is at least as wide as the longest word of a
-   * subject, which breaks at the `<wbr>` after a dot or an underscore. The longest words of a subject (`organization.`,
-   * `subscription_`) need a card of almost 47 rem for that; between 40 rem, where the table stops stacking, and 48 rem
-   * they would push the table out of the card. There the name breaks anywhere, and `line-break` keeps the `<wbr>` from
-   * being preferred, which would leave a dot or an underscore alone on a line.
+   * subject, which breaks at the `<wbr>` after a dot or an underscore. In a table of 40 to 48 rem the name breaks
+   * anywhere, and `line-break` keeps the `<wbr>` from being preferred, which would leave a dot or an underscore alone on
+   * a line. The list of falhas de envio is stacked at those widths and takes this back below.
    */
   @container (width > 40rem) and (width < 48rem) {
     .grid.incidents code.subject {
@@ -782,6 +781,69 @@
       min-width: 7.5rem;
       max-width: 7.5rem;
       overflow-wrap: normal;
+    }
+  }
+
+  /*
+   * The list of falhas de envio stacks before the other tables, the same way: with its longest words and counts its
+   * eight columns need almost 55 rem. Up to 51 rem it stacks; from there to 55 rem the cells give up side padding and
+   * the table stays. The stacking starts past 40 rem so that it does not tie with the narrower columns of the one above
+   * on a very small card.
+   */
+  @container (width > 40rem) and (max-width: 51rem) {
+    .grid.incident-list thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+    }
+
+    .grid.incident-list th {
+      width: 1px;
+      max-width: 1px;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .grid.incident-list tr {
+      display: block;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .grid.incident-list td {
+      display: grid;
+      grid-template-columns: 8rem minmax(0, 1fr);
+      gap: 0.5rem;
+      padding: 0.25rem 0;
+      border-bottom: 0;
+    }
+
+    /* the value has the row to itself: the subject breaks at its `<wbr>` again */
+    .grid.incident-list code.subject {
+      line-break: auto;
+    }
+
+    .grid.incident-list td::before {
+      content: attr(data-label);
+      /* dash: apps/web/src/ui/table.tsx */
+      @apply text-muted-foreground text-xs;
+    }
+  }
+
+  @container (width > 51rem) and (width < 55rem) {
+    .grid.incident-list th,
+    .grid.incident-list td {
+      padding-inline: 0.5rem;
+    }
+  }
+
+  /* past the stacking, up to 42 rem, the data requests with their longest labels need more than the card: the cells give up side padding */
+  @container (width > 40rem) and (width < 42rem) {
+    .grid.privacy-list th,
+    .grid.privacy-list td {
+      padding-inline: 0.5rem;
     }
   }
 

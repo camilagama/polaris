@@ -1584,6 +1584,7 @@
   }
   @media (prefers-color-scheme: dark) {
     .tabs a[aria-current=page] {
+      border-color: var(--input);
       background-color: var(--secondary);
     }
   }
@@ -1995,6 +1996,56 @@
       max-width: 7.5rem;
       overflow-wrap: normal;
     }
+  }
+  @container (width > 40rem) and (max-width: 51rem) {
+    .grid.incident-list thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+    }
+    .grid.incident-list th {
+      width: 1px;
+      max-width: 1px;
+      padding: 0;
+      overflow: hidden;
+    }
+    .grid.incident-list tr {
+      display: block;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .grid.incident-list td {
+      display: grid;
+      grid-template-columns: 8rem minmax(0, 1fr);
+      gap: 0.5rem;
+      padding: 0.25rem 0;
+      border-bottom: 0;
+    }
+    .grid.incident-list code.subject {
+      line-break: auto;
+    }
+    .grid.incident-list td::before {
+      content: attr(data-label);
+      font-size: var(--text-xs);
+      line-height: var(--tw-leading, var(--text-xs--line-height));
+      color: var(--muted-foreground);
+    }
+  }
+  @container (width > 51rem) and (width < 55rem) {
+    .grid.incident-list th,
+    .grid.incident-list td {
+      padding-inline: 0.5rem;
+    }
+  }
+  @container (width > 40rem) and (width < 42rem) {
+    .grid.privacy-list th,
+    .grid.privacy-list td {
+      padding-inline: 0.5rem;
+    }
+  }
+  @container (max-width: 40rem) {
     .grid.quotas tr {
       display: grid;
       grid-template-columns: minmax(6rem, 1fr) auto auto auto;

@@ -18,6 +18,9 @@ import { BETWEEN_WORDS } from "./incident";
 import { incidentLink } from "./incident-links";
 
 const PAGE_SIZE = "25";
+
+/** After a dot, underscore or hyphen, and every 14 characters inside a run that has none of them (14 is longer than any word of an event type): such a run would set the column's width and push the table out of the card. */
+const SUBJECT_BREAKS = /(?<=[._-])|(?<=(?:^|[._-])(?:[^._-]{14})+)(?=[^._-])/;
 export const NO_INCIDENTS = "Nenhuma falha de envio. Tudo foi entregue.";
 
 const HEADERS = [
@@ -48,7 +51,7 @@ export function incidentsView(tools: ScreenTools): HTMLElement {
   const rows = dom.el("tbody");
   const list = dom.el(
     "table",
-    { class: "grid incidents", hidden: "" },
+    { class: "grid incidents incident-list", hidden: "" },
     dom.el("caption", { class: "sr-only" }, "Falhas de envio"),
     dom.el(
       "thead",
@@ -78,6 +81,10 @@ export function incidentsView(tools: ScreenTools): HTMLElement {
     }
   };
 
+  // an unknown code may break after its underscores; one element, so a stacked cell keeps it as one value
+  const words = (text: string) =>
+    dom.el("span", {}, ...breakable(dom, text, BETWEEN_WORDS));
+
   const row = (item: OperationalIncidentSummary) => {
     const link = incidentLink(
       dom,
@@ -85,12 +92,12 @@ export function incidentsView(tools: ScreenTools): HTMLElement {
       `Ver falha de envio: ${incidentCauseText(item.cause)}, ${labelName(item.subject, 80)}`
     );
     return tableRow(dom, HEADERS, [
-      incidentKindText(item.kind),
-      incidentCauseText(item.cause),
+      words(incidentKindText(item.kind)),
+      words(incidentCauseText(item.cause)),
       dom.el(
         "code",
         { class: "subject" },
-        ...breakable(dom, labelName(item.subject, 80), BETWEEN_WORDS)
+        ...breakable(dom, labelName(item.subject, 80), SUBJECT_BREAKS)
       ),
       String(item.occurrenceCount),
       brasiliaMomentText(item.firstSeenAt),

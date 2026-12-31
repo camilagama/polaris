@@ -1040,6 +1040,7 @@ export const SPEC_SCREENS = {
     "sale-detail",
     "expenses",
   ],
+  "apps/web/e2e/home/kpi-zero-pill-dot.e2e.ts": ["home"],
   "apps/web/e2e/home/mes-virado-sem-conexao.e2e.ts": ["home", "dashboard"],
   "apps/web/e2e/home/meta-anel-largura.e2e.ts": ["home", "inventory"],
   "apps/web/e2e/home/meta-carrossel.e2e.ts": ["home", "inventory"],
@@ -1163,6 +1164,7 @@ export const SPEC_SCREENS = {
   "apps/web/e2e/sale-receipt-mono.e2e.ts": ["sale", "sale-detail", "inventory"],
   "apps/web/e2e/sale-screen.e2e.ts": ["sale"],
   "apps/web/e2e/sale-split-payment.e2e.ts": ["sale"],
+  "apps/web/e2e/segmented-dark-outline.e2e.ts": ["products"],
   "apps/web/e2e/session-ended-screens.e2e.ts": [
     "sale",
     "products",

@@ -15,6 +15,12 @@ const map = readFileSync(
   "utf8"
 );
 
+const adminSheet = readFileSync(
+  new URL("../../../admin/ui/admin.css", import.meta.url),
+  "utf8"
+);
+const ADMIN_DARK_CURRENT_TAB =
+  /@media \(prefers-color-scheme: dark\) \{\s*\.tabs a\[aria-current=page\] \{[^}]*border-color: var\(--input\);/;
 type Rgb = [number, number, number];
 const OKLCH =
   /--([a-z0-9-]+):\s*oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*(?:\/\s*([\d.]+))?\s*\)/g;
@@ -828,5 +834,37 @@ describe.each([
     expect(
       ratio(color(foreground, palette), color("`muted`", palette))
     ).toBeGreaterThanOrEqual(3);
+  });
+});
+
+/**
+ * The open option of the segmented strip (Tabs `segmented`, and the Admin's `.tabs`) in the dark: its fill, `--secondary`,
+ * is the color of the `--muted` strip, so the 1 px `--input` outline is what says which one is open (WCAG 1.4.11, 3:1).
+ */
+describe("contraste da opção escolhida da faixa segmentada, tema escuro", () => {
+  const palette = new Map([
+    ...tokens(block(":root")),
+    ...tokens(block(".dark")),
+  ]);
+  const rows = pairs("Tema escuro");
+
+  it("`input` / `muted` is in the map as the outline of the open option and reaches 3:1", () => {
+    const row = rows.find(
+      (item) =>
+        item.foreground === "`input`" &&
+        item.background === "`muted`" &&
+        item.use.startsWith("contorno de 1 px da opção escolhida")
+    );
+    expect(
+      row,
+      "the outline of the segmented strip is not in the map"
+    ).toBeDefined();
+    expect(
+      ratio(color("`input`", palette), color("`muted`", palette))
+    ).toBeGreaterThanOrEqual(3);
+  });
+
+  it("the Admin's sheet outlines the current tab of `.tabs` in the dark", () => {
+    expect(adminSheet).toMatch(ADMIN_DARK_CURRENT_TAB);
   });
 });
