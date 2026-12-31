@@ -40,6 +40,39 @@ describe("SessionEndedNotice: o foco", () => {
     expect(scrollIntoView).toHaveBeenCalledWith({ block: "center" });
   });
 
+  it.each([
+    ["de formulário num passo só com botões", "form", "button"],
+    ["pequena com um campo desligado", "dialog", "input"],
+  ])("atrás de uma janela %s, não rola nem pega o foco", (_, layout, tag) => {
+    const dialog = document.createElement("div");
+    dialog.setAttribute("aria-modal", "true");
+    dialog.dataset.layout = layout;
+    const control = document.createElement(tag);
+    control.setAttribute("disabled", "");
+    dialog.append(control);
+    document.body.append(dialog);
+
+    render(<SessionEndedNotice alone />);
+
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("atrás de uma confirmação pequena, sem campo, ainda vai ao centro e recebe o foco", () => {
+    const dialog = document.createElement("div");
+    dialog.setAttribute("aria-modal", "true");
+    dialog.dataset.layout = "dialog";
+    dialog.append(document.createElement("button"));
+    document.body.append(dialog);
+
+    render(<SessionEndedNotice alone />);
+
+    expect(document.activeElement).toBe(
+      screen.getByRole("alert", { name: "Sua sessão acabou" })
+    );
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "center" });
+  });
+
   it("depois de aparecer, não puxa o foco de volta quando o aviso muda", () => {
     render(<SessionEndedNotice alone />);
     const elsewhere = document.createElement("button");

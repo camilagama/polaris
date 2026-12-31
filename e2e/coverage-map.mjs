@@ -1171,6 +1171,7 @@ export const SPEC_SCREENS = {
     "dashboard",
   ],
   "apps/web/e2e/session-ended.e2e.ts": ["products", "sign-in"],
+  "apps/web/e2e/session-notice-keeps-scroll.e2e.ts": ["products"],
   "apps/web/e2e/settings-groups.e2e.ts": ["inventory", "settings"],
   "apps/web/e2e/settings-tabs-draft.e2e.ts": ["settings"],
   "apps/web/e2e/shell-header.e2e.ts": "all",
