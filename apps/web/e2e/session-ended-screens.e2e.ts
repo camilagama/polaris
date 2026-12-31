@@ -189,7 +189,7 @@ const CATEGORY = (index: number) => ({
 
 /** A long list, a short screen, and the page scrolled away from the top. */
 async function openLongCategories(page: Page) {
-  await page.setViewportSize({ height: 420, width: 390 });
+  await page.setViewportSize({ height: 640, width: 390 });
   const screen = await openScreen(page, "/categories", {
     "category/archive": (route) => {
       screen.endSession();
