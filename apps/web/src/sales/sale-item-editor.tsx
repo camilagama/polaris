@@ -150,7 +150,12 @@ export function ItemEditor({
   return (
     <fieldset className="grid min-w-0 gap-3 border-border border-t pt-4 first-of-type:border-t-0 first-of-type:pt-0">
       <legend className="sr-only">Item {index + 1}</legend>
-      <div className="flex items-start gap-3">
+      <div
+        className={cn(
+          "flex items-start gap-3",
+          !searching && "max-[17.5rem]:gap-0"
+        )}
+      >
         <div className="grid min-w-0 flex-1 gap-1">
           {searching ? (
             <VariantSearch
@@ -241,7 +246,14 @@ interface ChosenVariantProps {
   stockState: StockView | null;
 }
 
-/** "✓ Camiseta · Preta   Trocar": the chosen variant in one line; under it, the stock and the cost on one line of support, never the stock beside the name, where its dot could start the wrapped line. */
+/**
+ * "✓ Camiseta · Preta   Trocar": the chosen variant in one line; under it, the stock and the cost on one line of support,
+ * never the stock beside the name, where its dot could start the wrapped line. Below 17.5 rem of window the block is a
+ * grid and "Trocar" goes under the name, in its column, so no word of the name breaks: the column places it and the
+ * support line under the name whatever the thumbnail measures, and the button gives up its border and pulls back its side
+ * padding, so its text starts where the name starts. There the name also takes the gap before the trash, whose button has
+ * its own room around the icon.
+ */
 function ChosenVariant({
   changeId,
   cover,
@@ -252,10 +264,23 @@ function ChosenVariant({
 }: ChosenVariantProps) {
   const costText = offline ? null : stockState?.costText;
   const thumbs = useMediaThumbsEnabled();
+  const nameColumn = thumbs
+    ? "max-[17.5rem]:col-start-3"
+    : "max-[17.5rem]:col-start-2";
   return (
-    <div className="grid gap-0.5">
+    <div
+      className={cn(
+        "grid gap-0.5 max-[17.5rem]:gap-x-2",
+        thumbs
+          ? "max-[17.5rem]:grid-cols-[auto_auto_minmax(0,1fr)] max-[17.5rem]:items-center"
+          : "max-[17.5rem]:grid-cols-[auto_minmax(0,1fr)]"
+      )}
+    >
       <div
-        className={cn("flex gap-2", thumbs ? "items-center" : "items-start")}
+        className={cn(
+          "flex gap-2 max-[17.5rem]:contents",
+          thumbs ? "items-center" : "items-start"
+        )}
       >
         {thumbs ? (
           <ProductThumbnail assetId={cover} name={item.label} size={32} />
@@ -271,7 +296,10 @@ function ChosenVariant({
           <span className="font-medium">{item.label}</span>
         </p>
         <Button
-          className="shrink-0 text-support"
+          className={cn(
+            "shrink-0 text-support max-[17.5rem]:-ms-2.5 max-[17.5rem]:justify-self-start max-[17.5rem]:border-0",
+            nameColumn
+          )}
           id={changeId}
           onClick={onChange}
           size="sm"
@@ -285,8 +313,9 @@ function ChosenVariant({
         <p
           className={cn(
             SUPPORT_CLASS,
-            "[overflow-wrap:anywhere]",
-            thumbs ? "pl-16" : "pl-6"
+            "[overflow-wrap:anywhere] max-[17.5rem]:pl-0",
+            thumbs ? "pl-16" : "pl-6",
+            nameColumn
           )}
         >
           {stockState ? (
