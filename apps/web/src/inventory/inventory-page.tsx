@@ -129,7 +129,8 @@ interface OpenCommand {
   target: StockTarget;
   /**
    * The variant as last read: the row the panel opened in, which may have to stay on the page, or what the link read.
-   * The standalone panel is never drawn as a row; it takes from here only the cost that arrives later.
+   * The standalone panel is never drawn as a row; it takes from here only the cost that arrives later, and it writes
+   * `busy` as the row's panel does.
    */
   held: StockHeldRow;
 }
