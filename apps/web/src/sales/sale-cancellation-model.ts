@@ -516,6 +516,10 @@ export function prepareCancelSubmission(input: {
   };
 }
 
+/** Closes the success notice of a return and of a cancellation: the Resultado counts both on the day of the sale. */
+export const RESULT_ON_SALE_DATE_TEXT =
+  "No Resultado, o valor sai na data da venda, não na de hoje.";
+
 /**
  * Items of a removed product have frozen stock and take no units back, and
  * that is the only reason a cancelled item has no movement, so the message
@@ -528,7 +532,10 @@ export function cancelSuccessMessage(
   if (result.replayed) {
     return "Esta venda já havia sido cancelada com este mesmo pedido. Nada foi duplicado.";
   }
-  const count = result.restocked.length;
+  return `${restockedMessage(result.restocked.length, saleItemCount)} ${RESULT_ON_SALE_DATE_TEXT}`;
+}
+
+function restockedMessage(count: number, saleItemCount: number): string {
   if (count === 0) {
     return "Venda cancelada. Nenhum item voltou ao estoque, porque os produtos desta venda foram removidos.";
   }

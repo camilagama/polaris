@@ -352,7 +352,7 @@ describe("confirmation step", () => {
       lines: [{ position: 0, restockedQuantity: 1, returnedQuantity: 1 }],
     });
     expect(message).toBe(
-      "Devolução registrada: 1\u00a0unidade no total; 1\u00a0voltou ao estoque. O Polaris não processou nenhum reembolso."
+      "Devolução registrada: 1\u00a0unidade no total; 1\u00a0voltou ao estoque. O Polaris não processou nenhum reembolso. No Resultado, o valor sai na data da venda, não na de hoje."
     );
     const state = confirming((s) =>
       editReturned(editRestocked(s, 0, "1"), 0, "1")
@@ -368,7 +368,7 @@ describe("confirmation step", () => {
       lines: [{ position: 0, restockedQuantity: 0, returnedQuantity: 1 }],
     });
     expect(message).toBe(
-      "Devolução registrada: 1\u00a0unidade no total; nenhuma voltou ao estoque. O Polaris não processou nenhum reembolso."
+      "Devolução registrada: 1\u00a0unidade no total; nenhuma voltou ao estoque. O Polaris não processou nenhum reembolso. No Resultado, o valor sai na data da venda, não na de hoje."
     );
     const state = confirming((s) =>
       editReturned(editRestocked(s, 0, "0"), 0, "1")
@@ -517,7 +517,7 @@ describe("submission and idempotency", () => {
 
   it("reports success and replay", () => {
     expect(returnSuccessMessage(result(false))).toBe(
-      "Devolução registrada: 3\u00a0unidades no total; 2\u00a0voltaram ao estoque. O Polaris não processou nenhum reembolso."
+      "Devolução registrada: 3\u00a0unidades no total; 2\u00a0voltaram ao estoque. O Polaris não processou nenhum reembolso. No Resultado, o valor sai na data da venda, não na de hoje."
     );
     expect(returnSuccessMessage(result(true))).toBe(
       "Esta devolução já havia sido registrada com este mesmo pedido. Nada foi duplicado."
