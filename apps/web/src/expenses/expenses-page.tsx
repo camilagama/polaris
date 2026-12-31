@@ -662,6 +662,7 @@ export function ExpensesPage() {
       <SectionTabs
         className="min-w-0 gap-4"
         label="Lançamentos, recorrentes e categorias"
+        listClassName={REGISTRY_LIST_WIDTH}
         onValueChange={selectView}
         tabs={EXPENSE_VIEWS}
         value={view}
