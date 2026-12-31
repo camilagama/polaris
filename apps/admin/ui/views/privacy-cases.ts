@@ -149,7 +149,7 @@ export function privacyCasesView(tools: ScreenTools): HTMLElement {
   const nextStep = dom.el("p", { class: "hint", hidden: "" });
   const list = dom.el(
     "table",
-    { class: "grid", hidden: "" },
+    { class: "grid privacy-list", hidden: "" },
     dom.el(
       "caption",
       { class: "sr-only" },

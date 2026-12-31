@@ -40,7 +40,7 @@ const PILL_THEN_AGAINST =
 const DOT_AFTER_CHIP = /after:content-\[(?:'|&#x27;)·(?:'|&#x27;)\]/;
 
 const DOT_FOR_DETAIL =
-  /group-has-\[\[data-kpi-delta=flat\]\]\/support:before:content-\[(?:'|&#x27;)·(?:'|&#x27;)\]/;
+  /group-has-\[\[data-kpi-flat-sentence\]\]\/support:before:content-\[(?:'|&#x27;)·(?:'|&#x27;)\]/;
 
 const tile = (props: Partial<Parameters<typeof KpiTile>[0]>) =>
   renderToStaticMarkup(
