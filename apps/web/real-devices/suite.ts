@@ -232,8 +232,8 @@ async function touchField(
 }
 
 /**
- * Tocar na quantidade que abre em "1" e digitar "2" tem de trocar o número, e o segundo toque não muda o valor. A tecla
- * é a do aparelho (`keys`): `setValue` e `addValue` limpam o campo ou movem o cursor, e a prova seria falsa.
+ * Tocar na quantidade que abre em "1" e digitar "2" tem de trocar o número, e o segundo toque não muda o valor. Digita
+ * por `keys`: `setValue` e `addValue` limpam o campo ou movem o cursor, e a prova seria falsa.
  */
 export async function replaceByTouchAndKey(
   browser: Browser,

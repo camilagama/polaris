@@ -60,7 +60,11 @@ function fakeDevice({
       if (clickError) {
         return Promise.reject(clickError);
       }
-      if (platform === "ios" && settings.nativeWebTapStrict) {
+      if (
+        platform === "ios" &&
+        settings.nativeWebTap &&
+        settings.nativeWebTapStrict
+      ) {
         finger();
       } else {
         receive({ isTrusted: false, pointerType: "mouse" });
@@ -79,19 +83,26 @@ function fakeDevice({
     waitForExist: () => Promise.resolve(),
   };
 
+  let pointerType = "mouse";
   const pointer = {
     down: () => pointer,
     move: () => pointer,
     pause: () => pointer,
     perform: () => {
-      finger();
+      receive({ isTrusted: true, pointerType });
       return Promise.resolve();
     },
     up: () => pointer,
   };
 
   const browser = {
-    action: () => pointer,
+    action: (
+      _: "pointer",
+      options?: { parameters: { pointerType: string } }
+    ) => {
+      pointerType = options?.parameters.pointerType ?? "mouse";
+      return pointer;
+    },
     execute: (script: (...args: unknown[]) => unknown, ...args: unknown[]) =>
       Promise.resolve(script(...args)),
     isIOS: platform === "ios",
