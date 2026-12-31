@@ -44,7 +44,7 @@ import {
   type ProductsTitle,
   type ProductsTitleAction,
   ProductsTitleContext,
-} from "./products-title-actions";
+} from "./products-title";
 import {
   createProduct,
   keepLocalRow,
@@ -793,7 +793,7 @@ function useTitleActions(
     () => title?.report({ loadingImport, status }),
     [loadingImport, status, title]
   );
-  // drawn again, the tab opens on Ativos
+  // out of the screen it shows no list: when it is drawn again it says which one it opened on
   useLayoutEffect(
     () => () => title?.report({ loadingImport: false, status: "active" }),
     [title]

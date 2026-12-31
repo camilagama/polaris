@@ -6,14 +6,14 @@ import {
   type TabPanel,
 } from "../app-shell/screen-tabs";
 import { useRuntimeSnapshot } from "../offline/runtime/runtime-context";
+import { ProductsActions } from "./products-page-parts";
 import {
-  ProductsActions,
   type ProductsTitle,
   type ProductsTitleAction,
   ProductsTitleContext,
   useForgetOutsideTab,
   useProductsTitle,
-} from "./products-title-actions";
+} from "./products-title";
 import { REGISTRY_LIST_WIDTH } from "./screen-parts";
 
 const PRODUCTS_TAB = "produtos";

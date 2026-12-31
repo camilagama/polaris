@@ -799,6 +799,9 @@ for (const [name, view] of Object.entries(TITLE_LINE_VIEWS)) {
     const line = page.locator("[data-title-line]").first();
     await expect(line).toHaveCSS("display", name === "phone" ? "grid" : "flex");
     const filter = page.locator('[aria-label="Estado dos produtos"]');
+    // the line inside the tab keeps only the title for a screen reader: a box there would push the search down
+    const lineInTab = page.getByRole("tabpanel").locator("[data-title-line]");
+    await expect(lineInTab).toHaveCSS("display", "contents");
     const newProduct = page.getByRole("button", { name: "Novo produto" });
     const activeTop = (await filter.boundingBox())?.y ?? Number.NaN;
     const lineHeight = (await line.boundingBox())?.height ?? Number.NaN;
@@ -821,6 +824,7 @@ for (const [name, view] of Object.entries(TITLE_LINE_VIEWS)) {
       "true"
     );
     await expect(page.getByText("Produto 02").first()).toBeVisible();
+    await expect(lineInTab).toHaveCSS("display", "contents");
     const archivedTop = (await filter.boundingBox())?.y ?? Number.NaN;
     const expectedRise = name === "phone" ? actionsHeight + lineGap : 0;
     expect(

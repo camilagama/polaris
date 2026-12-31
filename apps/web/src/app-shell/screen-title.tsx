@@ -191,7 +191,6 @@ export function TitleLine({
   actionKeepsWidth = false,
   arrowOnFirstLine = false,
   back,
-  canHaveAction = false,
   children,
   className,
   note,
@@ -217,12 +216,6 @@ export function TitleLine({
    */
   arrowOnFirstLine?: boolean;
   back?: TitleBack | undefined;
-  /**
-   * The screen has an action in some state (Produtos has none on Arquivados): from 760 px the line keeps its box when the
-   * action is missing, so what is under it does not move when the action comes and goes. On a phone the action is a row
-   * of its own, so without it the line draws no box and leaves no gap in the grid.
-   */
-  canHaveAction?: boolean;
   children: ReactNode;
   /**
    * A width for the line itself (`REGISTRY_LIST_WIDTH` on a registry list, the receipt's 42 rem on the sale detail): the
@@ -242,7 +235,7 @@ export function TitleLine({
   refresh?: ReactNode;
   /**
    * The tab this screen is drawn in already carries its name: the `ScreenTitle` inside stays for a screen reader only,
-   * and without an action, on a screen that never has one, the line draws no box, so it takes no room in the grid of
+   * and without an action the line draws no box, so it takes no room in the grid of
    * the page. Outside a tab it does nothing.
    */
   tabNamesIt?: boolean;
@@ -256,7 +249,7 @@ export function TitleLine({
   } else if (actionBeside && action) {
     lineClass = ACTION_BESIDE_LINE;
   } else if (titleHidden && !action) {
-    lineClass = canHaveAction ? `contents ${WIDE_LINE}` : "contents";
+    lineClass = "contents";
   }
   const titleBox = back ? (
     <div

@@ -342,7 +342,7 @@ export const FILE_SCREENS = [
     files: [
       "apps/web/src/catalog/product-list.tsx",
       "apps/web/src/catalog/products-page-parts.tsx",
-      "apps/web/src/catalog/products-title-actions.tsx",
+      "apps/web/src/catalog/products-title.ts",
     ],
     screens: ["customers", "products", "settings"],
   },

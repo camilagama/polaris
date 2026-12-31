@@ -21,7 +21,7 @@
 @source "../catalog/{products-page,products-page-parts,product-dialog,product-delete-dialog,product-form,product-list,product-fields,product-variants-panel,product-variants-form,product-variant-parts,product-variant-sku-section,product-variant-price-section,product-media-panel,product-media-file-picker,product-media-list,product-media-crop,product-thumbnail,media-thumbnail-scope}.tsx";
 /* Categorias, Clientes and the public catalog of the ERP (v5.1, lot 2): their own files, and the pieces they share. The
    strip of the screens that need a connection is the shell's (`app-shell/connection-required-notice.tsx`, below). */
-@source "../catalog/{catalog-products-screen,products-title-actions,categories-page,category-form,category-list,screen-parts,public-catalog-page,public-catalog-panels}.tsx";
+@source "../catalog/{catalog-products-screen,categories-page,category-form,category-list,screen-parts,public-catalog-page,public-catalog-panels}.tsx";
 /* the import of a spreadsheet (corte 2.5): a chunk loaded on demand, out of the precache */
 @source "../catalog/product-import/{product-import-dialog,import-frame,import-file-step,import-preview-step,import-run-step,import-result-step,import-rows-table}.tsx";
 @source "../catalog/stock-receipt-import/receipt-import-body.tsx";

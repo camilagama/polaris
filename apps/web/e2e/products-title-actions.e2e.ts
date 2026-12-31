@@ -351,6 +351,30 @@ test("um toque antes de a aba Produtos baixar não se perde: o diálogo abre qua
   await expect(newButton(page)).toBeFocused();
 });
 
+test("um toque em Importar planilha antes de a aba baixar vence o ?novo=1 do endereço e mostra que está abrindo", async ({
+  page,
+}) => {
+  let letChunk: () => void = () => undefined;
+  const chunk = new Promise<void>((resolve) => {
+    letChunk = resolve;
+  });
+  await page.route(PRODUCTS_CHUNK, async (route) => {
+    await chunk;
+    await route.continue();
+  });
+  await openScreen(page, "/products?novo=1");
+  await importButton(page).click();
+  await expect(importButton(page)).toHaveAttribute("aria-busy", "true");
+  letChunk();
+  await expect(dialog(page, "Importar planilha")).toBeVisible();
+  // read from the markup: a dialog under another one is out of the accessibility tree
+  await expect(page.locator('[role="dialog"]')).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(page.locator('[role="dialog"]')).toHaveCount(0);
+  await expect(importButton(page)).toBeFocused();
+  await expect(importButton(page)).not.toHaveAttribute("aria-busy", "true");
+});
+
 test("salvar um produto aberto a partir de Categorias diz o aviso de sempre na aba Produtos", async ({
   page,
 }) => {

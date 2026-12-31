@@ -8,20 +8,21 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { useContext, useEffect } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { writeStored } from "../lib/list-return-storage";
 import {
   type ProductsTitleAction,
   ProductsTitleContext,
   productsTitleLink,
-} from "./products-title-actions";
+} from "./products-title";
 
+/** The chunk of the tab Produtos: it arrives once in this file, in the test that waits for it. */
 const chunk = vi.hoisted(() => {
-  const state = {
-    arrive: (): void => undefined,
-    arrived: Promise.resolve(),
-    ran: [] as string[],
-  };
-  return state;
+  let arrive: () => void = () => undefined;
+  const arrived = new Promise<void>((resolve) => {
+    arrive = resolve;
+  });
+  return { arrive: () => arrive(), arrived, ran: [] as string[] };
 });
 
 function StubProducts() {
@@ -47,26 +48,53 @@ vi.mock("./categories-page", () => ({
 const button = (name: string) => screen.getByRole("button", { name });
 const tab = (name: string) => screen.getByRole("tab", { name });
 
-/** The screen with the chunk of Produtos still on its way: a module of its own each time, or the first one stays. */
-async function openScreen(address: string) {
+async function openScreen(address: string, prepare?: () => void) {
   window.history.replaceState(null, "", address);
+  prepare?.();
   const { CatalogProductsScreen } = await import("./catalog-products-screen");
   render(<CatalogProductsScreen />);
 }
 
-beforeEach(() => {
+afterEach(() => {
+  cleanup();
   chunk.ran.length = 0;
-  chunk.arrived = new Promise<void>((resolve) => {
-    chunk.arrive = resolve;
-  });
+  window.sessionStorage.clear();
+  window.history.replaceState(null, "", "/");
 });
-afterEach(cleanup);
+
+/** What the list leaves in this entry of the history when the person goes out by one of its links. */
+function leaveListOn(filter: string) {
+  writeStored("saida-1", {
+    filter,
+    list: "products",
+    organizationId: "loja-1",
+    query: "",
+    scrollY: 0,
+    userId: "pessoa-1",
+  });
+  window.history.replaceState({ polarisListReturn: "saida-1" }, "");
+}
 
 describe("os botões do título antes de a aba Produtos chegar", () => {
+  it.each([
+    ["archived", "/products", 0],
+    ["active", "/products?arquivados=1", 1],
+  ])(
+    "na volta a uma lista deixada em %s (%s) os botões já são os dela",
+    async (filter, address, shown) => {
+      await openScreen(address, () => leaveListOn(filter));
+      expect(
+        screen.queryAllByRole("button", { name: "Novo produto" })
+      ).toHaveLength(shown);
+    }
+  );
+
   it("quem toca e vai a Categorias desiste: a volta não abre o diálogo; o toque de Categorias abre", async () => {
     await openScreen("/products");
-    fireEvent.click(button("Novo produto"));
+    fireEvent.click(button("Importar planilha"));
+    expect(button("Importar planilha").getAttribute("aria-busy")).toBe("true");
     fireEvent.click(tab("Categorias"));
+    expect(button("Importar planilha").getAttribute("aria-busy")).toBeNull();
     await screen.findByText("Lista de categorias");
     fireEvent.click(tab("Produtos"));
     await act(async () => {
