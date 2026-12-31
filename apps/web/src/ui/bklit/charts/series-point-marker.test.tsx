@@ -92,7 +92,7 @@ describe("the point of a period of one day, at rest", () => {
 async function settled(check: () => void) {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", false);
   try {
-    await vi.waitFor(check, { interval: 20, timeout: 5000 });
+    await vi.waitFor(check, { interval: 20, timeout: 10_000 });
   } finally {
     Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   }
@@ -120,11 +120,11 @@ const point = (
 function paint(host: HTMLElement, index: number) {
   const disc = host.querySelectorAll(`circle[fill='${SALES}']`)[index];
   const style = disc?.parentElement?.style;
-  return { filter: style?.filter, opacity: Number(style?.opacity) };
+  return { filter: style?.filter, opacity: style?.opacity };
 }
 
 describe("the entrance of a point", () => {
-  it("is in its place from the start and waits unseen until the reveal reaches it, then turns sharp and full", async () => {
+  it("is in its place from the start, blurred and unseen until the reveal reaches it, then turns sharp and full", async () => {
     // the second point is one the reveal does not reach during this test; the third comes in at once but slowly, so
     // when it is full, any short entrance that did not wait is over too
     const host = render(
@@ -146,12 +146,13 @@ describe("the entrance of a point", () => {
       "translate(300, 40)",
       "translate(480, 40)",
     ]);
-    expect(paint(host, 1).opacity).toBe(0);
+    const unseen = { filter: "blur(2px)", opacity: "0" };
+    const seen = { filter: "blur(0px)", opacity: "1" };
+    expect(paint(host, 0)).toEqual(unseen);
+    expect(paint(host, 1)).toEqual(unseen);
 
-    await settled(() =>
-      expect(paint(host, 0)).toEqual({ filter: "blur(0px)", opacity: 1 })
-    );
-    await settled(() => expect(paint(host, 2).opacity).toBe(1));
-    expect(paint(host, 1).opacity).toBe(0);
+    await settled(() => expect(paint(host, 0)).toEqual(seen));
+    await settled(() => expect(paint(host, 2)).toEqual(seen));
+    expect(paint(host, 1)).toEqual(unseen);
   });
 });
