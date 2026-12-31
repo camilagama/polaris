@@ -62,6 +62,10 @@ interface ExpenseRulesPanelProps {
    * when the list is read.
    */
   onChanged: () => Promise<void>;
+  /** Whether the notice of a failed read of the rules is in this part. */
+  onReadFailedChange?: ((failed: boolean) => void) | undefined;
+  /** Called with the "Tentar novamente" of that notice, for what the page reads again along with the rules. */
+  onRetry?: (() => void) | undefined;
   /** Whether the form of this part is open or keeps something typed, for the sentence of the offline strip. */
   onTypingHeld?: ((held: boolean) => void) | undefined;
   organizationId: string;
@@ -399,6 +403,8 @@ export function ExpenseRulesPanel({
   categories,
   enabled,
   onChanged,
+  onReadFailedChange,
+  onRetry,
   onTypingHeld,
   organizationId,
   titleRef,
@@ -410,6 +416,11 @@ export function ExpenseRulesPanel({
   useLayoutEffect(() => {
     retryTitle.current = titleRef?.current ?? null;
   });
+  const readFailed = state.error !== null;
+  // before the paint: the page takes its own notice out as this one comes in
+  useLayoutEffect(() => {
+    onReadFailedChange?.(readFailed);
+  }, [onReadFailedChange, readFailed]);
   const { busy, clearFeedback, feedback, forgetUnanswered, save, toggle } =
     useRuleCommands({
       onChanged,
@@ -452,7 +463,8 @@ export function ExpenseRulesPanel({
   const handleNew = useCallback(() => openForm("new"), [openForm]);
   const handleRetry = useCallback(() => {
     reload();
-  }, [reload]);
+    onRetry?.();
+  }, [onRetry, reload]);
 
   const handleSave = useCallback(
     async (input: RuleCreateInput) => {

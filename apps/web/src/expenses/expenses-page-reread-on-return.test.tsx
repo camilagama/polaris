@@ -190,7 +190,7 @@ describe("Despesas, o que a volta da conexão lê", () => {
 
   it("aberta sem conexão, a volta lê uma vez a lista e as categorias, com o esqueleto", async () => {
     await openOffline();
-    expect(retries()).toHaveLength(2);
+    expect(retries()).toHaveLength(1);
     const answerList = hold(server.list, listAnswer([LIGHT]));
     const answerCategories = hold(server.listCategories, {
       categories: [CATEGORY],
@@ -212,7 +212,7 @@ describe("Despesas, o que a volta da conexão lê", () => {
     server.list.mockRejectedValueOnce(serverError);
     server.listCategories.mockRejectedValueOnce(serverError);
     await openPage();
-    expect(retries()).toHaveLength(2);
+    expect(retries()).toHaveLength(1);
 
     await dropAndReturn();
 
@@ -234,7 +234,7 @@ describe("Despesas, o que a volta da conexão lê", () => {
 
     expect(server.list).toHaveBeenCalledTimes(1);
     expect(server.listCategories).toHaveBeenCalledTimes(1);
-    expect(retries()).toHaveLength(2);
+    expect(retries()).toHaveLength(1);
   });
 
   it("só as categorias não lidas são lidas de novo", async () => {
