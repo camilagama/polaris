@@ -1730,6 +1730,17 @@
     letter-spacing: var(--tw-tracking, var(--text-section--letter-spacing));
     font-weight: var(--tw-font-weight, var(--text-section--font-weight));
   }
+  .store-link {
+    white-space: nowrap;
+  }
+  @media (min-width: 47.5rem) {
+    .grid td > .store {
+      min-width: clamp(0px, 100cqw - 30rem, 12rem);
+    }
+    .grid:has(td[data-label="Quem pede"]) td > .store {
+      min-width: clamp(0px, 100cqw - 38.5rem, 12rem);
+    }
+  }
   .store-id {
     overflow-wrap: anywhere;
     font-family: var(--font-mono);
@@ -1800,12 +1811,20 @@
     max-width: 100%;
     content: "";
   }
+  .grid.incidents code.subject {
+    overflow-wrap: break-word;
+  }
   .access-form {
     max-width: 28rem;
   }
   .access-form .label {
-    margin: 0.75rem 0 0;
+    margin: 0;
     font-weight: 500;
+  }
+  .access-form > label:not(:first-child),
+  .access-form > .label,
+  .access-form .period > label:not(:first-child) {
+    margin-top: 0.5rem;
   }
   .access-form .period {
     display: grid;
@@ -2312,6 +2331,8 @@
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
+  #retencoes-titulo ~ .hint + .warning,
+  .closed-case > .hint,
   .area > .hint + .access-form,
   #incidente-titulo + * > .facts + .hint,
   .privacy-form > .field + p,

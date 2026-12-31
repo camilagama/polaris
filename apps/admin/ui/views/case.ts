@@ -294,7 +294,10 @@ export function caseView(tools: ScreenTools): HTMLElement {
       can("organization:diagnose") && storePath(item.organizationId) !== null
         ? dom.el(
             "a",
-            { href: storePath(item.organizationId) ?? "/lojas" },
+            {
+              class: "store-link",
+              href: storePath(item.organizationId) ?? "/lojas",
+            },
             "Ver loja"
           )
         : null;
@@ -446,7 +449,7 @@ export function caseView(tools: ScreenTools): HTMLElement {
         { class: "closed-case" },
         dom.el(
           "p",
-          {},
+          { class: "hint" },
           `Atendimento fechado em ${brasiliaMomentText(item.closedAt)}. Para agir de novo, abra outro atendimento.`
         ),
         newCaseLink(dom, item.organizationId),

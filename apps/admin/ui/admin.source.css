@@ -437,6 +437,26 @@
     @apply text-section;
   }
 
+  /* the link to the store follows its name in the same line of text: it goes to the next line whole */
+  .store-link {
+    white-space: nowrap;
+  }
+
+  /*
+   * From a tablet up, the name's column of the store lists keeps a floor of 12 rem, so a name does not stack word by
+   * word beside a column with room to spare. The floor is what the card has left after the other columns (about 30 rem,
+   * 38.5 rem in the list of data requests), so it never pushes the table out of a narrow card.
+   */
+  @media (min-width: 47.5rem) {
+    .grid td > .store {
+      min-width: clamp(0px, 100cqw - 30rem, 12rem);
+    }
+
+    .grid:has(td[data-label="Quem pede"]) td > .store {
+      min-width: clamp(0px, 100cqw - 38.5rem, 12rem);
+    }
+  }
+
   .store-id {
     overflow-wrap: anywhere;
     /* dash: apps/web/src/app-shell/not-found-page.tsx apps/web/src/ui/table.tsx */
@@ -524,14 +544,26 @@
     content: "";
   }
 
+  /* not `anywhere`, so the list's column is at least as wide as the longest word of a subject, which breaks at the `<wbr>` after a dot or an underscore */
+  .grid.incidents code.subject {
+    overflow-wrap: break-word;
+  }
+
   /* the access log's form: one field to a line, the two days one under the other */
   .access-form {
     max-width: 28rem;
   }
 
   .access-form .label {
-    margin: 0.75rem 0 0;
+    margin: 0;
     font-weight: 500;
+  }
+
+  /* 0.75rem between a field and the next: the grid's 0.25rem, which is the gap inside a field, and this on what opens one */
+  .access-form > label:not(:first-child),
+  .access-form > .label,
+  .access-form .period > label:not(:first-child) {
+    margin-top: 0.5rem;
   }
 
   .access-form .period {
@@ -1142,6 +1174,8 @@
   }
 
   /* a support sentence keeps the 0.5 rem of a paragraph from the block beside it */
+  #retencoes-titulo ~ .hint + .warning,
+  .closed-case > .hint,
   .area > .hint + .access-form,
   #incidente-titulo + * > .facts + .hint,
   .privacy-form > .field + p,
