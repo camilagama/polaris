@@ -613,6 +613,10 @@ reflowTest(
     expect(valueBox?.y ?? 0).toBeGreaterThanOrEqual(
       (countBox?.y ?? 0) + (countBox?.height ?? 0) - 1
     );
+    // the gap between lines of the foot (0.25 rem), with no empty count line in between
+    expect(
+      (valueBox?.y ?? 0) - ((countBox?.y ?? 0) + (countBox?.height ?? 0))
+    ).toBeLessThanOrEqual(6);
     await assertNothingClipped(footer);
     await assertNoEllipsis(footer);
     await assertNoPageScroll(page);

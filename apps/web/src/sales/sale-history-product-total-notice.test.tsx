@@ -86,7 +86,6 @@ const view = (
 describe("historyFooterView com o filtro Produto vendido", () => {
   it("avisa que o total soma a venda inteira, com o rótulo e o valor de sempre", () => {
     expect(view()).toEqual({
-      count: "",
       hasHelp: false,
       label: SCREEN_TOTAL_LABEL,
       note: "",
