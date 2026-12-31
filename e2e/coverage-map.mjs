@@ -1107,6 +1107,7 @@ export const SPEC_SCREENS = {
     "inventory",
     "products",
   ],
+  "apps/web/e2e/product-variants-notice-edge.e2e.ts": ["products"],
   "apps/web/e2e/products-screen.e2e.ts": ["inventory", "products"],
   "apps/web/e2e/produto-dialogo-variantes-importacao.e2e.ts": ["products"],
   "apps/web/e2e/produto-variantes-estoque-reflow.e2e.ts": [
