@@ -6,6 +6,9 @@ import type { StockAttentionLink } from "./stock-list-model";
 const noop = () => undefined;
 const ANCHOR = /<a[^>]*>(.*?)<\/a>/;
 const NBSP = "\u00a0";
+// One inline box holding the "·" and, inside it, the link that follows: the two move to the next line together
+const SEPARATOR_AND_LINK =
+  /<span class="inline-flex[^"]*"><span[^>]*> · <\/span><span[^>]*><a[^>]*href="([^"]*)"/g;
 
 function linkText(text: string) {
   const link: StockAttentionLink = {
@@ -40,6 +43,25 @@ describe("StockActionStrip link text", () => {
 
   it("leaves a text without a count as it came", () => {
     expect(linkText("sem saldo")).toBe("sem saldo");
+  });
+
+  it("keeps each '·' in one piece with the link after it, and writes none before the first", () => {
+    const html = renderToStaticMarkup(
+      <StockActionStrip
+        links={[
+          { href: "/a", id: "without-stock", text: "1 item sem saldo" },
+          { href: "/b", id: "low-stock", text: "3 com saldo baixo" },
+          { href: "/c", id: "unknown-cost", text: "1 sem custo" },
+        ]}
+        onApply={noop}
+        unavailable={false}
+      />
+    );
+    const pieces = [...html.matchAll(SEPARATOR_AND_LINK)].map(
+      ([, href]) => href
+    );
+    expect(pieces).toEqual(["/b", "/c"]);
+    expect(html.split("·")).toHaveLength(3);
   });
 
   it("never puts nowrap on a long link or on a wrapper", () => {
