@@ -44,10 +44,11 @@ let root: Root;
 /** The device changed: the screen gets a new view of the same store and asks for the queue again. */
 function lookAtTheQueue() {
   const workspace = { stores: { outbox } } as LocalWorkspace;
+  const asked = readings.length;
   act(() => {
     root.render(<Screen workspace={workspace} />);
   });
-  const reading = readings.at(-1);
+  const reading = readings[asked];
   if (!reading) {
     throw new Error("a fila não foi lida");
   }

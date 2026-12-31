@@ -89,5 +89,7 @@ describe("useStepClicks", () => {
     tap("Confirmar", 10_200);
 
     expect(pressed).not.toHaveBeenCalled();
+    tap("Confirmar", 11_000);
+    expect(pressed).toHaveBeenCalledTimes(1);
   });
 });
