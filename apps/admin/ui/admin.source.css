@@ -542,18 +542,19 @@
   }
 
   /*
-   * Whole words from a card of 44 rem: not `anywhere`, so the list's column is at least as wide as the longest word of a
-   * subject, which breaks at the `<wbr>` after a dot or an underscore. Between 40 rem, where the table stops stacking,
-   * and 44 rem, that width pushes the table out of the card. There the name breaks anywhere, and `line-break` keeps the
-   * `<wbr>` from being preferred, which would leave a dot or an underscore alone on a line.
+   * Whole words from a card of 48 rem: not `anywhere`, so the list's column is at least as wide as the longest word of a
+   * subject, which breaks at the `<wbr>` after a dot or an underscore. The longest words of a subject (`organization.`,
+   * `subscription_`) need a card of almost 47 rem for that; between 40 rem, where the table stops stacking, and 48 rem
+   * they would push the table out of the card. There the name breaks anywhere, and `line-break` keeps the `<wbr>` from
+   * being preferred, which would leave a dot or an underscore alone on a line.
    */
-  @container (width > 40rem) and (width < 44rem) {
+  @container (width > 40rem) and (width < 48rem) {
     .grid.incidents code.subject {
       line-break: anywhere;
     }
   }
 
-  @container (min-width: 44rem) {
+  @container (min-width: 48rem) {
     .grid.incidents code.subject {
       overflow-wrap: break-word;
     }

@@ -1808,12 +1808,12 @@
     max-width: 100%;
     content: "";
   }
-  @container (width > 40rem) and (width < 44rem) {
+  @container (width > 40rem) and (width < 48rem) {
     .grid.incidents code.subject {
       line-break: anywhere;
     }
   }
-  @container (min-width: 44rem) {
+  @container (min-width: 48rem) {
     .grid.incidents code.subject {
       overflow-wrap: break-word;
     }

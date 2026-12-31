@@ -18,9 +18,9 @@ const STORE = "0199a0a0-0000-7000-8000-0000000000a1";
 
 const sheet = readFileSync(new URL("../admin.css", import.meta.url), "utf8");
 const SUBJECT_FROM_A_WIDE_CARD =
-  /@container \(min-width: 44rem\) \{\s*\.grid\.incidents code\.subject \{\s*overflow-wrap: break-word;\s*\}\s*\}/;
+  /@container \(min-width: 48rem\) \{\s*\.grid\.incidents code\.subject \{\s*overflow-wrap: break-word;\s*\}\s*\}/;
 const SUBJECT_IN_A_TIGHT_TABLE =
-  /@container \(width > 40rem\) and \(width < 44rem\) \{\s*\.grid\.incidents code\.subject \{\s*line-break: anywhere;\s*\}\s*\}/;
+  /@container \(width > 40rem\) and \(width < 48rem\) \{\s*\.grid\.incidents code\.subject \{\s*line-break: anywhere;\s*\}\s*\}/;
 
 const incident = (subject: string): OperationalIncidentSummary => ({
   cause: "retries_exhausted",
@@ -122,7 +122,7 @@ describe("the subject in the list of falhas de envio", () => {
     ["email.closure_notice", ["email.", "closure_", "notice"]],
     ["unknown", ["unknown"]],
   ])(
-    "%s reads whole and breaks only after a dot or underscore",
+    "%s reads whole, with a place to break after each dot or underscore",
     async (subject, expected) => {
       const { root } = await list(subject);
       const code = byTag(root, "code")[0] as FakeElement;
@@ -134,7 +134,7 @@ describe("the subject in the list of falhas de envio", () => {
     }
   );
 
-  it("asks for whole words only from a card of 44 rem", () => {
+  it("asks for whole words only from a card of 48 rem", () => {
     expect(sheet).toMatch(SUBJECT_FROM_A_WIDE_CARD);
     expect(sheet).toMatch(SUBJECT_IN_A_TIGHT_TABLE);
     expect(sheet.split(".grid.incidents code.subject")).toHaveLength(3);
