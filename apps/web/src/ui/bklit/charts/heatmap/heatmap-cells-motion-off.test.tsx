@@ -5,15 +5,15 @@ import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ChartStatus } from "../chart-phase";
 import {
+  HEATMAP_DEFAULT_ENTER_DURATION_MS,
   HEATMAP_DEFAULT_LOADING_CELL_MAX_OPACITY,
   HEATMAP_LOADING_BASE_CELL_OPACITY,
+  HEATMAP_LOADING_CONCEAL_MS,
   heatmapLoadingCellParticipates,
 } from "./heatmap-animation";
 import { HeatmapCells } from "./heatmap-cells";
 import { HeatmapChart } from "./heatmap-chart";
 import type { HeatmapColumn } from "./heatmap-context";
-
-/** What the squares show when the motion is turned off while they are still moving. */
 
 // motion keeps the frame functions it finds when it is imported
 vi.hoisted(() => {
@@ -39,8 +39,7 @@ vi.mock("@visx/responsive", async (importOriginal) => ({
 }));
 
 const FRAME_MS = 16;
-/** Longer than the entrance, the conceal and the longest step of the pulse. */
-const OVER_MS = 2500;
+const OVER_MS = HEATMAP_DEFAULT_ENTER_DURATION_MS + HEATMAP_LOADING_CONCEAL_MS;
 const WEEKS = 4;
 const RANDOMNESS = 0.5;
 
@@ -61,7 +60,6 @@ const PARTICIPATES = DATA.flatMap((_, week) =>
 );
 
 const all = (opacity: number) => PARTICIPATES.map(() => opacity);
-/** The still loading map: the squares that would pulse stay empty, the others keep the base. */
 const STILL_LOADING_LAYER = PARTICIPATES.map((participates) =>
   participates ? 0 : HEATMAP_LOADING_BASE_CELL_OPACITY
 );
@@ -100,7 +98,7 @@ function mount(initialStatus: ChartStatus) {
             loadingCellRandomness={RANDOMNESS}
             status={status}
           >
-            <HeatmapCells />
+            <HeatmapCells hideGhostCells={false} />
           </HeatmapChart>
         </MotionConfig>
       )
@@ -118,14 +116,11 @@ const opacitiesOf = (host: HTMLElement, selector: string) =>
   [...host.querySelectorAll<SVGRectElement>(selector)].map((square) =>
     Number(square.style.opacity)
   );
-/** The squares of the data. */
 const squaresOf = (host: HTMLElement) =>
   opacitiesOf(host, "rect.visx-heatmap-rect:not([pointer-events])");
-/** The layer over them: the loading base and the pulse. */
 const layerOf = (host: HTMLElement) =>
   opacitiesOf(host, "rect.visx-heatmap-rect[pointer-events='none']");
 
-/** The next frame, and again once whatever was moving would have ended. */
 async function expectAtOnceAndForGood(
   host: HTMLElement,
   squares: number[],
