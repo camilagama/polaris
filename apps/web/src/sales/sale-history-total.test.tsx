@@ -53,7 +53,7 @@ describe("historyTotal", () => {
 describe("o rodapé do Histórico", () => {
   const footer = (sales: SaleListEntryReadModel[]) => {
     const total = historyTotal(sales);
-    return <ListTotalFooter count="" note="" value={total.totalText} />;
+    return <ListTotalFooter note="" value={total.totalText} />;
   };
 
   it("fica dentro do cartão da lista, depois das linhas, com o valor à direita em tabular-nums", () => {
