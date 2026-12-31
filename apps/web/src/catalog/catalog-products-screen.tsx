@@ -13,6 +13,7 @@ import {
   ProductsTitleContext,
   useForgetOutsideTab,
   useProductsTitle,
+  watchProductsTab,
 } from "./products-title";
 import { REGISTRY_LIST_WIDTH } from "./screen-parts";
 
@@ -21,10 +22,12 @@ const PRODUCTS_TAB = "produtos";
 /** Each tab is its own chunk, as each screen was. */
 const PANELS: readonly TabPanel[] = [
   {
-    Screen: lazyScreen(() =>
-      import("./products-page").then((module) => ({
-        default: module.ProductsPage,
-      }))
+    Screen: lazyScreen(
+      watchProductsTab(() =>
+        import("./products-page").then((module) => ({
+          default: module.ProductsPage,
+        }))
+      )
     ),
     value: PRODUCTS_TAB,
   },
