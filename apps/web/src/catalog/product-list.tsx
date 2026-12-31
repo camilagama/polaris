@@ -239,6 +239,10 @@ function SupportLine({
   );
 }
 
+/* Under the name of a row that opens with a photo: the 40 px of the thumbnail do not grow with the browser font, the gap
+   beside it (gap-3) does. */
+const PHOTO_NOTE_STYLE = { paddingLeft: "calc(40px + 0.75rem)" };
+
 function RowMark({
   product,
   thumbs,
@@ -316,7 +320,11 @@ function ProductRow({
       {hasExtras ? (
         // under the text of the row, out of its button: a status and a link are their own parts
         <div
-          className={`grid gap-0.5 pb-2.5 ${thumbs ? "pl-13" : "pl-12 max-[17.5rem]:pl-0"}`}
+          className={cn(
+            "grid gap-0.5 pb-2.5",
+            !thumbs && "pl-12 max-[17.5rem]:pl-0"
+          )}
+          style={thumbs ? PHOTO_NOTE_STYLE : undefined}
         >
           {syncState ? (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
