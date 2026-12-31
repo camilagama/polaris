@@ -14,6 +14,24 @@ import { readProductsLink } from "./products-link-model";
 
 export type ProductsTitleAction = "import" | "new";
 
+// Module state, as the lazy tab itself: `React.lazy` keeps a failed import until "Tentar novamente"
+let tabFailed = false;
+let onTabFailed: (() => void) | null = null;
+
+/** The import of the tab Produtos, telling the title when it does not arrive. */
+export function watchProductsTab<Module>(
+  load: () => Promise<Module>
+): () => Promise<Module> {
+  return () => {
+    tabFailed = false;
+    return load().catch((error: unknown) => {
+      tabFailed = true;
+      onTabFailed?.();
+      throw error;
+    });
+  };
+}
+
 interface ProductsTabState {
   loadingImport: boolean;
   status: ProductListStatus;
@@ -21,7 +39,10 @@ interface ProductsTabState {
 
 /** What the title above the tabs and the tab Produtos say to each other. */
 interface ProductsTitleLink {
-  /** Runs the action in the tab, or keeps it until the tab connects (its chunk may still be coming) and returns false. */
+  /**
+   * Runs the action in the tab and returns true; otherwise keeps it until the tab connects (its chunk may still be
+   * coming), unless the chunk failed.
+   */
   ask: (action: ProductsTitleAction) => boolean;
   /** The tab takes the actions from here on, with the one that was waiting; returns how to stop. */
   connect: (run: (action: ProductsTitleAction) => void) => () => void;
@@ -49,7 +70,9 @@ export function productsTitleLink(): ProductsTitleLink {
         run(action);
         return true;
       }
-      waiting = action;
+      if (!tabFailed) {
+        waiting = action;
+      }
       return false;
     },
     connect: (next) => {
@@ -99,9 +122,10 @@ export function useProductsTitle(): {
       ...link,
       ask: (action) => {
         const ran = link.ask(action);
+        const importWaits = action === "import" && link.isWaiting();
         // both actions belong to the active list; an import that waits for the tab is already on its way
         setTab((current) => ({
-          loadingImport: ran ? current.loadingImport : action === "import",
+          loadingImport: ran ? current.loadingImport : importWaits,
           status: "active",
         }));
         return ran;
@@ -118,6 +142,12 @@ export function useProductsTitle(): {
     }),
     [link]
   );
+  useEffect(() => {
+    onTabFailed = title.forget;
+    return () => {
+      onTabFailed = null;
+    };
+  }, [title]);
   return { tab, title };
 }
 

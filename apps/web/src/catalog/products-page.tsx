@@ -1077,6 +1077,10 @@ function ProductsScreen({
       tab: ProductTab,
       fromSearch?: ProductDraft
     ) => {
+      // an import still downloading would arrive over this window; one already on screen stays
+      if (importLoading) {
+        closeImport();
+      }
       // what an earlier send said left the screen with the dialog it was said in
       unansweredRef.current = unansweredRef.current.map((mark) => ({
         ...mark,
@@ -1128,7 +1132,9 @@ function ProductsScreen({
     },
     [
       clearMessages,
+      closeImport,
       editBaseRef,
+      importLoading,
       keptEdit,
       keptNew,
       listFocus.title,
@@ -1792,7 +1798,8 @@ function ProductsScreen({
     leftListRef.current = false;
     // the address's failure goes too: shown again after a reread, it would take the focus from the question
     clearMessages();
-  }, [clearMessages]);
+    closeImport();
+  }, [clearMessages, closeImport]);
   const handleDeleted = useCallback((product: ProductReadModel) => {
     setKeptEdit((current) => unlessOf(current, product.id));
     setVariantsDraft((current) => unlessOf(current, product.id));
