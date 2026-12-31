@@ -425,6 +425,18 @@ function useRereadAtRefundEnd(
 }
 
 /**
+ * Whether the person left the scroll where it was: it is the same, or a page that got shorter pulled it back, which
+ * leaves it at the page's new end. Anywhere else, the person scrolled and the page is not moved.
+ */
+function isScrollUntouched(left: number): boolean {
+  const end = document.documentElement.scrollHeight - window.innerHeight;
+  return (
+    window.scrollY === left ||
+    (window.scrollY < left && window.scrollY >= end - 1)
+  );
+}
+
+/**
  * The three moves that take away the control that had the focus: the Pix code made (the offer leaves, the Pix block
  * comes), the method chosen again (the button leaves, the offer comes), and the plan granted (the waiting leaves).
  * The focus moves only if it was lost, and for the grant only if it was inside the waiting before.
@@ -457,14 +469,13 @@ function useFocusAfterWaitingChange(input: {
     }
     // the change is `pix` or `choosingAgain`; the ref only says which move it was
   }, [choosingAgain, focusAfterChange, heldInWaiting, pix]);
-  // that read changes the card above the title, and a browser with no scroll anchoring lets the title slide out. A
-  // shorter page only pulls the scroll back: further down, it is the person who scrolled, and the page is left there
+  // that read changes the card above the title, and a browser with no scroll anchoring lets the title slide out
   useEffect(() => {
     const left = scrollAtPixTitle.current;
     scrollAtPixTitle.current = null;
     if (
       left !== null &&
-      window.scrollY <= left &&
+      isScrollUntouched(left) &&
       document.activeElement?.id === PIX_TITLE_ID
     ) {
       focusHeading(PIX_TITLE_ID, { scroll: "if-hidden" });

@@ -77,6 +77,7 @@ const NO_BAR = { height: 0, top: 0 };
 const TITLE_HEIGHT = 20;
 
 let titleTop = 0;
+let pageHeight = 0;
 let bar = BAR;
 const scrolled: { id: string; options: unknown }[] = [];
 
@@ -123,6 +124,11 @@ beforeEach(() => {
   startCheckout.mockReset();
   planRead.clear();
   titleTop = 0;
+  pageHeight = 2000;
+  Object.defineProperty(document.documentElement, "scrollHeight", {
+    configurable: true,
+    get: () => pageHeight,
+  });
   bar = BAR;
   scrolled.length = 0;
   vi.stubGlobal("innerHeight", WINDOW_HEIGHT);
@@ -148,6 +154,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.useRealTimers();
+  Reflect.deleteProperty(document.documentElement, "scrollHeight");
 });
 
 async function open(plan: BillingPlanView) {
@@ -362,15 +369,27 @@ describe("o título Pix Automático, quando a releitura do plano muda o que est�
     expect(scrolled).toEqual([]);
   });
 
-  it("rola quando a página, menor, puxou a rolagem para trás", async () => {
+  it("rola quando a página, menor, puxou a rolagem para o novo fim", async () => {
     vi.stubGlobal("scrollY", 340);
     const reread = await makePixCodeWithReadHeld();
     vi.stubGlobal("scrollY", 300);
+    pageHeight = 300 + WINDOW_HEIGHT;
     titleTop = -40;
 
     await reread();
 
     expect(scrolled).toEqual(scrolledToTitle);
+  });
+
+  it("não puxa de volta quem subiu a tela enquanto a leitura não vinha", async () => {
+    vi.stubGlobal("scrollY", 340);
+    const reread = await makePixCodeWithReadHeld();
+    vi.stubGlobal("scrollY", 100);
+    titleTop = BAR.top + 10;
+
+    await reread();
+
+    expect(scrolled).toEqual([]);
   });
 
   it("não puxa de volta quem rolou a tela enquanto a leitura não vinha", async () => {
