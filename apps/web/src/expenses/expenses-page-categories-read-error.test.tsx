@@ -119,16 +119,16 @@ describe("Despesas: a read that failed names what did not load", () => {
       "As despesas estão temporariamente indisponíveis.",
     ],
   ])(
-    "both reads, %s: two different sentences",
+    "both reads, %s: only the sentence of the month's list",
     async (_case, failure, categories, expenses) => {
       list.mockRejectedValue(failure());
       listCategories.mockRejectedValue(failure());
 
       renderPage();
 
-      await screen.findByText(categories);
       await screen.findByText(expenses);
-      expect(alertTexts().sort()).toEqual([categories, expenses].sort());
+      expect(alertTexts()).toEqual([expenses]);
+      expect(screen.queryByText(categories)).toBeNull();
     }
   );
 
