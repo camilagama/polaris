@@ -129,16 +129,18 @@ async function openProducts(page: Page) {
 for (const reducedMotion of ["no-preference", "reduce"] as const) {
   test(`no escuro, a opção escolhida da faixa tem um só contorno, que acompanha a troca (movimento: ${reducedMotion})`, async ({
     page,
-  }) => {
+  }, testInfo) => {
     await page.emulateMedia({ reducedMotion });
     await openProducts(page);
     const strip = page.getByRole("tablist", { name: "Estado dos produtos" });
-    const motion = await page.locator("html").getAttribute("data-motion");
-    // a phone is `essential` with no preference: there too the option draws its own outline
-    const drawer = motion === "full" ? "tabs-indicator" : "tabs-trigger";
+    // said by the project, not read from the page: only the desktop with no preference has the sliding pill
+    const phone = testInfo.project.name.includes("mobile");
+    let motion = phone ? "essential" : "full";
     if (reducedMotion === "reduce") {
-      expect(motion).toBe("none");
+      motion = "none";
     }
+    await expect(page.locator("html")).toHaveAttribute("data-motion", motion);
+    const drawer = motion === "full" ? "tabs-indicator" : "tabs-trigger";
     const option = '[role="tab"]';
 
     await expectOneOutline(strip, option, 0, drawer);
@@ -146,6 +148,13 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await expectOneOutline(strip, option, 1, drawer);
     await strip.getByRole("tab", { name: "Ativos" }).click();
     await expectOneOutline(strip, option, 0, drawer);
+    // the pill lies under the options: an open option with its own fill would cover the outline
+    if (drawer === "tabs-indicator") {
+      await expect(strip.getByRole("tab", { name: "Ativos" })).toHaveCSS(
+        "background-color",
+        "rgba(0, 0, 0, 0)"
+      );
+    }
 
     const dark = await read(strip, option);
     await page.locator("html").evaluate((root) => {
