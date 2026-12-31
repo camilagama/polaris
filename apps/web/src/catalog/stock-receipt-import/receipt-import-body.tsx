@@ -44,7 +44,6 @@ import {
 import {
   estimateText,
   FAILED_KIND_LABELS,
-  failedCsvLabel,
   type ImportPause,
   nothingToImportText,
 } from "../product-import/import-model";
@@ -65,6 +64,7 @@ import {
   receiptButtonLabel,
   receiptBusyPauseText,
   receiptCounts,
+  receiptDownloadLabel,
   receiptDurationText,
   receiptFailedCsv,
   receiptFailedRows,
@@ -593,7 +593,7 @@ function ReceiptResultStep({
           variant="ghost"
         >
           <DownloadIcon aria-hidden="true" data-icon="inline-start" />
-          {failedCsvLabel(toSend)}
+          {receiptDownloadLabel(toSend.length)}
         </Button>
       ) : null}
     </StepFrame>
