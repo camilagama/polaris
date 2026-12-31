@@ -119,7 +119,7 @@ const sizeOf = (host: HTMLElement) => {
 };
 
 describe("the room the map takes", () => {
-  it("holds the whole grid, with the names of the months above and of the weekdays on the left", () => {
+  it("holds the whole grid, with room above it and on its left for the names", () => {
     const { host } = mount();
     const [, left, top] =
       host
@@ -165,8 +165,10 @@ describe("the room the map takes", () => {
     );
   });
 
-  it("paints the finished map at full strength", () => {
+  it("paints the finished map at full strength", async () => {
     const { host } = mount();
+    await passes(32);
+    expect(new Set(shownOf(host))).toEqual(new Set([1]));
     expect(host.querySelector("svg")?.parentElement?.style.opacity).toBe("1");
   });
 });
@@ -187,7 +189,7 @@ describe("the entrance of the map on a wide screen", () => {
     expect(new Set(shownOf(host))).toEqual(new Set([1]));
   });
 
-  it("shows the whole map, new weeks included, when the screen stops moving in the middle of the entrance", async () => {
+  it("ends with the whole map, and draws new weeks at once, when the screen stops moving in the middle of the entrance", async () => {
     const { host, render } = mount({ still: false });
     await passes(400);
 
@@ -196,7 +198,7 @@ describe("the entrance of the map on a wide screen", () => {
     expect(new Set(shownOf(host))).toEqual(new Set([1]));
 
     render({ days: daysOf(8) });
-    await passes(1000);
+    await passes(32);
     expect(shownOf(host)).toHaveLength(8 * 7);
     expect(new Set(shownOf(host))).toEqual(new Set([1]));
   });
