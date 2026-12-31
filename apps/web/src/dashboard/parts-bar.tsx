@@ -115,19 +115,19 @@ function PartPercent({ percent }: { percent: number }) {
 /*
  * A line of the legend is a wrapping row pulled left by the room of one "·", inside a box that cuts what leaves it on
  * the left: CSS cannot tell where a row wrapped, so every piece that can open a line carries that room before its
- * words, and a "·" that lands there is not seen. The room is the 6 px on each side plus the advance of "·" in Geist.
- * Only the left side is cut: an amount wider than the line has to stay readable. The value and the percent are a row of
- * the same kind inside it, which needs no cut of its own: it only wraps with a line to itself, against the cut of the item.
+ * words, and a "·" that lands there is not seen. The room is the 6 px on each side plus the advance of "·" in Geist;
+ * the "·" itself takes its own width, which the browser may round, so the words beside it sit where the glyph puts them.
+ * Only the left side is cut: an amount wider than the line has to stay readable. The cut stands 2 px out of the item,
+ * short of where a hidden "·" ends, so its edge does not soften the bullet at a fraction of a pixel. The value and the
+ * percent are a row of the same kind inside it, which needs no cut of its own: it only wraps with a line to itself,
+ * against the cut of the item.
  */
 const DOT_ROOM = "[--dot-room:calc(0.75rem+0.2em)]";
 const PULLED_ROW = "-ml-(--dot-room) flex flex-wrap items-center gap-y-0.5";
 
 function Dot() {
   return (
-    <span
-      aria-hidden="true"
-      className="w-(--dot-room) shrink-0 text-center text-muted-foreground"
-    >
+    <span aria-hidden="true" className="shrink-0 px-1.5 text-muted-foreground">
       ·
     </span>
   );
@@ -155,7 +155,7 @@ function PartItem({
     </span>
   ) : null;
   return (
-    <li className="min-w-0 [clip-path:inset(0_-100vmax_0_0)]">
+    <li className="min-w-0 [clip-path:inset(0_-100vmax_0_-2px)]">
       <div className={PULLED_ROW}>
         <span className="flex items-center gap-x-1.5 pl-(--dot-room)">
           <span
