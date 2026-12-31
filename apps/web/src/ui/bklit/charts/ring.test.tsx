@@ -82,9 +82,9 @@ function mount(progress: number) {
 const arc = (host: Element) =>
   host.querySelector(`path[fill="${COLOR}"]`)?.getAttribute("d") ?? "";
 
-/** How far the arc reaches, in degrees clockwise from 9 o'clock. */
-function sweep(path: string) {
-  const reaches = path
+/** Where each command of the path ends, in degrees clockwise from 9 o'clock. */
+const angles = (path: string) =>
+  path
     .split(PATH_COMMAND)
     .filter((command) => command !== "" && !command.startsWith("Z"))
     .map((command) => (command.match(NUMBER) ?? []).map(Number).slice(-2))
@@ -93,8 +93,12 @@ function sweep(path: string) {
       // 270 degrees of the clock is where it begins; the hundredth keeps a point on the start from reading as 360
       return ((clock - 270 + 720 + 0.01) % 360) - 0.01;
     });
-  return Math.max(0, ...reaches);
-}
+
+/** How far the arc reaches. */
+const sweep = (path: string) => Math.max(0, ...angles(path));
+
+/** Where the arc begins. */
+const start = (path: string) => Math.min(...angles(path));
 
 /** The box that holds what is painted: its size and its ink. */
 const painted = (host: Element) =>
@@ -154,6 +158,9 @@ describe("the entrance of the ring on a desktop", () => {
 
     expect(seen[0]?.path).toBe("");
     const drawn = seen.filter(({ path }) => path !== "");
+    expect(
+      drawn.filter(({ path }) => Math.abs(start(path)) > 0.01)
+    ).toEqual([]);
     const reaches = drawn.map(({ path }) => sweep(path));
     expect(reaches.at(-1)).toBeCloseTo(180, 5);
     expect(new Set(reaches.filter((reach) => reach < 175)).size).toBeGreaterThan(
