@@ -212,7 +212,7 @@ const KEPT_ROW_TEXT =
 
 function EntryNotFoundNotice({ unavailable }: { unavailable: boolean }) {
   return (
-    <ResultAlert tone="warning">
+    <ResultAlert className={REGISTRY_LIST_WIDTH} tone="warning">
       {unavailable
         ? "Não foi possível abrir este item. Procure o produto na lista e use Receber."
         : "Não achamos esse item no estoque. Procure o produto na lista e use Receber."}
@@ -223,14 +223,16 @@ function EntryNotFoundNotice({ unavailable }: { unavailable: boolean }) {
 /** Said at the top of the screen while there is no connection. */
 function OfflineStockNotice() {
   return (
-    <OfflineNotice>
-      Saldo do aparelho. Receber, contar e baixar vão quando a conexão voltar
-      (veja{" "}
-      <TextLink inline href="/attention">
-        Pendências
-      </TextLink>
-      ). Custo médio só com conexão.
-    </OfflineNotice>
+    <div className={REGISTRY_LIST_WIDTH}>
+      <OfflineNotice>
+        Saldo do aparelho. Receber, contar e baixar vão quando a conexão voltar
+        (veja{" "}
+        <TextLink inline href="/attention">
+          Pendências
+        </TextLink>
+        ). Custo médio só com conexão.
+      </OfflineNotice>
+    </div>
   );
 }
 
@@ -1038,7 +1040,7 @@ function InventoryScreen({ opening, rememberOnLink }: InventoryScreenProps) {
       />
 
       {open?.standalone ? (
-        <Block variant="plain">
+        <Block className={REGISTRY_LIST_WIDTH} variant="plain">
           <StockCommandPanel
             action={open.action}
             fromSale={open.fromSale}
@@ -1140,7 +1142,11 @@ function InventoryScreen({ opening, rememberOnLink }: InventoryScreenProps) {
       )}
       {moreSlots.outside}
 
-      {more.error ? <ResultAlert tone="error">{more.error}</ResultAlert> : null}
+      {more.error ? (
+        <ResultAlert className={REGISTRY_LIST_WIDTH} tone="error">
+          {more.error}
+        </ResultAlert>
+      ) : null}
     </div>
   );
 }
