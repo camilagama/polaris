@@ -1,5 +1,11 @@
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  type RefObject,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Button } from "@/ui/button";
 import {
@@ -13,6 +19,39 @@ import { currentReturnPath } from "../lib/sign-in-path";
 import { useHasUnsentWork } from "../lib/unsent-work";
 import { useOfflineRuntime } from "../offline/runtime/runtime-context";
 import { leaveSessionOver } from "../offline/runtime/session-over";
+
+const NOTICE = "[data-notice='session-ended']";
+const FIELDS = "input, textarea, select, [contenteditable='true']";
+
+function bringIntoView(
+  notice: HTMLElement | null,
+  block: ScrollLogicalPosition
+) {
+  notice?.scrollIntoView?.({ block });
+  notice?.focus({ preventScroll: true });
+}
+
+/**
+ * For an action refused for lack of a session: the notice is what resolves it, so it takes the focus and stays in view,
+ * and the screen's own error (`besideRef`) stays in view with it when both fit. Returns a stable function that does it
+ * after the render that draws the error.
+ */
+export function useShowSessionEndedNotice(
+  besideRef: RefObject<HTMLElement | null>
+): () => void {
+  const [requests, setRequests] = useState(0);
+  const show = useCallback(() => setRequests((count) => count + 1), []);
+  useEffect(() => {
+    if (requests === 0) {
+      return;
+    }
+    const notice = document.querySelector<HTMLElement>(NOTICE);
+    // in this order: the notice scrolls last, so it wins when both do not fit
+    besideRef.current?.scrollIntoView?.({ block: "nearest" });
+    bringIntoView(notice, "nearest");
+  }, [requests, besideRef]);
+  return show;
+}
 
 interface SessionEndedNoticeProps {
   /**
@@ -39,21 +78,25 @@ export function SessionEndedNotice({
   // each screen says by itself that it holds something typed or picked and not sent
   const unsent = useHasUnsentWork();
   const noticeRef = useRef<HTMLDivElement>(null);
+  // read while rendering, before the page grows by the notice
+  const [scrollOnArrival] = useState(() => globalThis.scrollY);
   // the notice can appear far from where the person is (a long sale): bring it into view and put the focus on it,
-  // unless a field is active
+  // unless the person is filling a form
   useEffect(() => {
     const notice = noticeRef.current;
-    // with a field active the person is typing, maybe with the keyboard open: the page must not move
-    // (the field would leave the screen) and the keys must not be lost, so the notice only appears (it is a status)
-    const typing = document.activeElement?.closest(
-      "input, textarea, select, [contenteditable='true']"
-    );
-    if (typing) {
+    // a field of a window is off, so without the focus, while its command runs: the window tells it. The notice is
+    // behind it, and the scroll anchoring of the browser has moved the page by the height of the notice
+    if (document.querySelector(`[aria-modal="true"] :is(${FIELDS})`)) {
+      window.scrollTo(window.scrollX, scrollOnArrival);
       return;
     }
-    notice?.scrollIntoView?.({ block: "center" });
-    notice?.focus({ preventScroll: true });
-  }, []);
+    // with a field active the person is typing, maybe with the keyboard open: the page must not move
+    // (the field would leave the screen) and the keys must not be lost, so the notice only appears (it is a status)
+    if (document.activeElement?.closest(FIELDS)) {
+      return;
+    }
+    bringIntoView(notice, "center");
+  }, [scrollOnArrival]);
   const handleClick = useCallback(() => {
     setLeaving(true);
     leaveSessionOver(runtime, returnTo ?? currentReturnPath(window.location));

@@ -11,6 +11,7 @@ import {
   useConnectionNoticeForm,
 } from "../app-shell/connection-required-notice";
 import { ScreenTitle, TitleLine, useInTab } from "../app-shell/screen-title";
+import { useShowSessionEndedNotice } from "../app-shell/session-ended-notice";
 import { FormDialogFrame } from "../expenses/form-dialog-frame";
 import { useFormDialog } from "../expenses/use-form-dialog";
 import {
@@ -28,6 +29,7 @@ import {
   useDropRestoredUndo,
 } from "../lib/use-drop-restored-undo";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
+import { isSessionOver } from "../offline/runtime/session-ended";
 import {
   type CategoryAction,
   type CategoryFailure,
@@ -120,6 +122,15 @@ export function CategoriesPage() {
    * focus goes back to what opened the dialog.
    */
   const focusFeedback = useFeedbackFocus(feedbackRef);
+  const showSessionNotice = useShowSessionEndedNotice(feedbackRef);
+  // with the session over, the focus belongs to the shell's notice: it is what resolves the refusal
+  const focusResult = useCallback(() => {
+    if (isSessionOver()) {
+      showSessionNotice();
+    } else {
+      focusFeedback();
+    }
+  }, [focusFeedback, showSessionNotice]);
 
   const mounted = useRef<boolean>(true);
   useEffect(() => {
@@ -418,14 +429,14 @@ export function CategoriesPage() {
         listFocus.release();
         // an open dialog keeps it: the notice is drawn on the page behind
         if (!dialogOpen.current) {
-          focusFeedback();
+          focusResult();
         }
       }
     },
     [
       dropOffer,
       finish,
-      focusFeedback,
+      focusResult,
       forgetDraftOf,
       listFocus.release,
       loadList,
