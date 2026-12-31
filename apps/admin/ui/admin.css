@@ -1584,6 +1584,7 @@
   }
   @media (prefers-color-scheme: dark) {
     .tabs a[aria-current=page] {
+      border-color: var(--input);
       background-color: var(--secondary);
     }
   }

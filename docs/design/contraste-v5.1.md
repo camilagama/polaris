@@ -150,6 +150,7 @@ Mapa de contraste do desenho v5.1 (Petković, 20/10/2026), trazido para o reposi
 | `input` / `background` | borda de campo sobre o fundo | border-input | **4.23** | 3 | ✓ |
 | `input` / `popover` | borda de campo em diálogo e menu | border-input | **3.63** | 3 | ✓ |
 | `input` / `muted` | borda de campo e seletor sobre faixa neutra (bloco rebaixado) | border-input | **3.18** | 3 | ✓ |
+| `input` / `muted` | contorno de 1 px da opção escolhida da faixa segmentada (elemento gráfico, 3:1; o preenchimento `secondary` é a cor da faixa) | Tabs `segmented`, `.tabs` do Admin | **3.18** | 3 | ✓ |
 | `ring` / `card` | anel de foco (borda) sobre cartão | focus-visible:border-ring | **14.19** | 3 | ✓ |
 | `ring` / `background` | anel de foco sobre o fundo | focus-visible:border-ring | **15.41** | 3 | ✓ |
 | `ring` / `accent` | anel de foco sobre item em foco | focus-visible:border-ring | **10.40** | 3 | ✓ |
