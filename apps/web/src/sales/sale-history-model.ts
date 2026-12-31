@@ -745,10 +745,7 @@ export function saleDetailView(detail: SaleDetailReadModel): SaleDetailView {
       displayItemLabel(item.productLabel),
     ])
   );
-  const storedLabels = new Map(
-    detail.sale.items.map((item) => [item.position, item.productLabel])
-  );
-  const returnRows = returnTableRows(detail.returnSummary, storedLabels);
+  const returnRows = returnTableRows(detail.returnSummary, labels);
   const available = totalAvailable(returnRows);
   return {
     allReturnedMessage:
