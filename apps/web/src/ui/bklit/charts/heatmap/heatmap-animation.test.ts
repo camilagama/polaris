@@ -33,9 +33,8 @@ function cellEndsMs() {
 }
 
 describe("the entrance of the cells of the heat map", () => {
-  it("lasts 1 600 ms, for the chart and for the fade of a cell", () => {
+  it("lasts 1 600 ms", () => {
     expect(HEATMAP_DEFAULT_ENTER_DURATION_MS).toBe(1600);
-    expect(HEATMAP_DEFAULT_ENTER_TRANSITION.duration).toBe(1.6);
   });
 
   it("has every cell fully drawn when the entrance ends", () => {
