@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { cn } from "@/lib/utils";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs";
 
 /** What the edges of the list hide: tabs to the left (already passed) and to the right (not reached yet). */
@@ -32,11 +33,14 @@ const EDGE_FADE_FROM = {
  */
 export function ScrollingTabList({
   children,
+  className,
   signature = "",
   surface = "page",
   value,
 }: {
   children: ReactNode;
+  /** A limit on the width of the list and of the rule under it. */
+  className?: string | undefined;
   /** Changes when the tabs of the list change (one more, one less): the open tab is placed again. */
   signature?: string;
   /** What the list sits on: the page, or a dialog (`bg-popover`); the fade at the edges takes its color. */
@@ -86,7 +90,7 @@ export function ScrollingTabList({
     return () => observer.disconnect();
   }, [measure]);
   return (
-    <div className="relative -my-1.5 max-w-full">
+    <div className={cn("relative -my-1.5 max-w-full", className)}>
       <div
         className="overflow-x-auto py-1.5 [scrollbar-width:none]"
         onScroll={measure}
@@ -115,19 +119,26 @@ export function ScrollingTabList({
 /** The list of tabs of a screen, on one line, in the scroll box. */
 export function ScreenTabList({
   children,
+  className,
   label,
   signature = "",
   surface = "page",
   value,
 }: {
   children: ReactNode;
+  className?: string | undefined;
   label: string;
   signature?: string;
   surface?: keyof typeof EDGE_FADE_FROM;
   value: string;
 }) {
   return (
-    <ScrollingTabList signature={signature} surface={surface} value={value}>
+    <ScrollingTabList
+      className={className}
+      signature={signature}
+      surface={surface}
+      value={value}
+    >
       <TabsList aria-label={label} variant="line">
         {children}
       </TabsList>
@@ -185,6 +196,7 @@ export function SectionTabs({
   hideList = false,
   label,
   leading,
+  listClassName,
   onValueChange,
   surface = "page",
   tabs,
@@ -199,6 +211,8 @@ export function SectionTabs({
   label: string;
   /** What comes before the list, inside the tabs (the menu of rows of a phone). */
   leading?: ReactNode;
+  /** A limit on the width of the list alone: the panels keep theirs. */
+  listClassName?: string | undefined;
   onValueChange?: (value: string) => void;
   /** What the list sits on: the page, or a dialog (`bg-popover`); the fade at the edges takes its color. */
   surface?: keyof typeof EDGE_FADE_FROM;
@@ -223,6 +237,7 @@ export function SectionTabs({
       {leading}
       {hideList ? null : (
         <ScreenTabList
+          className={listClassName}
           label={label}
           signature={tabs.map((tab) => tab.value).join()}
           surface={surface}
