@@ -380,10 +380,11 @@ export function ProductVariantsPanel({
     );
   }
 
-  // no card around it: the sections keep their rules between them, without the side spacing of a card
+  // no card around it: the sections keep their rules between them, without the side spacing of a card. Only a section
+  // that opens the panel loses the rule and the space above: a notice that opens it has a border of its own
   return (
     <div
-      className="focus-ring grid gap-4 rounded-sm [--card-spacing:0px] [&>:first-child]:border-t-0 [&>:first-child]:pt-0"
+      className="focus-ring grid gap-4 rounded-sm [--card-spacing:0px] [&>section:first-child]:border-t-0 [&>section:first-child]:pt-0"
       ref={focus.title}
       tabIndex={-1}
     >

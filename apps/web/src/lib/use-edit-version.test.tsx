@@ -32,7 +32,7 @@ vi.setConfig({ testTimeout: 30_000 });
 configure({ asyncUtilTimeout: 10_000 });
 
 const CONFLICT_TEXT =
-  "Já existe uma categoria com esse nome, ou ela mudou em outro lugar. A lista foi atualizada.";
+  "Já existe uma categoria com esse nome, talvez em Arquivadas, ou ela mudou em outro lugar. A lista foi atualizada.";
 
 // the server's row, which refuses a command sent over a version that moved, as the real one does
 let row: ExpenseCategoryReadModel;

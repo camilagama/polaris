@@ -31,7 +31,7 @@ const CATEGORY_NAME_BAD_REQUEST =
   "Informe um nome de categoria com até 100 caracteres.";
 
 const CATEGORY_NAME_CONFLICT =
-  "Já existe uma categoria com esse nome, ou ela mudou em outro lugar. A lista foi atualizada.";
+  "Já existe uma categoria com esse nome, talvez em Arquivadas, ou ela mudou em outro lugar. A lista foi atualizada.";
 const SAVE_CONFLICT =
   "Esta despesa mudou em outro lugar, foi anulada ou a categoria escolhida não está mais disponível. Os dados foram recarregados; abra a despesa de novo para editar.";
 const RULE_SAVE_CONFLICT =
@@ -154,6 +154,15 @@ describe("expenseErrorMessage por ação e por código", () => {
     it.each(CONFLICT_EXPECTED)("%s diz a frase literal", (action, text) => {
       expect(expenseErrorMessage({ code: "CONFLICT" }, action)).toBe(text);
     });
+
+    it.each(["category-create", "category-rename"] as const)(
+      "%s sem a releitura não diz que a lista foi atualizada",
+      (action) => {
+        expect(expenseErrorMessage({ code: "CONFLICT" }, action, false)).toBe(
+          "Já existe uma categoria com esse nome, talvez em Arquivadas, ou ela mudou em outro lugar."
+        );
+      }
+    );
 
     it("as frases de regra e de categoria são diferentes da de despesa", () => {
       for (const action of ["rule-archive", "rule-restore"] as const) {

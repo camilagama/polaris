@@ -80,9 +80,11 @@ export interface ReceiptReadyRow {
 }
 
 export interface ReceiptRefusedRow {
-  /** Only on a repeated row: the line of the same product that enters. */
+  /** The line of the same product that enters, whatever this row was refused for. */
   enteringRow?: number;
   errors: ReceiptRowError[];
+  /** Refused only for repeating `enteringRow`: the row has no error of its own. */
+  onlyRepeated?: boolean;
   rowNumber: number;
   source: ReceiptSourceCells;
 }
@@ -199,6 +201,20 @@ function balancesByName(
     byName.set(key, [...(byName.get(key) ?? []), balance]);
   }
   return byName;
+}
+
+/** A row refused for its own error can come before the row of its product that enters, so this is read at the end. */
+function linkToEnteringRows(
+  refused: readonly ReceiptRefusedRow[],
+  ready: readonly ReceiptReadyRow[]
+): ReceiptRefusedRow[] {
+  const rowOfName = new Map(
+    ready.map((row) => [importNameKey(row.source.name), row.rowNumber])
+  );
+  return refused.map((row) => {
+    const enteringRow = rowOfName.get(importNameKey(row.source.name));
+    return enteringRow === undefined ? row : { ...row, enteringRow };
+  });
 }
 
 function matchProduct(
@@ -347,8 +363,8 @@ export function previewReceipts(
     const enteringRow = rowOfVariant.get(reading.row.variantId);
     if (enteringRow !== undefined) {
       refused.push({
-        enteringRow,
         errors: [{ column: "name", message: rowRepeated(enteringRow) }],
+        onlyRepeated: true,
         rowNumber,
         source,
       });
@@ -357,5 +373,10 @@ export function previewReceipts(
     rowOfVariant.set(reading.row.variantId, rowNumber);
     ready.push(reading.row);
   }
-  return { ignoredHeaders: columns.ignoredHeaders, kind: "ok", ready, refused };
+  return {
+    ignoredHeaders: columns.ignoredHeaders,
+    kind: "ok",
+    ready,
+    refused: linkToEnteringRows(refused, ready),
+  };
 }

@@ -189,7 +189,7 @@ describe("creating a category whose outcome is unknown", () => {
 
     expect(
       await within(dialog).findByText(
-        "Já existe uma categoria com esse nome nesta loja."
+        "Já existe uma categoria com esse nome nesta loja. Veja também Arquivadas e Excluídas. Nome de categoria excluída não pode ser usado de novo."
       )
     ).toBeTruthy();
     expect(list).toHaveBeenCalledTimes(1);
