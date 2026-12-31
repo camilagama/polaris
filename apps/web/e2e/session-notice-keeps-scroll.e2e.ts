@@ -157,8 +157,8 @@ test("ação de linha numa tela de 420 px: o aviso fica na tela, com o foco", as
   await expectNoticeHeld(page);
 });
 
-// at 500 px the two fit only if the page is not left at its very top
-for (const height of [500, 640]) {
+// at 490 px the two fit only if the page is not left at its very top
+for (const height of [490, 640]) {
   test(`ação de linha numa tela de ${height} px: o aviso e a caixa de erro ficam na tela`, async ({
     page,
   }) => {
