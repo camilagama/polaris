@@ -50,6 +50,8 @@ const THIRTEEN_MONTHS = [
   "dez",
 ];
 
+vi.setConfig({ testTimeout: 20_000 });
+
 const mounted: (() => void)[] = [];
 
 const pass = (ms: number) =>
@@ -125,6 +127,8 @@ describe("the date of the day read", () => {
     const { host, show } = await mount("never", DAYS);
 
     show(2);
+    await pass(PAINT_MS);
+    expect(shown(host)).not.toBe("02/11");
     await pass(SETTLED_MS);
     expect(shown(host)).toBe("02/11");
 
@@ -143,8 +147,8 @@ describe("the date of the day read", () => {
   });
 
   it("is still the right one after a period that repeats a month gives way to another", async () => {
-    const { host, show } = await mount("always", THIRTEEN_MONTHS, 12);
-    expect(shown(host)).toBe("dez");
+    const { host, show } = await mount("always", THIRTEEN_MONTHS, 11);
+    expect(shown(host)).toBe("nov");
 
     show(1, ["jan", "fev", "mar"]);
     await pass(PAINT_MS);

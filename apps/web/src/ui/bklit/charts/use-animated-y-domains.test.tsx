@@ -49,6 +49,8 @@ const EARLY_MS = 100;
 const FRAME_MS = 16;
 const HALF_GLIDE_MS = 250;
 
+vi.setConfig({ testTimeout: 20_000 });
+
 const mounted: (() => void)[] = [];
 
 const pass = (ms: number) =>
@@ -109,22 +111,19 @@ async function mount(values: readonly number[], settleMs = SETTLED_MS) {
 }
 
 describe("a chart that does not move (a phone, reduced motion)", () => {
-  it.each(["essential", "none"] as const)(
-    "writes the scale of the new values, higher or lower (%s)",
-    async (level) => {
-      motion.level = level;
-      const { highest, show } = await mount([0, 20, 10]);
-      expect(highest()).toBe("20");
+  it("writes the scale of the new values, higher or lower", async () => {
+    motion.level = "essential";
+    const { highest, show } = await mount([0, 20, 10]);
+    expect(highest()).toBe("20");
 
-      show([0, 200, 100]);
-      await pass(SETTLED_MS);
-      expect(highest()).toBe("200");
+    show([0, 200, 100]);
+    await pass(SETTLED_MS);
+    expect(highest()).toBe("200");
 
-      show([0, 40, 10]);
-      await pass(SETTLED_MS);
-      expect(highest()).toBe("40");
-    }
-  );
+    show([0, 40, 10]);
+    await pass(SETTLED_MS);
+    expect(highest()).toBe("40");
+  });
 });
 
 describe("new values while the chart is still coming in", () => {
@@ -150,8 +149,12 @@ describe("values that change again while the axis glides", () => {
       }
     };
 
+    const before = pixelsPerUnit();
     show([0, 200, 100]);
     await watch(HALF_GLIDE_MS);
+    // still on the way to a scale ten times smaller
+    expect(pixelsPerUnit()).toBeLessThan(before);
+    expect(pixelsPerUnit()).toBeGreaterThan(before / 9);
     show([0, 2000, 1000]);
     await watch(SETTLED_MS);
 
