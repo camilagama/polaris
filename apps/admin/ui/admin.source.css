@@ -437,6 +437,23 @@
     @apply text-section;
   }
 
+  /* the link to the store follows its name in the same line of text: it goes to the next line whole */
+  .store-link {
+    white-space: nowrap;
+  }
+
+  /*
+   * From a tablet up, the name's column of the store lists has a floor of up to 12 rem, so a name does not stack word
+   * by word beside a column with room to spare. The floor is what the card has left after 41 rem for the other columns:
+   * the widest of these tables (data requests, with its longest labels) needs a little over 40 rem without the name.
+   * With less than that left, a fixed floor would push the table out of the card or squeeze the reason of a case.
+   */
+  @media (min-width: 47.5rem) {
+    .grid td > .store {
+      min-width: clamp(0px, 100cqw - 41rem, 12rem);
+    }
+  }
+
   .store-id {
     overflow-wrap: anywhere;
     /* dash: apps/web/src/app-shell/not-found-page.tsx apps/web/src/ui/table.tsx */
@@ -524,14 +541,40 @@
     content: "";
   }
 
+  /*
+   * Whole words from a card of 48 rem: not `anywhere`, so the list's column is at least as wide as the longest word of a
+   * subject, which breaks at the `<wbr>` after a dot or an underscore. The longest words of a subject (`organization.`,
+   * `subscription_`) need a card of almost 47 rem for that; between 40 rem, where the table stops stacking, and 48 rem
+   * they would push the table out of the card. There the name breaks anywhere, and `line-break` keeps the `<wbr>` from
+   * being preferred, which would leave a dot or an underscore alone on a line.
+   */
+  @container (width > 40rem) and (width < 48rem) {
+    .grid.incidents code.subject {
+      line-break: anywhere;
+    }
+  }
+
+  @container (min-width: 48rem) {
+    .grid.incidents code.subject {
+      overflow-wrap: break-word;
+    }
+  }
+
   /* the access log's form: one field to a line, the two days one under the other */
   .access-form {
     max-width: 28rem;
   }
 
   .access-form .label {
-    margin: 0.75rem 0 0;
+    margin: 0;
     font-weight: 500;
+  }
+
+  /* 0.75rem between a field and the next: the grid's 0.25rem, which is the gap inside a field, and this on what opens one */
+  .access-form > label:not(:first-child),
+  .access-form > .label,
+  .access-form .period > label:not(:first-child) {
+    margin-top: 0.5rem;
   }
 
   .access-form .period {
@@ -1142,6 +1185,8 @@
   }
 
   /* a support sentence keeps the 0.5 rem of a paragraph from the block beside it */
+  #retencoes-titulo ~ .hint + .warning,
+  .hint.closing-line,
   .area > .hint + .access-form,
   #incidente-titulo + * > .facts + .hint,
   .privacy-form > .field + p,
