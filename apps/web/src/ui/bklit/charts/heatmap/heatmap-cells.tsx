@@ -106,14 +106,15 @@ function syncHeatmapCellLayerOpacities(params: SyncCellLayerParams) {
   } = params;
 
   if (!animateCells) {
+    // `set` leaves a running animation alive, and it writes over the value on the next frame.
     if (isReadyResting) {
-      dataOpacity.set(readyDataOpacity);
-      shimmerOpacity.set(0);
-      pulseOpacity.set(0);
+      dataOpacity.jump(readyDataOpacity);
+      shimmerOpacity.jump(0);
+      pulseOpacity.jump(0);
     } else if (chartStatus === "loading") {
-      dataOpacity.set(0);
-      pulseOpacity.set(0);
-      shimmerOpacity.set(
+      dataOpacity.jump(0);
+      pulseOpacity.jump(0);
+      shimmerOpacity.jump(
         participates && showLoadingCellsLayer
           ? 0
           : HEATMAP_LOADING_BASE_CELL_OPACITY
