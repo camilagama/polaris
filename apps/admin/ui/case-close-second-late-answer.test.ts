@@ -237,7 +237,6 @@ describe.each(PAIRS)("o foco na frase esvaziada: %s", (_, before, after) => {
     // a third answer still to come keeps the panel whole
     const page = await unanswered("48", "24", "12");
     await page.respond(page.first, before);
-    page.focusOn(before);
     page.queue.push(closed(), unavailable());
     await page.close();
     page.focusOn(before);
@@ -278,6 +277,55 @@ describe.each(PAIRS)("o foco na frase esvaziada: %s", (_, before, after) => {
     expect(seen(page.panel(), "p").map((line) => line.textContent)).toEqual([
       after.said,
     ]);
+  });
+});
+
+describe("o foco na frase do sucesso de uma suspensão anterior", () => {
+  it("vai para a recusa da última, dita na mesma linha", async () => {
+    const earlier = pending();
+    const last = pending();
+    const page = await open(
+      [
+        report(),
+        earlier.answer,
+        unavailable(),
+        json(detail()),
+        report(),
+        last.answer,
+        unavailable(),
+        json(detail()),
+        report(),
+      ],
+      {
+        ...OWNER,
+        capabilities: [...OWNER.capabilities, "organization:suspend"],
+      }
+    );
+    const suspend = async () => {
+      await page.click("Suspender a loja");
+      await page.click("Confirmar suspensão da loja");
+      await page.close();
+      await page.click(RELOAD);
+    };
+    await suspend();
+    await suspend();
+    // the success reads the store again
+    page.queue.push(report());
+    earlier.release(
+      json({ changed: true, revokedLeases: 0, status: "suspended" })
+    );
+    await flush();
+    const line = allElements(page.root).find(
+      (element) =>
+        element.getAttribute("role") === "status" &&
+        element.textContent?.startsWith("Loja suspensa")
+    );
+    page.focus(line as FakeElement);
+
+    last.release(NO_PERMISSION.reply());
+    await flush();
+
+    expect(page.focused()).toEqual({ role: "alert", said: FORBIDDEN });
   });
 });
 
