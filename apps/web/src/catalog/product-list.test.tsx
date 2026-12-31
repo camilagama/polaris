@@ -455,7 +455,9 @@ describe("a capa na lista, atrás da flag", () => {
     const syncStates = new Map([[saved.id, pending(saved.id, "pending")]]);
     const on = withThumbs({ products: [saved], syncStates, total: 1 });
     const off = html({ products: [saved], syncStates, total: 1 });
-    expect(on).toContain("pb-2.5 pl-13");
+    expect(on).toContain(
+      'class="grid gap-0.5 pb-2.5" style="padding-left:calc(40px + 0.75rem)"'
+    );
     expect(off).toContain("pb-2.5 pl-12");
   });
 });

@@ -436,15 +436,23 @@ interface NoResultHandlers {
   onClearFilters: () => void;
 }
 
+function useStockRowSkeleton() {
+  return <RowSkeleton mark={useMediaThumbsEnabled() ? "photo" : "none"} />;
+}
+
 /** What the list would say without the kept row, after it: the rest of a read in progress or with no result. */
-function restOfKeptList(view: StockListView, handlers: NoResultHandlers) {
+function restOfKeptList(
+  view: StockListView,
+  handlers: NoResultHandlers,
+  skeleton: ReactNode
+) {
   if (view.kind === "loading") {
     return (
       <ListBlock.Row className="block">
         <p className="sr-only" role="status">
           Carregando…
         </p>
-        <RowSkeleton mark="none" />
+        {skeleton}
       </ListBlock.Row>
     );
   }
@@ -877,6 +885,7 @@ function InventoryScreen({ opening, rememberOnLink }: InventoryScreenProps) {
   }, [loadMore, more.busy]);
   const coverIds = useMemo(() => stockCoverIds(state.entries), [state.entries]);
   useThumbnailSequence(coverIds);
+  const rowSkeleton = useStockRowSkeleton();
   const countText = (() => {
     if (state.status !== "ready") {
       return null;
@@ -1096,7 +1105,7 @@ function InventoryScreen({ opening, rememberOnLink }: InventoryScreenProps) {
           className={REGISTRY_LIST_WIDTH}
           count={countText ?? ""}
           emptyNotice={frameNotice(view, noResultHandlers)}
-          skeleton={<RowSkeleton mark="none" />}
+          skeleton={rowSkeleton}
           state={framedState}
           title={LIST_TITLE}
         >
@@ -1136,7 +1145,9 @@ function InventoryScreen({ opening, rememberOnLink }: InventoryScreenProps) {
               ) : null}
             </StockItem>
           ))}
-          {kept === null ? null : restOfKeptList(view, noResultHandlers)}
+          {kept === null
+            ? null
+            : restOfKeptList(view, noResultHandlers, rowSkeleton)}
           {moreSlots.inFrame}
         </ListBlock>
       )}
