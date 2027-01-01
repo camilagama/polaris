@@ -207,7 +207,7 @@ function DuplicateCandidate({
   ].filter((contact) => Boolean(contact.content));
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
-      {/* no `min-w-0`: the box is never narrower than its widest contact, so the button wraps under it instead */}
+      {/* no `min-w-0`, and a flex column (a grid does not count the clipped line of contacts): the box is never narrower than its widest contact, so the button wraps under it instead */}
       <div className="flex max-w-full flex-1 flex-col gap-0.5">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <strong className={NAME_CLASS}>{customer.name}</strong>
