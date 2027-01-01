@@ -2,9 +2,9 @@
 import type { BillingPlanView } from "@polaris/contracts";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { REFUND_WINDOW_DAYS } from "@polaris/domain/billing/plan-view";
 import { OfferCard } from "../subscription/subscription-offer";
 import { METHOD_NAMES } from "../subscription/subscription-model";
+import { SubscriptionFooter } from "../subscription/subscription-parts";
 
 const PLAN: BillingPlanView = {
   accessEndsAt: null,
@@ -53,18 +53,21 @@ function renderOffer(plan: BillingPlanView = PLAN) {
 afterEach(cleanup);
 
 describe("a frase do prazo de desistência na oferta do Pro", () => {
-  const REFUND_SENTENCE =
-    "Depois da primeira cobrança você ainda pode desistir em até 7 dias e receber o valor de volta.";
   const refundLine = () =>
     within(screen.getByTestId("subscription-terms")).queryByText((content) =>
       content.startsWith("Depois da primeira cobrança")
     );
 
-  it("no cartão com teste grátis a frase sai inteira, com o prazo da regra de negócio e um espaço só", () => {
+  it("no cartão com teste grátis a regra aparece uma vez na tela, no rodapé, e a caixa fica com a cobrança", () => {
     renderOffer();
-    expect(refundLine()?.textContent).toBe(REFUND_SENTENCE);
-    expect(refundLine()?.textContent).toContain(
-      `até ${REFUND_WINDOW_DAYS} dias`
+    render(<SubscriptionFooter plan={PLAN} />);
+    const said = screen.getAllByText(/desistir/);
+    expect(said.map((element) => element.textContent)).toEqual([
+      "Você pode desistir em até 7 dias depois da primeira cobrança e receber o valor de volta.",
+    ]);
+    expect(said[0]?.closest("footer")).not.toBeNull();
+    expect(screen.getByTestId("subscription-terms").textContent).toBe(
+      "7 dias grátis. A primeira cobrança, de R$ 24,90, é em 27/11/2026. Cancele antes e nada é cobrado."
     );
   });
 
