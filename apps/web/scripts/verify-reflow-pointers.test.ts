@@ -52,6 +52,11 @@ const SPECS: Readonly<Record<string, SpecRule>> = {
   },
   "despesas-reflow.e2e.ts": { bare: 0, coarse: 0, why: "" },
   "email-preference-reflow.e2e.ts": { bare: 0, coarse: 0, why: "" },
+  "estoque-esqueleto-altura.e2e.ts": {
+    bare: 0,
+    coarse: 2,
+    why: "the window of 1280 px is not a phone",
+  },
   "estoque-faixa-reflow.e2e.ts": { bare: 0, coarse: 0, why: "" },
   "estoque-reflow.e2e.ts": {
     bare: 0,
