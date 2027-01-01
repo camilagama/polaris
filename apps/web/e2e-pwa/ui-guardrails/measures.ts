@@ -170,6 +170,8 @@ const HELPERS = [
   fixedLayerOf,
   touchAreaOf,
   grownInGroup,
+  isBoxless,
+  hasOwnWords,
   isInlineLink,
   ownsOverflow,
   insideOwner,
@@ -511,9 +513,28 @@ function grownInGroup(
   };
 }
 
+/** In page: an element that draws no box (`display: contents`): what it holds is laid out by the element around it. */
+function isBoxless(node: Node) {
+  return (
+    node instanceof Element && getComputedStyle(node).display === "contents"
+  );
+}
+
+/** In page: words written directly in the element's box, also through wrappers that draw none. */
+function hasOwnWords(element: Node): boolean {
+  return [...element.childNodes].some((node) =>
+    node.nodeType === Node.TEXT_NODE
+      ? (node.textContent ?? "").trim() !== ""
+      : isBoxless(node) && hasOwnWords(node)
+  );
+}
+
 /** In page: a link inside a line of running text, which WCAG 2.5.8 exempts from the size. */
 function isInlineLink(element: Element) {
-  const parent = element.parentElement;
+  let parent = element.parentElement;
+  while (parent && isBoxless(parent)) {
+    parent = parent.parentElement;
+  }
   if (
     element.tagName !== "A" ||
     getComputedStyle(element).display !== "inline" ||
@@ -524,11 +545,8 @@ function isInlineLink(element: Element) {
   ) {
     return false;
   }
-  // words of its own parent beside it: the link sits in a line of text, not in a row of controls
-  return [...parent.childNodes].some(
-    (node) =>
-      node.nodeType === Node.TEXT_NODE && (node.textContent ?? "").trim() !== ""
-  );
+  // words of its own line beside it: the link sits in a line of text, not in a row of controls
+  return hasOwnWords(parent);
 }
 
 /** In page: a control whose touch area is under `minimum` px on a side. */

@@ -72,6 +72,8 @@ const TWO_LINKS = {
 interface Store {
   counts?: Record<string, number>;
   full: string[];
+  /** Holds the answers of the counts and of the list while it is pending. */
+  gate?: Promise<void> | undefined;
   texts: string[];
   title: string;
 }
@@ -118,7 +120,7 @@ async function openStock(
     })
   );
   await serveHealth(page);
-  await page.route("**/rpc/**", (route) => {
+  await page.route("**/rpc/**", async (route) => {
     const procedure = new URL(route.request().url()).pathname.replace(
       "/rpc/",
       ""
@@ -132,6 +134,7 @@ async function openStock(
       return route.fulfill(rpc({ lowStockThreshold: LOW_STOCK_LIMIT }));
     }
     if (procedure === "inventory/listBalances") {
+      await store.gate;
       const body = route.request().postData() ?? "";
       if (store.full.some((marker) => body.includes(marker))) {
         return route.fulfill(rpc({ entries: FULL_PAGE, nextCursor: "mais" }));
@@ -547,4 +550,73 @@ for (const { store, width } of ONE_LINE_CASES) {
       }
     }
   );
+}
+
+const CAP_CASES = [
+  {
+    after: "100 ou mais com saldo baixo",
+    before: "100 com saldo baixo",
+    counts: { '"stock":"low"': PAGE_SIZE, '"stock":"without_stock"': 1 },
+    marker: '"stock":"low"',
+    texts: ["1 item sem saldo", "100 com saldo baixo"],
+    title: "saldo baixo depois de outro link",
+  },
+  {
+    after: "100 ou mais sem custo",
+    before: "100 sem custo",
+    counts: { '"cost":"unknown"': PAGE_SIZE, '"stock":"without_stock"': 1 },
+    marker: '"cost":"unknown"',
+    texts: ["1 item sem saldo", "100 sem custo"],
+    title: "sem custo depois de outro link",
+  },
+  {
+    after: "100 ou mais itens com saldo baixo",
+    before: "100 itens com saldo baixo",
+    counts: { '"cost":"unknown"': 1, '"stock":"low"': PAGE_SIZE },
+    marker: '"stock":"low"',
+    texts: ["100 itens com saldo baixo", "1 sem custo"],
+    title: "saldo baixo em primeiro",
+  },
+];
+
+/** Reads the counts again ("Atualizar") with the focus put on the link before the answer arrives. */
+async function readAgainWithFocusOn(page: Page, store: Store, name: string) {
+  let answer: () => void = () => undefined;
+  store.gate = new Promise((resolve) => {
+    answer = resolve;
+  });
+  await page.getByRole("button", { name: "Atualizar" }).click();
+  const link = page.locator(`${STRIP} a`, { hasText: name });
+  await link.focus();
+  await expect(link).toBeFocused();
+  const handle = await link.elementHandle();
+  answer();
+  return handle;
+}
+
+for (const width of [360, 1280]) {
+  for (const { after, before, counts, marker, texts, title } of CAP_CASES) {
+    reflowTest(
+      `a ${width} px, ${title}: o link com foco é o mesmo quando a contagem passa a '100 ou mais' e volta`,
+      async ({ page }) => {
+        const store: Store = { counts, full: [], texts, title };
+        await openStock(page, width, DEFAULT_FONT_PIXELS, store);
+        const links = page.locator(`${STRIP} a`);
+
+        store.full = [marker];
+        const first = await readAgainWithFocusOn(page, store, before);
+        await expect(links.filter({ hasText: after })).toHaveCount(1);
+        expect(
+          await first?.evaluate((node) => node === document.activeElement)
+        ).toBe(true);
+
+        store.full = [];
+        const second = await readAgainWithFocusOn(page, store, after);
+        await expect(links.filter({ hasText: before })).toHaveCount(1);
+        expect(
+          await second?.evaluate((node) => node === document.activeElement)
+        ).toBe(true);
+      }
+    );
+  }
 }

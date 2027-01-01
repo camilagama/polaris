@@ -135,6 +135,25 @@ test.describe("controle: cada verificação pega a falha", () => {
         link.textContent = name;
         row.append(link, " ");
       }
+      // a wrapper that draws no box changes nothing: the words of the line are those around it, and a row stays a row
+      const wrapped = (words: string, name: string) => {
+        const wrapper = document.createElement("span");
+        wrapper.style.display = "contents";
+        const link = document.createElement("a");
+        link.href = "#";
+        link.textContent = name;
+        wrapper.append(words, link);
+        return wrapper;
+      };
+      const sentence = document.createElement("p");
+      sentence.append(wrapped("", "Primeiro aviso"), wrapped(" · ", "Segundo"));
+      const wrappedRow = document.createElement("nav");
+      wrappedRow.style.display = "flex";
+      wrappedRow.style.marginTop = "40px";
+      wrappedRow.append(wrapped("Menu ", "Sair da conta"));
+      const blankRow = document.createElement("nav");
+      blankRow.style.marginTop = "40px";
+      blankRow.append(wrapped("", "Perfil"), " ", wrapped(" ", "Planos"));
       // the field has the area of the group; a button at its end has only its own: one of 20 px without
       // `touch-hit` fails, and one with it passes
       const field = document.createElement("div");
@@ -175,6 +194,9 @@ test.describe("controle: cada verificação pega a falha", () => {
         second,
         line,
         row,
+        sentence,
+        wrappedRow,
+        blankRow,
         field,
         group("Afastado", 8, 24),
         group("Junto", 2, 24),
@@ -189,6 +211,11 @@ test.describe("controle: cada verificação pega a falha", () => {
     expect(faults).not.toContain('a "termos de uso" tem área de toque');
     expect(faults).toContain('a "Entrar" tem área de toque');
     expect(faults).toContain('a "Ajuda" tem área de toque');
+    expect(faults).not.toContain('a "Primeiro aviso" tem área de toque');
+    expect(faults).not.toContain('a "Segundo" tem área de toque');
+    expect(faults).toContain('a "Sair da conta" tem área de toque');
+    expect(faults).toContain('a "Perfil" tem área de toque');
+    expect(faults).toContain('a "Planos" tem área de toque');
     expect(faults).toContain(
       'a área de toque de button "Vizinho um" se sobrepõe à de button "Vizinho dois"'
     );

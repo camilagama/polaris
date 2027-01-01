@@ -43,7 +43,7 @@ function glueCountToNextWord(text: string) {
   return count.replaceAll(" ", NO_BREAK_SPACE) + rest;
 }
 
-/** A link keeps the same tree shape in any position: changing it would remount the link and drop its focus. */
+/** A link keeps the same tree shape in any position and count: changing it would remount the link and drop its focus. */
 function AttentionLink({
   first,
   focus,
@@ -83,27 +83,28 @@ function AttentionLink({
       {glueCountToNextWord(link.text)}
     </TextLink>
   );
-  // Plain running text, as the touch target rule expects of a link in a sentence: the "·" is glued to the link after it
-  if (!boxed) {
-    return (
-      <>
-        {first ? null : " ·\u00a0"}
-        {anchor}
-      </>
-    );
+  // Never boxed: a direct child of the line, beside the "·" of the link after it, as the touch target rule expects
+  if (link.id === LEADING_LINK) {
+    return anchor;
   }
+  // Without a box the wrapper is `contents`, plain running text; the "·" goes inside it so the link keeps text beside it
+  const dot = boxed ? "·\u00a0" : " ·\u00a0";
   return (
     <>
-      {first ? null : " "}
+      {boxed && !first ? " " : null}
       <span
-        className={cn(
-          "inline-block max-w-full",
-          unbroken && "whitespace-nowrap",
-          // The hanging indent starts the next lines of the link where its first one starts, out of the cover
-          first ? EMPTY_DOT_ROOM : "pl-(--dot-room) -indent-(--dot-room)"
-        )}
+        className={
+          boxed
+            ? cn(
+                "inline-block max-w-full",
+                unbroken && "whitespace-nowrap",
+                // The hanging indent starts the next lines of the link where its first one starts, out of the cover
+                first ? EMPTY_DOT_ROOM : "pl-(--dot-room) -indent-(--dot-room)"
+              )
+            : "contents"
+        }
       >
-        {first ? null : "·\u00a0"}
+        {first ? null : dot}
         {anchor}
       </span>
     </>
