@@ -373,8 +373,8 @@ function periodModel(
 }
 
 /** The (i) of a tile with a sparkline says what the line is. */
-const withLine = (drawn: boolean, help: string, window: string) =>
-  drawn ? withAside(help, window) : help;
+const withLine = (drawn: boolean, help: string, line: string) =>
+  drawn ? withAside(help, line) : help;
 
 /** The ticket has a sparkline only when it has a value at rest: with a "—" the drawing would say there is data. */
 const hasTicket = (drawn: boolean, kpis: MonthModel["kpis"]) =>
