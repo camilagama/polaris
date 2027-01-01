@@ -21,6 +21,21 @@ describe("o que conta como frase no texto de ajuda", () => {
   it("só dispensa a abreviação 'vs.': outra palavra que termina em 'vs' fecha a frase", () => {
     expect(countSentences("Caixas de tvs. Confira o saldo.")).toBe(2);
   });
+
+  it("conta a última frase sem ponto final", () => {
+    expect(helpTipTextProblem("Uma. Duas. Três")).toBe(
+      "3 sentences, the limit is 2"
+    );
+  });
+
+  it("aceita uma ou duas frases quando a última não tem ponto", () => {
+    expect(helpTipTextProblem("Uma. Duas")).toBeNull();
+    expect(helpTipTextProblem("Uma")).toBeNull();
+  });
+
+  it("não conta como frase o espaço que sobra depois do último ponto", () => {
+    expect(countSentences("Uma. Duas.\n  ")).toBe(2);
+  });
 });
 
 describe("o tamanho do texto de ajuda", () => {
