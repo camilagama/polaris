@@ -12,9 +12,6 @@ import {
 } from "react";
 import { withoutRetryAsk } from "@/lib/retry-notice";
 import { cn } from "@/lib/utils";
-import { ProductThumbnail } from "../catalog/product-thumbnail";
-import { STOCK_QUERY_MAX } from "../catalog/products-link-model";
-import { useMediaThumbsEnabled } from "../lib/media-thumbs-flag";
 import {
   Combobox,
   ComboboxContent,
@@ -36,6 +33,9 @@ import {
   SearchClearButton,
 } from "@/ui/search-field";
 import { NAME_CLASS } from "@/ui/title-class";
+import { ProductThumbnail } from "../catalog/product-thumbnail";
+import { STOCK_QUERY_MAX } from "../catalog/products-link-model";
+import { useMediaThumbsEnabled } from "../lib/media-thumbs-flag";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
 import { plainReadErrorMessage } from "../lib/rpc-error";
@@ -281,7 +281,8 @@ export function VariantSearch({
     },
     [onCancel]
   );
-  // Asked open, Base UI says when the search is left. Closed by the focus going to "Limpar busca", only the field can.
+  // While the list is asked for, Base UI says when the search is left; once the focus on "Limpar busca" closed it,
+  // Base UI no longer listens. Not `open`: with nothing to sell the list is never drawn and its link is outside.
   const handleLeave = useCallback(
     (event: FocusEvent<HTMLDivElement>) => {
       const next = event.relatedTarget;
