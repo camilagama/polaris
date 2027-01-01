@@ -30,7 +30,6 @@ import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { RefreshButton } from "@/ui/refresh-button";
 import { ResultAlert } from "@/ui/result-notice";
 import { SearchField } from "@/ui/search-field";
-import { RowSkeleton } from "@/ui/skeleton";
 import { TextLink } from "@/ui/text-link";
 import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 import { OfflineNotice } from "../app-shell/offline-notice";
@@ -107,6 +106,7 @@ import {
   STOCK_NO_VARIANTS_TITLE,
 } from "./stock-list-model";
 import { RowActions, triggerId } from "./stock-row-actions";
+import { STOCK_ROW_CLASS, StockRowSkeleton } from "./stock-row-skeleton";
 import { itemName, type StockTarget, stockTarget } from "./stock-target";
 import { useStockAttention } from "./use-stock-attention";
 import { readStockEntryRequest } from "./stock-entry-link";
@@ -262,7 +262,7 @@ function StockItem({
   const rowLocked = panelOpen || otherPanelOpen;
   return (
     <ListBlock.Row
-      className="@container grid items-stretch gap-3"
+      className={STOCK_ROW_CLASS.row}
       data-open={panelOpen ? "" : undefined}
       data-stock-kept={kept ? "" : undefined}
       data-stock-row={row.id}
@@ -271,12 +271,14 @@ function StockItem({
         <p className={cn(SUPPORT_CLASS, "text-pretty")}>{KEPT_ROW_TEXT}</p>
       ) : null}
       {/* each row is its own grid: the actions column has the width of the widest group ("Dar entrada", "Informar custo", "Baixar": 18.4 rem), not the width of its own buttons, so Saldo and Custo médio start at the same x in every row; a row narrower than 48 rem (the side menu open on a tablet) stacks as on a phone, because the three columns would crush the name */}
-      <div className="grid gap-2 md:@3xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1.5fr)_18.5rem] md:@3xl:items-center md:@3xl:gap-6">
-        <div className={thumbs ? "flex min-w-0 items-center gap-3" : "min-w-0"}>
+      <div className={STOCK_ROW_CLASS.grid}>
+        <div
+          className={
+            thumbs ? STOCK_ROW_CLASS.leadWithPhoto : STOCK_ROW_CLASS.lead
+          }
+        >
           {thumbs ? (
-            // the 40 px box lends 1 px to the row padding on each side and takes 38 px, what a one-line name (20 px)
-            // and the variant or SKU line (18 px) add up to; beside a name alone, the box sets the height
-            <span className="-my-px grid shrink-0">
+            <span className={STOCK_ROW_CLASS.photo}>
               <ProductThumbnail
                 assetId={row.coverAssetId}
                 name={row.productName}
@@ -322,7 +324,7 @@ function StockItem({
             ) : null}
           </div>
         </div>
-        <dl className="grid @max-[15.999rem]:grid-cols-1 grid-cols-2 gap-x-3 gap-y-2 text-support">
+        <dl className={STOCK_ROW_CLASS.values}>
           <LabeledValue label="Saldo">
             <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <Figure
@@ -437,7 +439,7 @@ interface NoResultHandlers {
 }
 
 function useStockRowSkeleton() {
-  return <RowSkeleton mark={useMediaThumbsEnabled() ? "photo" : "none"} />;
+  return <StockRowSkeleton thumbs={useMediaThumbsEnabled()} />;
 }
 
 /** What the list would say without the kept row, after it: the rest of a read in progress or with no result. */

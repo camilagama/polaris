@@ -81,6 +81,64 @@ function RowSkeleton({
   );
 }
 
+/** The ghost of the 40 px thumbnail that leads a row: it keeps that size whatever the browser font, as the thumbnail does. */
+function ThumbnailSkeleton() {
+  return <Skeleton className="shrink-0 rounded-md" style={PHOTO_STYLE} />;
+}
+
+/**
+ * The ghost of the name of a row over its support line, with the boxes of the real ones: 20 px with a bar of 16 px and,
+ * with no gap, 18 px with a bar of 14 px (`LineSkeleton`).
+ */
+function NameSupportSkeleton() {
+  return (
+    <div className="min-w-0 flex-1">
+      <div className="flex h-5 items-center">
+        <Skeleton className="h-4 w-40 max-w-full" />
+      </div>
+      <LineSkeleton width="two-thirds" />
+    </div>
+  );
+}
+
+const LABELED_VALUE_CLASS = {
+  figure: { bar: "h-4 w-10", box: "flex h-6 items-center" },
+  text: { bar: "h-3.5 w-16 max-w-full", box: "flex h-4.5 items-center" },
+} as const;
+
+/**
+ * The ghost of one `LabeledValue`: the label in a box of 18 px with a bar of 12 px and, 2 px under it, the value.
+ * `value` is the line of the real one: "figure" is the 24 px of a figure in `text-value-md`, "text" the 18 px of the
+ * support text the list inherits.
+ */
+function LabeledValueSkeleton({
+  value = "text",
+}: {
+  value?: keyof typeof LABELED_VALUE_CLASS;
+}) {
+  return (
+    <div className="grid min-w-0 content-start gap-0.5">
+      <div className="flex h-4.5 items-center">
+        <Skeleton className="h-3 w-16 max-w-full" />
+      </div>
+      <div className={LABELED_VALUE_CLASS[value].box}>
+        <Skeleton className={LABELED_VALUE_CLASS[value].bar} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The ghost of the three buttons of a stock row, as one bar. Its container is the row: under 18.5 rem the real buttons
+ * stack (three of 2.75 rem and two gaps of 0.5 rem); from 48 rem in a window of 760 px or more the strip is as wide as
+ * its buttons, at the right end, and one step taller.
+ */
+function ButtonStripSkeleton() {
+  return (
+    <Skeleton className="@max-[18.499rem]:h-[9.25rem] h-ctl-sm w-full md:@3xl:h-ctl-md md:@3xl:w-56 md:@3xl:justify-self-end" />
+  );
+}
+
 type LineSkeletonWidth = "fixed" | "two-thirds";
 
 const LINE_WIDTH_CLASS: Record<LineSkeletonWidth, string> = {
@@ -515,14 +573,17 @@ function SwitchSkeleton() {
 }
 
 export {
+  ButtonStripSkeleton,
   CategoryRowSkeleton,
   FieldSkeleton,
   GroupLegendSkeleton,
   ImageRowSkeleton,
+  LabeledValueSkeleton,
   LegendFiguresSkeleton,
   LineSkeleton,
   MenuRowSkeleton,
   MeterRowSkeleton,
+  NameSupportSkeleton,
   NoteLinesSkeleton,
   ProfileRowSkeleton,
   RankingRowSkeleton,
@@ -531,6 +592,7 @@ export {
   ShareRowSkeleton,
   Skeleton,
   SwitchSkeleton,
+  ThumbnailSkeleton,
   TotalSkeleton,
   TotalValueSkeleton,
 };
