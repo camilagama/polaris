@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button, WRAPPING_LINK_CLASS } from "@/ui/button";
 import { ResultAlert } from "@/ui/result-notice";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { useConnectionNoticeForm } from "../app-shell/connection-required-notice";
 import { useSignedInUser } from "../app-shell/signed-in-email";
 import { canManageBilling } from "../lib/billing-access";
@@ -279,14 +280,25 @@ function grantsPro(plan: BillingPlanView | null): boolean {
   );
 }
 
+const START_AGAIN_TEXT: Record<
+  NonNullable<BillingPlanView["method"]>,
+  string
+> = {
+  card: "Se você concluiu na página do Asaas, não assine de novo. Se não concluiu, comece de novo.",
+  pix_automatic:
+    "Se você já autorizou no app do banco, não gere outro. Se não autorizou, comece de novo para gerar um código.",
+};
+
 /** The part of the plan's card that waits for the provider: Pix to approve, or the method. */
 function WaitingPart({
+  method,
   onChooseAgain,
   onReread,
   pix,
   waitingForMethod,
   waitedOut,
 }: {
+  method: BillingPlanView["method"];
   onChooseAgain: () => void;
   onReread: () => void;
   pix: PixHandoff | null;
@@ -313,6 +325,11 @@ function WaitingPart({
         text="Esta tela atualiza sozinha quando o banco aprovar."
         waitedOut={waitedOut}
       />
+      {method === null ? null : (
+        <p className={cn(SUPPORT_CLASS, "m-0 text-pretty")}>
+          {START_AGAIN_TEXT[method]}
+        </p>
+      )}
       <div>
         <Button
           className={cn(WRAPPING_LINK_CLASS, "-ml-1.25 px-1")}
@@ -321,7 +338,9 @@ function WaitingPart({
           type="button"
           variant="ghost"
         >
-          Escolher outra forma de pagamento
+          {method === null
+            ? "Escolher outra forma de pagamento"
+            : "Começar de novo"}
         </Button>
       </div>
     </div>
@@ -622,6 +641,7 @@ function SubscriptionScreen({ organizationId }: { organizationId: string }) {
             plan={plan}
           >
             <WaitingPart
+              method={plan.method}
               onChooseAgain={chooseAgain}
               onReread={reread}
               pix={pix}
