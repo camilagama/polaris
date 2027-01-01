@@ -467,8 +467,9 @@ function useTypedDefaultReason(
 }
 
 /**
- * What "Salvar variantes" points to while it is off, one sentence at a time: no option checked and the saved SKU come
- * before what was typed, which comes before what the combinations miss. `sentence` is the one written under the buttons.
+ * The one cause "Salvar variantes" points to while it is off (`saveButtonAria` adds the warning after it): no option
+ * checked and the saved SKU come before what was typed, which comes before what the combinations miss. `sentence` is
+ * the one written under the buttons.
  */
 function saveOffView({
   blocker,
