@@ -1278,15 +1278,15 @@ test.describe("o Início enxuto: a dobra a 360 px e a ajuda de cada bloco", () =
   const HELPS: readonly [string, string][] = [
     [
       "Vendas hoje",
-      "Vendas líquidas de hoje. Compara com a média das 4 sextas-feiras anteriores.",
+      "Vendas líquidas de hoje (linha: últimos 30 dias). Compara com a média das 4 sextas-feiras anteriores.",
     ],
     [
       "Vendas em outubro",
-      "Vendas líquidas de 1 a 23/10. Compara com 1 a 23/09.",
+      "Vendas líquidas de 1 a 23/10 (linha: acumulado). Compara com 1 a 23/09.",
     ],
     [
       "Ticket médio",
-      "Vendas líquidas divididas pelo número de vendas, de 1 a 23/10. Compara com 1 a 23/09.",
+      "Vendas líquidas divididas pelo número de vendas, de 1 a 23/10 (linha: média acumulada). Compara com 1 a 23/09.",
     ],
     [
       "Resultado estimado",
@@ -1946,7 +1946,7 @@ test.describe("Vendas hoje sem base de comparação", () => {
     await page.getByRole("button", { name: "Sobre Vendas hoje" }).click();
     await expect(
       page.getByText(
-        "Vendas líquidas de hoje. Sem média das 4 sextas-feiras anteriores para comparar. Sempre o dia de hoje; os outros cartões seguem o período escolhido.",
+        "Vendas líquidas de hoje. Sem média das 4 sextas-feiras anteriores para comparar.",
         { exact: true }
       )
     ).toBeVisible();
