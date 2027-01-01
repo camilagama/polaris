@@ -217,6 +217,10 @@ describe("a recusa da linha sem produto", () => {
     expect(screen.getByText(PICK_ERROR)).toBeTruthy();
     expect(field().getAttribute("aria-invalid")).toBe("true");
     const describedBy = field().getAttribute("aria-describedby") ?? "";
-    expect(document.getElementById(describedBy)?.textContent).toBe(PICK_ERROR);
+    expect(
+      describedBy
+        .split(" ")
+        .map((id) => document.getElementById(id)?.textContent)
+    ).toEqual([PICK_ERROR, "Produto, variante ou SKU"]);
   });
 });

@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { describedByIds } from "@/lib/described-by";
 import { withoutRetryAsk } from "@/lib/retry-notice";
 import { cn } from "@/lib/utils";
 import {
@@ -32,6 +33,8 @@ import {
   keepSearchFocus,
   SEARCH_CANCEL_HIDDEN_CLASS,
   SearchClearButton,
+  SearchHint,
+  useNarrowHint,
 } from "@/ui/search-field";
 import { NAME_CLASS } from "@/ui/title-class";
 import { ProductThumbnail } from "../catalog/product-thumbnail";
@@ -54,6 +57,9 @@ import {
 } from "./sale-variant-picker-model";
 
 const SEARCH_DELAY_MS = 250;
+const SEARCH_EXAMPLE = "Produto, variante ou SKU";
+// the same width as the searches of Clientes and Produtos
+const EXAMPLE_BELOW_REM = 15;
 
 type BaseUIKeyboardEvent = Parameters<
   NonNullable<ComponentProps<typeof ComboboxInput>["onKeyDown"]>
@@ -232,7 +238,8 @@ export function VariantSearch({
     options.find((option) => option.id === selectedVariantId) ?? null;
   const nothingToSell = storeHasNothingToSell(view);
   const open = requested && !nothingToSell;
-  const groupRef = useRef<HTMLDivElement>(null);
+  // the field and the line of its example: the list opens under both
+  const fieldRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const clearRef = useRef<HTMLButtonElement>(null);
   const listActionRef = useRef<HTMLElement | null>(null);
@@ -241,6 +248,11 @@ export function VariantSearch({
   }, []);
   const searchId = searchFieldId(id);
   const errorId = `${id}-error`;
+  const { hintId, placeholder } = useNarrowHint(
+    inputRef,
+    SEARCH_EXAMPLE,
+    EXAMPLE_BELOW_REM
+  );
 
   const handleInputValue = useCallback(
     (value: string, details: { reason: string }) => {
@@ -263,13 +275,13 @@ export function VariantSearch({
       next: boolean,
       details: { cancel: () => void; event: Event; reason: string }
     ) => {
-      // The floating list takes a press on the magnifier or the border for one outside; while changing a variant,
+      // The floating list takes a press on the magnifier, the border or the example for one outside; while changing a variant,
       // leaving the list that way would leave the change
       const { target } = details.event;
       const onField =
         details.reason === "outside-press" &&
         target instanceof Node &&
-        groupRef.current?.contains(target);
+        fieldRef.current?.contains(target);
       if (
         (onCancel && onField) ||
         isSearchClearPress(details, clearRef.current)
@@ -379,41 +391,45 @@ export function VariantSearch({
         open={open}
         value={selected}
       >
-        <InputGroup
-          onBlur={handleLeave}
-          onMouseDown={handleBandMouseDown}
-          ref={groupRef}
-        >
-          <InputGroupAddon>
-            <SearchIcon aria-hidden="true" />
-          </InputGroupAddon>
-          <ComboboxInput
-            aria-describedby={error ? errorId : undefined}
-            aria-invalid={error ? true : undefined}
-            autoComplete="off"
-            // only after "Trocar", which the person just pressed on this line
-            autoFocus={autoFocus}
-            className={SEARCH_CANCEL_HIDDEN_CLASS}
-            // the search is cheap to type again: it does not hold the swap of the build (pwa/swap-guard.ts)
-            data-swap-ignore=""
-            id={searchId}
-            maxLength={STOCK_QUERY_MAX}
-            onKeyDown={handleKeyDown}
-            placeholder="Produto, variante ou SKU"
-            ref={inputRef}
-            type="search"
-          />
-          {text === "" ? null : (
-            <SearchClearButton
-              onClick={handleClear}
-              onKeyDown={handleClearKeyDown}
-              onMouseDown={keepSearchFocus}
-              ref={clearRef}
+        <div className="flex flex-col gap-1.5" ref={fieldRef}>
+          <InputGroup onBlur={handleLeave} onMouseDown={handleBandMouseDown}>
+            <InputGroupAddon>
+              <SearchIcon aria-hidden="true" />
+            </InputGroupAddon>
+            <ComboboxInput
+              aria-describedby={describedByIds(
+                error ? errorId : undefined,
+                hintId
+              )}
+              aria-invalid={error ? true : undefined}
+              autoComplete="off"
+              // only after "Trocar", which the person just pressed on this line
+              autoFocus={autoFocus}
+              className={SEARCH_CANCEL_HIDDEN_CLASS}
+              // the search is cheap to type again: it does not hold the swap of the build (pwa/swap-guard.ts)
+              data-swap-ignore=""
+              id={searchId}
+              maxLength={STOCK_QUERY_MAX}
+              onKeyDown={handleKeyDown}
+              placeholder={placeholder}
+              ref={inputRef}
+              type="search"
             />
-          )}
-        </InputGroup>
+            {text === "" ? null : (
+              <SearchClearButton
+                onClick={handleClear}
+                onKeyDown={handleClearKeyDown}
+                onMouseDown={keepSearchFocus}
+                ref={clearRef}
+              />
+            )}
+          </InputGroup>
+          <SearchHint id={hintId} onMouseDown={keepSearchFocus}>
+            {SEARCH_EXAMPLE}
+          </SearchHint>
+        </div>
         <ComboboxContent
-          anchor={groupRef}
+          anchor={fieldRef}
           aria-busy={
             view.kind === "loading" || !answerIsCurrent ? true : undefined
           }
