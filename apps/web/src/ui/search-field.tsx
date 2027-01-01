@@ -55,8 +55,7 @@ function SearchClearButton(
 }
 
 /* For a `Combobox`, whose list closes, and whose search is left, on anything outside the input: the button is part of
-   the field. `keepSearchFocus` (on mouse down) leaves the focus where it is under a pointer or a finger, and
-   `isSearchClearPress` says that a request to close the list came from a press on the button. */
+   the field, so a press on it neither takes the focus (`keepSearchFocus`) nor closes the list (`isSearchClearPress`). */
 const keepSearchFocus = (event: MouseEvent) => event.preventDefault();
 
 function isSearchClearPress(

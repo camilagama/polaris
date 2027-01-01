@@ -5,6 +5,7 @@ import {
   type ComponentProps,
   type FocusEvent,
   type KeyboardEvent,
+  type MouseEvent,
   useCallback,
   useEffect,
   useRef,
@@ -294,6 +295,15 @@ export function VariantSearch({
     },
     [onCancel, requested]
   );
+  // a press on the band of the field would take the focus from the button to the page, which leaves the search
+  const handleBandMouseDown = useCallback((event: MouseEvent) => {
+    if (
+      event.target === event.currentTarget &&
+      document.activeElement === clearRef.current
+    ) {
+      event.preventDefault();
+    }
+  }, []);
   const handleClear = useCallback(() => {
     inputRef.current?.focus();
     setText("");
@@ -321,7 +331,7 @@ export function VariantSearch({
           event.preventBaseUIHandler();
         }
       }
-      // The popup is portaled: the browser's Tab goes on to what follows the field and closes the list on the way
+      // The popup is portaled: the browser's Tab goes on past it and closes the list on the way
       const listAction = open ? listActionRef.current : null;
       if (event.key === "Tab" && !event.shiftKey && listAction) {
         event.preventDefault();
@@ -335,7 +345,7 @@ export function VariantSearch({
   );
 
   // Leaving the button: from the end of the page the browser would lose the place, so the field takes the focus first.
-  // Tab forward is let through, and goes on from the field to what follows it.
+  // Tab forward is let through, and goes on from the input.
   const handleListActionKeyDown = useCallback((event: KeyboardEvent) => {
     if (event.key === "Tab" || event.key === "Escape") {
       if (event.shiftKey) {
@@ -361,7 +371,11 @@ export function VariantSearch({
         open={open}
         value={selected}
       >
-        <InputGroup onBlur={handleLeave} ref={groupRef}>
+        <InputGroup
+          onBlur={handleLeave}
+          onMouseDown={handleBandMouseDown}
+          ref={groupRef}
+        >
           <InputGroupAddon>
             <SearchIcon aria-hidden="true" />
           </InputGroupAddon>

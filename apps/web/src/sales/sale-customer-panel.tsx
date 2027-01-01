@@ -525,7 +525,7 @@ function CustomerSearch({
       if (event.key === "Escape" && !open) {
         event.preventBaseUIHandler();
       }
-      // The popup is portaled: the browser's Tab goes on to what follows the field and closes the list on the way
+      // The popup is portaled: the browser's Tab goes on past it and closes the list on the way
       const inList = open ? newCustomerRef.current : null;
       if (event.key === "Tab" && !event.shiftKey && inList) {
         event.preventDefault();
@@ -534,7 +534,7 @@ function CustomerSearch({
     },
     [open]
   );
-  // Leaving the button, the field takes the focus first; Tab forward is let through and goes on from the field
+  // Leaving the button, the field takes the focus first; Tab forward is let through and goes on from the input
   const handleNewCustomerKeyDown = useCallback((event: KeyboardEvent) => {
     if (event.key === "Tab" || event.key === "Escape") {
       if (event.shiftKey) {

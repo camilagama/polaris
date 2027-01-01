@@ -6,6 +6,7 @@ import type {
 } from "@polaris/contracts";
 import {
   cleanup,
+  fireEvent,
   render,
   screen,
   waitFor,
@@ -334,6 +335,32 @@ describe("Produto ou variante: Limpar busca", () => {
     expect(document.activeElement).toBe(clearOf(field()));
   });
 
+  it.each([
+    ["com opções na lista", "azul", 0],
+    ["com 'Cadastrar produto' na lista", "zzz", 1],
+  ])(
+    "AC-6: %s, a troca só é cancelada ao sair do botão, uma vez",
+    async (_name, text, stops) => {
+      const cancelled = vi.fn();
+      const { user } = searchInSale({ onCancel: cancelled });
+      await user.type(field(), text);
+      await (stops === 0
+        ? screen.findByRole("option", { name: BLUE_OPTION })
+        : screen.findByText(NO_MATCH));
+      for (let stop = 0; stop <= stops; stop += 1) {
+        // biome-ignore lint/performance/noAwaitInLoops: each Tab starts where the previous one left the focus
+        await user.tab();
+        await settle();
+      }
+      expect(document.activeElement).toBe(clearOf(field()));
+      expect(cancelled).not.toHaveBeenCalled();
+      await user.tab();
+      await settle();
+      expect(document.activeElement).toBe(named(AFTER));
+      expect(cancelled).toHaveBeenCalledTimes(1);
+    }
+  );
+
   it("AC-8: com o campo desligado o botão não muda nada", async () => {
     const { lock, user } = searchInSale();
     await user.type(field(), "azul");
@@ -388,7 +415,18 @@ describe("Trocar um item: o botão é parte do campo", () => {
   it.each([
     ["Tab para depois dele", (user: UserEvent) => user.tab()],
     ["Esc", (user: UserEvent) => user.keyboard("{Escape}")],
-    ["o toque fora", (user: UserEvent) => user.click(screen.getByText(BEFORE))],
+    [
+      "o clique fora",
+      (user: UserEvent) => user.click(screen.getByText(BEFORE)),
+    ],
+    [
+      "o toque fora",
+      (user: UserEvent) =>
+        user.pointer({
+          keys: "[TouchA]",
+          target: screen.getByText(BEFORE),
+        }),
+    ],
   ])("do botão, %s sai da busca e cancela a troca", async (_name, leave) => {
     const { user } = await changingLine();
     await user.tab();
@@ -408,6 +446,31 @@ describe("Trocar um item: o botão é parte do campo", () => {
     stillSearching();
     await user.click(screen.getByText(BEFORE));
     expect(await screen.findByRole("button", { name: SWAP })).toBeTruthy();
+  });
+
+  it.each([
+    ["o clique", "[MouseLeft]"],
+    ["o toque", "[TouchA]"],
+  ])(
+    "com o foco no botão, %s na faixa do campo leva ao texto sem cancelar",
+    async (_name, keys) => {
+      const { user } = await changingLine();
+      await user.tab();
+      await settle();
+      await user.pointer({ keys, target: groupOf(field()) });
+      await settle();
+      stillSearching();
+      expect(document.activeElement).toBe(field());
+    }
+  );
+
+  it("a janela que perde o foco com ele no botão não cancela", async () => {
+    const { user } = await changingLine();
+    await user.tab();
+    await settle();
+    // the window goes away: the blur names no next element and the button stays the active one
+    fireEvent.focusOut(clearOf(field()), { relatedTarget: null });
+    stillSearching();
   });
 
   it("depois de limpar pelo teclado, Esc no campo ainda cancela e o foco vai a Trocar", async () => {
