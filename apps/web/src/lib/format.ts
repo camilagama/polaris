@@ -29,8 +29,8 @@ export const MINUS_SIGN = "\u2212";
 export const DOT_GROUPED_WHOLE = /^[1-9]\d{0,2}(?:\.\d{3})+$/;
 
 /**
- * "1.250,00" becomes "1250,00". Any other text comes back as it is: without a comma, the dot of "1.250" may be
- * the decimal one.
+ * "1.250,00" becomes "1250,00". Any other text comes back as it is: what a dot without a comma means is for each
+ * field to decide.
  */
 export function withoutThousandsDots(text: string): string {
   const [whole = "", decimals = "", ...rest] = text.split(",");
