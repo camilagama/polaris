@@ -7,7 +7,7 @@ const noop = () => undefined;
 const ANCHOR = /<a[^>]*>(.*?)<\/a>/;
 const NBSP = "\u00a0";
 const SEPARATOR_AND_LINK =
-  /<span class="inline-flex[^"]*"><span[^>]*> · <\/span><span[^>]*><a[^>]*href="([^"]*)"/g;
+  /<span class="inline-block[^"]*"><span[^>]*> · <\/span><a[^>]*href="([^"]*)"/g;
 
 function linkText(text: string) {
   const link: StockAttentionLink = {

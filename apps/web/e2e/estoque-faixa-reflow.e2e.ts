@@ -148,30 +148,36 @@ async function openStock(
 }
 
 interface LineEnd {
+  left: number;
   name: string;
   right: number;
 }
 
-/** Where each line of each link of the strip ends, the card's inner right edge (padding and border out) and the window's width. */
+/** Where each line of each link of the strip starts and ends, the card's inner edges (padding and border out) and the window's width. */
 function readLines(page: Page) {
   return page.evaluate((selector) => {
     const card = document.querySelector(selector);
-    const lines: { name: string; right: number }[] = [];
+    const lines: { left: number; name: string; right: number }[] = [];
     for (const anchor of card?.querySelectorAll("a") ?? []) {
-      for (const rect of anchor.getClientRects()) {
-        lines.push({ name: anchor.textContent ?? "", right: rect.right });
+      for (const { left, right } of anchor.getClientRects()) {
+        lines.push({ left, name: anchor.textContent ?? "", right });
       }
     }
     const style = card ? getComputedStyle(card) : null;
     const inset =
       Number.parseFloat(style?.paddingRight ?? "0") +
       Number.parseFloat(style?.borderRightWidth ?? "0");
+    const insetLeft =
+      Number.parseFloat(style?.paddingLeft ?? "0") +
+      Number.parseFloat(style?.borderLeftWidth ?? "0");
     return {
+      cardLeft: (card?.getBoundingClientRect().left ?? 0) + insetLeft,
       cardRight: (card?.getBoundingClientRect().right ?? 0) - inset,
       lines,
       windowWidth: window.innerWidth,
     };
   }, STRIP) as Promise<{
+    cardLeft: number;
     cardRight: number;
     lines: LineEnd[];
     windowWidth: number;
@@ -256,7 +262,8 @@ interface Box {
   width: number;
 }
 interface Piece extends Box {
-  dot: boolean;
+  /** The link the piece is drawn for, or -1 for a "·". */
+  link: number;
 }
 
 function readDotBoxes(page: Page): Promise<Box[]> {
@@ -342,12 +349,12 @@ async function readDrawnLines(page: Page) {
   const dots = await readDotBoxes(page);
   const pieces: Piece[] = await page.evaluate((selector) => {
     const links = document.querySelectorAll(`${selector} a`);
-    return [...links].flatMap((anchor) => {
+    return [...links].flatMap((anchor, link) => {
       const range = document.createRange();
       range.selectNodeContents(anchor);
       return [...range.getClientRects()].map(
         ({ height, left, top, width }) => ({
-          dot: false,
+          link,
           height,
           left,
           top,
@@ -359,7 +366,7 @@ async function readDrawnLines(page: Page) {
   for (const [position, box] of dots.entries()) {
     // biome-ignore lint/performance/noAwaitInLoops: one glyph at a time on the same page
     if (await isDotSeen(page, position, box)) {
-      pieces.push({ ...box, dot: true });
+      pieces.push({ ...box, link: -1 });
     }
   }
   const lines: Piece[][] = [];
@@ -389,14 +396,17 @@ async function expectNoDotAtTheEndsOfALine(
   const { dots, lines } = await readDrawnLines(page);
   expect(dots, `${where}: um "·" entre cada dois links`).toBe(links - 1);
   for (const [number, line] of lines.entries()) {
-    expect(
-      line[0]?.dot,
-      `${where}: a linha ${number + 1} não começa em "·"`
-    ).toBe(false);
-    expect(
-      line.at(-1)?.dot,
-      `${where}: a linha ${number + 1} não termina em "·"`
-    ).toBe(false);
+    const name = `${where}: a linha ${number + 1}`;
+    expect(line[0]?.link, `${name} não começa em "·"`).not.toBe(-1);
+    expect(line.at(-1)?.link, `${name} não termina em "·"`).not.toBe(-1);
+    for (const [index, piece] of line.slice(1).entries()) {
+      const before = line[index]?.link ?? -1;
+      // two links side by side without a seen "·" between them would also mean that no "·" is ever detected
+      expect(
+        before === -1 || piece.link === -1 || before === piece.link,
+        `${name} mostra o "·" entre dois links`
+      ).toBe(true);
+    }
   }
 }
 
@@ -418,8 +428,13 @@ for (const store of [FEW, ALL_THREE, LOW_FIRST]) {
           store.texts.length,
           `${width} px`
         );
-        const { cardRight, lines, windowWidth } = await readLines(page);
+        const { cardLeft, cardRight, lines, windowWidth } =
+          await readLines(page);
         for (const line of lines) {
+          expect(
+            line.left,
+            `${line.name} fora da capa à esquerda`
+          ).toBeGreaterThanOrEqual(cardLeft - 1.5);
           expect(
             line.right,
             `${line.name} dentro do cartão`
@@ -461,7 +476,9 @@ async function readPlaces(page: Page) {
 function writeAsPlainText(page: Page) {
   return page.evaluate(
     ([selector, unbroken]) => {
-      const text = document.querySelector(`${selector} > span:last-child`);
+      const text = document.querySelector<HTMLElement>(
+        `${selector} > span:last-child`
+      );
       const names = [...(text?.querySelectorAll("a") ?? [])].map(
         (anchor) => anchor.textContent ?? ""
       );
@@ -475,6 +492,7 @@ function writeAsPlainText(page: Page) {
           return position === 0 ? [anchor] : [" · ", anchor];
         })
       );
+      return { links: names.length, read: text?.innerText };
     },
     [STRIP, UNBROKEN_LINK_LENGTH] as const
   );
@@ -504,7 +522,10 @@ for (const { store, width } of ONE_LINE_CASES) {
         `${width} px`
       );
       const drawn = await readPlaces(page);
-      await writeAsPlainText(page);
+      const text = page.locator(`${STRIP} > span:last-child`);
+      const read = await text.innerText();
+      const written = await writeAsPlainText(page);
+      expect(written).toEqual({ links: store.texts.length, read });
       const plain = await readPlaces(page);
       expect(drawn).toHaveLength(plain.length);
       for (const [index, place] of plain.entries()) {

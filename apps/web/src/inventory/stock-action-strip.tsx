@@ -83,15 +83,18 @@ function AttentionLink({
   if (bare) {
     return anchor;
   }
+  // One box with inline content: flex items would turn the "·" and the link into lines of their own when copied or read
   return (
     <span
       className={cn(
-        "inline-flex max-w-full items-baseline",
-        first && EMPTY_DOT_ROOM
+        "inline-block max-w-full",
+        unbroken && "whitespace-nowrap",
+        // The hanging indent starts the next lines of a wrapped link where its first one starts, out of the cover
+        first ? EMPTY_DOT_ROOM : "pl-(--dot-room) -indent-(--dot-room)"
       )}
     >
-      {first ? null : <span className="shrink-0 whitespace-pre"> · </span>}
-      <span className="min-w-0">{anchor}</span>
+      {first ? null : <span className="whitespace-pre"> · </span>}
+      {anchor}
     </span>
   );
 }
