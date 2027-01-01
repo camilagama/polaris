@@ -347,6 +347,7 @@ const CUSTOMER_SOURCES = [
   "src/catalog/product-fields.tsx",
   "src/catalog/products-page-parts.tsx",
   "src/catalog/screen-parts.tsx",
+  "src/customers/contact-atom.tsx",
   "src/customers/customer-form.tsx",
   "src/customers/customer-list.tsx",
   "src/customers/customers-page-parts.tsx",
