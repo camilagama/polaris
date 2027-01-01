@@ -160,8 +160,11 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await page.locator("html").evaluate((root) => {
       root.classList.remove("dark");
     });
+    // with reduced motion every property still transitions for 0.01 ms: a first read may give the dark value
+    await expect
+      .poll(async () => (await read(strip, option)).outlines)
+      .toEqual([]);
     const light = await read(strip, option);
-    expect(light.outlines).toEqual([]);
     expect(off(light.strip, dark.strip)).toBeLessThanOrEqual(0.5);
     expect(light.options).toHaveLength(2);
     for (const [index, box] of light.options.entries()) {

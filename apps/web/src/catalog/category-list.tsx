@@ -19,7 +19,6 @@ import { REGISTRY_LIST_WIDTH } from "./screen-parts";
 import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 
 const BADGE_VARIANT = {
-  active: "outline",
   archived: "secondary",
   deleted: "destructive",
 } as const;
@@ -189,9 +188,13 @@ function CategoryRow({
       <div className="grid min-w-0 flex-1 gap-1">
         <p className={NAME_CLASS}>{category.name}</p>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <Badge variant={BADGE_VARIANT[category.status]}>
-            {STATUS_LABELS[category.status]}
-          </Badge>
+          {category.status === "active" ? (
+            <span className="sr-only">{STATUS_LABELS.active}</span>
+          ) : (
+            <Badge variant={BADGE_VARIANT[category.status]}>
+              {STATUS_LABELS[category.status]}
+            </Badge>
+          )}
           <span className={SUPPORT_CLASS}>
             Atualizada em {formatInstantDay(category.updatedAt)}
           </span>
@@ -251,7 +254,7 @@ export function CategoryList({
       <ListBlock
         className={REGISTRY_LIST_WIDTH}
         count=""
-        skeleton={<CategoryRowSkeleton />}
+        skeleton={<CategoryRowSkeleton stateBadge={status !== "active"} />}
         state="loading"
         title={CATEGORY_LIST_TITLE}
       />

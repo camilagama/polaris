@@ -16,6 +16,7 @@ import { ResultAlert } from "@/ui/result-notice";
 import { FieldSkeleton, SectionHeadSkeleton } from "@/ui/skeleton";
 import { SlowReadNote } from "@/ui/slow-read-note";
 import { SUPPORT_CLASS } from "@/ui/title-class";
+import { countText } from "../lib/count-text";
 import { focusIsLost, focusLater } from "../lib/focus";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
@@ -25,7 +26,6 @@ import { ProductVariantPriceSection } from "./product-variant-price-section";
 import { ProductVariantSkuSection } from "./product-variant-sku-section";
 import { ProductVariantConfigurationForm } from "./product-variants-form";
 import {
-  MAX_VARIANTS,
   optionLabel,
   type VariantConfigurationDraft,
   variantErrorMessage,
@@ -101,8 +101,9 @@ function ConfiguredVariants({
           Variantes cadastradas
         </h3>
         <p className={SUPPORT_CLASS} role="status">
-          {configuration.variants.length} de {MAX_VARIANTS} variantes. Por
-          enquanto só a configuração inicial; editar ou remover vem depois.
+          {countText(configuration.variants.length, "variante", "variantes")}.
+          Não dá para incluir, trocar nem remover combinações. SKU e preço podem
+          mudar.
         </p>
       </div>
       <ul aria-label="Variantes cadastradas" className="grid gap-2">

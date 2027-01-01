@@ -249,8 +249,11 @@ const badges = (status: CategoryReadModel["status"]) =>
   ].map(([, variant, text]) => [variant, text]);
 
 describe("o selo de situação da categoria", () => {
+  it("active não leva selo", () => {
+    expect(badges("active")).toEqual([]);
+  });
+
   it.each([
-    ["active", "outline", "Ativa"],
     ["archived", "secondary", "Arquivada"],
     ["deleted", "destructive", "Excluída"],
   ] as const)("%s leva o selo %s", (status, variant, text) => {

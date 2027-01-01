@@ -2207,6 +2207,7 @@ const rulesList = (page: Page) =>
 test("as regras recorrentes só são lidas na primeira vez que a aba Recorrentes fica à vista", async ({
   page,
 }) => {
+  await page.clock.setFixedTime(new Date(NOW));
   const server = new FakeExpenseServer();
   await openExpenses(page, server);
   await expect(page.getByRole("tab", { name: "Lançamentos" })).toHaveAttribute(
@@ -2234,6 +2235,7 @@ test("as regras recorrentes só são lidas na primeira vez que a aba Recorrentes
 test("a tela aberta direto em Recorrentes lê as regras uma vez", async ({
   page,
 }) => {
+  await page.clock.setFixedTime(new Date(NOW));
   const server = new FakeExpenseServer();
   await openExpenses(page, server, (current) =>
     current.addInitScript(() => {

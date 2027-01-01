@@ -15,6 +15,7 @@ import {
   openReturn,
   prepareReturnSubmission,
   RETURN_EXPLANATION,
+  RETURN_HELP,
   type ReturnDraft,
   type ReturnSaleResult,
   type ReturnState,
@@ -145,7 +146,7 @@ describe("what can still be returned", () => {
   });
 
   it("explains that no refund is processed and the sale is kept", () => {
-    expect(RETURN_EXPLANATION).toContain("não muda");
+    expect(RETURN_HELP).toContain("não muda");
     expect(RETURN_EXPLANATION).toContain("Volta ao estoque");
     expect(RETURN_EXPLANATION).toContain("não faz reembolso");
     expect(returnReasonLabel("defective")).toBe("Item com defeito");
