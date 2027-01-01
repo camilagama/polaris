@@ -99,7 +99,7 @@ describe("Ações na linha do título", () => {
         <h1>Detalhe da venda</h1>
       </TitleLine>
     );
-    expect(html).toContain("grid-cols-[minmax(0,1fr)_auto]");
+    expect(html).toContain("*:data-title-actions:ml-auto");
     expect(html).not.toContain("col-span-2");
   });
 
@@ -109,7 +109,7 @@ describe("Ações na linha do título", () => {
         <h1>Detalhe da venda</h1>
       </TitleLine>
     );
-    expect(html).not.toContain("grid-cols-[minmax(0,1fr)_auto]");
+    expect(html).not.toContain("*:data-title-actions:ml-auto");
   });
 
   it("o gatilho do menu não ocupa a largura toda", () => {

@@ -10,7 +10,7 @@ const DOT: Record<SaleTimelineEvent["tone"], string> = {
 
 /** The line runs from the dot to the next one and stops at the last. */
 const ITEM =
-  "relative flex items-baseline justify-between gap-3 pb-3 pl-5 before:absolute before:top-3.5 before:-bottom-1.5 before:left-[0.21875rem] before:w-px before:bg-border last:pb-0 last:before:hidden";
+  "relative flex flex-wrap items-baseline justify-between gap-x-3 pb-3 pl-5 before:absolute before:top-3.5 before:-bottom-1.5 before:left-[0.21875rem] before:w-px before:bg-border last:pb-0 last:before:hidden";
 
 /**
  * What happened to the sale and when, under the receipt. A sale with a single event has nothing to put in order, so
@@ -35,7 +35,8 @@ export function SaleTimeline({
                 aria-hidden="true"
                 className={`absolute top-1.5 left-0 size-2 rounded-full ${DOT[event.tone]}`}
               />
-              <span className="min-w-0 [overflow-wrap:anywhere]">
+              {/* from its longest word: `anywhere` would count one letter, and the name would split before the time wraps */}
+              <span className="min-w-0 max-w-full grow basis-[min-content] [overflow-wrap:break-word]">
                 {event.label}
               </span>
               <span className="sr-only">, </span>
