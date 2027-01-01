@@ -6,6 +6,7 @@ import type { StockAttentionLink } from "./stock-list-model";
 const noop = () => undefined;
 const ANCHOR = /<a[^>]*>(.*?)<\/a>/;
 const NBSP = "\u00a0";
+const SEPARATOR_AND_LINK = /·\u00a0<a[^>]*href="([^"]*)"/g;
 
 function linkText(text: string) {
   const link: StockAttentionLink = {
@@ -40,6 +41,50 @@ describe("StockActionStrip link text", () => {
 
   it("leaves a text without a count as it came", () => {
     expect(linkText("sem saldo")).toBe("sem saldo");
+  });
+
+  it.each([
+    ["1 item sem saldo", "3 com saldo baixo", "1 sem custo"],
+    [
+      "100 ou mais itens sem saldo",
+      "100 ou mais com saldo baixo",
+      "100 ou mais sem custo",
+    ],
+  ])(
+    "glues each '·' to the link after %s, and writes none before it",
+    (...texts) => {
+      const [withoutStock = "", lowStock = "", unknownCost = ""] = texts;
+      const html = renderToStaticMarkup(
+        <StockActionStrip
+          links={[
+            { href: "/a", id: "without-stock", text: withoutStock },
+            { href: "/b", id: "low-stock", text: lowStock },
+            { href: "/c", id: "unknown-cost", text: unknownCost },
+          ]}
+          onApply={noop}
+          unavailable={false}
+        />
+      );
+      const glued = [...html.matchAll(SEPARATOR_AND_LINK)].map(
+        ([, href]) => href
+      );
+      expect(glued).toEqual(["/b", "/c"]);
+      expect(html.split("·")).toHaveLength(3);
+    }
+  );
+
+  it("leaves a long first link with a count below the cap as inline text beside its '·'", () => {
+    const html = renderToStaticMarkup(
+      <StockActionStrip
+        links={[
+          { href: "/a", id: "low-stock", text: "3 itens com saldo baixo" },
+          { href: "/b", id: "unknown-cost", text: "1 sem custo" },
+        ]}
+        onApply={noop}
+        unavailable={false}
+      />
+    );
+    expect(html).not.toContain("inline-block");
   });
 
   it("never puts nowrap on a long link or on a wrapper", () => {

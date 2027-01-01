@@ -133,7 +133,7 @@ describe("o cartão Vendas hoje", () => {
     const card = todayCard(markup);
     expect(card).not.toContain("data-kpi-spark");
     expect(card).not.toContain('type="range"');
-    expect(markup).not.toContain("Linha: os últimos 30 dias.");
+    expect(markup).not.toContain("(linha:");
     expect(card).toContain("Nenhuma venda ainda");
   });
 

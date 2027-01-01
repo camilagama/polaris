@@ -4,6 +4,7 @@ import {
   chipOf,
   IncompleteSign,
   incompleteDetail,
+  withAside,
 } from "../home/home-kpi-cards";
 import { kpiStripParts } from "../home/kpi-strip-parts";
 import { useHiddenValues } from "../lib/hidden-values";
@@ -109,6 +110,11 @@ function salesCoverPeriod({
     return { from: period.from, to };
   }
   return null;
+}
+
+/** The (i) of the sales card also says its count, which the support line drops when it does not fit. */
+export function salesCardHelp(help: string, count: string): string {
+  return withAside(help, count.toLowerCase());
 }
 
 interface ResultCardsProps {
@@ -247,7 +253,7 @@ export function ResultCardsView({
         entity="sales"
         help={{
           about: salesName,
-          text: `${read.sales.help} ${read.sales.count}.`,
+          text: salesCardHelp(read.sales.help, read.sales.count),
         }}
         id="result-kpi-sales"
         cover={cover}

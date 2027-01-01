@@ -7,6 +7,10 @@ test("o relógio parte do instante da tentativa e corre: um setTimeout de 100 ms
   const { page } = await openJourney(browser, testInfo, "relogio", {
     organization: false,
   });
+  // the fixture counts only finished /rpc/ requests, and the assertions below can end before the first one does
+  const firstRpc = page.waitForEvent("requestfinished", (request) =>
+    new URL(request.url()).pathname.startsWith("/rpc/")
+  );
   await page.goto("/offline-poc"); // any page of the app; no data needed
   const fired = await page.evaluate(
     () =>
@@ -24,4 +28,5 @@ test("o relógio parte do instante da tentativa e corre: um setTimeout de 100 ms
   expect(first).toBeGreaterThanOrEqual(testNow());
   expect(first).toBeLessThan(testNow() + 30 * 60_000);
   expect((second as number) - (first as number)).toBeGreaterThanOrEqual(200);
+  await firstRpc;
 });

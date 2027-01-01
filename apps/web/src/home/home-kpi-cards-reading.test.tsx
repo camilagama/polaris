@@ -162,7 +162,7 @@ describe("a ajuda de Vendas hoje", () => {
   it("com venda hoje, explica a linha", () => {
     render(<KpiCards figures={figures()} />);
     expect(card("home-today").querySelector("[data-line]")).not.toBeNull();
-    expect(helpOf("Vendas hoje")).toContain("Linha: os últimos 30 dias.");
+    expect(helpOf("Vendas hoje")).toContain("(linha: últimos 30 dias)");
   });
 
   it("sem venda hoje não há linha, e a ajuda não fala dela", () => {
@@ -170,7 +170,7 @@ describe("a ajuda de Vendas hoje", () => {
     expect(card("home-today").querySelector("[data-line]")).toBeNull();
     const help = helpOf("Vendas hoje");
     expect(help).toContain("Vendas líquidas de hoje.");
-    expect(help).not.toContain("Linha:");
+    expect(help).not.toContain("(linha:");
   });
 });
 
