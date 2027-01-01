@@ -194,9 +194,9 @@ for (const { font, width } of NOTE_CASES) {
   }
 }
 
-const SKELETON = '[data-list-block] [data-slot="row-skeleton"]';
+const SKELETON = '[data-list-block] [data-slot="stock-row-skeleton"]';
 /** The ghost that stands for the rest of the list, under the row kept for the open panel. */
-const KEPT_SKELETON = '[data-list-block] li [data-slot="row-skeleton"]';
+const KEPT_SKELETON = '[data-list-block] li [data-slot="stock-row-skeleton"]';
 
 /** The first ghost row: where its text starts, how tall it is and the square it leads with, if any. */
 function readGhost(page: Page, selector = SKELETON) {
@@ -204,7 +204,8 @@ function readGhost(page: Page, selector = SKELETON) {
     .locator(selector)
     .first()
     .evaluate((row) => {
-      const text = row.querySelector(":scope > .grid");
+      // grid of the row > name and photo > the name block, last, after the square if any
+      const text = row.firstElementChild?.firstElementChild?.lastElementChild;
       const mark = text?.previousElementSibling?.getBoundingClientRect();
       return {
         height: row.getBoundingClientRect().height,
@@ -216,6 +217,19 @@ function readGhost(page: Page, selector = SKELETON) {
 
 const stockRow = (page: Page) => page.locator("li[data-stock-row]");
 
+/** What the ready row holds, without its padding and rule. */
+const stockRowHeight = (page: Page) =>
+  stockRow(page).evaluate((row) => {
+    const style = getComputedStyle(row);
+    return (
+      row.getBoundingClientRect().height -
+      Number.parseFloat(style.paddingTop) -
+      Number.parseFloat(style.paddingBottom) -
+      Number.parseFloat(style.borderTopWidth) -
+      Number.parseFloat(style.borderBottomWidth)
+    );
+  });
+
 const stockNameX = (page: Page) =>
   stockRow(page)
     .locator("p", { hasText: NAME })
@@ -223,14 +237,17 @@ const stockNameX = (page: Page) =>
 
 function expectGhost(
   ghost: Awaited<ReturnType<typeof readGhost>>,
-  { font, nameX, thumbs }: { font: number; nameX: number; thumbs: boolean }
+  {
+    nameX,
+    rowHeight,
+    thumbs,
+  }: { nameX: number; rowHeight: number; thumbs: boolean }
 ) {
   expect(Math.abs(ghost.textX - nameX)).toBeLessThanOrEqual(ONE_PIXEL);
   expect(ghost.mark).toEqual(
     thumbs ? { h: THUMB_PIXELS, w: THUMB_PIXELS } : null
   );
-  // the two bars and the gap between them (1, 0.375 and 0.875 rem): the square fits without making the row taller
-  expect(Math.abs(ghost.height - font * 2.25)).toBeLessThanOrEqual(ONE_PIXEL);
+  expect(Math.abs(ghost.height - rowHeight)).toBeLessThanOrEqual(ONE_PIXEL);
 }
 
 const GHOST_CASES = [
@@ -256,7 +273,8 @@ for (const { font, width } of GHOST_CASES) {
         await release();
         await expect(stockRow(page)).toHaveCount(1);
         const nameX = (await stockNameX(page)) ?? Number.NaN;
-        expectGhost(ghost, { font, nameX, thumbs });
+        const rowHeight = await stockRowHeight(page);
+        expectGhost(ghost, { nameX, rowHeight, thumbs });
       },
       { coarse: width < 1280 }
     );
@@ -270,6 +288,8 @@ for (const { font, width } of GHOST_CASES) {
           thumbs,
           width,
         });
+        await expect(stockRow(page)).toHaveCount(1);
+        const rowHeight = await stockRowHeight(page);
         await page
           .getByRole("button", { name: `Contar estoque de ${NAME}, Azul` })
           .click();
@@ -286,7 +306,7 @@ for (const { font, width } of GHOST_CASES) {
         await expect(page.locator("li[data-stock-kept]")).toHaveCount(1);
         const ghost = await readGhost(page, KEPT_SKELETON);
         const nameX = (await stockNameX(page)) ?? Number.NaN;
-        expectGhost(ghost, { font, nameX, thumbs });
+        expectGhost(ghost, { nameX, rowHeight, thumbs });
       },
       { coarse: width < 1280 }
     );
