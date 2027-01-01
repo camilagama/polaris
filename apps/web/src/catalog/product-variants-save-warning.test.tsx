@@ -115,7 +115,6 @@ function formOf({
           configuration={{
             configured: false,
             options: [],
-            productId: "p1",
             productVersion: 1,
             variants: [defaultVariant(sku)],
           }}
