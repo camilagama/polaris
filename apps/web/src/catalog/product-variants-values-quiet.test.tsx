@@ -102,6 +102,8 @@ describe("visibleOptionValuesError", () => {
   });
 });
 
+const NO_CHANGE_AFTER_SAVE =
+  "Depois de salvar, não dá para incluir, trocar nem remover combinações. SKU e preço podem mudar.";
 describe("the field of the values of an option that was just checked", () => {
   it("is born quiet: no red border, no aria-invalid, no error text", async () => {
     show();
@@ -141,9 +143,12 @@ describe("the field of the values of an option that was just checked", () => {
     const ids = (saveButton().getAttribute("aria-describedby") ?? "").split(
       " "
     );
-    expect(ids).toHaveLength(1);
+    expect(ids).toHaveLength(2);
     expect(document.getElementById(ids[0] ?? "")?.textContent).toBe(
       ADD_NEEDS_VALUES
+    );
+    expect(document.getElementById(ids[1] ?? "")?.textContent).toBe(
+      NO_CHANGE_AFTER_SAVE
     );
   });
 
@@ -154,7 +159,10 @@ describe("the field of the values of an option that was just checked", () => {
     const ids = (saveButton().getAttribute("aria-describedby") ?? "").split(
       " "
     );
-    expect(ids).toEqual(["product-variant-values-color-error"]);
+    expect(ids).toEqual([
+      "product-variant-values-color-error",
+      screen.getByText(NO_CHANGE_AFTER_SAVE).id,
+    ]);
     expect(document.getElementById(ids[0] ?? "")?.textContent).toBe(MISSING);
   });
 
