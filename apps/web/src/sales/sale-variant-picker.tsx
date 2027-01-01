@@ -263,7 +263,17 @@ export function VariantSearch({
       next: boolean,
       details: { cancel: () => void; event: Event; reason: string }
     ) => {
-      if (isSearchClearPress(details, clearRef.current)) {
+      // The floating list takes a press on the magnifier or the border for one outside; while changing a variant,
+      // leaving the list that way would leave the change
+      const { target } = details.event;
+      const onField =
+        details.reason === "outside-press" &&
+        target instanceof Node &&
+        groupRef.current?.contains(target);
+      if (
+        (onCancel && onField) ||
+        isSearchClearPress(details, clearRef.current)
+      ) {
         details.cancel();
         return;
       }
@@ -295,12 +305,10 @@ export function VariantSearch({
     },
     [onCancel, requested]
   );
-  // a press on the band of the field would take the focus from the button to the page, which leaves the search
+  // a press on the band of the field would take the focus (from "Limpar busca", from the action of the list) to the
+  // page, which leaves the search
   const handleBandMouseDown = useCallback((event: MouseEvent) => {
-    if (
-      event.target === event.currentTarget &&
-      document.activeElement === clearRef.current
-    ) {
+    if (event.target === event.currentTarget) {
       event.preventDefault();
     }
   }, []);
