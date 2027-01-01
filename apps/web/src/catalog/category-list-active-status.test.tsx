@@ -61,7 +61,7 @@ describe("o estado na linha da categoria", () => {
   it.each([
     ["archived", "secondary", "Arquivada"],
     ["deleted", "destructive", "Excluída"],
-  ] as const)("%s mantém o selo %s", (status, variant, text) => {
+  ] as const)("%s mantém o selo, variante %s", (status, variant, text) => {
     expect(badges(row(status))).toEqual([[variant, text]]);
   });
 
