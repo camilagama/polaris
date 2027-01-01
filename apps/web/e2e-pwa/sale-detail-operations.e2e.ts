@@ -720,7 +720,9 @@ for (const [width, height] of [
       await openSaleAction(page, "Registrar devolução");
       const dialog = page.getByRole("dialog", { name: "Registrar devolução" });
       await expect(dialog).toBeVisible();
-      await expect(dialog).toContainText("A devolução é um registro à parte");
+      await expect(dialog).toContainText(
+        "O estoque volta só nas quantidades de “Volta ao estoque”."
+      );
       if (withParts) {
         await expect(dialog).toContainText(
           "Devolva o dinheiro pelo mesmo meio"

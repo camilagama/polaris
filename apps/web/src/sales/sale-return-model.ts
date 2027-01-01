@@ -41,7 +41,10 @@ export const RETURN_REASONS: ReadonlyArray<
 const reasonLabels = new Map<string, string>(RETURN_REASONS);
 
 export const RETURN_EXPLANATION =
-  "A devolução é um registro à parte: a venda não muda. O estoque volta só nas quantidades de “Volta ao estoque”, pelo custo de cada item. O Polaris não faz reembolso nem registra o valor devolvido agora.";
+  "O estoque volta só nas quantidades de “Volta ao estoque”. O Polaris não faz reembolso nem registra o valor devolvido.";
+
+export const RETURN_HELP =
+  "A devolução é um registro à parte: a venda não muda. O estoque volta pelo custo de cada item.";
 
 /** Added to the explanation when the sale was paid in more than one part: each part goes back by the way it came in. */
 const RETURN_PER_PART_HINT =
