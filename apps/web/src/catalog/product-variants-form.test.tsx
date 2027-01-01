@@ -688,6 +688,8 @@ describe("the row of an option while the form is busy", () => {
   });
 });
 
+const NO_CHANGE_AFTER_SAVE =
+  "Depois de salvar, não dá para incluir, trocar nem remover combinações. SKU e preço podem mudar.";
 describe("the two actions of the form, off for a reason", () => {
   const SAVE = { name: "Salvar variantes" };
   const withColor = {
@@ -831,7 +833,7 @@ describe("the two actions of the form, off for a reason", () => {
       expect(button.getAttribute("aria-disabled")).toBe("true");
       expect((button as HTMLButtonElement).disabled).toBe(false);
       expect(button.hasAttribute("disabled")).toBe(false);
-      expect(heardBy(button)).toBe(heard);
+      expect(heardBy(button)).toBe(`${heard} ${NO_CHANGE_AFTER_SAVE}`);
       fireEvent.click(button);
       expect(configureVariants).not.toHaveBeenCalled();
       expect(screen.queryByRole("button", { name: "Salvando…" })).toBeNull();
@@ -858,7 +860,7 @@ describe("the two actions of the form, off for a reason", () => {
     show(null, { ...withColor, variants: [{ values: { color: "Azul" } }] });
     const button = screen.getByRole("button", SAVE);
     expect(button.hasAttribute("aria-disabled")).toBe(false);
-    expect(button.hasAttribute("aria-describedby")).toBe(false);
+    expect(heardBy(button)).toBe(NO_CHANGE_AFTER_SAVE);
     fireEvent.click(button);
     await screen.findByRole("button", { name: "Salvando…" });
     expect(configureVariants).toHaveBeenCalledTimes(1);

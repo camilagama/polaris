@@ -25,6 +25,8 @@ const over = (count: string) =>
 const LIMIT_TEXT = /valores por opção/;
 const ADD_ALL = /^Adicionar todas as combinações/;
 
+const NO_CHANGE_AFTER_SAVE =
+  "Depois de salvar, não dá para incluir, trocar nem remover combinações. SKU e preço podem mudar.";
 const values = (count: number) =>
   Array.from({ length: count }, (_, index) => `Modelo ${index + 1}`);
 const lines = (count: number) => values(count).join("\n");
@@ -170,7 +172,10 @@ describe("o campo de valores com mais de 50 linhas", () => {
     expect(field().getAttribute("aria-invalid")).toBe("true");
     expect(off()).toEqual(["true", "true", "true"]);
     const save = screen.getByRole("button", { name: "Salvar variantes" });
-    expect(save.getAttribute("aria-describedby")).toBe(error?.id);
+    const warning = screen.getByText(NO_CHANGE_AFTER_SAVE);
+    expect(save.getAttribute("aria-describedby")).toBe(
+      `${error?.id} ${warning.id}`
+    );
     fireEvent.click(save);
     expect(configureVariants).not.toHaveBeenCalled();
   });
