@@ -620,6 +620,7 @@ export const FILE_SCREENS = [
   },
   {
     files: [
+      "apps/web/src/customers/contact-atom.tsx",
       "apps/web/src/customers/customer-draft.ts",
       "apps/web/src/customers/customer-form.tsx",
       "apps/web/src/customers/customers-model.ts",
