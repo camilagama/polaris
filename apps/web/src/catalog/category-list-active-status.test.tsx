@@ -94,9 +94,11 @@ describe("o esqueleto tem a forma da linha que vem", () => {
         status={tab}
       />
     );
-    const row = container.querySelector('[data-slot="category-row-skeleton"]');
-    expect(row).not.toBeNull();
-    return row?.querySelectorAll(".rounded-full").length;
+    const ghost = container.querySelector(
+      '[data-slot="category-row-skeleton"]'
+    );
+    expect(ghost).not.toBeNull();
+    return ghost?.querySelectorAll(".rounded-full").length;
   };
 
   it("em Ativas não desenha a pílula do selo", () => {
