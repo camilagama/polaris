@@ -185,7 +185,7 @@ test("o caso comum não pesa: Dividir pagamento é um botão de texto na linha f
     .getByRole("button", { exact: true, name: "Sobre Pagamento" })
     .click();
   await expect(page.getByRole("dialog", { name: "Pagamento" })).toContainText(
-    "Um pagamento no valor total. Para receber de dois jeitos, use Dividir pagamento. O método não comprova o recebimento."
+    "Um pagamento no valor total; para receber de dois jeitos, use Dividir pagamento. O método não comprova o recebimento."
   );
 });
 

@@ -41,6 +41,12 @@ import { InputGroup, InputGroupAddon } from "@/ui/input-group";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { ResultAlert, ResultNotice } from "@/ui/result-notice";
 import { RetryButton } from "@/ui/retry-button";
+import {
+  isSearchClearPress,
+  keepSearchFocus,
+  SEARCH_CANCEL_HIDDEN_CLASS,
+  SearchClearButton,
+} from "@/ui/search-field";
 import { StatusLine } from "@/ui/status-line";
 import { TextLink } from "@/ui/text-link";
 import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
@@ -464,6 +470,7 @@ function CustomerSearch({
   const groupRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const newCustomerRef = useRef<HTMLButtonElement>(null);
+  const clearRef = useRef<HTMLButtonElement>(null);
   const fieldId = "sale-customer-select";
   const contactId = `${fieldId}-contact`;
   const labelId = `${fieldId}-label`;
@@ -471,6 +478,7 @@ function CustomerSearch({
   const contact = selected ? customerContact(selected) : "";
   // with a customer picked the field holds its name, which is no search: the list opens whole
   const found = selected ? options : filterCustomers(options, typed);
+  const text = selected ? selected.name : typed;
 
   const handleInputValue = useCallback(
     (value: string, details: { reason: string }) => {
@@ -488,6 +496,25 @@ function CustomerSearch({
     },
     [onChange, onTyped]
   );
+  const handleOpenChange = useCallback(
+    (
+      next: boolean,
+      details: { cancel: () => void; event: Event; reason: string }
+    ) => {
+      if (isSearchClearPress(details, clearRef.current)) {
+        details.cancel();
+        return;
+      }
+      setOpen(next);
+    },
+    []
+  );
+  // as erasing the text does: the pick goes with it
+  const handleClear = useCallback(() => {
+    inputRef.current?.focus();
+    onTyped("");
+    onChange("");
+  }, [onChange, onTyped]);
   const handleKeyDown = useCallback(
     (event: BaseUIKeyboardEvent) => {
       // Enter chooses the highlighted suggestion and never sends the dialog from the search field
@@ -498,7 +525,7 @@ function CustomerSearch({
       if (event.key === "Escape" && !open) {
         event.preventBaseUIHandler();
       }
-      // The popup is portaled: the browser's Tab goes on to what follows the field and closes the list on the way
+      // The popup is portaled: the browser's Tab goes on past it and closes the list on the way
       const inList = open ? newCustomerRef.current : null;
       if (event.key === "Tab" && !event.shiftKey && inList) {
         event.preventDefault();
@@ -507,7 +534,7 @@ function CustomerSearch({
     },
     [open]
   );
-  // Leaving the button, the field takes the focus first; Tab forward is let through and goes on from the field
+  // Leaving the button, the field takes the focus first; Tab forward is let through and goes on from the input
   const handleNewCustomerKeyDown = useCallback((event: KeyboardEvent) => {
     if (event.key === "Tab" || event.key === "Escape") {
       if (event.shiftKey) {
@@ -531,12 +558,12 @@ function CustomerSearch({
         autoHighlight
         disabled={disabled}
         filter={null}
-        inputValue={selected ? selected.name : typed}
+        inputValue={text}
         isItemEqualToValue={sameCustomer}
         items={found}
         itemToStringLabel={customerName}
         onInputValueChange={handleInputValue}
-        onOpenChange={setOpen}
+        onOpenChange={handleOpenChange}
         onValueChange={handleValue}
         open={open}
         value={selected}
@@ -548,6 +575,7 @@ function CustomerSearch({
           <ComboboxInput
             aria-describedby={contact ? contactId : undefined}
             autoComplete="off"
+            className={SEARCH_CANCEL_HIDDEN_CLASS}
             // cheap to type again: only a customer picked holds the swap of the build (pwa/swap-guard.ts)
             data-swap-ignore=""
             id={fieldId}
@@ -556,6 +584,14 @@ function CustomerSearch({
             ref={inputRef}
             type="search"
           />
+          {text === "" ? null : (
+            <SearchClearButton
+              disabled={disabled}
+              onClick={handleClear}
+              onMouseDown={keepSearchFocus}
+              ref={clearRef}
+            />
+          )}
         </InputGroup>
         <ComboboxContent anchor={groupRef}>
           <ComboboxEmpty>

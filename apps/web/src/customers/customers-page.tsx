@@ -523,6 +523,24 @@ function CustomersScreen({
     }
   });
 
+  const handleImportLoadFailed = useCallback(() => {
+    setError(IMPORT_LOAD_FAILED);
+    focusFeedback();
+  }, [focusFeedback]);
+  const {
+    closeImport,
+    Dialog: ImportDialog,
+    loading: importLoading,
+    open: importOpen,
+    openImport,
+  } = useCustomerImportDialog(handleImportLoadFailed);
+  /** The person went to do something else: an import still downloading would arrive over it; one on screen stays. */
+  const giveUpImportDownload = useCallback(() => {
+    if (importLoading) {
+      closeImport();
+    }
+  }, [closeImport, importLoading]);
+
   const handleDraftChange = useCallback(
     (field: keyof CustomerDraft, value: string) => {
       setDraft((current) => ({ ...current, [field]: value }));
@@ -538,6 +556,9 @@ function CustomersScreen({
       if (nextStatus === status) {
         return;
       }
+      if (nextStatus === "archived") {
+        giveUpImportDownload();
+      }
       customerLoadSequence.current += 1;
       setCustomers([]);
       setIsLoading(true);
@@ -550,7 +571,7 @@ function CustomersScreen({
       setDuplicateMatches([]);
       showNotice(null);
     },
-    [showNotice, status]
+    [giveUpImportDownload, showNotice, status]
   );
 
   /** A new customer's form, started from `next` unless what the person typed in one was kept. */
@@ -919,17 +940,6 @@ function CustomersScreen({
     [query, rememberOnLink, status]
   );
 
-  const handleImportLoadFailed = useCallback(() => {
-    setError(IMPORT_LOAD_FAILED);
-    focusFeedback();
-  }, [focusFeedback]);
-  const {
-    closeImport,
-    Dialog: ImportDialog,
-    loading: importLoading,
-    open: importOpen,
-    openImport,
-  } = useCustomerImportDialog(handleImportLoadFailed);
   // the form opened over a download gives the import up: it would arrive over what is being typed
   useLayoutEffect(() => {
     if (formOpen) {
@@ -1109,6 +1119,7 @@ function CustomersScreen({
             isOffline={isOffline}
             onAnonymize={handleAnonymize}
             onArchive={handleArchive}
+            onAskAnonymize={giveUpImportDownload}
             onCreateFromSearch={handleNewFromSearch}
             onEdit={handleEdit}
             onRestore={handleRestore}

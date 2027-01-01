@@ -14,7 +14,8 @@ import { serveHealth, WORKER_MARK } from "./worker-mark";
  * The "Precisa de ação" strip of Estoque when every count is a full page ("100 ou mais"): at 320 px with the browser
  * font at 20 px no link leaves the card or the window, and at 360 px (and around it) the count never ends a line
  * alone, because a long link breaks anywhere except between the count and the word after it (a short one does not
- * break at all).
+ * break at all). No line of the strip opens or closes with a "·" that is seen, and a strip that fits in one line draws
+ * every piece where plain inline text would.
  */
 skipOutsideChromium();
 
@@ -46,7 +47,35 @@ const LOW_FIRST = {
   title: "em com saldo baixo e sem custo (o primeiro leva 'itens')",
 };
 const STORES = [ALL_THREE, LOW_FIRST];
-type Store = (typeof STORES)[number];
+const FEW = {
+  counts: {
+    '"cost":"unknown"': 1,
+    '"stock":"low"': 3,
+    '"stock":"without_stock"': 1,
+  },
+  full: [],
+  texts: ["1 item sem saldo", "3 com saldo baixo", "1 sem custo"],
+  title: "1, 3 e 1",
+};
+const LOW_FIRST_FEW = {
+  counts: { '"cost":"unknown"': 1, '"stock":"low"': 3 },
+  full: [],
+  texts: ["3 itens com saldo baixo", "1 sem custo"],
+  title: "saldo baixo em primeiro",
+};
+const TWO_LINKS = {
+  counts: { '"cost":"unknown"': 1, '"stock":"without_stock"': 1 },
+  full: [],
+  texts: ["1 item sem saldo", "1 sem custo"],
+  title: "dois links",
+};
+interface Store {
+  counts?: Record<string, number>;
+  full: string[];
+  texts: string[];
+  title: string;
+}
+const UNBROKEN_LINK_LENGTH = 21;
 const STRIP = '[data-slot="action-strip"]';
 const COUNT_AND_WORD = String.raw`^[\d.,]+(?:\sou\smais)?\s\S+`;
 
@@ -104,10 +133,15 @@ async function openStock(
     }
     if (procedure === "inventory/listBalances") {
       const body = route.request().postData() ?? "";
+      if (store.full.some((marker) => body.includes(marker))) {
+        return route.fulfill(rpc({ entries: FULL_PAGE, nextCursor: "mais" }));
+      }
+      const [, count = 0] =
+        Object.entries(store.counts ?? {}).find(([marker]) =>
+          body.includes(marker)
+        ) ?? [];
       return route.fulfill(
-        store.full.some((marker) => body.includes(marker))
-          ? rpc({ entries: FULL_PAGE, nextCursor: "mais" })
-          : rpc({ entries: [], nextCursor: null })
+        rpc({ entries: FULL_PAGE.slice(0, count), nextCursor: null })
       );
     }
     return route.abort("internetdisconnected");
@@ -120,30 +154,36 @@ async function openStock(
 }
 
 interface LineEnd {
+  left: number;
   name: string;
   right: number;
 }
 
-/** Where each line of each link of the strip ends, the card's inner right edge (padding and border out) and the window's width. */
+/** Where each line of each link of the strip starts and ends, the card's inner edges (padding and border out) and the window's width. */
 function readLines(page: Page) {
   return page.evaluate((selector) => {
     const card = document.querySelector(selector);
-    const lines: { name: string; right: number }[] = [];
+    const lines: { left: number; name: string; right: number }[] = [];
     for (const anchor of card?.querySelectorAll("a") ?? []) {
-      for (const rect of anchor.getClientRects()) {
-        lines.push({ name: anchor.textContent ?? "", right: rect.right });
+      for (const { left, right } of anchor.getClientRects()) {
+        lines.push({ left, name: anchor.textContent ?? "", right });
       }
     }
     const style = card ? getComputedStyle(card) : null;
     const inset =
       Number.parseFloat(style?.paddingRight ?? "0") +
       Number.parseFloat(style?.borderRightWidth ?? "0");
+    const insetLeft =
+      Number.parseFloat(style?.paddingLeft ?? "0") +
+      Number.parseFloat(style?.borderLeftWidth ?? "0");
     return {
+      cardLeft: (card?.getBoundingClientRect().left ?? 0) + insetLeft,
       cardRight: (card?.getBoundingClientRect().right ?? 0) - inset,
       lines,
       windowWidth: window.innerWidth,
     };
   }, STRIP) as Promise<{
+    cardLeft: number;
     cardRight: number;
     lines: LineEnd[];
     windowWidth: number;
@@ -216,6 +256,294 @@ for (const store of STORES) {
             `${link.name} a ${width} px: a contagem e a palavra seguinte na mesma linha`
           ).toBe(1);
         }
+      }
+    }
+  );
+}
+
+interface Box {
+  height: number;
+  left: number;
+  top: number;
+  width: number;
+}
+interface Piece extends Box {
+  /** The link the piece is drawn for, or -1 for a "·". */
+  link: number;
+}
+
+function readDotBoxes(page: Page): Promise<Box[]> {
+  return page.evaluate((selector) => {
+    const boxes: {
+      height: number;
+      left: number;
+      top: number;
+      width: number;
+    }[] = [];
+    const card = document.querySelector(selector);
+    if (!card) {
+      return boxes;
+    }
+    const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const at = node.textContent?.indexOf("·") ?? -1;
+      if (at >= 0) {
+        const range = document.createRange();
+        range.setStart(node, at);
+        range.setEnd(node, at + 1);
+        const { height, left, top, width } = range.getBoundingClientRect();
+        boxes.push({ height, left, top, width });
+      }
+    }
+    return boxes;
+  }, STRIP);
+}
+
+// The Highlight API takes the ink away without touching the layout
+function paintDot(page: Page, position: number, inked: boolean) {
+  return page.evaluate(
+    ([selector, at, visible]) => {
+      const name = "strip-dot";
+      if (visible) {
+        CSS.highlights.delete(name);
+        return;
+      }
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(`::highlight(${name}) { color: transparent; }`);
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+      const card = document.querySelector(selector);
+      if (!card) {
+        return;
+      }
+      const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+      let seen = 0;
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const index = node.textContent?.indexOf("·") ?? -1;
+        if (index < 0) {
+          continue;
+        }
+        if (seen === at) {
+          const range = new Range();
+          range.setStart(node, index);
+          range.setEnd(node, index + 1);
+          CSS.highlights.set(name, new Highlight(range));
+          return;
+        }
+        seen += 1;
+      }
+    },
+    [STRIP, position, inked] as const
+  );
+}
+
+// A covered "·" still has a box, so only the pixels tell whether it is seen
+async function isDotSeen(page: Page, position: number, box: Box) {
+  const clip = {
+    height: box.height,
+    width: Math.ceil(box.width) + 1,
+    x: Math.floor(box.left),
+    y: box.top,
+  };
+  const inked = await page.screenshot({ clip });
+  await paintDot(page, position, false);
+  const blank = await page.screenshot({ clip });
+  await paintDot(page, position, true);
+  return !inked.equals(blank);
+}
+
+async function readDrawnLines(page: Page) {
+  const dots = await readDotBoxes(page);
+  const pieces: Piece[] = await page.evaluate((selector) => {
+    const links = document.querySelectorAll(`${selector} a`);
+    return [...links].flatMap((anchor, link) => {
+      const range = document.createRange();
+      range.selectNodeContents(anchor);
+      return [...range.getClientRects()].map(
+        ({ height, left, top, width }) => ({
+          link,
+          height,
+          left,
+          top,
+          width,
+        })
+      );
+    });
+  }, STRIP);
+  for (const [position, box] of dots.entries()) {
+    // biome-ignore lint/performance/noAwaitInLoops: one glyph at a time on the same page
+    if (await isDotSeen(page, position, box)) {
+      pieces.push({ ...box, link: -1 });
+    }
+  }
+  const lines: Piece[][] = [];
+  for (const piece of pieces.sort((a, b) => a.top - b.top)) {
+    const middle = piece.top + piece.height / 2;
+    const line = lines.find(([first]) => {
+      const top = first?.top ?? 0;
+      return middle > top && middle < top + (first?.height ?? 0);
+    });
+    if (line) {
+      line.push(piece);
+    } else {
+      lines.push([piece]);
+    }
+  }
+  return {
+    dots: dots.length,
+    lines: lines.map((line) => line.sort((a, b) => a.left - b.left)),
+  };
+}
+
+async function expectNoDotAtTheEndsOfALine(
+  page: Page,
+  links: number,
+  where: string
+) {
+  const { dots, lines } = await readDrawnLines(page);
+  expect(dots, `${where}: um "·" entre cada dois links`).toBe(links - 1);
+  for (const [number, line] of lines.entries()) {
+    const name = `${where}: a linha ${number + 1}`;
+    expect(line[0]?.link, `${name} não começa em "·"`).not.toBe(-1);
+    expect(line.at(-1)?.link, `${name} não termina em "·"`).not.toBe(-1);
+    for (const [index, piece] of line.slice(1).entries()) {
+      const before = line[index]?.link ?? -1;
+      // two links side by side without a seen "·" between them would also mean that no "·" is ever detected
+      expect(
+        before === -1 || piece.link === -1 || before === piece.link,
+        `${name} mostra o "·" entre dois links`
+      ).toBe(true);
+    }
+  }
+}
+
+const NARROW_CASES = [
+  { fontPixels: DEFAULT_FONT_PIXELS, width: 320 },
+  { fontPixels: DEFAULT_FONT_PIXELS, width: 360 },
+  { fontPixels: 20, width: 320 },
+  { fontPixels: 20, width: 360 },
+];
+
+for (const store of [FEW, ALL_THREE, LOW_FIRST, LOW_FIRST_FEW]) {
+  for (const { fontPixels, width } of NARROW_CASES) {
+    reflowTest(
+      `a ${width} px com letra de ${fontPixels} px e ${store.title}, nenhuma linha da faixa começa nem termina em '·' e nada sai do cartão`,
+      async ({ page }) => {
+        await openStock(page, width, fontPixels, store);
+        await expectNoDotAtTheEndsOfALine(
+          page,
+          store.texts.length,
+          `${width} px`
+        );
+        const { cardLeft, cardRight, lines, windowWidth } =
+          await readLines(page);
+        for (const line of lines) {
+          expect(
+            line.left,
+            `${line.name} fora da capa à esquerda`
+          ).toBeGreaterThanOrEqual(cardLeft - 1.5);
+          expect(
+            line.right,
+            `${line.name} dentro do cartão`
+          ).toBeLessThanOrEqual(cardRight + 0.5);
+          expect(
+            line.right,
+            `${line.name} dentro da janela`
+          ).toBeLessThanOrEqual(windowWidth);
+        }
+        await assertNoPageScroll(page);
+      }
+    );
+  }
+}
+
+async function readPlaces(page: Page) {
+  const dots = await readDotBoxes(page);
+  return page.evaluate(
+    ([selector, boxes]) => {
+      const card = document.querySelector(selector)?.getBoundingClientRect();
+      const x = card?.left ?? 0;
+      const y = card?.top ?? 0;
+      const links = [...document.querySelectorAll(`${selector} a`)].map(
+        (anchor) => anchor.getBoundingClientRect()
+      );
+      return [
+        card?.height ?? 0,
+        ...[...links, ...boxes].flatMap((box) => [
+          box.left - x,
+          box.top - y,
+          box.width,
+        ]),
+      ];
+    },
+    [STRIP, dots] as const
+  );
+}
+
+function writeAsPlainText(page: Page) {
+  return page.evaluate(
+    ([selector, unbroken]) => {
+      const text = document.querySelector<HTMLElement>(
+        `${selector} > span:last-child`
+      );
+      const names = [...(text?.querySelectorAll("a") ?? [])].map(
+        (anchor) => anchor.textContent ?? ""
+      );
+      text?.replaceChildren(
+        ...names.flatMap((name, position) => {
+          const anchor = document.createElement("a");
+          anchor.textContent = name;
+          if (name.length <= unbroken) {
+            anchor.style.whiteSpace = "nowrap";
+          }
+          return position === 0 ? [anchor] : [" · ", anchor];
+        })
+      );
+      return { links: names.length, read: text?.innerText };
+    },
+    [STRIP, UNBROKEN_LINK_LENGTH] as const
+  );
+}
+
+const ONE_LINE_CASES = [
+  { store: FEW, width: 760 },
+  { store: FEW, width: 1280 },
+  { store: TWO_LINKS, width: 360 },
+  { store: ALL_THREE, width: 1280 },
+  { store: LOW_FIRST, width: 760 },
+  { store: LOW_FIRST_FEW, width: 760 },
+];
+
+for (const { store, width } of ONE_LINE_CASES) {
+  reflowTest(
+    `a ${width} px com ${store.title}, a faixa em uma linha desenha cada pedaço onde o texto corrido desenharia`,
+    async ({ page }) => {
+      const links = await openStock(page, width, DEFAULT_FONT_PIXELS, store);
+      await page.evaluate(() => document.fonts.ready);
+      const tops = await links.evaluateAll((anchors) =>
+        anchors.map((anchor) => anchor.getBoundingClientRect().top)
+      );
+      expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
+      await expectNoDotAtTheEndsOfALine(
+        page,
+        store.texts.length,
+        `${width} px`
+      );
+      const drawn = await readPlaces(page);
+      const text = page.locator(`${STRIP} > span:last-child`);
+      // the "·" and the count are glued with no-break spaces, which read and copy as spaces
+      const read = (await text.innerText()).replaceAll("\u00a0", " ");
+      const written = await writeAsPlainText(page);
+      expect({
+        ...written,
+        read: written.read?.replaceAll("\u00a0", " "),
+      }).toEqual({ links: store.texts.length, read });
+      const plain = await readPlaces(page);
+      expect(drawn).toHaveLength(plain.length);
+      for (const [index, place] of plain.entries()) {
+        expect(
+          Math.abs((drawn[index] ?? 0) - place),
+          `medida ${index} (${drawn[index]} contra ${place})`
+        ).toBeLessThanOrEqual(1);
       }
     }
   );

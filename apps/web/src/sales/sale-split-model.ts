@@ -291,11 +291,11 @@ export const SPLIT_END_LABEL = "Voltar a um pagamento só";
 
 /** What the (i) of "Pagamento" says while the sale is paid in one go. */
 export const SINGLE_PAYMENT_HELP =
-  "Um pagamento no valor total. Para receber de dois jeitos, use Dividir pagamento. O método não comprova o recebimento.";
+  "Um pagamento no valor total; para receber de dois jeitos, use Dividir pagamento. O método não comprova o recebimento.";
 
 /** What the (i) of "Pagamento" says while the sale is paid in two parts. */
 export const SPLIT_PAYMENT_HELP =
-  "Cada parte tem método, valor e forma de receber. As duas somam o total. O método não comprova o recebimento.";
+  "Cada parte tem método, valor e forma de receber; as duas somam o total. O método não comprova o recebimento.";
 
 const SPLIT_EMPTY_REASON = "Adicione um item para dividir o\u00a0pagamento.";
 

@@ -398,9 +398,9 @@ function RhythmMap({ days }: { days: RhythmDay[] }) {
   );
 }
 
-/** What the (i) of the block says: what the map is for, and how to read a square and how far back it goes. */
+/** What the (i) of the block says before the ranges: how to read a square and how far back the map goes. */
 const rhythmHelp = (weeks: number) =>
-  `Em que dias da semana você vende mais. Cada quadrado é um dia das últimas ${weeks} semanas: quanto mais escuro, mais venda.`;
+  `Um quadrado por dia nas últimas ${weeks} semanas; mais escuro, mais venda.`;
 
 /** Where the series of the map comes from: the server's read, or without a connection the copy (null without one). */
 export type RhythmSource =

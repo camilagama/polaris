@@ -72,17 +72,28 @@ const NO_DAYS: readonly never[] = [];
 const TODAY_NOTE =
   "Sempre o dia de hoje; os outros cartões seguem o período escolhido.";
 
-/** The first sentence of the (i) of `Vendas hoje`: the line is the last `TODAY_LINE_DAYS` days, not the hours of today. */
-export const TODAY_LINE_WINDOW = `Linha: os últimos ${TODAY_LINE_DAYS} dias.`;
+/** What the (i) of `Vendas hoje` says of its line: the last `TODAY_LINE_DAYS` days, not the hours of today. */
+export const TODAY_LINE_WINDOW = `linha: últimos ${TODAY_LINE_DAYS} dias`;
 
 export const TODAY_RANGE_LABEL = `Vendas por dia, últimos ${TODAY_LINE_DAYS} dias`;
 
-const MONTH_LINE_WINDOW = "Linha: o acumulado dia a dia.";
+const CUMULATIVE_LINE_WINDOW = "linha: acumulado";
+
+// not "dia a dia": over a long period each point of the line is a month
+const TICKET_LINE_WINDOW = "linha: média acumulada";
 
 const TODAY_TITLE = "Vendas hoje";
 const TICKET_TITLE = "Ticket médio";
 
 const TODAY_HELP = { about: TODAY_TITLE, text: TODAY_NOTE };
+
+/** The first period of a help, or the "; não é lucro líquido nem caixa" that closes the clause of the result. */
+const FIRST_CLAUSE_END = /;|\.(?=\s|$)/;
+
+/** `help` with `aside` in parentheses inside its first sentence: a (i) has two at most, so an aside is not one more. */
+export function withAside(help: string, aside: string): string {
+  return help.replace(FIRST_CLAUSE_END, (end) => ` (${aside})${end}`);
+}
 
 export function chipOf(reading: KpiReading) {
   return reading.delta ? <DeltaChip delta={reading.delta} /> : undefined;
@@ -192,7 +203,7 @@ function TodayTile({
       entity="sales"
       help={{
         about: TODAY_TITLE,
-        text: `${quiet ? "" : `${TODAY_LINE_WINDOW} `}${reading.help} ${TODAY_NOTE}`,
+        text: quiet ? reading.help : withAside(reading.help, TODAY_LINE_WINDOW),
       }}
       id="home-today"
       note={reading.count}
@@ -361,9 +372,9 @@ function periodModel(
   };
 }
 
-/** The first sentence of the (i) of a tile with a sparkline says what the line is. */
-const withLine = (drawn: boolean, help: string) =>
-  drawn ? `${MONTH_LINE_WINDOW} ${help}` : help;
+/** The (i) of a tile with a sparkline says what the line is. */
+const withLine = (drawn: boolean, help: string, line: string) =>
+  drawn ? withAside(help, line) : help;
 
 /** The ticket has a sparkline only when it has a value at rest: with a "—" the drawing would say there is data. */
 const hasTicket = (drawn: boolean, kpis: MonthModel["kpis"]) =>
@@ -426,7 +437,7 @@ function MonthTiles({
         entity="sales"
         help={{
           about: `Vendas ${model.of}`,
-          text: withLine(drawn, read.sales.help),
+          text: withLine(drawn, read.sales.help, CUMULATIVE_LINE_WINDOW),
         }}
         id="home-month"
         pairs
@@ -449,7 +460,11 @@ function MonthTiles({
         entity="result"
         help={{
           about: ESTIMATED_RESULT_LABEL,
-          text: withLine(showsResultSpark, read.result.help),
+          text: withLine(
+            showsResultSpark,
+            read.result.help,
+            CUMULATIVE_LINE_WINDOW
+          ),
         }}
         id="home-result"
         pairs
@@ -486,7 +501,7 @@ function MonthTiles({
         entity="ticket"
         help={{
           about: TICKET_TITLE,
-          text: withLine(ticketDrawn, read.ticket.help),
+          text: withLine(ticketDrawn, read.ticket.help, TICKET_LINE_WINDOW),
         }}
         id="home-ticket"
         pairs
