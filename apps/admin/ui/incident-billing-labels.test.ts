@@ -53,13 +53,13 @@ const ACCEPTED = [
     "billing_refund_pending",
     "refund_not_completed",
     "Reembolso pendente",
-    "Reembolso não concluído em 24 horas",
+    "Reembolso não concluído",
   ],
   [
     "billing_refund_pending",
     "refund_rearm_exhausted",
     "Reembolso pendente",
-    "Renovação não cancelada",
+    "Cancelamento da renovação não confirmado",
   ],
   [
     "billing_amount_mismatch",
@@ -89,14 +89,14 @@ const BILLING = [
     "refund_not_completed",
     "billing.refund_pending",
     "Reembolso pendente",
-    "Reembolso não concluído em 24 horas",
+    "Reembolso não concluído",
   ],
   [
     "billing_refund_pending",
     "refund_rearm_exhausted",
     "billing.refund_rearm",
     "Reembolso pendente",
-    "Renovação não cancelada",
+    "Cancelamento da renovação não confirmado",
   ],
 ] as const;
 
