@@ -226,7 +226,7 @@ const unitCostPattern = new RegExp(
   `^(\\d+)(?:\\.(\\d{1,${COST_DECIMAL_PLACES}}))?$`
 );
 const groupedThousandsPattern =
-  /^\d{1,3}(?:\.\d{3})+,\d+$|^\d{1,3}(?:\.\d{3}){2,}$/;
+  /^\d{1,3}(?:\.\d{3})+,\d+$|^\d{1,3}(?:\.\d{3}){2,}$|^[1-9]\d{0,2}\.\d{3}$/;
 const leadingZerosPattern = /^0+(?=\d)/;
 
 export const MAX_COST_TEXT_LENGTH =
@@ -276,8 +276,8 @@ export function stepStockQuantity(
 
 /**
  * A BRL unit cost with up to six decimals; a comma or a dot is the separator. Dots at the thousands are taken
- * with a comma ("1.234,50"); without one, "1.234.567" is refused apart and a lone "1.234" stays a decimal,
- * because it is ambiguous with thousands.
+ * with a comma ("1.234,50"); without one, "4.500" and "1.234.567" are refused apart: read as a decimal, "4.500"
+ * would record a thousandth of the cost. A group of thousands never starts with 0, so "0.125" is a decimal.
  */
 export function parseUnitCost(text: string): FieldParse<string> {
   const trimmed = text.trim();
@@ -1087,7 +1087,7 @@ export function mapStockError(
   if (!isDefiniteRpcRejection(error)) {
     const { ending, noun } = STOCK_ACTION_LABELS[action];
     return stockFailure(
-      `Não foi possível confirmar se ${noun} foi registrad${ending}. A tentativa ficou bloqueada para edição. Use “Tentar novamente”: o mesmo pedido é reenviado e o Polaris não duplica o movimento.`,
+      `Não foi possível confirmar se ${noun} foi registrad${ending}. A tentativa ficou bloqueada para edição. Use “Tentar novamente”: o mesmo pedido é reenviado e o Polaris não duplica o movimento. Se sair desta tela, confira o estoque antes de lançar de novo.`,
       { unknownOutcome: true }
     );
   }
