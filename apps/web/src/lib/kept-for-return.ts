@@ -8,7 +8,7 @@ import { createListenerSet } from "./listener-set";
 const kept = new Map<string, unknown>();
 const changes = createListenerSet();
 
-/** Only while the app opens another screen for "Conhecer o Pro": a screen left any other way keeps nothing. */
+/** Only while the app opens another screen that asked for it (`leaveForReturn`): left any other way, nothing is kept. */
 let leaving = false;
 
 /**

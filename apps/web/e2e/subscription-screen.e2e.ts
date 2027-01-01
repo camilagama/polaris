@@ -1575,7 +1575,7 @@ test("menu: 'Assinatura' é aba de Configurações, no desktop e no celular; som
   }
 });
 
-test("carência: o aviso do topo em toda tela do dono, com os dias contados e o caminho à Assinatura (AS-35)", async ({
+test("carência: o aviso do topo nas telas do dono fora da Assinatura, com os dias contados e o caminho até ela (AS-35)", async ({
   page,
 }) => {
   const days: [string, string][] = [

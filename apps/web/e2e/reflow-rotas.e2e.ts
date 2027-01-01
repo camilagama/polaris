@@ -256,7 +256,7 @@ const COVERED: Readonly<Record<string, readonly Case[]>> = {
     "despesas recorrentes e o diálogo da regra",
     "despesas categorias e o diálogo da categoria"
   ),
-  help: [HELP],
+  help: [HELP, ...states("assinatura carência, o aviso na Ajuda")],
   "products:categorias": states("categorias lista", "categorias remover"),
   "products:produtos": states(
     "produtos lista",

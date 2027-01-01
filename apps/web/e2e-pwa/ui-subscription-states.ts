@@ -6,11 +6,11 @@ import { serveHealth } from "./worker-mark";
 
 /**
  * The states of the Assinatura the interface guardrails measure: the real route `/subscription` in the shell,
- * with the session and `billing.readPlan` answered by the test (`page.route`), synthetic data only. Six states, as
+ * with the session and `billing.readPlan` answered by the test (`page.route`), synthetic data only. Seven states, as
  * few as the other screens (each one loads in every context of the map, and the CI job has a limit of 30 minutes):
  * the offer of a Free store with the form of Pix Automático open, the Pix waiting for the bank, the Pro in force in
- * the window of the refund, the trial (with the foot of the menu), the dialog of cancelling the renewal, and the grace with
- * the page of the charge that failed. Each state of the plan, the refusals, the return of the card and the owner's
+ * the window of the refund, the trial (with the foot of the menu), the dialog of cancelling the renewal, the grace with
+ * the page of the charge that failed, and the notice of the grace on a screen other than the Assinatura (Ajuda). Each state of the plan, the refusals, the return of the card and the owner's
  * commands are proved in `e2e/subscription-screen.e2e.ts`, `e2e/subscription-commands.e2e.ts` and in the captures
  * of the pull requests.
  */
@@ -133,6 +133,14 @@ const TRIAL = plan({
   trialAvailable: false,
 });
 
+const IN_GRACE = plan({
+  accessEndsAt: "2026-10-31T03:00:00.000Z",
+  cycleMonths: 1,
+  method: "card",
+  recovery: "provider_page",
+  state: "grace",
+});
+
 const PIX_RADIO = /Pix Automático/;
 
 async function choosePix(page: Page) {
@@ -180,20 +188,16 @@ export const subscriptionStates = {
     }),
   /** The grace: the plan's own title and the page of the charge that failed (the notice of the shell is not here). */
   grace: (page: Page) =>
-    openSubscription(
-      page,
-      [
-        plan({
-          accessEndsAt: "2026-10-31T03:00:00.000Z",
-          cycleMonths: 1,
-          method: "card",
-          recovery: "provider_page",
-          state: "grace",
-        }),
-      ],
-      (current) =>
-        current.getByText("Pagamento não confirmado").first().waitFor()
+    openSubscription(page, [IN_GRACE], (current) =>
+      current.getByText("Pagamento não confirmado").first().waitFor()
     ),
+  /** The notice of the shell in grace, with its link: on Ajuda, which reads nothing of its own. */
+  graceNotice: async (page: Page) => {
+    await serveSubscription(page, [IN_GRACE]);
+    await page.goto("/ajuda");
+    await page.getByRole("link", { name: "Abrir Assinatura" }).waitFor();
+    await settle(page);
+  },
   /** A Free store with the trial: the offer, with the payer of Pix Automático. */
   offer: (page: Page) =>
     openSubscription(page, [plan()], async (current) => {

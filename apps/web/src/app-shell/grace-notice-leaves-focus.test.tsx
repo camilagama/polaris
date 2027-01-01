@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { keepForReturn, takeKept } from "../lib/kept-for-return";
 import type { PlanNoticeFacts } from "../subscription/plan-notice";
 import { navigateInApp, useAddress } from "./address";
 import { GraceNoticeSlot } from "./grace-notice";
@@ -166,6 +167,43 @@ describe("o aviso de pagamento não confirmado sai e o foco não cai no corpo da
     act(() => navigateInApp("/expenses"));
     settle();
     expect(link()).toBeTruthy();
+  });
+
+  it.each([
+    ["Ctrl", { ctrlKey: true }],
+    ["Meta", { metaKey: true }],
+    ["Shift", { shiftKey: true }],
+    ["Alt", { altKey: true }],
+    ["o botão do meio", { button: 1 }],
+  ])(
+    "%s+clique fica com o navegador: o app não troca de tela",
+    (_name, init) => {
+      window.history.replaceState(null, "", "/expenses");
+      render(<Shell />);
+      let takenByApp: boolean | undefined;
+      // after the app's handler, which React runs at the root: then the environment is kept from navigating
+      window.addEventListener(
+        "click",
+        (event) => {
+          takenByApp = event.defaultPrevented;
+          event.preventDefault();
+        },
+        { once: true }
+      );
+      fireEvent.click(link(), init);
+      settle();
+      expect(takenByApp).toBe(false);
+      expect(address()).toBe("/expenses");
+    }
+  );
+
+  it("o clique no link pede à tela que sai para guardar o rascunho da volta", () => {
+    window.history.replaceState(null, "", "/expenses");
+    render(<Shell />);
+    fireEvent.click(link());
+    settle();
+    keepForReturn("rascunho", "digitado");
+    expect(takeKept("rascunho")).toBe("digitado");
   });
 
   it("voltar da Assinatura: o link usado antes não suprime o foco da nova visita", () => {

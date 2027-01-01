@@ -1012,6 +1012,10 @@ export const SCREENS: UiScreen[] = [
   subscriptionScreen("em teste, com o pé do menu", subscriptionStates.trial),
   subscriptionScreen("cancelar a renovação", subscriptionStates.cancelDialog),
   subscriptionScreen("carência", subscriptionStates.grace),
+  subscriptionScreen(
+    "carência, o aviso na Ajuda",
+    subscriptionStates.graceNotice
+  ),
   resultScreen("nova meta com erro", resultStates.newGoalErrors),
   resultScreen("sem conexão", resultStates.offline),
   historyScreen("lista", historyStates.list),
