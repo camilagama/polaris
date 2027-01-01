@@ -3910,3 +3910,10 @@ O comportamento está no `DESIGN.md` ("Peças de padrão"); aqui fica o estado d
 | --- | --- | --- |
 | Telas | Em revisão | Na versão sem uso offline, "Sair" está no menu da loja, no rodapé da loja encerrada e no aceite, e "Entrar de novo" de Trocar senha sai e leva à entrada; a saída só encerra a sessão ([DESIGN.md](../DESIGN.md), menu da loja e da conta). Com uso offline a conferência da fila continua. |
 | Fora | Outro item | Ligar o uso offline em produção, o prazo de 15 minutos e encerrar outras sessões. |
+
+### Custo com ponto de milhar e lançamento de estoque sem resposta (corte de 01/01/2027; sem migration)
+
+| Item | Estado | Detalhe |
+| --- | --- | --- |
+| Estoque e cadastro de produto | Em revisão | O custo sem vírgula no formato de milhar ("4.500") é recusado em Receber, Contar, Informar custo e no estoque inicial do produto novo, em vez de valer R$ 4,50; "12,345" e "0.125" continuam. O lançamento sem resposta passa a dizer que, ao sair da tela, se confira o estoque antes de lançar de novo. As duas importações não mudam. |
+| Fora | Outro item | Guardar a tentativa de estoque ou avisar ao sair da tela. |

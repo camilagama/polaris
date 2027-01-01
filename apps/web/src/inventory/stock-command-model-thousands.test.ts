@@ -52,8 +52,8 @@ describe("ponto de milhar com vírgula no custo do estoque", () => {
     expect(body).toMatchObject({ valuationUnitCost: "1250.00" });
   });
 
-  it("sem vírgula nada muda: 1.250 é um real e vinte e cinco, 1.234.567 é recusado", () => {
-    expect(parseUnitCost("1.250")).toEqual({ kind: "ok", value: "1.250" });
+  it("sem vírgula, 1.250 e 1.234.567 são recusados como milhar", () => {
+    expect(parseUnitCost("1.250")).toEqual({ kind: "thousands_separator" });
     expect(parseUnitCost("1.234.567")).toEqual({
       kind: "thousands_separator",
     });
