@@ -693,9 +693,11 @@ test.describe("sem conexão (§ 7, AC-28 a AC-31)", () => {
       );
       return page.evaluate((elements) => {
         const [meta, month, today] = elements.map((element) => {
-          const { height, width, x, y } = (
-            element as Element
-          ).getBoundingClientRect();
+          // a node React replaced has an all-zero box, which some of the comparisons below would accept
+          if (!element?.isConnected) {
+            throw new Error("a card left the page before it was measured");
+          }
+          const { height, width, x, y } = element.getBoundingClientRect();
           return { height, width, x, y };
         });
         return { goal: meta, month, today };
