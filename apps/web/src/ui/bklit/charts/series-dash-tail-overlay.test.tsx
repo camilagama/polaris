@@ -6,8 +6,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AreaChart } from "../../charts/area-chart";
 
 /**
- * When the costs of the area chart are dashed and from where: from the first day, also on the shortest period that has
- * a line, two days.
+ * From where the costs of the area chart are dashed: from the first day, also on the shortest period that has a line,
+ * two days.
  */
 
 vi.mock("@visx/responsive", async (importOriginal) => ({
@@ -54,7 +54,7 @@ const costLines = (host: HTMLElement) => [
   ...host.querySelectorAll(`[data-chart-area] path[stroke='${COSTS}']`),
 ];
 
-/** Sales and costs of two days; the costs start at zero, on the floor of the drawing. */
+/** Sales and costs of two days; the costs go from zero, on the floor of the drawing, to above the sales. */
 async function mount() {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   const host = document.createElement("div");
@@ -66,7 +66,7 @@ async function mount() {
         formatValue: String,
         label: "Vendas por dia",
         data: days(120, 340),
-        secondary: { data: days(0, 60), legend: "Custos", name: "Custos" },
+        secondary: { data: days(0, 400), legend: "Custos", name: "Custos" },
       })
     );
   });

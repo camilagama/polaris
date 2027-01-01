@@ -60,7 +60,7 @@ const dashedLine = (host: HTMLElement) =>
     (path) => path.getAttribute("stroke-dasharray") === DASHES
   );
 
-/** The costs touch zero on the first and on the last day: the edges of the drawing. */
+/** The costs touch zero on the first and the last day and pass the sales between them: a day of loss. */
 async function mount() {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   const host = document.createElement("div");
@@ -73,7 +73,7 @@ async function mount() {
         data: days(120, 340, 90),
         formatValue: String,
         label: "Vendas por dia",
-        secondary: { data: days(0, 60, 0), legend: "Custos", name: "Custos" },
+        secondary: { data: days(0, 400, 0), legend: "Custos", name: "Custos" },
       })
     );
   });
