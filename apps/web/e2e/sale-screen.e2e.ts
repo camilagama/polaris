@@ -937,3 +937,95 @@ test("AC-7.1: a 1280 × 800, com 3 itens e o pagamento fechado, o botão Confirm
     CONFIRM_ROOM_BEFORE - CONFIRM_ROOM_BUDGET
   );
 });
+
+async function changeVariant(page: Page) {
+  await openSaleLab(page, "claro");
+  const item = await pickShirt(page);
+  await page.getByLabel("Rede disponível").uncheck();
+  const change = item.getByRole("button", {
+    name: "Trocar variante de Camiseta do laboratório · Azul",
+  });
+  await change.click();
+  const search = item.getByRole("combobox", { name: "Produto ou variante" });
+  await expect(search).toBeFocused();
+  await search.fill("camiseta");
+  await expect(page.getByRole("option", { name: SHIRT_OPTION })).toBeVisible();
+  return { change, search };
+}
+
+/** A press on the field's own contour, where no control is: its magnifier or its left border. */
+async function pressOnField(
+  page: Page,
+  search: Locator,
+  how: "mouse" | "toque",
+  spot: "borda" | "lupa"
+) {
+  const group = search.locator("xpath=..");
+  await group.scrollIntoViewIfNeeded();
+  const box = await group.boundingBox();
+  const glass = await group.locator("svg").first().boundingBox();
+  if (!(box && glass)) {
+    throw new Error("the field has no box");
+  }
+  const point =
+    spot === "lupa"
+      ? { x: glass.x + glass.width / 2, y: glass.y + glass.height / 2 }
+      : { x: box.x + 0.5, y: box.y + box.height / 2 };
+  await (how === "mouse"
+    ? page.mouse.click(point.x, point.y)
+    : page.touchscreen.tap(point.x, point.y));
+  // a dismissal would show by the next frame
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(resolve))
+  );
+}
+
+test.describe("Trocar: um aperto no contorno do campo", () => {
+  test.use({ hasTouch: true });
+  for (const how of ["mouse", "toque"] as const) {
+    for (const list of ["aberta", "fechada"] as const) {
+      for (const spot of ["lupa", "borda"] as const) {
+        test(`${how} na ${spot} com a lista ${list} mantém a troca e o texto`, async ({
+          page,
+        }) => {
+          const { search } = await changeVariant(page);
+          if (list === "fechada") {
+            // "Limpar busca" takes the focus and closes the list; back on the field it stays closed
+            await search.press("Tab");
+            await expect(search).toHaveAttribute("aria-expanded", "false");
+            await page.keyboard.press("Shift+Tab");
+            await expect(search).toBeFocused();
+            await expect(search).toHaveAttribute("aria-expanded", "false");
+          }
+          await pressOnField(page, search, how, spot);
+          await expect(search).toBeFocused();
+          await expect(search).toHaveValue("camiseta");
+          // a tap beside the input may be handed to it, which opens a closed list
+          if (list === "aberta") {
+            await expect(search).toHaveAttribute("aria-expanded", "true");
+          }
+        });
+      }
+    }
+  }
+
+  for (const leave of ["Esc", "um aperto fora", "Tab para fora"] as const) {
+    test(`depois dele, ${leave} ainda cancela a troca`, async ({ page }) => {
+      const { change, search } = await changeVariant(page);
+      await pressOnField(page, search, "mouse", "lupa");
+      await expect(search).toBeFocused();
+      if (leave === "Esc") {
+        await search.press("Escape");
+      } else if (leave === "Tab para fora") {
+        // the first Tab stops on "Limpar busca"
+        await search.press("Tab");
+        await page.keyboard.press("Tab");
+      } else {
+        // by element: with the list open the rest of the page is out of the accessibility tree
+        await page.locator("h1", { hasText: "Nova venda" }).click();
+      }
+      await expect(change).toBeVisible();
+      await expect(search).toHaveCount(0);
+    });
+  }
+});

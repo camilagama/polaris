@@ -128,7 +128,6 @@ describe("parseUnitCost", () => {
     ["007", "7"],
     ["1,234567", "1.234567"],
     ["  3 ", "3"],
-    ["1.234", "1.234"],
   ])("accepts %s as %s", (text, value) => {
     expect(parseUnitCost(text)).toEqual({ kind: "ok", value });
   });
@@ -147,9 +146,12 @@ describe("parseUnitCost", () => {
     expect(parseUnitCost(text).kind).toBe("invalid");
   });
 
-  it.each(["1.234.567"])("names the thousands separator in %s", (text) => {
-    expect(parseUnitCost(text).kind).toBe("thousands_separator");
-  });
+  it.each(["1.234", "1.234.567"])(
+    "names the thousands separator in %s",
+    (text) => {
+      expect(parseUnitCost(text).kind).toBe("thousands_separator");
+    }
+  );
 
   it("tells empty and too large apart", () => {
     expect(parseUnitCost("  ").kind).toBe("empty");
@@ -1039,7 +1041,7 @@ describe("mapStockError", () => {
       "Esta versão da tela não é compatível com o Polaris. Recarregue a página."
     );
     expect(mapStockError("receive", new TypeError("x")).message).toBe(
-      "Não foi possível confirmar se o recebimento foi registrado. A tentativa ficou bloqueada para edição. Use “Tentar novamente”: o mesmo pedido é reenviado e o Polaris não duplica o movimento."
+      "Não foi possível confirmar se o recebimento foi registrado. A tentativa ficou bloqueada para edição. Use “Tentar novamente”: o mesmo pedido é reenviado e o Polaris não duplica o movimento. Se sair desta tela, confira o estoque antes de lançar de novo."
     );
   });
 
@@ -1063,7 +1065,7 @@ describe("mapStockError", () => {
     ["write_off", "a baixa foi registrada"],
   ])("agrees the unknown outcome of %s with its noun", (action, clause) => {
     expect(mapStockError(action, new TypeError("x")).message).toBe(
-      `Não foi possível confirmar se ${clause}. A tentativa ficou bloqueada para edição. Use “Tentar novamente”: o mesmo pedido é reenviado e o Polaris não duplica o movimento.`
+      `Não foi possível confirmar se ${clause}. A tentativa ficou bloqueada para edição. Use “Tentar novamente”: o mesmo pedido é reenviado e o Polaris não duplica o movimento. Se sair desta tela, confira o estoque antes de lançar de novo.`
     );
   });
 });
