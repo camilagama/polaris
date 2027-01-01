@@ -71,7 +71,6 @@ const band = () => {
 /** Lets the dismissals that Base UI leaves to a later task happen. */
 const settle = () => new Promise((resolve) => window.setTimeout(resolve, 20));
 
-/** A line on which "Trocar" opened the search, with text typed and the list open. */
 async function changingLine() {
   render(
     <>
@@ -177,4 +176,30 @@ describe("Trocar um item: o contorno do campo é parte do campo", () => {
       expect(document.activeElement).toBe(field());
     }
   );
+
+  it("com o foco em 'Cadastrar produto' na lista, o aperto no contorno não o solta para a página", async () => {
+    mocks.listBalances.mockImplementation((input: { query?: string }) =>
+      Promise.resolve({
+        entries: input.query === "zzz" ? [] : [BLUE_ENTRY],
+        nextCursor: null,
+      })
+    );
+    const user = await changingLine();
+    await user.clear(field());
+    await user.type(field(), "zzz");
+    const action = await screen.findByRole("link", {
+      hidden: true,
+      name: "Cadastrar produto",
+    });
+    await user.tab();
+    expect(document.activeElement).toBe(action);
+    // the button held down: what the focus does before the click takes it to the field
+    await user.pointer({ keys: "[MouseLeft>]", target: band() });
+    expect(document.activeElement).toBe(action);
+    await user.pointer("[/MouseLeft]");
+    await settle();
+    expect(screen.queryByRole("button", { name: SWAP })).toBeNull();
+    expect(field().value).toBe("zzz");
+    expect(document.activeElement).toBe(field());
+  });
 });

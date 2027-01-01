@@ -83,11 +83,11 @@ function AttentionLink({
       {glueCountToNextWord(link.text)}
     </TextLink>
   );
-  // Never boxed: a direct child of the line, beside the "·" of the link after it, as the touch target rule expects
+  // "without-stock" leads the strip and is never boxed: it needs no wrapper, having no "·" before it
   if (link.id === LEADING_LINK) {
     return anchor;
   }
-  // Without a box the wrapper is `contents`, plain running text; the "·" goes inside it so the link keeps text beside it
+  // `contents` draws no box: unboxed, the "·" and the link are laid out as plain running text
   const dot = boxed ? "·\u00a0" : " ·\u00a0";
   return (
     <>

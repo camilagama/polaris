@@ -974,7 +974,7 @@ async function pressOnField(
   await (how === "mouse"
     ? page.mouse.click(point.x, point.y)
     : page.touchscreen.tap(point.x, point.y));
-  // a dismissal comes a task after the press
+  // a dismissal would show by the next frame
   await page.evaluate(
     () => new Promise((resolve) => requestAnimationFrame(resolve))
   );
