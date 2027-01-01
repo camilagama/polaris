@@ -69,10 +69,10 @@ describe("onde o aviso de carência aparece", () => {
     expect(screen.queryByText(TITLE)).toBeNull();
   });
 
-  it("na própria Assinatura o aviso não tem o link para ela", () => {
+  it("com conexão, na Assinatura, o aviso não aparece: quem diz é o cartão do plano", () => {
     render(<Screen onSubscription />);
-    expect(screen.queryByText(TITLE)).not.toBeNull();
-    expect(screen.queryByRole("link", OPEN)).toBeNull();
+    expect(screen.queryByText(TITLE)).toBeNull();
+    expect(document.querySelector("[data-grace-notice]")).toBeNull();
   });
 });
 

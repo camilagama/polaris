@@ -779,7 +779,7 @@ const ACCOUNT_SOURCES = [
   "src/sign-in/entry-ui.tsx",
 ];
 
-/** The files of the Assinatura, with the notice of grace and the foot of the menu of the shell. */
+/** The files of the Assinatura and of what the shell draws of the plan: the notice of grace and the foot of the menu. */
 const SUBSCRIPTION_SOURCES = [
   "src/subscription",
   "src/app-shell/grace-notice.tsx",
@@ -1011,7 +1011,7 @@ export const SCREENS: UiScreen[] = [
   subscriptionScreen("Pro ativo", subscriptionStates.active),
   subscriptionScreen("em teste, com o pé do menu", subscriptionStates.trial),
   subscriptionScreen("cancelar a renovação", subscriptionStates.cancelDialog),
-  subscriptionScreen("carência com o aviso", subscriptionStates.grace),
+  subscriptionScreen("carência", subscriptionStates.grace),
   resultScreen("nova meta com erro", resultStates.newGoalErrors),
   resultScreen("sem conexão", resultStates.offline),
   historyScreen("lista", historyStates.list),

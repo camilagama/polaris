@@ -12,6 +12,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { LinkButton } from "@/ui/link-button";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { focusIsLost, focusLater } from "../lib/focus";
+import { leaveForReturn } from "../lib/kept-for-return";
+import { isPlainClick } from "../lib/plain-click";
 import { planRead } from "../lib/plan-read";
 import { isSigningOut } from "../lib/sign-out";
 import { useNow } from "../lib/use-now";
@@ -36,6 +38,7 @@ import {
   rememberPlanNotice,
   subscribePlanNotice,
 } from "../subscription/plan-notice";
+import { navigateInApp } from "./address";
 import { SUBSCRIPTION_HREF } from "./navigation-model";
 
 export interface PlanNoticeState {
@@ -135,28 +138,24 @@ export function usePlanNoticeFacts(
 
 /**
  * The persistent notice of a payment not confirmed (AS-35): at the top of every screen of whom manages the billing
- * while the store is in grace, with the end of the Pro and the days left, and the way to the Assinatura (not on it).
- * `facts` is null for whom does not manage the billing, without a store or once the session is over.
+ * while the store is in grace, with the end of the Pro and the days left, and the way to the Assinatura. Not on the
+ * Assinatura, where the card of the plan says it. `facts` is null for whom does not manage the billing, without a store or once the session is over.
  */
 export function GraceNoticeSlot({
   facts,
   onSubscription,
 }: {
   facts: PlanNoticeFacts | null;
-  /** The Assinatura is the screen: no link to itself. */
+  /** The Assinatura is the screen: the notice is not drawn. */
   onSubscription: boolean;
 }) {
   const now = useNow(60_000);
-  const online = useConnectionOnline();
-  // the Assinatura shows nothing of the plan offline (AS-8): its notice neither
   const notice =
-    facts === null || (onSubscription && !online)
-      ? null
-      : graceNotice(facts, now);
+    facts === null || onSubscription ? null : graceNotice(facts, now);
   if (notice === null) {
     return null;
   }
-  return <GraceNotice notice={notice} onSubscription={onSubscription} />;
+  return <GraceNotice notice={notice} />;
 }
 
 /**
@@ -166,25 +165,27 @@ export function GraceNoticeSlot({
  */
 function GraceNotice({
   notice,
-  onSubscription,
 }: {
   notice: { description: string; title: string };
-  onSubscription: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const linkUsed = useRef(false);
   // only a click that navigates here: Ctrl/Cmd/Shift/Alt/middle opens another tab and leaves the focus on the link
-  const markLinkUsed = useCallback((event: MouseEvent<HTMLAnchorElement>) => {
-    linkUsed.current =
-      event.button === 0 &&
-      !(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey);
-  }, []);
-  // the link comes back when the person leaves the Assinatura: a new visit to it starts unused
-  useEffect(() => {
-    if (!onSubscription) {
-      linkUsed.current = false;
-    }
-  }, [onSubscription]);
+  const openSubscription = useCallback(
+    (event: MouseEvent<HTMLAnchorElement>) => {
+      linkUsed.current =
+        event.button === 0 &&
+        !(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey);
+      if (!isPlainClick(event)) {
+        return;
+      }
+      // inside the app: a load of the page would leave the focus on its body, the navigation takes it to the content
+      event.preventDefault();
+      leaveForReturn();
+      navigateInApp(SUBSCRIPTION_HREF);
+    },
+    []
+  );
   useLayoutEffect(() => {
     const element = box.current;
     return () => {
@@ -213,16 +214,14 @@ function GraceNotice({
       <AlertTitle>{notice.title}</AlertTitle>
       <AlertDescription stacked>
         {notice.description}
-        {onSubscription ? null : (
-          <LinkButton
-            href={SUBSCRIPTION_HREF}
-            onClick={markLinkUsed}
-            size="sm"
-            variant="outline"
-          >
-            Abrir Assinatura
-          </LinkButton>
-        )}
+        <LinkButton
+          href={SUBSCRIPTION_HREF}
+          onClick={openSubscription}
+          size="sm"
+          variant="outline"
+        >
+          Abrir Assinatura
+        </LinkButton>
       </AlertDescription>
     </Alert>
   );

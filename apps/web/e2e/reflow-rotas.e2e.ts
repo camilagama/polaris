@@ -277,7 +277,7 @@ const COVERED: Readonly<Record<string, readonly Case[]>> = {
     "assinatura Pro ativo",
     "assinatura em teste, com o pé do menu",
     "assinatura cancelar a renovação",
-    "assinatura carência com o aviso"
+    "assinatura carência"
   ),
   "settings:catalogo-publico": states(
     "catálogo público no ar",

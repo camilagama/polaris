@@ -3,7 +3,9 @@ import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PlanNoticeFacts } from "../subscription/plan-notice";
+import { navigateInApp, useAddress } from "./address";
 import { GraceNoticeSlot } from "./grace-notice";
+import { SUBSCRIPTION_HREF } from "./navigation-model";
 
 const NOW = new Date("2026-06-10T15:00:00.000Z");
 
@@ -46,6 +48,19 @@ function Screen({
     </div>
   );
 }
+
+/** The shell as far as the notice goes: the screen is the one of the address. */
+function Shell(): ReactElement {
+  const { search } = useAddress();
+  return (
+    <Screen
+      facts={inGrace}
+      onSubscription={search.includes("aba=assinatura")}
+    />
+  );
+}
+
+const address = () => `${window.location.pathname}${window.location.search}`;
 
 const settle = () => act(() => vi.runAllTimers());
 
@@ -137,6 +152,21 @@ describe("o aviso de pagamento não confirmado sai e o foco não cai no corpo da
       expect(document.activeElement).toBe(document.getElementById("conteudo"));
     }
   );
+
+  it("seguir Abrir Assinatura pelo teclado abre a tela dentro do app, com o foco no conteúdo e não no corpo da página; ao sair, o aviso volta", () => {
+    window.history.replaceState(null, "", "/expenses");
+    render(<Shell />);
+    link().focus();
+    // Enter on a link is a click of the main button with no key held
+    fireEvent.click(link());
+    settle();
+    expect(address()).toBe(SUBSCRIPTION_HREF);
+    expect(document.querySelector("[data-grace-notice]")).toBeNull();
+    expect(document.activeElement).toBe(document.getElementById("conteudo"));
+    act(() => navigateInApp("/expenses"));
+    settle();
+    expect(link()).toBeTruthy();
+  });
 
   it("voltar da Assinatura: o link usado antes não suprime o foco da nova visita", () => {
     const view = render(<Screen facts={inGrace} />);
