@@ -17,6 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/ui/dialog";
+import { HelpTip } from "@/ui/help-tip";
 import { ConnectionRequiredDialogNotice } from "../app-shell/connection-required-notice";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { orpcClient } from "../lib/orpc";
@@ -49,6 +50,7 @@ import {
   requestDiscardReturn,
   returnExplanation,
   returnFailed,
+  RETURN_HELP,
   returnNoteCounterText,
   returnReview,
   returnSubmitLabel,
@@ -60,6 +62,12 @@ import { ReturnTable } from "./sale-return-table";
 import { useStepFocus } from "./use-step-focus";
 
 const newId = () => crypto.randomUUID();
+
+const RETURN_TITLE = "Registrar devolução";
+
+/* the (i) of the title comes before the form: focus goes to the first control after it, never to the (i) */
+const FIRST_CONTROL =
+  ':is(button, input, textarea, [tabindex="0"]):not(:disabled, [tabindex="-1"], [data-slot="help-tip"])';
 
 interface ReturnReviewNoticeProps {
   noticeRef: Ref<HTMLDivElement>;
@@ -129,6 +137,11 @@ export function SaleReturnPanel({
   useHoldSwap(isReturnDraftChanged(state));
   const inFlight = useRef<boolean>(false);
   const sectionRef = useRef<HTMLDivElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const focusFirstControl = useCallback(
+    () => formRef.current?.querySelector<HTMLElement>(FIRST_CONTROL) ?? true,
+    []
+  );
   const noticeRef = useRef<HTMLDivElement>(null);
   const confirming = state.step === "confirming" || isReturnLocked(state);
   const focusFirstField = useStepFocus(confirming, noticeRef, sectionRef);
@@ -277,12 +290,16 @@ export function SaleReturnPanel({
         finalFocus={finalFocus}
         // a floor, so the box and its buttons stay put from the form to the review (the class is written here for the Tailwind source scan)
         className="md:min-h-[min(30rem,calc(100dvh-4rem))]"
+        initialFocus={focusFirstControl}
         layout="form"
         showCloseButton={!locked}
       >
-        <DialogForm onSubmit={handleSubmit}>
+        <DialogForm onSubmit={handleSubmit} ref={formRef}>
           <DialogHeader>
-            <DialogTitle>Registrar devolução</DialogTitle>
+            <div className="flex items-center gap-1">
+              <DialogTitle>{RETURN_TITLE}</DialogTitle>
+              <HelpTip about={RETURN_TITLE}>{RETURN_HELP}</HelpTip>
+            </div>
             {confirming ? null : (
               <DialogDescription>
                 {returnExplanation(paymentParts)}
