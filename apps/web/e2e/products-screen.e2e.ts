@@ -2236,7 +2236,15 @@ test("valor de opção acima de 80: o campo diz a contagem e guarda o texto, 'Sa
   );
   await expect(values).toHaveValue(long);
   await expect(save).toHaveAttribute("aria-disabled", "true");
-  await expect(save).toHaveAttribute("aria-describedby", errorId ?? "");
+  const warningId = await page
+    .getByText(
+      "Depois de salvar, não dá para incluir, trocar nem remover combinações. SKU e preço podem mudar."
+    )
+    .getAttribute("id");
+  await expect(save).toHaveAttribute(
+    "aria-describedby",
+    `${errorId} ${warningId}`
+  );
   await save.focus();
   await page.keyboard.press("Enter");
   expect(sent).toEqual([]);

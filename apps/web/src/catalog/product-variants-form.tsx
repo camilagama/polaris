@@ -273,6 +273,8 @@ function refusalIsShown(
 }
 
 const SAVE_VARIANTS_LABEL = "Salvar variantes";
+const NO_CHANGE_AFTER_SAVE =
+  "Depois de salvar, não dá para incluir, trocar nem remover combinações. SKU e preço podem mudar.";
 
 /** A read that hangs falls back to the product's limit, as a failed one: the form waits for it with every field off. */
 const PLAN_READ_TIMEOUT_MS = 5000;
@@ -418,6 +420,8 @@ const notUniqueSentenceId = (productId: string) =>
   `product-variant-not-unique-${productId}`;
 const saveReasonId = (productId: string) =>
   `product-variant-save-reason-${productId}`;
+const saveWarningId = (productId: string) =>
+  `product-variant-save-warning-${productId}`;
 
 /** The sentence already on screen that says why the save is off; the one under the buttons is only for a row missing a value. `invalidOptions` are the fields whose error is on screen. */
 function saveDescribedBy(
@@ -498,6 +502,29 @@ function offReason(describedBy: string | undefined) {
   return describedBy === undefined
     ? {}
     : { "aria-describedby": describedBy, "aria-disabled": true as const };
+}
+
+/** The cause that holds "Salvar variantes" is read before the warning; a button that is really disabled reads neither. */
+function saveButtonAria({
+  busy,
+  online,
+  productId,
+  reason,
+}: {
+  busy: boolean;
+  online: boolean;
+  productId: string;
+  reason: string | undefined;
+}) {
+  const offline = connectionControlProps(online, PRODUCT_OFFLINE_REASON_ID);
+  const cause = offline["aria-describedby"] ?? reason;
+  const warning = saveWarningId(productId);
+  const all = cause === undefined ? warning : `${cause} ${warning}`;
+  return {
+    ...offReason(reason),
+    ...offline,
+    "aria-describedby": busy ? undefined : all,
+  };
 }
 
 /** The sentence the "Adicionar todas as combinações" button points to while it is off: the same ones the single add already shows. */
@@ -1075,6 +1102,12 @@ export function ProductVariantConfigurationForm({
         </Alert>
       ) : null}
 
+      <p
+        className={cn(SUPPORT_CLASS, "text-pretty min-[30rem]:text-end")}
+        id={saveWarningId(product.id)}
+      >
+        {NO_CHANGE_AFTER_SAVE}
+      </p>
       <div className="flex flex-col gap-3 min-[30rem]:flex-row min-[30rem]:justify-end">
         <Button
           {...offReason(addAllReason)}
@@ -1089,8 +1122,12 @@ export function ProductVariantConfigurationForm({
           {addAllCombinationsLabel(allCombinations.missing)}
         </Button>
         <Button
-          {...offReason(saveReason)}
-          {...connectionControlProps(online, PRODUCT_OFFLINE_REASON_ID)}
+          {...saveButtonAria({
+            busy,
+            online,
+            productId: product.id,
+            reason: saveReason,
+          })}
           className={WRAPPING_ACTION}
           disabled={busy}
           size="xl"
