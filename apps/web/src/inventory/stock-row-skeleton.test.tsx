@@ -4,7 +4,8 @@ import { STOCK_ROW_CLASS, StockRowSkeleton } from "./stock-row-skeleton";
 
 const BAR = /data-slot="skeleton"/g;
 const FALSE_CONTROL = /<(?:a|button|input|select|textarea)\b|tabindex|role=/;
-const TAG = /<[^>]*>/g;
+/** In static markup, words can only stand between the end of a tag and the start of the next. */
+const TEXT = />[^<]+</;
 /** Name, support line, two labels, two values and the strip of buttons. */
 const BARS_WITHOUT_PHOTO = 7;
 
@@ -17,7 +18,7 @@ describe("StockRowSkeleton", () => {
   it("is hidden from the screen reader, with no text and nothing to focus", () => {
     for (const html of [without, withPhoto]) {
       expect(html.startsWith('<div aria-hidden="true"')).toBe(true);
-      expect(html.replace(TAG, "")).toBe("");
+      expect(html).not.toMatch(TEXT);
       expect(html).not.toMatch(FALSE_CONTROL);
     }
   });
