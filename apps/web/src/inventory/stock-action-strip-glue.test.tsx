@@ -73,6 +73,20 @@ describe("StockActionStrip link text", () => {
     }
   );
 
+  it("leaves a long first link with a count below the cap as inline text beside its '·'", () => {
+    const html = renderToStaticMarkup(
+      <StockActionStrip
+        links={[
+          { href: "/a", id: "low-stock", text: "3 itens com saldo baixo" },
+          { href: "/b", id: "unknown-cost", text: "1 sem custo" },
+        ]}
+        onApply={noop}
+        unavailable={false}
+      />
+    );
+    expect(html).not.toContain("inline-block");
+  });
+
   it("never puts nowrap on a long link or on a wrapper", () => {
     const html = renderToStaticMarkup(
       <StockActionStrip

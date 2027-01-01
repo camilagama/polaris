@@ -63,16 +63,17 @@ function AttentionLink({
     [link, onApply]
   );
   const unbroken = link.text.length <= UNBROKEN_LINK_LENGTH;
-  // Only a capped count makes a link long enough to wrap after a "·"
-  const boxed = link.id !== LEADING_LINK && link.text.includes(CAPPED_COUNT);
+  // Only a capped count makes a link long enough to wrap in a width the app supports
+  const capped = link.text.includes(CAPPED_COUNT);
+  const boxed = capped && link.id !== LEADING_LINK;
   const anchor = (
     <TextLink
       inline
       className={cn(
         "relative",
         unbroken && "whitespace-nowrap",
-        // A long first link that wraps is a box of its own: as inline text its next lines would start under the cover
-        first && !boxed && [EMPTY_DOT_ROOM, !unbroken && "inline-block"]
+        // A first link that wraps is a box of its own: as inline text its next lines would start under the cover
+        first && !boxed && [EMPTY_DOT_ROOM, capped && "inline-block"]
       )}
       href={link.href}
       onBlur={focus?.onBlur}

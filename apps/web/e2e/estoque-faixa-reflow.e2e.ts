@@ -57,6 +57,12 @@ const FEW = {
   texts: ["1 item sem saldo", "3 com saldo baixo", "1 sem custo"],
   title: "1, 3 e 1",
 };
+const LOW_FIRST_FEW = {
+  counts: { '"cost":"unknown"': 1, '"stock":"low"': 3 },
+  full: [],
+  texts: ["3 itens com saldo baixo", "1 sem custo"],
+  title: "saldo baixo em primeiro",
+};
 const TWO_LINKS = {
   counts: { '"cost":"unknown"': 1, '"stock":"without_stock"': 1 },
   full: [],
@@ -417,7 +423,7 @@ const NARROW_CASES = [
   { fontPixels: 20, width: 360 },
 ];
 
-for (const store of [FEW, ALL_THREE, LOW_FIRST]) {
+for (const store of [FEW, ALL_THREE, LOW_FIRST, LOW_FIRST_FEW]) {
   for (const { fontPixels, width } of NARROW_CASES) {
     reflowTest(
       `a ${width} px com letra de ${fontPixels} px e ${store.title}, nenhuma linha da faixa começa nem termina em '·' e nada sai do cartão`,
@@ -504,6 +510,7 @@ const ONE_LINE_CASES = [
   { store: TWO_LINKS, width: 360 },
   { store: ALL_THREE, width: 1280 },
   { store: LOW_FIRST, width: 760 },
+  { store: LOW_FIRST_FEW, width: 760 },
 ];
 
 for (const { store, width } of ONE_LINE_CASES) {
