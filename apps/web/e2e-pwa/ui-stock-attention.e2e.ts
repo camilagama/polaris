@@ -78,6 +78,19 @@ async function addFilter(page: Page, field: string, option: string) {
   await expect(editor).toHaveCount(0);
 }
 
+/** A pill fades in at the full level of motion, and axe reads the text of a half-faded one as low contrast. */
+async function expectPillsOpaque(page: Page, count: number) {
+  await expect
+    .poll(() =>
+      bar(page)
+        .locator('[data-slot="filter-pill"]')
+        .evaluateAll((frames) =>
+          frames.map((frame) => getComputedStyle(frame).opacity)
+        )
+    )
+    .toEqual(new Array(count).fill("1"));
+}
+
 test.describe("Estoque, Precisa de ação", () => {
   test("a faixa diz os números e cada link aplica o seu filtro", async ({
     page,
@@ -235,6 +248,7 @@ test.describe("Estoque, Precisa de ação", () => {
     await expect(
       bar(page).getByRole("button", { name: "Limpar tudo" })
     ).toBeVisible();
+    await expectPillsOpaque(page, 2);
     expect(await axeFaults(page)).toEqual([]);
   });
 

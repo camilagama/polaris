@@ -683,11 +683,26 @@ test.describe("sem conexão (§ 7, AC-28 a AC-31)", () => {
     await expect(region(page, "Vendas em outubro")).toContainText(
       NO_CONNECTION
     );
-    const places = async () => ({
-      goal: await region(page, "Meta").boundingBox(),
-      month: await region(page, "Vendas em outubro").boundingBox(),
-      today: await region(page, "Vendas hoje").boundingBox(),
-    });
+    // one reading of the three: the line under "Nova venda" comes when the device is ready and moves the row down, and a
+    // reading per card can fall on both sides of it
+    const places = async () => {
+      const cards = await Promise.all(
+        ["Meta", "Vendas em outubro", "Vendas hoje"].map((name) =>
+          region(page, name).elementHandle()
+        )
+      );
+      return page.evaluate((elements) => {
+        const [meta, month, today] = elements.map((element) => {
+          // a node React replaced has an all-zero box, which some of the comparisons below would accept
+          if (!element?.isConnected) {
+            throw new Error("a card left the page before it was measured");
+          }
+          const { height, width, x, y } = element.getBoundingClientRect();
+          return { height, width, x, y };
+        });
+        return { goal: meta, month, today };
+      }, cards);
+    };
     const before = await places();
     expect(before.month?.y).toBe(before.today?.y);
     expect(before.month?.x ?? 0).toBeGreaterThan(
