@@ -280,7 +280,8 @@ function periodSource(
     list = days(shape.from, shape.today),
     fee = false,
     prior,
-  }: { fee?: boolean; list?: Day[]; prior: Prior }
+    salesCount,
+  }: { fee?: boolean; list?: Day[]; prior: Prior; salesCount?: number }
 ): MonthPart {
   const before = days(
     shape.compared.from,
@@ -299,6 +300,7 @@ function periodSource(
         fee,
         from: shape.from,
         list,
+        ...(salesCount === undefined ? {} : { salesCount }),
         to: shape.to,
       }),
       today: shape.today,
@@ -375,11 +377,37 @@ const OCTOBER_TEXTS = {
 
 const PRIORS: readonly Prior[] = ["sold", "unsold", "none"];
 
-/** A whole series with no sale, and a copy kept before the series existed: neither draws a line. */
+/** A whole series with no sale, and a copy kept before the series existed, with sales in its cards: no line in either. */
 const WITHOUT_LINE = {
-  noSale: days("2026-10-01", FRIDAY, () => NOTHING_SOLD),
-  noSeries: [] as Day[],
+  noSale: { list: days("2026-10-01", FRIDAY, () => NOTHING_SOLD) },
+  noSeries: { list: [] as Day[], salesCount: 23 },
 };
+
+const SALES_OF_A_YEAR =
+  "Vendas líquidas de 01/10/2025 a 31/12/2026 (linha: acumulado).";
+const RESULT_OF_A_YEAR =
+  "Vendas menos custos, taxas e despesas de 01/10/2025 a 31/12/2026 (linha: acumulado); não é lucro líquido nem caixa.";
+const TICKET_OF_A_YEAR =
+  "Vendas líquidas divididas pelo número de vendas, de 01/10/2025 a 31/12/2026 (linha: média acumulada).";
+const AGAINST_A_YEAR = "Compara com 01/07/2024 a 30/09/2025.";
+
+const YEAR_TEXTS = {
+  none: {
+    result: RESULT_OF_A_YEAR,
+    sales: SALES_OF_A_YEAR,
+    ticket: TICKET_OF_A_YEAR,
+  },
+  sold: {
+    result: `${RESULT_OF_A_YEAR} ${AGAINST_A_YEAR}`,
+    sales: `${SALES_OF_A_YEAR} ${AGAINST_A_YEAR}`,
+    ticket: `${TICKET_OF_A_YEAR} ${AGAINST_A_YEAR}`,
+  },
+  unsold: {
+    result: `${RESULT_OF_A_YEAR} ${AGAINST_A_YEAR}`,
+    sales: `${SALES_OF_A_YEAR} Sem vendas de 01/07/2024 a 30/09/2025, não há comparação.`,
+    ticket: TICKET_OF_A_YEAR,
+  },
+} as const;
 
 const unknownOn = (date: string) => (day: string) =>
   day === date ? { operatingResult: null } : {};
@@ -403,6 +431,7 @@ const MONTHS_WITH_UNKNOWN = Array.from({ length: 15 }, (_, index) => {
 
 const INCOMPLETE = [
   {
+    missing: "sem custo informado",
     name: "custo, no mês",
     part: () =>
       periodSource(OCTOBER, {
@@ -412,6 +441,7 @@ const INCOMPLETE = [
     sales: "Vendas em outubro",
   },
   {
+    missing: "sem taxa informada",
     name: "taxa, no mês",
     part: () =>
       periodSource(OCTOBER, {
@@ -422,12 +452,14 @@ const INCOMPLETE = [
     sales: "Vendas em outubro",
   },
   {
+    missing: "sem custo informado",
     name: "custo, um mês inteiro de um período de mais de um ano",
     part: () =>
       periodSource(OVER_A_YEAR, { list: MONTHS_WITH_UNKNOWN, prior: "none" }),
     sales: "Vendas do período",
   },
   {
+    missing: "sem taxa informada",
     name: "taxa, um mês inteiro de um período de mais de um ano",
     part: () =>
       periodSource(OVER_A_YEAR, {
@@ -482,7 +514,7 @@ const resultCounts = () => ({
   "12.345 vendas": resultSalesHelp({ count: 12_345 }),
   "nenhuma venda ainda": resultSalesHelp({
     count: 0,
-    list: WITHOUT_LINE.noSale,
+    list: WITHOUT_LINE.noSale.list,
   }),
   "sem vendas": resultSalesHelp({
     index: 0,
@@ -632,9 +664,7 @@ describe("ajuda dos três cartões do período no Início", () => {
         periodSource(OVER_A_YEAR, { prior }),
         "Vendas do período"
       );
-      expect(helps.sales).toContain(
-        "de 01/10/2025 a 31/12/2026 (linha: acumulado)"
-      );
+      expect(helps).toEqual(YEAR_TEXTS[prior]);
       for (const text of Object.values(helps)) {
         expect(helpTipTextProblem(text)).toBeNull();
       }
@@ -643,10 +673,10 @@ describe("ajuda dos três cartões do período no Início", () => {
 
   it.each(Object.entries(WITHOUT_LINE))(
     "sem a linha desenhada não fala de linha: %s",
-    (_name, list) => {
+    (_name, shape) => {
       for (const prior of PRIORS) {
         const helps = periodHelps(
-          periodSource(OCTOBER, { list, prior }),
+          periodSource(OCTOBER, { ...shape, prior }),
           "Vendas em outubro"
         );
         for (const text of Object.values(helps)) {
@@ -659,10 +689,10 @@ describe("ajuda dos três cartões do período no Início", () => {
 
   it.each(INCOMPLETE)(
     "Resultado incompleto cabe no limite: $name",
-    ({ part, sales }) => {
+    ({ missing, part, sales }) => {
       const { result } = periodHelps(part(), sales);
       expect(result).toContain("não é lucro líquido nem caixa");
-      expect(result).toContain(" ainda sem ");
+      expect(result).toContain(` ainda ${missing}.`);
       expect(result).not.toMatch(NAMES_THE_LINE);
       expect(helpTipTextProblem(result)).toBeNull();
     }
