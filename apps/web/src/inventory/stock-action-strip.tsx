@@ -21,13 +21,14 @@ const UNBROKEN_LINK_LENGTH = 21;
 
 /*
  * CSS cannot tell where a line broke, so a "·" that opens one is pulled out to the left and covered. A cover and not a
- * clip, which would cut the focus ring of the link that opens a line. The room is the advance of " · " in Geist; a
- * written "·" keeps the width of its own glyphs, which the browser may round, so one line reads as plain text does.
+ * clip, which would cut the focus ring of the link that opens a line. The room is the advance of "·" and the space
+ * after it in Geist, which the browser may round by a pixel on a wrapped line.
  */
 const PULLED_LINE =
-  "relative -ml-(--dot-room) block [--dot-room:0.7em] before:absolute before:inset-y-0 before:left-0 before:w-(--dot-room) before:bg-card";
+  "relative -ml-(--dot-room) block [--dot-room:0.45em] before:absolute before:inset-y-0 before:-left-0.5 before:w-[calc(var(--dot-room)+0.125rem)] before:bg-card";
 const EMPTY_DOT_ROOM = "ml-(--dot-room) max-w-[calc(100%-var(--dot-room))]";
 const LEADING_LINK: StockAttentionLink["id"] = "without-stock";
+const CAPPED_COUNT = " ou mais ";
 
 /**
  * The count sticks to the word after it ("3 com", "100 ou mais itens") with no-break spaces so it never ends a line
@@ -62,15 +63,16 @@ function AttentionLink({
     [link, onApply]
   );
   const unbroken = link.text.length <= UNBROKEN_LINK_LENGTH;
-  const bare = link.id === LEADING_LINK;
+  // Only a capped count makes a link long enough to wrap after a "·"
+  const boxed = link.id !== LEADING_LINK && link.text.includes(CAPPED_COUNT);
   const anchor = (
     <TextLink
       inline
       className={cn(
         "relative",
         unbroken && "whitespace-nowrap",
-        // A long bare link that wraps is a box of its own: as inline text its next lines would start under the cover
-        bare && [EMPTY_DOT_ROOM, !unbroken && "inline-block"]
+        // A long first link that wraps is a box of its own: as inline text its next lines would start under the cover
+        first && !boxed && [EMPTY_DOT_ROOM, !unbroken && "inline-block"]
       )}
       href={link.href}
       onBlur={focus?.onBlur}
@@ -80,22 +82,30 @@ function AttentionLink({
       {glueCountToNextWord(link.text)}
     </TextLink>
   );
-  if (bare) {
-    return anchor;
+  // Plain running text, as the touch target rule expects of a link in a sentence: the "·" is glued to the link after it
+  if (!boxed) {
+    return (
+      <>
+        {first ? null : " ·\u00a0"}
+        {anchor}
+      </>
+    );
   }
-  // One box with inline content: flex items would turn the "·" and the link into lines of their own when copied or read
   return (
-    <span
-      className={cn(
-        "inline-block max-w-full",
-        unbroken && "whitespace-nowrap",
-        // The hanging indent starts the next lines of a wrapped link where its first one starts, out of the cover
-        first ? EMPTY_DOT_ROOM : "pl-(--dot-room) -indent-(--dot-room)"
-      )}
-    >
-      {first ? null : <span className="whitespace-pre"> · </span>}
-      {anchor}
-    </span>
+    <>
+      {first ? null : " "}
+      <span
+        className={cn(
+          "inline-block max-w-full",
+          unbroken && "whitespace-nowrap",
+          // The hanging indent starts the next lines of the link where its first one starts, out of the cover
+          first ? EMPTY_DOT_ROOM : "pl-(--dot-room) -indent-(--dot-room)"
+        )}
+      >
+        {first ? null : "·\u00a0"}
+        {anchor}
+      </span>
+    </>
   );
 }
 

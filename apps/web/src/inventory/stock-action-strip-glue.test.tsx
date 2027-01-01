@@ -6,8 +6,7 @@ import type { StockAttentionLink } from "./stock-list-model";
 const noop = () => undefined;
 const ANCHOR = /<a[^>]*>(.*?)<\/a>/;
 const NBSP = "\u00a0";
-const SEPARATOR_AND_LINK =
-  /<span class="inline-block[^"]*"><span[^>]*> · <\/span><a[^>]*href="([^"]*)"/g;
+const SEPARATOR_AND_LINK = /·\u00a0<a[^>]*href="([^"]*)"/g;
 
 function linkText(text: string) {
   const link: StockAttentionLink = {
@@ -44,24 +43,35 @@ describe("StockActionStrip link text", () => {
     expect(linkText("sem saldo")).toBe("sem saldo");
   });
 
-  it("keeps each '·' in one piece with the link after it, and writes none before the first", () => {
-    const html = renderToStaticMarkup(
-      <StockActionStrip
-        links={[
-          { href: "/a", id: "without-stock", text: "1 item sem saldo" },
-          { href: "/b", id: "low-stock", text: "3 com saldo baixo" },
-          { href: "/c", id: "unknown-cost", text: "1 sem custo" },
-        ]}
-        onApply={noop}
-        unavailable={false}
-      />
-    );
-    const pieces = [...html.matchAll(SEPARATOR_AND_LINK)].map(
-      ([, href]) => href
-    );
-    expect(pieces).toEqual(["/b", "/c"]);
-    expect(html.split("·")).toHaveLength(3);
-  });
+  it.each([
+    ["1 item sem saldo", "3 com saldo baixo", "1 sem custo"],
+    [
+      "100 ou mais itens sem saldo",
+      "100 ou mais com saldo baixo",
+      "100 ou mais sem custo",
+    ],
+  ])(
+    "glues each '·' to the link after %s, and writes none before it",
+    (...texts) => {
+      const [withoutStock = "", lowStock = "", unknownCost = ""] = texts;
+      const html = renderToStaticMarkup(
+        <StockActionStrip
+          links={[
+            { href: "/a", id: "without-stock", text: withoutStock },
+            { href: "/b", id: "low-stock", text: lowStock },
+            { href: "/c", id: "unknown-cost", text: unknownCost },
+          ]}
+          onApply={noop}
+          unavailable={false}
+        />
+      );
+      const glued = [...html.matchAll(SEPARATOR_AND_LINK)].map(
+        ([, href]) => href
+      );
+      expect(glued).toEqual(["/b", "/c"]);
+      expect(html.split("·")).toHaveLength(3);
+    }
+  );
 
   it("never puts nowrap on a long link or on a wrapper", () => {
     const html = renderToStaticMarkup(

@@ -523,9 +523,13 @@ for (const { store, width } of ONE_LINE_CASES) {
       );
       const drawn = await readPlaces(page);
       const text = page.locator(`${STRIP} > span:last-child`);
-      const read = await text.innerText();
+      // the "·" and the count are glued with no-break spaces, which read and copy as spaces
+      const read = (await text.innerText()).replaceAll("\u00a0", " ");
       const written = await writeAsPlainText(page);
-      expect(written).toEqual({ links: store.texts.length, read });
+      expect({
+        ...written,
+        read: written.read?.replaceAll("\u00a0", " "),
+      }).toEqual({ links: store.texts.length, read });
       const plain = await readPlaces(page);
       expect(drawn).toHaveLength(plain.length);
       for (const [index, place] of plain.entries()) {
