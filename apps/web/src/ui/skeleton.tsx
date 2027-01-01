@@ -212,16 +212,17 @@ function ProfileRowSkeleton() {
 }
 
 /**
- * The ghost of one row of the list of categories (name over a strip with the status badge and the "Atualizada em" line,
- * and the "…" menu at the end): the name as a bar of 14 px in a box of 20 px, 4 px of gap, the strip of 20 px (the badge
- * as a bar of 20 px and the support line as a bar of 14 px, both centered in the 20 px of the strip, which the real
- * 18 px support line fits), and at the end the square of the menu,
- * `size-ctl-md`. That is 44 px of content, which with the list's 12 px of padding above and below and the 1 px rule is the
- * 69 px of the real row (68 the last, with no rule). A name that wraps or a row with a second support line makes the real
- * one taller and the list only grows downwards. It is not `MenuRowSkeleton` (one bar, 56 px): the category row has the
- * strip under the name. The list that holds the rows is `aria-hidden`, so the block names the wait once.
+ * The ghost of one row of the list of categories (name over a strip with the "Atualizada em" line, after the state badge
+ * on the rows that show one, and the "…" menu at the end): the name as a bar of 14 px in a box of 20 px, 4 px of gap, the
+ * strip, and at the end the square of the menu, `size-ctl-md`. With `stateBadge` the strip is 20 px (the badge as a bar
+ * of 20 px and the support line as a bar of 14 px, both centered, the real 18 px support line fitting), 44 px of content:
+ * with the list's 12 px of padding above and below and the 1 px rule, the 69 px of the real row (68 the last, with no
+ * rule). Without it the strip is the 18 px of the support line and the row is 67 px (66 the last). A name that wraps or a
+ * row with a second support line makes the real one taller and the list only grows downwards. It is not
+ * `MenuRowSkeleton` (one bar, 56 px): the category row has the strip under the name. The list that holds the rows is
+ * `aria-hidden`, so the block names the wait once.
  */
-function CategoryRowSkeleton() {
+function CategoryRowSkeleton({ stateBadge = true }: { stateBadge?: boolean }) {
   return (
     <div
       className="flex items-center justify-between gap-3"
@@ -231,8 +232,14 @@ function CategoryRowSkeleton() {
         <div className="flex h-5 items-center">
           <Skeleton className="h-3.5 w-1/3" />
         </div>
-        <div className="flex h-5 items-center gap-2">
-          <Skeleton className="h-5 w-14 rounded-full" />
+        <div
+          className={
+            stateBadge
+              ? "flex h-5 items-center gap-2"
+              : "flex h-4.5 items-center"
+          }
+        >
+          {stateBadge ? <Skeleton className="h-5 w-14 rounded-full" /> : null}
           <Skeleton className="h-3.5 w-32 max-w-full" />
         </div>
       </div>

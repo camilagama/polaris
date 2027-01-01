@@ -43,7 +43,6 @@ const reasonLabels = new Map<string, string>(RETURN_REASONS);
 export const RETURN_EXPLANATION =
   "O estoque volta só nas quantidades de “Volta ao estoque”. O Polaris não faz reembolso nem registra o valor devolvido.";
 
-/** The (i) of the title: what a return is, which the person can do without while filling it in. */
 export const RETURN_HELP =
   "A devolução é um registro à parte: a venda não muda. O estoque volta pelo custo de cada item.";
 

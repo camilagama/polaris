@@ -17,7 +17,6 @@ const category = (status: CategoryReadModel["status"]): CategoryReadModel => ({
 
 const noop = () => undefined;
 
-/** The row of one category, listed under a tab that may not be the one of its own state. */
 function row(
   status: CategoryReadModel["status"],
   tab: CategoryReadModel["status"] = status
@@ -74,5 +73,37 @@ describe("o estado na linha da categoria", () => {
 
   it("olha o estado da categoria, não a aba: ativa listada em Arquivadas segue sem selo", () => {
     expect(badges(row("active", "archived"))).toEqual([]);
+  });
+});
+
+describe("o esqueleto tem a forma da linha que vem", () => {
+  const loadingPills = (tab: CategoryReadModel["status"]) => {
+    const { container } = render(
+      <CategoryList
+        categories={[]}
+        isLoading
+        onArchive={noop}
+        onDelete={noop}
+        onDeleteCancel={noop}
+        onDeleteStart={noop}
+        onRenameStart={noop}
+        onRestore={noop}
+        online
+        pendingAction={null}
+        pendingDeleteId={null}
+        status={tab}
+      />
+    );
+    const row = container.querySelector('[data-slot="category-row-skeleton"]');
+    expect(row).not.toBeNull();
+    return row?.querySelectorAll(".rounded-full").length;
+  };
+
+  it("em Ativas não desenha a pílula do selo", () => {
+    expect(loadingPills("active")).toBe(0);
+  });
+
+  it.each(["archived", "deleted"] as const)("em %s desenha a pílula", (tab) => {
+    expect(loadingPills(tab)).toBe(1);
   });
 });

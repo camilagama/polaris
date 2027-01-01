@@ -254,7 +254,7 @@ export function CategoryList({
       <ListBlock
         className={REGISTRY_LIST_WIDTH}
         count=""
-        skeleton={<CategoryRowSkeleton />}
+        skeleton={<CategoryRowSkeleton stateBadge={status !== "active"} />}
         state="loading"
         title={CATEGORY_LIST_TITLE}
       />

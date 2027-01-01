@@ -65,8 +65,7 @@ const newId = () => crypto.randomUUID();
 
 const RETURN_TITLE = "Registrar devolução";
 
-/* the (i) of the title comes before the form: focus goes to the first control after it, never to the (i) */
-const FIRST_CONTROL =
+const FIRST_CONTROL_BESIDES_HELP =
   ':is(button, input, textarea, [tabindex="0"]):not(:disabled, [tabindex="-1"], [data-slot="help-tip"])';
 
 interface ReturnReviewNoticeProps {
@@ -139,7 +138,9 @@ export function SaleReturnPanel({
   const sectionRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const focusFirstControl = useCallback(
-    () => formRef.current?.querySelector<HTMLElement>(FIRST_CONTROL) ?? true,
+    () =>
+      formRef.current?.querySelector<HTMLElement>(FIRST_CONTROL_BESIDES_HELP) ??
+      true,
     []
   );
   const noticeRef = useRef<HTMLDivElement>(null);
