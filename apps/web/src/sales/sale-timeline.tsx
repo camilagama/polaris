@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import type { SaleTimelineEvent } from "./sale-history-model";
 
@@ -35,8 +36,13 @@ export function SaleTimeline({
                 aria-hidden="true"
                 className={`absolute top-1.5 left-0 size-2 rounded-full ${DOT[event.tone]}`}
               />
-              {/* from its longest word: `anywhere` would count one letter, and the name would split before the time wraps */}
-              <span className="min-w-0 max-w-full grow basis-[min-content] [overflow-wrap:break-word]">
+              {/* `break-word`, not `anywhere`: the time goes under a name that does not fit beside it before any word splits. "Confirmada no Polaris" takes two lines beside the time on a narrow column, so only a word of it that does not fit sends the time down (`w-min`) */}
+              <span
+                className={cn(
+                  "min-w-0 max-w-full grow [overflow-wrap:break-word]",
+                  event.kind === "registered" && "w-min"
+                )}
+              >
                 {event.label}
               </span>
               <span className="sr-only">, </span>

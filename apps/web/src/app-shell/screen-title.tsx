@@ -68,7 +68,7 @@ function useTitleInArrowLine(): HTMLElement | null | undefined {
 /** Set by `TitleLine`: the tab it is drawn in already carries the name of the screen, so the title is not drawn twice. */
 const TabNamesTitleContext = createContext(false);
 
-/** The h1 of a screen: one wrap rule for every title (the class lives in `ui/` so the gallery writes the same one). */
+/** The h1 of a screen: one wrap rule for every title, save the hyphen on a menu button's line (the class lives in `ui/` so the gallery writes the same one). */
 export const SCREEN_TITLE_CLASS = H1_CLASS;
 
 /** The h2 of a screen drawn as a tab: same wrap rule as the title. */
@@ -176,11 +176,11 @@ const REFRESH_LINE =
 /**
  * The line of a menu button at the end of the title's row: 12 px between the title's own controls (its help icon) and the
  * button, or their 44 px touch areas overlap. The button goes under the title, still at the right, when the two do not
- * fit side by side without splitting a word: the title box starts from its longest word, which `min-content` only counts
+ * fit side by side without splitting a word: the title box starts from its longest word (`w-min`), which is only counted
  * whole with `break-word` and no automatic hyphen.
  */
 const ACTION_BESIDE_LINE =
-  "flex flex-wrap items-center gap-3 *:first:max-w-full *:first:grow *:first:basis-[min-content] *:data-title-actions:ml-auto [&_h1]:hyphens-manual [&_h1]:[overflow-wrap:break-word] min-[47.5rem]:min-h-ctl-md";
+  "flex flex-wrap items-center gap-3 *:first:max-w-full *:first:grow *:first:w-min *:data-title-actions:ml-auto [&_h1]:hyphens-manual [&_h1]:[overflow-wrap:break-word] min-[47.5rem]:min-h-ctl-md";
 
 /**
  * The line of a screen's title with its main action: under the title, as wide as the screen, on a phone, and at the

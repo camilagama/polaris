@@ -93,7 +93,7 @@ describe("o motivo do bloqueio sem conexão é um só", () => {
 describe("Ações na linha do título", () => {
   const action = <button type="button">Ações</button>;
 
-  it("com actionBeside o botão fica ao fim da linha do título, sem linha própria", () => {
+  it("com actionBeside o botão fica ao fim da linha do título e só desce quando não cabe", () => {
     const html = renderToStaticMarkup(
       <TitleLine action={action} actionBeside>
         <h1>Detalhe da venda</h1>

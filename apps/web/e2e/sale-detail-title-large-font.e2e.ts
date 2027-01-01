@@ -11,7 +11,8 @@ import { serveHealth, WORKER_MARK } from "./worker-mark";
 
 /**
  * The title line and the timeline of the sale detail on a narrow window with a large browser font: "Ações" goes under
- * the title, and the time of an event under its name, when the two do not fit side by side without splitting a word.
+ * the title when the two do not fit side by side without splitting a word, and the time of an event goes under a name
+ * that does not fit beside it.
  * On the real route with the API answered here.
  */
 test.skip(
@@ -210,18 +211,22 @@ for (const situation of [
     for (const { name, time } of await events(timeline, names)) {
       expect(name.broken).toEqual([]);
       expect(time.lines).toBe(1);
+      // none of these names fits beside its time here: the time is under the name, starting where the name starts
+      expect(time.top).toBeGreaterThanOrEqual(name.bottom);
+      expect(Math.abs(time.left - name.left)).toBeLessThanOrEqual(1);
     }
     expect(await pageWidth(page)).toBe(320);
   });
 }
 
+/** The lines of the title and of "Confirmada no Polaris" where everything fits side by side, as before the wrap rules. */
 const FITS = [
-  { font: 16, width: 320 },
-  { font: 16, width: 360 },
-  { font: 16, width: 1280 },
+  { font: 16, lateLines: 2, titleLines: 2, width: 320 },
+  { font: 16, lateLines: 1, titleLines: 2, width: 360 },
+  { font: 16, lateLines: 2, titleLines: 1, width: 1280 },
 ] as const;
 
-for (const { font, width } of FITS) {
+for (const { font, lateLines, titleLines, width } of FITS) {
   for (const situation of [
     "returned",
     "cancelled",
@@ -231,14 +236,27 @@ for (const { font, width } of FITS) {
       page,
     }) => {
       const timeline = await openDetail(page, { font, situation, width });
-      const { actions, title } = await titleLine(page);
+      const { actions, line, title } = await titleLine(page);
       expect(title.broken).toEqual([]);
+      expect(title.lines).toBe(titleLines);
       expect(actions.y).toBeLessThan(title.bottom);
       expect(actions.x).toBeGreaterThanOrEqual(title.right);
-      for (const { name, time } of await events(timeline, EVENTS[situation])) {
+      expect(
+        Math.abs(actions.x + actions.width - (line.x + line.width))
+      ).toBeLessThanOrEqual(1);
+      const item = await boxOf(timeline.getByRole("listitem").first());
+      const names = EVENTS[situation];
+      const found = await events(timeline, names);
+      for (const [index, { name, time }] of found.entries()) {
         expect(name.broken).toEqual([]);
+        expect(name.lines).toBe(
+          names[index] === "Confirmada no Polaris" ? lateLines : 1
+        );
         expect(time.top).toBeLessThan(name.bottom);
         expect(time.left).toBeGreaterThanOrEqual(name.right);
+        expect(
+          Math.abs(time.right - (item.x + item.width))
+        ).toBeLessThanOrEqual(1);
       }
       expect(await pageWidth(page)).toBe(width);
     });
