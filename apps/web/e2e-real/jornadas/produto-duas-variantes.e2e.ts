@@ -7,7 +7,7 @@ import { confirmSale, fillSale, termValue } from "../pages/venda";
 const ZONE = "America/Sao_Paulo";
 const PRODUCT = "Camiseta de duas variantes";
 const PRICE = "40,00";
-const TWO_VARIANTS = /^2 de \d+ variantes/;
+const TWO_VARIANTS = /^2 variantes\./;
 const STOCK_HISTORY_REFUSED =
   "Este produto já teve estoque, por isso não aceita variantes. Cadastre outro sem preencher “Quantos você tem agora” e crie as variantes nele. Depois zere o estoque deste e arquive.";
 const UNIT_COST_12_50 = /^12\.5(0+)?$/;
