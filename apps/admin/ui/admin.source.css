@@ -181,10 +181,10 @@
     @apply bg-secondary text-secondary-foreground hover:bg-accent aria-expanded:bg-accent;
   }
 
-  /* the secondary button is almost the grey of the block it sits in, so it takes the outline button's border and fill */
+  /* the secondary button is almost the grey of the block it sits in, so it takes the outline button's border and fill; in the dark --border all but vanishes on that grey, so the border there is the field's */
   .area .area button.secondary {
-    /* dash: apps/web/src/ui/button.tsx */
-    @apply border-border bg-card text-foreground shadow-xs hover:bg-accent aria-expanded:bg-accent dark:bg-secondary/60 dark:hover:bg-accent;
+    /* dash: apps/web/src/ui/button.tsx apps/web/src/ui/tabs-pill.ts */
+    @apply border-border bg-card text-foreground shadow-xs hover:bg-accent aria-expanded:bg-accent dark:border-input dark:bg-secondary/60 dark:hover:bg-accent;
   }
 
   button.ghost {
@@ -784,11 +784,17 @@
     }
   }
 
+  /* a floor for the link of each failure, so "Ver falha de envio" takes two lines at most: with none, the table gives its column the width of one word */
+  .grid.incident-list a {
+    display: inline-block;
+    min-width: 7.5ch;
+  }
+
   /*
-   * The list of falhas de envio stacks before the other tables, the same way: with its longest words and counts its
-   * eight columns need almost 55 rem. Up to 51 rem it stacks; from there to 55 rem the cells give up side padding and
-   * the table stays. The stacking starts past 40 rem so that it does not tie with the narrower columns of the one above
-   * on a very small card.
+   * The list of falhas de envio stacks before the other tables, the same way: with its longest words and counts and the
+   * floor of its link its eight columns need almost 57 rem. Up to 51 rem it stacks; past that the table stays and the
+   * cells give up side padding, down to 6 px up to 53 rem and to 8 px up to 57 rem. The stacking starts past 40 rem so
+   * that it does not tie with the narrower columns of the one above on a very small card.
    */
   @container (width > 40rem) and (max-width: 51rem) {
     .grid.incident-list thead {
@@ -833,6 +839,21 @@
   }
 
   @container (width > 51rem) and (width < 55rem) {
+    .grid.incident-list th,
+    .grid.incident-list td {
+      padding-inline: 0.5rem;
+    }
+  }
+
+  /* after the rule above, which it ties with and has to beat */
+  @container (width > 51rem) and (width < 53rem) {
+    .grid.incident-list th,
+    .grid.incident-list td {
+      padding-inline: 0.375rem;
+    }
+  }
+
+  @container (width >= 55rem) and (width < 57rem) {
     .grid.incident-list th,
     .grid.incident-list td {
       padding-inline: 0.5rem;

@@ -1027,6 +1027,12 @@ function ProductsScreen({
       closeImport();
     }
   }, [closeImport, importLoading, tabActive]);
+  /** The person went to do something else: an import still downloading would arrive over it; one on screen stays. */
+  const giveUpImportDownload = useCallback(() => {
+    if (importLoading) {
+      closeImport();
+    }
+  }, [closeImport, importLoading]);
   const [importOpenIn, setImportOpenIn] = useState<ImportMode>("products");
   const handleImport = useCallback(
     (mode: ImportMode) => {
@@ -1085,10 +1091,7 @@ function ProductsScreen({
       tab: ProductTab,
       fromSearch?: ProductDraft
     ) => {
-      // an import still downloading would arrive over this window; one already on screen stays
-      if (importLoading) {
-        closeImport();
-      }
+      giveUpImportDownload();
       // what an earlier send said left the screen with the dialog it was said in
       unansweredRef.current = unansweredRef.current.map((mark) => ({
         ...mark,
@@ -1140,9 +1143,8 @@ function ProductsScreen({
     },
     [
       clearMessages,
-      closeImport,
       editBaseRef,
-      importLoading,
+      giveUpImportDownload,
       keptEdit,
       keptNew,
       listFocus.title,
@@ -1321,6 +1323,9 @@ function ProductsScreen({
 
   const handleStatus = useCallback(
     (value: ProductListStatus) => {
+      if (value === "archived") {
+        giveUpImportDownload();
+      }
       setStatus(value);
       clearMessages();
       // the variants typed for a product of the other list go with it
@@ -1338,7 +1343,7 @@ function ProductsScreen({
           : null
       );
     },
-    [clearMessages, status]
+    [clearMessages, giveUpImportDownload, status]
   );
 
   /**
@@ -1348,10 +1353,11 @@ function ProductsScreen({
   const handleViewArchived = useCallback(() => {
     // the dialog closing over this leaves the focus where it is sent here, not on the title
     originRef.current = () => null;
+    giveUpImportDownload();
     setStatus("archived");
     clearMessages();
     setTabFocus((count) => count + 1);
-  }, [clearMessages]);
+  }, [clearMessages, giveUpImportDownload]);
 
   /** What was typed in the new product's form, when it is on screen, goes to its slot with the names of its sends. */
   const keepTypedNew = useCallback(() => {

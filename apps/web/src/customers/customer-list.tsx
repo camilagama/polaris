@@ -38,13 +38,16 @@ import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 interface RowActions {
   onAnonymize: (customer: CustomerReadModel) => void;
   onArchive: (customer: CustomerReadModel) => void;
+  /** The confirmation of "Anonimizar" opened in a row. */
+  onAskAnonymize?: (() => void) | undefined;
   onEdit: (customer: CustomerReadModel) => void;
   onRestore: (customer: CustomerReadModel) => void;
   /** Opens the sales of the customer; absent for who cannot read sales. */
   onViewPurchases?: ((customer: CustomerReadModel) => void) | undefined;
 }
 
-interface CustomerMenuProps extends Omit<RowActions, "onAnonymize" | "onEdit"> {
+interface CustomerMenuProps
+  extends Omit<RowActions, "onAnonymize" | "onAskAnonymize" | "onEdit"> {
   customer: CustomerReadModel;
   /** Archive, restore and anonymize wait for the server: not confirmed yet, or no connection. */
   lifecycleLocked: boolean;
@@ -447,6 +450,7 @@ function CustomerRow({
   isPending,
   onAnonymize,
   onArchive,
+  onAskAnonymize,
   onEdit,
   onRestore,
   onViewPurchases,
@@ -467,7 +471,10 @@ function CustomerRow({
 
   const reasonId = `customer-locked-${customer.id}`;
   const pendingLabelId = `customer-pending-${customer.id}`;
-  const handleAsk = useCallback(() => setConfirming(true), []);
+  const handleAsk = useCallback(() => {
+    setConfirming(true);
+    onAskAnonymize?.();
+  }, [onAskAnonymize]);
   const handleCancel = useCallback(() => setConfirming(false), []);
   const handleConfirm = useCallback(() => {
     setConfirming(false);
