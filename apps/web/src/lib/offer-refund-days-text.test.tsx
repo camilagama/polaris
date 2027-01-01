@@ -32,6 +32,7 @@ const PLAN: BillingPlanView = {
 };
 
 const noop = () => undefined;
+const GIVE_UP = /desistir/;
 
 function renderOffer(plan: BillingPlanView = PLAN) {
   return render(
@@ -61,7 +62,7 @@ describe("a frase do prazo de desistência na oferta do Pro", () => {
   it("no cartão com teste grátis a regra aparece uma vez na tela, no rodapé, e a caixa fica com a cobrança", () => {
     renderOffer();
     render(<SubscriptionFooter plan={PLAN} />);
-    const said = screen.getAllByText(/desistir/);
+    const said = screen.getAllByText(GIVE_UP);
     expect(said.map((element) => element.textContent)).toEqual([
       "Você pode desistir em até 7 dias depois da primeira cobrança e receber o valor de volta.",
     ]);

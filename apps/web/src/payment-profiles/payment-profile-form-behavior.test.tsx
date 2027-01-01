@@ -102,8 +102,8 @@ function fieldNamed(scope: HTMLElement, label: string) {
   }) as HTMLInputElement;
 }
 
-function feeModeDescription(scope: HTMLElement, fee: string) {
-  const mode = within(feeGroup(scope, fee)).getByRole("combobox", {
+function feeModeDescription(scope: HTMLElement, title: string) {
+  const mode = within(feeGroup(scope, title)).getByRole("combobox", {
     name: "Tipo de taxa",
   });
   return (mode.getAttribute("aria-describedby") ?? "")
