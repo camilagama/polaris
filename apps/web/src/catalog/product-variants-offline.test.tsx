@@ -56,6 +56,8 @@ import { ProductDialog, type ProductTab } from "./product-dialog";
 import { productDraftOf } from "./product-form";
 
 const OFFLINE_LINE = "Não dá para salvar agora.";
+const NO_CHANGE_AFTER_SAVE =
+  "Depois de salvar, não dá para incluir, trocar nem remover combinações. SKU e preço podem mudar.";
 const INCOMPLETE = "Escolha um valor em cada combinação.";
 const PRICE_TYPED =
   "Salve o preço digitado antes de salvar as variantes: a configuração substitui a variante padrão.";
@@ -188,10 +190,10 @@ const reasonOf = (name: string) =>
     .join(" ");
 
 /** Off and still reachable, reading the line over the footer. */
-function expectOffline(name: string) {
+function expectOffline(name: string, heard = OFFLINE_LINE) {
   expect(button(name).getAttribute("aria-disabled")).toBe("true");
   expect(button(name).disabled).toBe(false);
-  expect(reasonOf(name)).toBe(OFFLINE_LINE);
+  expect(reasonOf(name)).toBe(heard);
   expect(screen.getByText(OFFLINE_LINE)).toBeTruthy();
 }
 
@@ -280,7 +282,10 @@ describe("Variantes sem conexão", () => {
     await tapAndPressEnter(user, "Salvar variantes");
 
     expect(api.configureVariants).not.toHaveBeenCalled();
-    expectOffline("Salvar variantes");
+    expectOffline(
+      "Salvar variantes",
+      `${OFFLINE_LINE} ${NO_CHANGE_AFTER_SAVE}`
+    );
 
     setOnline(true);
     await user.click(button("Salvar variantes"));
@@ -299,15 +304,22 @@ describe("Variantes sem conexão", () => {
     await user.click(screen.getByRole("checkbox", { name: "Cor" }));
     await user.type(field(VALUES_FIELD), "Azul");
     await user.click(button("Adicionar combinação"));
-    expect(reasonOf("Salvar variantes")).toBe(PRICE_TYPED);
+    expect(reasonOf("Salvar variantes")).toBe(
+      `${PRICE_TYPED} ${NO_CHANGE_AFTER_SAVE}`
+    );
 
     setOnline(false);
-    expectOffline("Salvar variantes");
+    expectOffline(
+      "Salvar variantes",
+      `${OFFLINE_LINE} ${NO_CHANGE_AFTER_SAVE}`
+    );
     expect(screen.queryByText(PRICE_TYPED)).toBeNull();
     expect(screen.queryByText(INCOMPLETE)).toBeNull();
 
     setOnline(true);
-    expect(reasonOf("Salvar variantes")).toBe(PRICE_TYPED);
+    expect(reasonOf("Salvar variantes")).toBe(
+      `${PRICE_TYPED} ${NO_CHANGE_AFTER_SAVE}`
+    );
   });
 
   it("Limpar SKU não envia, e limpa quando a conexão volta", async () => {

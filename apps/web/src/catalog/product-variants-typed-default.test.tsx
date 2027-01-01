@@ -115,6 +115,8 @@ const INCOMPLETE = "Escolha um valor em cada combinação.";
 const SAVED_SKU = /Limpe o SKU da variante padrão antes de configurar/;
 const TYPED_SENTENCE = /digitado antes de salvar as variantes/;
 
+const NO_CHANGE_AFTER_SAVE =
+  "Depois de salvar, não dá para incluir, trocar nem remover combinações. SKU e preço podem mudar.";
 const PRICE_FIELD = /^Preço de tabela ·/;
 const SKU_FIELD = /^SKU ·/;
 const VALUES_FIELD = /Valores de Cor/;
@@ -138,7 +140,7 @@ const buttonReason = () =>
 function expectOff(sentence: string) {
   expect(saveVariants().getAttribute("aria-disabled")).toBe("true");
   expect((saveVariants() as HTMLButtonElement).disabled).toBe(false);
-  expect(buttonReason()).toBe(sentence);
+  expect(buttonReason()).toBe(`${sentence} ${NO_CHANGE_AFTER_SAVE}`);
   expect(screen.getAllByText(sentence)).toHaveLength(1);
 }
 
