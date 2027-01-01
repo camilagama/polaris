@@ -155,7 +155,7 @@ test.describe("Ritmo de vendas (revisão de UI v7, § 3 item 10)", () => {
     // what the map is for, how to read a square and the ranges of the four levels are in the (i), not under the map
     await expect(
       page.getByText(
-        "Em que dias da semana você vende mais. Cada quadrado é um dia das últimas 26 semanas: quanto mais escuro, mais venda. Vazio: sem venda · até R$ 80,00 · até R$ 320,10 · até R$ 420,50 · acima"
+        "Um quadrado por dia nas últimas 26 semanas; mais escuro, mais venda. Vazio: sem venda · até R$ 80,00 · até R$ 320,10 · até R$ 420,50 · acima"
       )
     ).toBeVisible();
     await page.keyboard.press("Escape");
