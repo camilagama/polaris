@@ -69,6 +69,7 @@ const SPECS: Readonly<Record<string, SpecRule>> = {
     coarse: 9,
     why: 'the window of 1280 px is not a phone, the SKU box and the one-line "Custo desconhecido" are measured at 360 to 1280 px with the mouse of the desktop, and the alignment and the three columns of a row (the three blocks side by side, in the same band), the value of the line of 48 rem, the line on both sides and the stacking of a row narrower than that are measured with the mouse of the desktop',
   },
+  "expense-rule-created-notice.e2e.ts": { bare: 0, coarse: 0, why: "" },
   "expenses.e2e.ts": {
     bare: 0,
     coarse: 0,
