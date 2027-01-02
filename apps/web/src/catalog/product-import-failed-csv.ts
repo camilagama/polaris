@@ -28,8 +28,8 @@ import {
  * Sending this file again brings that apostrophe into the name; the preview shows it as it is.
  */
 
-const ROW_HEADER = "Linha";
-const REASON_HEADER = "Motivo";
+/** The two columns this file adds to the ones of the import. */
+export const FAILED_CSV_EXTRA_HEADERS = ["Linha", "Motivo"] as const;
 
 /** What a refusal of the server says, by field: the messages of the form (AC-1). */
 const FIELD_MESSAGES: Record<ImportColumn, string> = {
@@ -149,8 +149,7 @@ export function failedImportCsv(rows: readonly FailedRow[]): string {
   return importCsv.file(
     [
       ...IMPORT_COLUMNS.map((column) => IMPORT_COLUMN_LABELS[column]),
-      ROW_HEADER,
-      REASON_HEADER,
+      ...FAILED_CSV_EXTRA_HEADERS,
     ],
     rows.map((row) =>
       importCsv.row([
