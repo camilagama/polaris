@@ -52,6 +52,11 @@ const SPECS: Readonly<Record<string, SpecRule>> = {
     why: "one card read at the default font, not the sweep with the browser font at 24, 20 and 16 px",
   },
   "despesas-reflow.e2e.ts": { bare: 0, coarse: 0, why: "" },
+  "details-chevron.e2e.ts": {
+    bare: 0,
+    coarse: 1,
+    why: "the window of 1280 px is not a phone",
+  },
   "email-preference-reflow.e2e.ts": { bare: 0, coarse: 0, why: "" },
   "estoque-esqueleto-altura.e2e.ts": {
     bare: 0,

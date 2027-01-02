@@ -25,7 +25,7 @@ const ITEM_PRICES =
 const ITEM_AMOUNTS = /114,95|139,90|229,90/;
 const ITEM_LINE = /<p class="[^"]*justify-between[^"]*font-mono[^"]*">.*?<\/p>/;
 const DISCLOSURE =
-  /<button[^>]*aria-expanded="false"[^>]*>Mais detalhes<\/button>/;
+  /<button[^>]*aria-expanded="false"[^>]*>Mais detalhes<svg[^>]*aria-hidden="true"[^>]*>.*?<\/svg><\/button>/;
 const HIDDEN_PANEL = /<div[^>]*\bhidden=""[^>]*data-slot="collapsible-content"/;
 const ID_LABEL =
   /<span class="[^"]*text-support[^"]*">Identificador da venda<\/span>/;

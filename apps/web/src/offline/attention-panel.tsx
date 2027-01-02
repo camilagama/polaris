@@ -1,4 +1,5 @@
 import CheckIcon from "lucide-react/dist/esm/icons/check";
+import ChevronDownIcon from "lucide-react/dist/esm/icons/chevron-down";
 import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import PackagePlusIcon from "lucide-react/dist/esm/icons/package-plus";
 import RefreshCwIcon from "lucide-react/dist/esm/icons/refresh-cw";
@@ -474,6 +475,7 @@ function ItemCard({
         ) : null}
         <Collapsible className="-ml-1.25">
           <CollapsibleTrigger
+            className="group/details"
             render={
               <Button
                 aria-label={`Detalhes de ${
@@ -486,6 +488,11 @@ function ItemCard({
             }
           >
             Detalhes
+            <ChevronDownIcon
+              aria-hidden="true"
+              className="motion-full:transition-transform group-data-[panel-open]/details:rotate-180"
+              data-icon="inline-end"
+            />
           </CollapsibleTrigger>
           <CollapsiblePanel
             className="pt-1 pl-1.25 font-mono text-muted-foreground text-xs [overflow-wrap:anywhere]"
