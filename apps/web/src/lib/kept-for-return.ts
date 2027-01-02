@@ -13,8 +13,8 @@ let leaving = false;
 
 /**
  * The app is about to open another screen with no load of the page: the screen that leaves the tree now keeps its
- * draft. The mark is used once, by that screen as it leaves (later, when the new screen's chunk loads first), or by
- * the next screen that looks for what was kept.
+ * draft. The mark is used once, by that screen as it leaves (at once, without waiting for the new screen's chunk: the
+ * shell has one error boundary per screen), or dropped by the next screen that looks for what was kept.
  */
 export function leaveForReturn(): void {
   leaving = true;

@@ -1,6 +1,7 @@
 import type { InventoryBalanceEntryReadModel } from "@polaris/contracts";
 import { MAX_INVENTORY_QUANTITY } from "@polaris/domain/inventory/inventory";
 import { describe, expect, it } from "vitest";
+import { fileProblemText } from "../product-import-rows";
 import {
   PRODUCT_ARCHIVED,
   PRODUCT_HAS_VARIANTS,
@@ -285,17 +286,25 @@ describe("the file", () => {
   });
 
   it.each([
-    ["Nome;Custo de cada unidade\nA;1\n", "missing_quantity_column"],
-    ["Nome;Quantidade\nA;1\n", "missing_unit_cost_column"],
-    ["Quantidade;Custo\n1;1\n", "missing_name_column"],
-    ["Nome;Nome;Quantidade;Custo\nA;A;1;1\n", "repeated_column"],
-    ["", "empty"],
-  ] as const)("says what is missing in %j", (text, problem) => {
+    [
+      "Nome;Custo de cada unidade\nA;1\n",
+      { problem: "missing_quantity_column" },
+    ],
+    ["Nome;Quantidade\nA;1\n", { problem: "missing_unit_cost_column" }],
+    ["Quantidade;Custo\n1;1\n", { problem: "missing_name_column" }],
+    [
+      "Nome;Nome;Quantidade;Custo\nA;A;1;1\n",
+      { problem: "repeated_column", repeatedHeaders: ["Nome", "Nome"] },
+    ],
+    ["", { problem: "empty" }],
+  ] as const)("says what is missing in %j", (text, refusal) => {
     expect(previewReceipts(file(text), balances, TODAY)).toEqual({
       kind: "problem",
-      problem,
+      ...refusal,
     });
-    expect(RECEIPT_FILE_PROBLEM_MESSAGES[problem]).not.toBe("");
+    expect(fileProblemText(RECEIPT_FILE_PROBLEM_MESSAGES, refusal)).not.toBe(
+      ""
+    );
   });
 
   it("reads a file with only the header as no rows", () => {
