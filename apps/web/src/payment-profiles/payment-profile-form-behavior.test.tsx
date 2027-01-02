@@ -102,6 +102,16 @@ function fieldNamed(scope: HTMLElement, label: string) {
   }) as HTMLInputElement;
 }
 
+function feeModeDescription(scope: HTMLElement, title: string) {
+  const mode = within(feeGroup(scope, title)).getByRole("combobox", {
+    name: "Tipo de taxa",
+  });
+  return (mode.getAttribute("aria-describedby") ?? "")
+    .split(" ")
+    .map((id) => document.getElementById(id)?.textContent ?? "")
+    .join(" ");
+}
+
 function pressEscape() {
   fireEvent.keyDown(document.activeElement ?? document.body, {
     code: "Escape",
@@ -274,9 +284,13 @@ describe("PF-3: o que cada campo manda", () => {
 });
 
 describe("PF-4: campos da taxa", () => {
-  it("Desconhecida (padrão): só a dica, sem campo de valor, nas duas taxas", () => {
+  it("Desconhecida (padrão) nas duas taxas: uma dica só, sob processamento, sem campo de valor", () => {
     const { dialog } = drawForm();
-    expect(within(dialog).getAllByText(UNKNOWN_HINT)).toHaveLength(2);
+    expect(within(dialog).getAllByText(UNKNOWN_HINT)).toHaveLength(1);
+    expect(feeModeDescription(dialog, PROCESSING)).toContain(UNKNOWN_HINT);
+    expect(feeModeDescription(dialog, ANTICIPATION)).not.toContain(
+      UNKNOWN_HINT
+    );
     expect(within(dialog).queryByText(FIXED_LABEL)).toBeNull();
     expect(within(dialog).queryByText(PERCENTAGE_LABEL)).toBeNull();
   });
@@ -293,6 +307,23 @@ describe("PF-4: campos da taxa", () => {
     expect(within(dialog).queryByText(UNKNOWN_HINT)).toBeNull();
     expect(within(dialog).queryByText(FIXED_LABEL)).toBeNull();
     expect(within(dialog).queryByText(PERCENTAGE_LABEL)).toBeNull();
+  });
+
+  it("só a antecipação em Desconhecida: a dica fica sob ela", () => {
+    const { dialog } = drawForm({
+      rules: [rule({ processingFee: fee({ mode: "none" }) })],
+    });
+    expect(within(dialog).getAllByText(UNKNOWN_HINT)).toHaveLength(1);
+    expect(feeModeDescription(dialog, ANTICIPATION)).toContain(UNKNOWN_HINT);
+  });
+
+  it("duas regras: uma dica em cada", () => {
+    const { dialog } = drawForm({ rules: [rule(), rule()] });
+    for (const name of ["Regra 1", "Regra 2"]) {
+      const group = within(dialog).getByRole("group", { name });
+      expect(within(group).getAllByText(UNKNOWN_HINT)).toHaveLength(1);
+      expect(feeModeDescription(group, PROCESSING)).toContain(UNKNOWN_HINT);
+    }
   });
 
   it("Valor fixo: só o valor fixo, com R$ e exemplo", () => {
