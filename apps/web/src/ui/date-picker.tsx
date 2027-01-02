@@ -138,7 +138,7 @@ export function DatePicker({
               aria-label={`${label}, ${text}`}
               className={cn(
                 "w-full justify-start font-normal sm:w-fit",
-                size === "field" && "border-input"
+                size === "field" && "border-input touch:text-base"
               )}
               disabled={disabled}
               id={id}

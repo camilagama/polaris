@@ -1020,6 +1020,13 @@ export const SPEC_SCREENS = {
   "apps/web/e2e/data-export-screen.e2e.ts": ["settings"],
   "apps/web/e2e/despesas-largura.e2e.ts": ["expenses"],
   "apps/web/e2e/despesas-primeira-tela.e2e.ts": ["home", "expenses"],
+  "apps/web/e2e/date-field-letter.e2e.ts": [
+    "home",
+    "inventory",
+    "dashboard",
+    "expenses",
+    "sale",
+  ],
   "apps/web/e2e/despesas-reflow.e2e.ts": ["inventory", "expenses"],
   "apps/web/e2e/email-preference-reflow.e2e.ts": ["inventory", "settings"],
   "apps/web/e2e/email-preference.e2e.ts": ["settings"],

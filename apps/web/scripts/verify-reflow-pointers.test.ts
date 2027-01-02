@@ -51,6 +51,12 @@ const SPECS: Readonly<Record<string, SpecRule>> = {
     from: 'test.describe("o passo a passo do Resultado a 320 px com a letra do navegador em 24, 20 e 16 px"',
     why: "one card read at the default font, not the sweep with the browser font at 24, 20 and 16 px",
   },
+  "date-field-letter.e2e.ts": {
+    bare: 0,
+    coarse: 0,
+    from: 'test.describe("a 320 px com letra de 20 px"',
+    why: "",
+  },
   "despesas-reflow.e2e.ts": { bare: 0, coarse: 0, why: "" },
   "email-preference-reflow.e2e.ts": { bare: 0, coarse: 0, why: "" },
   "estoque-esqueleto-altura.e2e.ts": {
