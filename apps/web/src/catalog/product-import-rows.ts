@@ -153,6 +153,16 @@ export type ImportFileProblem =
   | "too_many_rows"
   | "unclosed_quote";
 
+/** The two headers of one column, as the file writes them and in its order. */
+type RepeatedHeaders = readonly [first: string, second: string];
+
+export type FileProblem<Problem extends string> =
+  | { problem: "repeated_column"; repeatedHeaders: RepeatedHeaders }
+  | {
+      problem: Exclude<Problem, "repeated_column">;
+      rowNumber?: number;
+    };
+
 /** A header of the file read as a column by another name ("Qtd" as Quantidade), for the preview to say so. */
 export interface ImportAliasedHeader {
   column: ImportColumn;
@@ -171,19 +181,61 @@ export type ImportPreview =
       ready: ImportReadyRow[];
       refused: ImportRefusedRow[];
     }
-  | { kind: "problem"; problem: ImportFileProblem; rowNumber?: number };
+  | ({ kind: "problem" } & FileProblem<ImportFileProblem>);
 
-/** What the preview says of a problem of the whole file. */
-export const IMPORT_FILE_PROBLEM_MESSAGES: Record<ImportFileProblem, string> = {
+/** The sentences of a problem of the whole file when nothing of the file goes into them. */
+export const IMPORT_FILE_PROBLEM_MESSAGES: Record<
+  Exclude<ImportFileProblem, "repeated_column">,
+  string
+> = {
   empty: "O arquivo está vazio.",
   missing_name_column: 'O arquivo precisa de uma coluna "Nome".',
-  repeated_column: "Uma coluna aparece duas vezes no arquivo.",
   too_large: `O arquivo passa de ${IMPORT_MAX_MEGABYTES} MB. Divida em arquivos menores.`,
   too_many_columns: `Uma linha tem mais de ${IMPORT_MAX_COLUMNS} colunas. Confira se o arquivo foi salvo como CSV.`,
   too_many_rows: `O arquivo passa de ${IMPORT_MAX_ROWS} linhas. Divida em arquivos menores.`,
   unclosed_quote:
     "Uma aspa abre e não fecha no arquivo. Confira se ele foi salvo como CSV.",
 };
+
+/** The longest header (or category) the screen writes whole: a cell of the file can be as long as the file. */
+const HEADER_SHOWN = 60;
+
+export function shortHeader(header: string): string {
+  return header.length > HEADER_SHOWN
+    ? `${header.slice(0, HEADER_SHOWN)}…`
+    : header;
+}
+
+export function repeatedColumn(first: string, second: string) {
+  return {
+    problem: "repeated_column",
+    repeatedHeaders: [first.trim(), second.trim()],
+  } as const;
+}
+
+function repeatedColumnText([first, second]: RepeatedHeaders): string {
+  return headerKey(first) === headerKey(second)
+    ? `A coluna “${shortHeader(first)}” aparece duas vezes no arquivo. Deixe só uma delas.`
+    : `As colunas “${shortHeader(first)}” e “${shortHeader(second)}” são o mesmo dado. Deixe só uma delas.`;
+}
+
+/** What the person reads when the whole file is refused, in the three imports; `messages` are each import's own. */
+export function fileProblemText<Problem extends string>(
+  messages: Record<Exclude<Problem, "repeated_column">, string>,
+  found: FileProblem<Problem>
+): string {
+  if ("repeatedHeaders" in found) {
+    return repeatedColumnText(found.repeatedHeaders);
+  }
+  const { problem, rowNumber } = found;
+  if (rowNumber !== undefined && problem === "unclosed_quote") {
+    return `Uma aspa abre na linha ${rowNumber} e não fecha. Confira se o arquivo foi salvo como CSV.`;
+  }
+  if (rowNumber !== undefined && problem === "too_many_columns") {
+    return `A linha ${rowNumber} tem mais de ${IMPORT_MAX_COLUMNS} colunas. Confira se o arquivo foi salvo como CSV.`;
+  }
+  return messages[problem];
+}
 
 export const NAME_TOO_LONG = `O nome pode ter até ${formatQuantity(MAX_PRODUCT_NAME_LENGTH)} caracteres.`;
 export const DESCRIPTION_TOO_LONG = `A descrição pode ter até ${formatQuantity(MAX_PRODUCT_DESCRIPTION_LENGTH)} caracteres.`;
@@ -237,7 +289,7 @@ interface Columns {
 
 function mapHeader(
   header: readonly string[]
-): Columns | { problem: ImportFileProblem } {
+): Columns | FileProblem<ImportFileProblem> {
   const positions = new Map<ImportColumn, number>();
   const ignoredHeaders: string[] = [];
   const aliasedHeaders: ImportAliasedHeader[] = [];
@@ -250,8 +302,9 @@ function mapHeader(
       }
       continue;
     }
-    if (positions.has(column)) {
-      return { problem: "repeated_column" };
+    const first = positions.get(column);
+    if (first !== undefined) {
+      return repeatedColumn(header[first] ?? "", text);
     }
     positions.set(column, index);
     if (key !== headerKey(IMPORT_COLUMN_LABELS[column])) {
@@ -438,15 +491,12 @@ export function previewImport(
   }
   const parsed = parseCsv(decoded.text);
   if (parsed.kind !== "ok") {
-    return {
-      kind: "problem",
-      problem: parsed.kind,
-      ...("rowNumber" in parsed ? { rowNumber: parsed.rowNumber } : {}),
-    };
+    const { kind: problem, ...where } = parsed;
+    return { kind: "problem", problem, ...where };
   }
   const columns = mapHeader(parsed.header);
   if ("problem" in columns) {
-    return { kind: "problem", problem: columns.problem };
+    return { kind: "problem", ...columns };
   }
   const byName = categoriesByName(categories);
   const ready: ImportReadyRow[] = [];

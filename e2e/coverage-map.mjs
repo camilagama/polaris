@@ -1032,6 +1032,7 @@ export const SPEC_SCREENS = {
   "apps/web/e2e/foco-titulo-da-aba.e2e.ts": ["products", "settings"],
   "apps/web/e2e/formas-de-receber-sem-conexao.e2e.ts": ["settings"],
   "apps/web/e2e/goals.e2e.ts": ["inventory", "dashboard"],
+  "apps/web/e2e/grace-notice-same-screen.e2e.ts": ["settings"],
   "apps/web/e2e/historico-mais-itens.e2e.ts": ["sale-history", "inventory"],
   "apps/web/e2e/historico-reflow.e2e.ts": ["sale-history", "inventory"],
   "apps/web/e2e/historico-voltar-do-navegador.e2e.ts": [

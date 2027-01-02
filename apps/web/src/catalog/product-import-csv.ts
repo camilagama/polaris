@@ -77,9 +77,9 @@ export type ParsedCsv =
       separator: CsvSeparator | null;
     }
   | { kind: "empty" }
-  | { kind: "too_many_columns"; rowNumber: number }
+  | { kind: "too_many_columns"; rowNumber?: number }
   | { kind: "too_many_rows" }
-  | { kind: "unclosed_quote"; rowNumber: number };
+  | { kind: "unclosed_quote"; rowNumber?: number };
 
 const QUOTE = '"';
 
@@ -127,14 +127,30 @@ class CsvReader {
   quotedCell: boolean;
   readonly records: CsvRecord[] = [];
   rowNumber = 1;
+  private spansLines: boolean;
 
   constructor() {
     this.inQuotes = false;
     this.quotedCell = false;
+    this.spansLines = false;
   }
 
   append(char: string): void {
     this.cell += char;
+  }
+
+  closeQuote(): void {
+    this.inQuotes = false;
+    this.spansLines ||= LINE_BREAK.test(this.cell);
+  }
+
+  /**
+   * The error at the row being read. Its number is left out after a quoted cell with a line break: a stray quote that
+   * closes lines below swallows the rows between, the count falls behind the spreadsheet's, and the two cases read
+   * the same.
+   */
+  errorAtRow(kind: "too_many_columns" | "unclosed_quote") {
+    return this.spansLines ? { kind } : { kind, rowNumber: this.rowNumber };
   }
 
   endCell(): Step {
@@ -142,7 +158,7 @@ class CsvReader {
     this.cell = "";
     this.quotedCell = false;
     return this.cells.length > IMPORT_MAX_COLUMNS
-      ? { kind: "too_many_columns", rowNumber: this.rowNumber }
+      ? this.errorAtRow("too_many_columns")
       : CONTINUE;
   }
 
@@ -190,7 +206,7 @@ function readAt(
       return { step: CONTINUE, taken: 2 };
     }
     if (char === QUOTE) {
-      reader.inQuotes = false;
+      reader.closeQuote();
     } else {
       reader.append(char);
     }
@@ -230,7 +246,7 @@ export function parseCsv(text: string): ParsedCsv {
     index += taken;
   }
   if (reader.inQuotes) {
-    return { kind: "unclosed_quote", rowNumber: reader.rowNumber };
+    return reader.errorAtRow("unclosed_quote");
   }
   if (reader.pending) {
     const step = reader.endRecord();

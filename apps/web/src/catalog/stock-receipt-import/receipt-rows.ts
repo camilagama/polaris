@@ -10,11 +10,13 @@ import {
   AMBIGUOUS_VALUE,
   columnOfHeader,
   extraCellsMessage,
+  type FileProblem,
   hasExtraCells,
   IMPORT_FILE_PROBLEM_MESSAGES,
   type ImportColumn,
   type ImportFileProblem,
   importNameKey,
+  repeatedColumn,
   spreadsheetDecimal,
 } from "../product-import-rows";
 import { PRODUCT_NAME_REQUIRED } from "../product-opening-model";
@@ -32,13 +34,15 @@ export type ReceiptFileProblem =
   | "missing_quantity_column"
   | "missing_unit_cost_column";
 
-export const RECEIPT_FILE_PROBLEM_MESSAGES: Record<ReceiptFileProblem, string> =
-  {
-    ...IMPORT_FILE_PROBLEM_MESSAGES,
-    missing_quantity_column: 'O arquivo precisa de uma coluna "Quantidade".',
-    missing_unit_cost_column:
-      'O arquivo precisa de uma coluna "Custo de cada unidade".',
-  };
+export const RECEIPT_FILE_PROBLEM_MESSAGES: Record<
+  Exclude<ReceiptFileProblem, "repeated_column">,
+  string
+> = {
+  ...IMPORT_FILE_PROBLEM_MESSAGES,
+  missing_quantity_column: 'O arquivo precisa de uma coluna "Quantidade".',
+  missing_unit_cost_column:
+    'O arquivo precisa de uma coluna "Custo de cada unidade".',
+};
 
 // "já com o estoque": a product registered with its stock must not have this row sent again, which would add the
 // same units twice.
@@ -97,7 +101,7 @@ export type ReceiptPreview =
       ready: ReceiptReadyRow[];
       refused: ReceiptRefusedRow[];
     }
-  | { kind: "problem"; problem: ReceiptFileProblem; rowNumber?: number };
+  | ({ kind: "problem" } & FileProblem<ReceiptFileProblem>);
 
 type ReceiptBalance = Pick<
   InventoryBalanceEntryReadModel,
@@ -123,7 +127,10 @@ const RECEIPT_COLUMNS: readonly ReceiptColumn[] = [
   "unitCost",
 ];
 
-const MISSING_COLUMN_PROBLEM: Record<ReceiptColumn, ReceiptFileProblem> = {
+const MISSING_COLUMN_PROBLEM: Record<
+  ReceiptColumn,
+  Exclude<ReceiptFileProblem, "repeated_column">
+> = {
   name: "missing_name_column",
   quantity: "missing_quantity_column",
   unitCost: "missing_unit_cost_column",
@@ -137,13 +144,14 @@ function isReceiptColumn(
 
 function mapHeader(
   header: readonly string[]
-): Columns | { problem: ReceiptFileProblem } {
+): Columns | FileProblem<ReceiptFileProblem> {
   const positions = new Map<ImportColumn, number>();
   const ignoredHeaders: string[] = [];
   for (const [index, text] of header.entries()) {
     const column = columnOfHeader(text);
-    if (column !== undefined && positions.has(column)) {
-      return { problem: "repeated_column" };
+    const first = column === undefined ? undefined : positions.get(column);
+    if (first !== undefined) {
+      return repeatedColumn(header[first] ?? "", text);
     }
     if (isReceiptColumn(column)) {
       positions.set(column, index);
@@ -329,15 +337,12 @@ export function previewReceipts(
   }
   const parsed = parseCsv(decoded.text);
   if (parsed.kind !== "ok") {
-    return {
-      kind: "problem",
-      problem: parsed.kind,
-      ...("rowNumber" in parsed ? { rowNumber: parsed.rowNumber } : {}),
-    };
+    const { kind: problem, ...where } = parsed;
+    return { kind: "problem", problem, ...where };
   }
   const columns = mapHeader(parsed.header);
   if ("problem" in columns) {
-    return { kind: "problem", problem: columns.problem };
+    return { kind: "problem", ...columns };
   }
   const byName = balancesByName(balances);
   const ready: ReceiptReadyRow[] = [];

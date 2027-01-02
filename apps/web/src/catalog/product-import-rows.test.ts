@@ -5,6 +5,7 @@ import {
   extraCellsMessage,
   FORBIDDEN_CHARACTER,
   hasExtraCells,
+  fileProblemText,
   IMPORT_FILE_PROBLEM_MESSAGES,
   type ImportPreview,
   NAME_LINE_BREAK,
@@ -264,19 +265,18 @@ describe("the header", () => {
   });
 
   it.each([
-    ["Preço;Quantidade\n1;2\n", "missing_name_column"],
-    ["Nome;Produto\nA;B\n", "repeated_column"],
-    ["", "empty"],
-  ])("refuses the file %j: %s", (text, problem) => {
+    ["Preço;Quantidade\n1;2\n", { problem: "missing_name_column" }],
+    [
+      "Nome;Produto\nA;B\n",
+      { problem: "repeated_column", repeatedHeaders: ["Nome", "Produto"] },
+    ],
+    ["", { problem: "empty" }],
+  ] as const)("refuses the file %j: %o", (text, refusal) => {
     expect(previewImport(file(text), categories)).toEqual({
       kind: "problem",
-      problem,
+      ...refusal,
     });
-    expect(
-      IMPORT_FILE_PROBLEM_MESSAGES[
-        problem as keyof typeof IMPORT_FILE_PROBLEM_MESSAGES
-      ]
-    ).toBeTruthy();
+    expect(fileProblemText(IMPORT_FILE_PROBLEM_MESSAGES, refusal)).toBeTruthy();
   });
 
   it("refuses a file of more than 500 rows or 1 MB, and says where a quote never closes", () => {
