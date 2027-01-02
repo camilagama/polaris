@@ -231,6 +231,8 @@ export function ScreenTabs({
   const titleLine = titleAction ? (
     <TitleLine
       action={titleAction({ select, value })}
+      // an action of the tabs may say under it why it is off
+      actionGrows
       className={listClassName ?? ""}
     >
       {heading}

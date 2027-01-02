@@ -1066,6 +1066,11 @@ export const SPEC_SCREENS = {
     "products",
   ],
   "apps/web/e2e/home/vendas-hoje-historico.e2e.ts": ["home", "sale-history"],
+  "apps/web/e2e/import-offline-reason-width.e2e.ts": [
+    "customers",
+    "products",
+    "inventory",
+  ],
   "apps/web/e2e/inline-confirm.e2e.ts": ["customers", "inventory", "products"],
   "apps/web/e2e/legal-acceptance.e2e.ts": "all",
   "apps/web/e2e/leitor-de-tela-shell.e2e.ts": ["home", "products"],
