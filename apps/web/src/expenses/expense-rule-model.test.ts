@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  catchUpHint,
   newRuleDraft,
   type RuleDraft,
+  ruleCreatedText,
   ruleFrequencyLabel,
   validateRuleDraft,
 } from "./expense-rule-model";
@@ -176,5 +178,78 @@ describe("validateRuleDraft texts", () => {
     );
     expect(errors.categoryId).toBe("Escolha uma categoria.");
     expect(errors.amount).toBe("Informe o valor da despesa.");
+  });
+});
+
+describe("catchUpHint", () => {
+  const today = "2027-01-01";
+  const hint = (overrides: Partial<RuleDraft> = {}) =>
+    catchUpHint(draft({ startsOn: "2026-01-05", ...overrides }), today);
+
+  it("says how many a monthly rule launches at once, with the first and last day", () => {
+    expect(hint()).toBe(
+      "Ao salvar, 12 despesas serão lançadas de uma vez, de 05/01/2026 a 05/12/2026."
+    );
+  });
+
+  it("counts by the frequency", () => {
+    expect(hint({ frequency: "weekly", startsOn: "2026-12-18" })).toBe(
+      "Ao salvar, 3 despesas serão lançadas de uma vez, de 18/12/2026 a 01/01/2027."
+    );
+    expect(hint({ frequency: "yearly", startsOn: "2024-02-29" })).toBe(
+      "Ao salvar, 3 despesas serão lançadas de uma vez, de 29/02/2024 a 28/02/2026."
+    );
+  });
+
+  it("stops at an end date before today", () => {
+    expect(hint({ endsOn: "2026-03-05" })).toBe(
+      "Ao salvar, 3 despesas serão lançadas de uma vez, de 05/01/2026 a 05/03/2026."
+    );
+    expect(hint({ endsOn: "2026-03-04" })).toBe(
+      "Ao salvar, 2 despesas serão lançadas de uma vez, de 05/01/2026 a 05/02/2026."
+    );
+  });
+
+  it("stops at today when the end date is later or is not a date", () => {
+    expect(hint({ endsOn: "2027-12-05" })).toBe(hint());
+    expect(hint({ endsOn: "2026-02-30" })).toBe(hint());
+  });
+
+  it("says nothing when at most one is due or a date is not usable", () => {
+    expect(hint({ startsOn: today })).toBeNull();
+    expect(hint({ startsOn: "2027-02-01" })).toBeNull();
+    expect(hint({ startsOn: "2026-12-05" })).toBeNull();
+    expect(hint({ startsOn: "" })).toBeNull();
+    expect(hint({ startsOn: "2026-02-30" })).toBeNull();
+    expect(hint({ startsOn: "1999-12-31" })).toBeNull();
+    expect(hint({ endsOn: "2026-02-04" })).toBeNull();
+    expect(hint({ endsOn: "2025-12-31" })).toBeNull();
+  });
+
+  it("goes up to the 500 of one pass and says nothing above it", () => {
+    // 2017-06-09 is the 500th Friday counting back from 2027-01-01
+    const weekly = (startsOn: string) =>
+      hint({ frequency: "weekly", startsOn });
+    expect(weekly("2017-06-09")).toBe(
+      "Ao salvar, 500 despesas serão lançadas de uma vez, de 09/06/2017 a 01/01/2027."
+    );
+    expect(weekly("2017-06-02")).toBeNull();
+  });
+});
+
+describe("ruleCreatedText", () => {
+  it("says how many were launched from two on", () => {
+    expect(ruleCreatedText(12)).toBe(
+      "Recorrente criada. 12 despesas lançadas."
+    );
+    expect(ruleCreatedText(2)).toBe("Recorrente criada. 2 despesas lançadas.");
+    expect(ruleCreatedText(1305)).toBe(
+      "Recorrente criada. 1.305 despesas lançadas."
+    );
+  });
+
+  it("keeps the short notice for none or one", () => {
+    expect(ruleCreatedText(0)).toBe("Recorrente criada.");
+    expect(ruleCreatedText(1)).toBe("Recorrente criada.");
   });
 });

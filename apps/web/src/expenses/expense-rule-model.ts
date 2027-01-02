@@ -5,7 +5,13 @@ import {
   MAX_EXPENSE_DESCRIPTION_LENGTH,
   MAX_EXPENSE_PAYEE_LENGTH,
 } from "@polaris/domain/expenses/expense";
+import {
+  MAX_OCCURRENCES_PER_PASS,
+  occurrenceDate,
+  occurrencesThrough,
+} from "@polaris/domain/expenses/recurrence";
 import { isCalendarDate } from "../lib/dates";
+import { formatCalendarDate, formatQuantity } from "../lib/format";
 import { trimmedCodePoints } from "../lib/trimmed-length";
 import {
   addDays,
@@ -105,6 +111,34 @@ function startsOnError(startsOn: string, today: string): string | null {
     return "A data de início pode ser no máximo um ano à frente.";
   }
   return null;
+}
+
+/**
+ * What creating the rule launches at once, as the help of "Começa em". `null`
+ * when it is at most one, when the start date is refused, or above the per-pass
+ * limit.
+ */
+export function catchUpHint(
+  draft: Pick<RuleDraft, "endsOn" | "frequency" | "startsOn">,
+  today: string
+): string | null {
+  const { endsOn, frequency, startsOn } = draft;
+  if (startsOnError(startsOn, today) !== null) {
+    return null;
+  }
+  const until = isCalendarDate(endsOn) && endsOn < today ? endsOn : today;
+  const count = occurrencesThrough(startsOn, frequency, until);
+  if (count < 2 || count > MAX_OCCURRENCES_PER_PASS) {
+    return null;
+  }
+  const last = occurrenceDate(startsOn, frequency, count - 1);
+  return `Ao salvar, ${formatQuantity(count)} despesas serão lançadas de uma vez, de ${formatCalendarDate(startsOn)} a ${formatCalendarDate(last)}.`;
+}
+
+export function ruleCreatedText(generatedCount: number): string {
+  return generatedCount >= 2
+    ? `Recorrente criada. ${formatQuantity(generatedCount)} despesas lançadas.`
+    : "Recorrente criada.";
 }
 
 function endsOnError(

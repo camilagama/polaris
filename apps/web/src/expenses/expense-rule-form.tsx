@@ -29,6 +29,7 @@ import { EARLIEST_COMPETENCE_REASON, moneyInputText } from "./expense-model";
 import { useRefusalNoticeFocus } from "./feedback-focus";
 import type { Feedback } from "./use-command-runner";
 import {
+  catchUpHint,
   isRuleFrequency,
   newRuleDraft,
   RULE_DRAFT_FIELDS,
@@ -249,7 +250,10 @@ export function ExpenseRuleForm({
               disabled={disabled}
               disabledReason={EARLIEST_COMPETENCE_REASON}
               error={errors.startsOn}
-              hint="Se a data já passou, as ocorrências atrasadas são lançadas de uma vez."
+              hint={
+                catchUpHint(draft, today) ??
+                "Se a data já passou, as ocorrências atrasadas são lançadas de uma vez."
+              }
               id={fieldId("startsOn")}
               label="Começa em"
               min={EARLIEST_EXPENSE_COMPETENCE}
