@@ -171,7 +171,7 @@ export interface ReturnLineDraft {
   label: string;
   position: number;
   restocked: string;
-  /** Once the operator edits it, it no longer follows the returned quantity. */
+  /** Once the operator edits it, neither the returned quantity nor the reason changes it. */
   restockedTouched: boolean;
   returned: string;
 }
