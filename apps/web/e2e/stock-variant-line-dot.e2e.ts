@@ -173,6 +173,25 @@ function supportLines(page: Page) {
   );
 }
 
+/** Dots a screen reader or the eye would miss: out of the accessibility tree, invisible or off the line's colour. */
+function mutedDots(page: Page) {
+  return page.evaluate(
+    () =>
+      [...document.querySelectorAll("li p span")].filter((span) => {
+        const line = span.closest("p");
+        if (!(line && span.textContent?.trim() === "·")) {
+          return false;
+        }
+        const style = getComputedStyle(span);
+        return (
+          span.closest('[aria-hidden="true"]') !== null ||
+          style.visibility !== "visible" ||
+          style.color !== getComputedStyle(line).color
+        );
+      }).length
+  );
+}
+
 async function supportLine(page: Page) {
   const [line] = await supportLines(page);
   if (!line) {
@@ -208,6 +227,7 @@ for (const [width, fontPixels] of [
       await openStock(page, width, fontPixels);
       const line = await supportLine(page);
       expect(line.variant).toHaveLength(1);
+      expect(await mutedDots(page), "o ponto é visto e lido").toBe(0);
       expect(line.paintedDots).toHaveLength(1);
       const [variant] = line.variant;
       const [dot] = line.paintedDots;

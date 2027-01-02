@@ -251,8 +251,9 @@ interface StockItemProps {
 /**
  * "SKU <code>" is one box: a code that does not fit moves to the next line whole instead of breaking at its hyphen, and
  * only a code wider than the line itself breaks inside. The dot is drawn to the left of the box, out of the flow, so a
- * box that moved takes it past the clip of the line. The space before the box is widened by a space and a dot of Geist,
- * the room " · " takes in running text, which `FactLine` (a fixed 0.75rem, one fact per flex item) does not keep.
+ * box that moved takes it past the clip of the line. The dot and the box share an atomic wrapper, which no engine splits
+ * between two lines. The empty span holds the room " · " takes in running text (a space and a dot of Geist), which
+ * `FactLine` (a fixed 0.75rem, one fact per flex item) does not keep.
  */
 function VariantSupportLine({ row }: { row: StockRow }) {
   const { skuText, variantText } = row;
@@ -267,9 +268,11 @@ function VariantSupportLine({ row }: { row: StockRow }) {
       {skuText ? (
         <>
           {variantText ? (
-            <span className="[word-spacing:0.451em]"> </span>
+            <>
+              <span className="mr-[0.451em]" />{" "}
+            </>
           ) : null}
-          <span className="relative">
+          <span className="relative inline-block max-w-full">
             {variantText ? (
               <span className="absolute right-full whitespace-pre">· </span>
             ) : null}
