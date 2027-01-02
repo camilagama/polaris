@@ -18,6 +18,8 @@ import { LeaderRow, Perforation } from "./sale-summary-panel";
 interface SaleReceiptProps {
   /** Shown under the title and above the total: the cancellation, when the sale was cancelled. */
   before?: ReactNode;
+  /** A cancelled sale owes nothing, so its total is not called an amount due. */
+  cancelled?: boolean;
   /** The customer of the sale, one line under the title ("Cliente: …"). */
   customer?: ReactNode;
   sale: ConfirmedSaleView;
@@ -35,6 +37,7 @@ interface SaleReceiptProps {
  */
 export function SaleReceipt({
   before,
+  cancelled = false,
   customer,
   sale,
   status,
@@ -55,7 +58,9 @@ export function SaleReceipt({
       {total ? (
         <dl className="flex flex-wrap gap-x-6 gap-y-3" data-receipt-totals="">
           <div className="grid grow-[1.4] gap-1">
-            <dt className={cn("font-medium", SUPPORT_CLASS)}>{total.label}</dt>
+            <dt className={cn("font-medium", SUPPORT_CLASS)}>
+              {cancelled ? "Total da venda" : total.label}
+            </dt>
             <dd>
               <Money className="font-semibold" size="lg" text={total.value} />
             </dd>
