@@ -286,20 +286,6 @@ describe("Produtos: o que não desiste da importação", {
         await screen.findByRole("button", { name: "Editar Produto 51" });
       },
     ],
-    [
-      "atualizar a lista",
-      async (user) => {
-        const reads = api.list.mock.calls.length;
-        await user.click(
-          screen.getByRole("button", { name: "Mais ações para Produto 01" })
-        );
-        await user.click(
-          await screen.findByRole("menuitem", { name: "Arquivar" })
-        );
-        await screen.findByText(ARCHIVED_NOTICE);
-        expect(api.list.mock.calls.length).toBeGreaterThan(reads);
-      },
-    ],
   ])("%s: ela abre quando o código chega", async (_name, act_) => {
     const user = await renderPage();
     await user.click(importButton());
@@ -309,6 +295,23 @@ describe("Produtos: o que não desiste da importação", {
     await answer("arrive");
 
     expect(await screen.findByRole("dialog", { name: IMPORT })).toBeTruthy();
+  });
+
+  it("arquivar pela linha desiste: nada abre quando o código chega", async () => {
+    const user = await renderPage();
+    await user.click(importButton());
+
+    const reads = api.list.mock.calls.length;
+    await user.click(
+      screen.getByRole("button", { name: "Mais ações para Produto 01" })
+    );
+    await user.click(await screen.findByRole("menuitem", { name: "Arquivar" }));
+    await screen.findByText(ARCHIVED_NOTICE);
+    expect(api.list.mock.calls.length).toBeGreaterThan(reads);
+    expect(busy()).toBeNull();
+    await answer("arrive");
+
+    expect(importDialog()).toBeNull();
   });
 
   it("a importação já aberta não fecha se a lista vai aos arquivados", async () => {
