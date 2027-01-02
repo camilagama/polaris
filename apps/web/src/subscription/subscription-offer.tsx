@@ -2,7 +2,6 @@ import {
   type BillingPlanView,
   billingStartCheckoutInput,
 } from "@polaris/contracts";
-import { REFUND_WINDOW_DAYS } from "@polaris/domain/billing/plan-view";
 import {
   type ChangeEvent,
   type FormEvent,
@@ -516,13 +515,6 @@ export function OfferCard({
               <strong className="font-semibold">{terms.lead}</strong>{" "}
               <MoneyText inline text={terms.charge} />
             </p>
-            {/* the Pix trial text has no number of days (AC-12): the rule of the refund stays in the footer */}
-            {plan.trialAvailable && method !== "pix_automatic" ? (
-              <p className={cn("m-0", SUPPORT_CLASS)}>
-                Depois da primeira cobrança você ainda pode desistir em até{" "}
-                {REFUND_WINDOW_DAYS} dias e receber o valor de volta.
-              </p>
-            ) : null}
           </InsetBlock>
           {refusal ? (
             <ResultAlert

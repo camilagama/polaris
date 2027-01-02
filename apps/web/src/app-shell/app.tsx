@@ -177,7 +177,8 @@ function RouteContent({ route }: { route: ResolvedRoute }) {
       requiresOrganization={route.id !== "help"}
       routeId={route.id}
     >
-      <ErrorBoundary onRetry={Page.reset} reloadOnChunkError>
+      {/* by screen: one that failed must not hold the next, opened inside the app */}
+      <ErrorBoundary key={route.screen} onRetry={Page.reset} reloadOnChunkError>
         <Suspense fallback={loadingOf[route.screen] ?? <PageLoading />}>
           <div className="motion-full:animate-rise motion-full:fill-mode-backwards">
             <Page />
