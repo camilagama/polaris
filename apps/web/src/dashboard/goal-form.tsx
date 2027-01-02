@@ -196,7 +196,7 @@ type GoalCreateContentProps = Omit<
 >;
 
 const PERIOD_ID = "goal-create-period";
-// only periods that can still be running: the ones that look back would make a goal that is born ended
+// "Mês passado" would make a goal that is born ended, and "7 dias" looks back where a goal usually looks ahead
 const PERIOD_SHORTCUTS: readonly RangePreset[] = ["hoje", "este-mes"];
 
 /** The two ends of the period are one control: the error of either one focuses it. */
