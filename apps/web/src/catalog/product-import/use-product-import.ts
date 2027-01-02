@@ -16,6 +16,7 @@ import {
   planRoom,
 } from "../../subscription/limit-help-model";
 import {
+  fileProblemText,
   IMPORT_FILE_PROBLEM_MESSAGES,
   previewImport,
 } from "../product-import-rows";
@@ -373,7 +374,9 @@ async function readPlan(input: {
   }
   const preview = previewImport(read.bytes, input.categories);
   if (preview.kind === "problem") {
-    return { problem: IMPORT_FILE_PROBLEM_MESSAGES[preview.problem] };
+    return {
+      problem: fileProblemText(IMPORT_FILE_PROBLEM_MESSAGES, preview),
+    };
   }
   const names = preview.ready.map((row) => row.name);
   const canManage = canManageBilling(input.billingSelfService, input.role);

@@ -15,6 +15,7 @@ import {
   stepAfter,
 } from "../product-import/import-model";
 import { tillFailing } from "../product-import/till-failing";
+import { fileProblemText } from "../product-import-rows";
 import { runImport, skipStuckRow } from "../product-import-send";
 import { receiptFileHash } from "./receipt-command-id";
 import type { ReceiptPlan } from "./receipt-import-model";
@@ -365,7 +366,9 @@ async function readPlan(input: {
   const balances = await readBalances(input);
   const preview = previewReceipts(read.bytes, balances, input.today);
   if (preview.kind === "problem") {
-    return { problem: RECEIPT_FILE_PROBLEM_MESSAGES[preview.problem] };
+    return {
+      problem: fileProblemText(RECEIPT_FILE_PROBLEM_MESSAGES, preview),
+    };
   }
   const ready = await withCommandIds({
     fileHash: await receiptFileHash(read.bytes),
