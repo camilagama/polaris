@@ -13,7 +13,8 @@ import { serveHealth, WORKER_MARK } from "./worker-mark";
 
 /**
  * Clientes and Produtos without a connection: the reason under "Importar planilha" is as wide as the button, so from
- * 760 px, where the buttons share the line with the title, neither the title nor the button that creates moves.
+ * 760 px, where the buttons share the line with the title, neither the title nor the button that creates moves. With a
+ * finger the title is shorter than the buttons, and it is centered on them.
  */
 const ORGANIZATION = {
   id: "0199c2d0-0000-7000-8000-00000000a001",
@@ -98,6 +99,23 @@ const partsOf = (page: Page, screen: Screen) => ({
   }),
 });
 
+/** The title and the button that creates share the middle of their row, with a mouse and with a finger. */
+async function expectTitleCentered(page: Page, screen: Screen) {
+  const parts = partsOf(page, screen);
+  const [title, create] = await Promise.all(
+    [parts["o título"], parts["o botão de criar"]].map((part) =>
+      part.evaluate((element) => {
+        const { bottom, top } = element.getBoundingClientRect();
+        return (top + bottom) / 2;
+      })
+    )
+  );
+  expect(title, "o título no meio da fileira dos botões").toBeCloseTo(
+    create ?? Number.NaN,
+    0
+  );
+}
+
 function measure(page: Page) {
   return page.evaluate((reasonText) => {
     const title = document.querySelector("h1");
@@ -135,51 +153,51 @@ function measure(page: Page) {
 }
 
 for (const screen of SCREENS) {
-  for (const width of [760, 1280]) {
-    test(`${screen.title} a ${width} px sem conexão: a frase na largura do botão, o título e ${screen.create} no lugar`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ height: 800, width });
-      await openScreen(page, screen);
-      const online = await measure(page);
-      const places = await placesOf(partsOf(page, screen));
-      await goOffline(page);
-      const offline = await measure(page);
+  for (const width of [760, 1024, 1280]) {
+    reflowTest(
+      `${screen.title} a ${width} px sem conexão: a frase na largura do botão, o título e ${screen.create} no lugar`,
+      async ({ page }) => {
+        await page.setViewportSize({ height: 800, width });
+        await openScreen(page, screen);
+        await expectTitleCentered(page, screen);
+        const online = await measure(page);
+        const places = await placesOf(partsOf(page, screen));
+        await goOffline(page);
+        const offline = await measure(page);
 
-      const { button, reason } = offline;
-      expect(offline.box.width, "a caixa não alarga").toBeCloseTo(
-        online.box.width,
-        0
-      );
-      expect(button.width).toBeCloseTo(online.button.width, 0);
-      expect(reason?.top ?? 0, "a frase sob o botão").toBeGreaterThanOrEqual(
-        button.bottom
-      );
-      expect(reason?.left ?? 0).toBeCloseTo(button.left, 0);
-      expect(reason?.width ?? 0).toBeCloseTo(button.width, 0);
-      expect(reason?.scrollWidth ?? 1).toBeLessThanOrEqual(
-        reason?.clientWidth ?? 0
-      );
-      expect(offline.titleLines, "o título não parte").toBe(1);
-      expectSamePlaces(
-        "sem conexão",
-        places,
-        await placesOf(partsOf(page, screen))
-      );
-      await assertNoPageScroll(page);
-    });
+        const { button, reason } = offline;
+        expect(offline.box.width, "a caixa não alarga").toBeCloseTo(
+          online.box.width,
+          0
+        );
+        expect(button.width).toBeCloseTo(online.button.width, 0);
+        expect(reason?.top ?? 0, "a frase sob o botão").toBeGreaterThanOrEqual(
+          button.bottom
+        );
+        expect(reason?.left ?? 0).toBeCloseTo(button.left, 0);
+        expect(reason?.width ?? 0).toBeCloseTo(button.width, 0);
+        expect(reason?.scrollWidth ?? 1).toBeLessThanOrEqual(
+          reason?.clientWidth ?? 0
+        );
+        expect(offline.titleLines, "o título não parte").toBe(1);
+        expectSamePlaces(
+          "sem conexão",
+          places,
+          await placesOf(partsOf(page, screen))
+        );
+        await assertNoPageScroll(page);
+      }
+    );
   }
 
-  for (const width of [360, 1024]) {
-    test(`${screen.title} a ${width} px sem conexão não rola para o lado`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ height: 800, width });
-      await openScreen(page, screen);
-      await goOffline(page);
-      await assertNoPageScroll(page);
-    });
-  }
+  test(`${screen.title} a 360 px sem conexão não rola para o lado`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ height: 740, width: 360 });
+    await openScreen(page, screen);
+    await goOffline(page);
+    await assertNoPageScroll(page);
+  });
 }
 
 test.describe("a 320 px com letra de 20 px", () => {

@@ -231,8 +231,9 @@ export function ScreenTabs({
   const titleLine = titleAction ? (
     <TitleLine
       action={titleAction({ select, value })}
-      // aligned at the top: an action that says why it is off grows the line and must not push the title down
-      className={`${listClassName ?? ""} min-[47.5rem]:items-start`}
+      // an action of the tabs may say under it why it is off
+      actionGrows
+      className={listClassName ?? ""}
     >
       {heading}
     </TitleLine>

@@ -193,6 +193,7 @@ const ACTION_BESIDE_LINE =
 export function TitleLine({
   action,
   actionBeside = false,
+  actionGrows = false,
   actionKeepsWidth = false,
   arrowOnFirstLine = false,
   back,
@@ -210,6 +211,11 @@ export function TitleLine({
    * would split a word of the title.
    */
   actionBeside?: boolean;
+  /**
+   * The action may say something under its button (why it is off), so from 760 px its height changes: the title stays
+   * centered on the row of the buttons and does not follow the height of the line.
+   */
+  actionGrows?: boolean;
   /**
    * From 760 px the action box keeps the width of its content instead of shrinking with the line: its controls (the
    * period and "Atualizar" of the Resultado) do not shrink, so a shrunken box sends the last one past the panel's edge.
@@ -277,18 +283,32 @@ export function TitleLine({
   ) : (
     children
   );
+  const titleRow = actionGrows ? (
+    <div className="min-w-0 min-[47.5rem]:flex min-[47.5rem]:min-h-ctl-md min-[47.5rem]:items-center">
+      {titleBox}
+    </div>
+  ) : (
+    titleBox
+  );
   return (
     <TabNamesTitleContext.Provider value={tabNamesIt}>
-      <div className={cn(lineClass, className)} data-title-line="">
+      <div
+        className={cn(
+          lineClass,
+          actionGrows && "min-[47.5rem]:items-start",
+          className
+        )}
+        data-title-line=""
+      >
         {note ? (
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
-            {titleBox}
+            {titleRow}
             <p className={SUPPORT_CLASS} data-title-note="">
               {note}
             </p>
           </div>
         ) : (
-          titleBox
+          titleRow
         )}
         {refresh ? (
           // the padding keeps 12 px from the title's help icon when the title fills the line, or their touch areas overlap

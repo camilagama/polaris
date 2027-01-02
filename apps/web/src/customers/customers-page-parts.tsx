@@ -90,8 +90,9 @@ export function CustomersHeader({
 }: CustomersHeaderProps) {
   return (
     <TitleLine
-      // aligned at the top: the reason under "Importar planilha" grows the line and must not push the title down
-      className={`${REGISTRY_LIST_WIDTH} min-[47.5rem]:items-start`}
+      // "Importar planilha" says under it why it is off
+      actionGrows
+      className={REGISTRY_LIST_WIDTH}
       action={
         newButton ? (
           <>
