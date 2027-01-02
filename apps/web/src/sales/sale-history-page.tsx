@@ -56,6 +56,7 @@ import { sessionStorageOrNull } from "./sale-attempt-storage";
 import { HistoryEmptyCard, HistoryNothingYet } from "./sale-history-empty";
 import { HistoryFiltersBar } from "./sale-history-filters";
 import {
+  HISTORY_LIST_WIDTH,
   type LinkFocus,
   SaleHistoryList,
   SaleHistoryNoRows,
@@ -81,10 +82,13 @@ import { useSaleHistory } from "./use-sale-history";
 
 function OfflineHistoryNotice() {
   return (
-    <OfflineNotice>
-      Vendas recentes guardadas neste aparelho (as 100 mais recentes, canceladas
-      incluídas). Detalhes, busca por produto e vendas antigas só com conexão.
-    </OfflineNotice>
+    <div className={HISTORY_LIST_WIDTH}>
+      <OfflineNotice>
+        Vendas recentes guardadas neste aparelho (as 100 mais recentes,
+        canceladas incluídas). Detalhes, busca por produto e vendas antigas só
+        com conexão.
+      </OfflineNotice>
+    </div>
   );
 }
 
@@ -515,7 +519,11 @@ function SaleHistoryScreen({
         refreshing={refreshingList}
         view={view}
       />
-      {more.error ? <ResultAlert tone="error">{more.error}</ResultAlert> : null}
+      {more.error ? (
+        <ResultAlert className={HISTORY_LIST_WIDTH} tone="error">
+          {more.error}
+        </ResultAlert>
+      ) : null}
       {loadMoreSlots.outside}
     </div>
   );

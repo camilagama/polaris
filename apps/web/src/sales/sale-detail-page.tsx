@@ -521,6 +521,7 @@ export function ReadyDetailTop({
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] xl:items-start">
       <SaleReceipt
+        cancelled={view.cancellation !== null}
         customer={customer}
         before={
           view.cancellation ? (

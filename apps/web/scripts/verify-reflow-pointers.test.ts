@@ -186,6 +186,7 @@ const SPECS: Readonly<Record<string, SpecRule>> = {
     coarse: 1,
     why: "the window of 1280 px is not a phone",
   },
+  "stock-variant-line-dot.e2e.ts": { bare: 0, coarse: 0, why: "" },
   "thumbnail-row-edges.e2e.ts": {
     bare: 0,
     coarse: 3,
