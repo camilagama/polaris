@@ -505,6 +505,22 @@ function profileRefusalActions(
     : ["redo_sale", "resubmit_without_profile", "discard"];
 }
 
+/** Refused for the access or the clock of the device: a sale that can be redone offers it until there is a new one. */
+function deviceRefusalActions(
+  cause: "authorization_revoked" | "wrong_clock",
+  kind: AttentionItem["kind"],
+  { code, redone }: { code: string; redone: boolean }
+): AttentionAction[] {
+  if (cause === "wrong_clock") {
+    // signing in again sets no clock, so it is not offered
+    return kind === "sale" && !redone ? ["redo_sale", "discard"] : ["discard"];
+  }
+  if (kind === "sale" && code === REVOKED_CODE) {
+    return redone ? ["discard"] : ["redo_sale", "sign_in_again", "discard"];
+  }
+  return ["sign_in_again", "discard"];
+}
+
 function actionsFor(
   cause: AttentionCause,
   kind: AttentionItem["kind"],
@@ -526,19 +542,8 @@ function actionsFor(
     // the same command goes through once the account that made it signs in
     return ["sign_in_again", "retry"];
   }
-  if (cause === "authorization_revoked") {
-    if (kind === "sale" && options.code === REVOKED_CODE) {
-      return options.redone
-        ? ["discard"]
-        : ["redo_sale", "sign_in_again", "discard"];
-    }
-    return ["sign_in_again", "discard"];
-  }
-  if (cause === "wrong_clock") {
-    // signing in again sets no clock and would drop the queue: a sale is redone, the rest is registered again
-    return kind === "sale" && !options.redone
-      ? ["redo_sale", "discard"]
-      : ["discard"];
+  if (cause === "authorization_revoked" || cause === "wrong_clock") {
+    return deviceRefusalActions(cause, kind, options);
   }
   if (
     kind === "sale" &&

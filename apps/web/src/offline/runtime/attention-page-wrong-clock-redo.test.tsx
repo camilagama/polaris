@@ -152,7 +152,12 @@ describe("Pendências: a sale refused for the clock of the device", () => {
   it("opens Vender filled and, once the new sale is confirmed, only discards the old one", async () => {
     const user = userEvent.setup();
     const first = openAttention();
-    await user.click(await screen.findByRole("button", { name: REDO }));
+    await screen.findByRole("button", { name: REDO });
+    // said in the error tone, as the refusals about the account are
+    expect(
+      document.querySelector("li[data-cause] svg")?.getAttribute("class")
+    ).toContain("text-destructive");
+    await user.click(screen.getByRole("button", { name: REDO }));
 
     await waitFor(() =>
       expect(navigateInApp).toHaveBeenCalledExactlyOnceWith("/sales")
