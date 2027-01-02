@@ -4,6 +4,7 @@ import {
   type ImportStep,
   stepAfter,
 } from "../../catalog/product-import/import-model";
+import { fileProblemText } from "../../catalog/product-import-rows";
 import {
   IMPORT_CALL_INTERVAL_MS,
   isTransient,
@@ -449,7 +450,9 @@ async function readPlan(input: {
   }
   const read = readCustomerFile(bytes);
   if (read.kind === "problem") {
-    return { problem: CUSTOMER_FILE_PROBLEM_MESSAGES[read.problem] };
+    return {
+      problem: fileProblemText(CUSTOMER_FILE_PROBLEM_MESSAGES, read),
+    };
   }
   const customers =
     read.rows.length === 0

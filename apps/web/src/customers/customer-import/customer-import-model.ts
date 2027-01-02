@@ -19,8 +19,10 @@ import {
 } from "../../catalog/product-import-csv";
 import {
   extraCellsMessage,
+  type FileProblem,
   hasExtraCells,
   headerKey,
+  repeatedColumn,
 } from "../../catalog/product-import-rows";
 import { countText, pluralWord } from "../../lib/count-text";
 import { SERVER_EMAIL_PATTERN } from "../../lib/email-pattern";
@@ -73,15 +75,13 @@ export type CustomerImportFileProblem =
   | "unclosed_quote";
 
 export const CUSTOMER_FILE_PROBLEM_MESSAGES: Record<
-  CustomerImportFileProblem,
+  Exclude<CustomerImportFileProblem, "repeated_column">,
   string
 > = {
   empty: "O arquivo está vazio.",
   missing_contact_column:
     'O arquivo precisa de uma coluna "Telefone" ou "E-mail".',
   missing_name_column: 'O arquivo precisa de uma coluna "Nome".',
-  repeated_column:
-    "Duas colunas do arquivo são o mesmo dado (por exemplo, Telefone e Celular). Deixe só uma delas.",
   too_large: `O arquivo passa de ${IMPORT_MAX_MEGABYTES} MB. Divida em arquivos menores.`,
   too_many_columns: `Uma linha tem mais de ${IMPORT_MAX_COLUMNS} colunas. Confira se o arquivo foi salvo como CSV.`,
   too_many_rows: `O arquivo passa de ${IMPORT_MAX_ROWS} linhas. Divida em arquivos menores.`,
@@ -133,13 +133,13 @@ export type CustomerFileRead =
       rows: FileRow[];
       separator: CsvSeparator | null;
     }
-  | { kind: "problem"; problem: CustomerImportFileProblem };
+  | ({ kind: "problem" } & FileProblem<CustomerImportFileProblem>);
 
 function mapHeader(
   header: readonly string[]
 ):
   | { ignoredHeaders: string[]; positions: Map<CustomerImportColumn, number> }
-  | { problem: CustomerImportFileProblem } {
+  | FileProblem<CustomerImportFileProblem> {
   const positions = new Map<CustomerImportColumn, number>();
   const ignoredHeaders: string[] = [];
   for (const [index, text] of header.entries()) {
@@ -150,8 +150,9 @@ function mapHeader(
       }
       continue;
     }
-    if (positions.has(column)) {
-      return { problem: "repeated_column" };
+    const first = positions.get(column);
+    if (first !== undefined) {
+      return repeatedColumn(header[first] ?? "", text);
     }
     positions.set(column, index);
   }
@@ -180,14 +181,12 @@ export function readCustomerFile(bytes: Uint8Array): CustomerFileRead {
   }
   const parsed = parseCsv(decoded.text);
   if (parsed.kind !== "ok") {
-    return {
-      kind: "problem",
-      problem: parsed.kind === "empty" ? "empty" : parsed.kind,
-    };
+    const { kind: problem, ...where } = parsed;
+    return { kind: "problem", problem, ...where };
   }
   const columns = mapHeader(parsed.header);
   if ("problem" in columns) {
-    return { kind: "problem", problem: columns.problem };
+    return { kind: "problem", ...columns };
   }
   const { ignoredHeaders, positions } = columns;
   const cell = (cells: readonly string[], column: CustomerImportColumn) => {

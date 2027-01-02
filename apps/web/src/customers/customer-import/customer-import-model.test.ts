@@ -165,20 +165,31 @@ describe("what the file must have", () => {
     [
       "a header with 'Nome completo' and no 'Nome'",
       "Nome completo;Telefone\nAna;1\n",
-      "missing_name_column",
+      { problem: "missing_name_column" },
     ],
     [
       "no Telefone and no E-mail",
       "Nome;Observações\nAna;x\n",
-      "missing_contact_column",
+      { problem: "missing_contact_column" },
     ],
-    ["a column twice", "Nome;Telefone;Telefone\nAna;1;2\n", "repeated_column"],
-    ["nothing", "", "empty"],
-    ["a quote that never closes", `${HEADER}\n"Ana;1\n`, "unclosed_quote"],
-  ])("refuses %s", (_label, text, problem) => {
+    [
+      "a column twice",
+      "Nome;Telefone;Telefone\nAna;1;2\n",
+      {
+        problem: "repeated_column",
+        repeatedHeaders: ["Telefone", "Telefone"],
+      },
+    ],
+    ["nothing", "", { problem: "empty" }],
+    [
+      "a quote that never closes",
+      `${HEADER}\n"Ana;1\n`,
+      { problem: "unclosed_quote", rowNumber: 2 },
+    ],
+  ])("refuses %s", (_label, text, refusal) => {
     expect(readCustomerFile(encode(text))).toEqual({
       kind: "problem",
-      problem,
+      ...refusal,
     });
   });
 

@@ -21,6 +21,7 @@ import {
   type ImportReadyRow,
   type ImportRefusedRow,
   type ImportSourceCells,
+  shortHeader,
   splitExisting,
 } from "../product-import-rows";
 import {
@@ -228,15 +229,6 @@ export function headerNotes(plan: ImportPlan): string[] {
       (header) => `A coluna “${shortHeader(header)}” não é usada.`
     ),
   ];
-}
-
-/** The longest header (or category) the preview writes whole: a cell of the file can be as long as the file. */
-const HEADER_SHOWN = 60;
-
-function shortHeader(header: string): string {
-  return header.length > HEADER_SHOWN
-    ? `${header.slice(0, HEADER_SHOWN)}…`
-    : header;
 }
 
 /**
