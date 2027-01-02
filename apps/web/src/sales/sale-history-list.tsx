@@ -240,7 +240,7 @@ function HistoryItem({
 }
 
 /** A line of the list is date, customer and value: past 48 rem the value drifts a screen away from the date. */
-const HISTORY_LIST_WIDTH = "max-w-3xl";
+export const HISTORY_LIST_WIDTH = "max-w-3xl";
 
 type HistoryNoRows =
   | { state: "loading" }

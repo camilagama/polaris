@@ -1031,10 +1031,12 @@ function CustomersScreen({
         titleRef={retryFocus.title}
       />
       {isOffline ? (
-        <OfflineNotice id={OFFLINE_NOTICE_ID}>
-          Cadastrar e editar funciona e é enviado quando a conexão voltar;
-          arquivar, restaurar e anonimizar precisam de conexão.
-        </OfflineNotice>
+        <div className={REGISTRY_LIST_WIDTH}>
+          <OfflineNotice id={OFFLINE_NOTICE_ID}>
+            Cadastrar e editar funciona e é enviado quando a conexão voltar;
+            arquivar, restaurar e anonimizar precisam de conexão.
+          </OfflineNotice>
+        </div>
       ) : null}
       {/* while the form is open it covers this part of the screen: what the actions say is said inside it */}
       <ResultNotice
