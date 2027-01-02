@@ -366,7 +366,6 @@ describe("what discarding a refused sale without the redo asks for", () => {
     "entitlement_changed",
     "session_changed",
     "capability_not_in_lease",
-    "invalid_creation_time",
     "lease_invalid",
     "wrong_device",
   ])("%s still asks to confirm only if it did not happen", (code) => {

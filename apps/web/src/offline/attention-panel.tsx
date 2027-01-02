@@ -141,11 +141,12 @@ const ACTION_LABEL: Record<AttentionAction, string> = {
   sign_in_again: "Sair e entrar de novo",
 };
 
-/** The causes about the account or the plan, not about the data: they are said in the error tone. */
+/** The causes about the account, the plan or the device clock, not about the data: they are said in the error tone. */
 const ACCOUNT_CAUSES: ReadonlySet<AttentionItem["cause"]> = new Set([
   "authorization_revoked",
   "entitlement_changed",
   "session_changed",
+  "wrong_clock",
 ]);
 
 const actionLabel = (action: AttentionAction, item: AttentionItem) =>
