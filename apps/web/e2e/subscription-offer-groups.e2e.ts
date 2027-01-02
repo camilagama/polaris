@@ -127,6 +127,12 @@ async function expectSameSpaceBetweenGroups(page: Page) {
     space,
     0
   );
+  const payer = await box(group(page, "Quem paga"));
+  const charge = await box(terms(page));
+  expect(charge.top - payer.bottom).toBeCloseTo(
+    await rem(page, FORM_SPACE_REM),
+    0
+  );
 }
 
 skipOutsideChromium();
