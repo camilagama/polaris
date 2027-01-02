@@ -637,8 +637,8 @@ test.describe("sem conexão (§ 7, AC-28 a AC-31)", () => {
     await page.setViewportSize({ height: 800, width: 360 });
     const server = new FakeServer({ ...SOLD, goals: [goal({})] });
     await openWithCopy(page, server);
-    // one reading of the two, after two frames: a block above them that changes height between two readings would move
-    // one and not the other
+    // one reading of the two, after two frames: a block above them can change height between two readings, and only the
+    // later one would see the move
     const span = async () => {
       await settled(page);
       const cards = await Promise.all(
