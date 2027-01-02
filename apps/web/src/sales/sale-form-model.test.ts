@@ -21,6 +21,7 @@ import {
   adjustmentFieldKey,
   attemptAfterFailure,
   autoSelectOnlyVariants,
+  belowCostWarning,
   cancelDiscard,
   canStartSubmission,
   chooseItemVariant,
@@ -2593,5 +2594,59 @@ describe("the refusal for stock", () => {
       "Não foi possível ler o estoque. Você ainda pode vender: o saldo é conferido ao confirmar."
     );
     expect(text).not.toContain("servidor");
+  });
+});
+
+describe("o aviso de preço abaixo do custo médio", () => {
+  const warning = (charged: string, cost: string | null, quantity = 5) =>
+    belowCostWarning(charged, balance(quantity, cost));
+
+  it("avisa com o cobrado um centavo abaixo do custo", () => {
+    expect(warning("19,99", "20.000000")).toBe(
+      "Preço abaixo do custo médio (R$ 20,00)."
+    );
+  });
+
+  it.each(["20,00", "20,01", "54,90"])(
+    "não avisa com o cobrado em %s e custo de 20,00",
+    (charged) => {
+      expect(warning(charged, "20.000000")).toBeUndefined();
+    }
+  );
+
+  it("compara com o custo arredondado em centavos, o que a tela mostra", () => {
+    expect(warning("20,00", "20.004000")).toBeUndefined();
+    expect(warning("20,00", "20.005000")).toBe(
+      "Preço abaixo do custo médio (R$ 20,01)."
+    );
+  });
+
+  it("lê o preço com ponto de milhar e com ponto decimal como a venda lê", () => {
+    expect(warning("1.250,00", "1300.000000")).toBe(
+      "Preço abaixo do custo médio (R$ 1.300,00)."
+    );
+    expect(warning("19.99", "20.000000")).toBe(
+      "Preço abaixo do custo médio (R$ 20,00)."
+    );
+  });
+
+  it.each(["", "  ", "19,", "19,999", "abc", "-1"])(
+    "não avisa com o preço %j, que a venda não aceita",
+    (charged) => {
+      expect(warning(charged, "20.000000")).toBeUndefined();
+    }
+  );
+
+  it("não avisa sem custo cadastrado nem com saldo zero", () => {
+    expect(warning("1,00", null)).toBeUndefined();
+    expect(warning("1,00", "20.000000", 0)).toBeUndefined();
+  });
+
+  it("não avisa enquanto o estoque não respondeu ou quando a leitura falhou", () => {
+    expect(belowCostWarning("1,00", undefined)).toBeUndefined();
+    expect(belowCostWarning("1,00", { status: "loading" })).toBeUndefined();
+    expect(
+      belowCostWarning("1,00", { message: "Falhou.", status: "error" })
+    ).toBeUndefined();
   });
 });
