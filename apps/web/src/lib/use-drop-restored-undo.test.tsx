@@ -278,12 +278,19 @@ describe("Desfazer sem resposta: quando o aviso de arquivado sai", () => {
   });
 
   it("um aviso sem Desfazer junto de um erro fica na tela, com a lista", async () => {
-    const user = renderPage();
-    await user.click(
-      await screen.findByRole("button", { name: "Importar planilha" })
+    let release = (): void => undefined;
+    api.restore.mockImplementationOnce(
+      ({ id }: { id: string }) =>
+        new Promise((resolve) => {
+          release = () => resolve(moved(id, "active"));
+        })
     );
+    const user = renderPage();
     await archiveAna(user);
     await user.click(theUndo());
+    // asked after "Desfazer": an action made while the chunk downloads gives the import up, and it would not fail aloud
+    await user.click(screen.getByRole("button", { name: "Importar planilha" }));
+    await act(async () => release());
     await screen.findByText(ANA_RESTORED);
     expect(undoButton()).toBeNull();
 

@@ -1591,6 +1591,7 @@ function ProductsScreen({
   const handleProductAction = useCallback(
     async (product: ProductReadModel, action: RowAction, isUndo = false) => {
       const command = `${action}:${product.id}`;
+      giveUpImportDownload();
       startRowAction(command);
       setError(null);
       // the undo keeps the archived notice (and its button) until the restore works: a failure can be tried again
@@ -1663,6 +1664,7 @@ function ProductsScreen({
     [
       endRowAction,
       focusFeedback,
+      giveUpImportDownload,
       listFocus.release,
       organizationId,
       refresh,
