@@ -64,7 +64,7 @@ vi.mock("../lib/motion-level", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../lib/motion-level")>()),
   useMotionLevel: () => "none" as const,
 }));
-// `isOnline` too: the images read what this file does not answer, and a refused request would mark the tab offline for the next test
+// `isOnline` too: "Importar planilha" asks it before starting the download
 vi.mock("../lib/browser-connection", async (importOriginal) => {
   const real =
     await importOriginal<typeof import("../lib/browser-connection")>();

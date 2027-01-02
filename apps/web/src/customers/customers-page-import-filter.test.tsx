@@ -240,6 +240,25 @@ describe("Clientes: ir fazer outra coisa desiste da importação que ainda baixa
   );
 });
 
+describe("Clientes: arquivar pela linha desiste da importação que ainda baixa", {
+  timeout: 30_000,
+}, () => {
+  it("arquivar pela linha desiste: nada abre quando o código chega", async () => {
+    const user = await renderPage();
+    await user.click(importButton());
+    expect(busy()).toBe("true");
+
+    const reads = api.list.mock.calls.length;
+    await rowAction(user, "Arquivar");
+    await screen.findByText(ARCHIVED_NOTICE);
+    expect(api.list.mock.calls.length).toBeGreaterThan(reads);
+    expect(busy()).toBeNull();
+    await answer("arrive");
+
+    expect(importDialog()).toBeNull();
+  });
+});
+
 describe("Clientes: o que não desiste da importação", {
   timeout: 30_000,
 }, () => {
@@ -259,20 +278,6 @@ describe("Clientes: o que não desiste da importação", {
     await answer("arrive");
 
     expect(await screen.findByRole("dialog", { name: IMPORT })).toBeTruthy();
-  });
-
-  it("arquivar pela linha desiste: nada abre quando o código chega", async () => {
-    const user = await renderPage();
-    await user.click(importButton());
-
-    const reads = api.list.mock.calls.length;
-    await rowAction(user, "Arquivar");
-    await screen.findByText(ARCHIVED_NOTICE);
-    expect(api.list.mock.calls.length).toBeGreaterThan(reads);
-    expect(busy()).toBeNull();
-    await answer("arrive");
-
-    expect(importDialog()).toBeNull();
   });
 
   it("a importação já aberta não fecha se a lista vai aos arquivados", async () => {
