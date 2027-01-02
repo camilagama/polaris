@@ -5,12 +5,12 @@ import { chooseSelectOption } from "./select-option";
 import { serveLabWorker, WORKER_MARK } from "./worker-mark";
 
 /**
- * Enter inside a field of "Nova venda" neither confirms the sale nor takes the focus away: only the button does. The
- * browser is what proves it, since the implicit submission of HTML and the one Base UI's checkbox makes are not in
- * happy-dom. Lab of the offline screens: the reads and the confirmation are answered here, and the confirmation never
- * gets an answer, so a single send is all a test can count.
+ * Enter inside a field of "Nova venda" neither confirms the sale nor takes the focus away: only the button does. It is
+ * proved in a browser because happy-dom does not guarantee the implicit submission of HTML. Lab of the offline screens:
+ * the reads and the confirmation are answered here, and the confirmation never gets an answer.
  */
 const SHIRT_OPTION = /Camiseta do laboratório · Azul/;
+const SUBMITS = "data-submits";
 const NOW = new Date("2026-10-01T12:00:00-03:00");
 const STAMP = NOW.toISOString();
 
@@ -81,24 +81,25 @@ async function fillValidSale(page: Page): Promise<Locator> {
 }
 
 /**
- * Enter with the focus on the field. The mark on the form is set by a submit of any kind, so it answers at once,
- * without waiting for a request that should never be made; `queueMicrotask` of the checkbox has run by the next
- * round trip to the page.
+ * Enter with the focus on the field. The count on the form grows with a submit of any kind, so it answers at once,
+ * without waiting for a request that should never be made; the microtask in which the checkbox submits has run by the
+ * next round trip to the page.
  */
 async function enterStaysIn(page: Page, field: Locator, sent: Sent) {
   await field.focus();
   await page.keyboard.press("Enter");
-  await expect(saleForm(page)).not.toHaveAttribute("data-submitted", "");
+  await expect(saleForm(page)).not.toHaveAttribute(SUBMITS);
   await expect(field).toBeFocused();
   expect(sent.count).toBe(0);
 }
 
 async function watchSubmits(page: Page) {
-  await saleForm(page).evaluate((form) => {
+  await saleForm(page).evaluate((form, attribute) => {
     form.addEventListener("submit", () => {
-      form.setAttribute("data-submitted", "");
+      const before = Number(form.getAttribute(attribute) ?? "0");
+      form.setAttribute(attribute, String(before + 1));
     });
-  });
+  }, SUBMITS);
 }
 
 test("AC-1.1: Enter em Preço cobrado (un.) não envia a venda e o foco fica no campo", async ({
@@ -111,6 +112,7 @@ test("AC-1.1: Enter em Preço cobrado (un.) não envia a venda e o foco fica no 
   // the sale was valid all along: the button sends it
   await page.getByRole("button", { name: "Confirmar venda" }).click();
   await expect.poll(() => sent.count).toBe(1);
+  await expect(saleForm(page)).toHaveAttribute(SUBMITS, "1");
 });
 
 const FIELDS: {
@@ -203,6 +205,7 @@ test("AC-1.2: Enter nos campos do pagamento dividido (Valor, parcelas e antecipa
   }
   await page.getByRole("button", { name: "Confirmar venda" }).click();
   await expect.poll(() => sent.count).toBe(1);
+  await expect(saleForm(page)).toHaveAttribute(SUBMITS, "1");
 });
 
 test("Enter numa lista de opções ou no Dia abre a escolha, como antes, e não envia a venda", async ({
@@ -225,7 +228,7 @@ test("Enter numa lista de opções ou no Dia abre a escolha, como antes, e não 
   await day.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("grid")).toBeVisible();
-  await expect(saleForm(page)).not.toHaveAttribute("data-submitted", "");
+  await expect(saleForm(page)).not.toHaveAttribute(SUBMITS);
   expect(sent.count).toBe(0);
 });
 
@@ -242,6 +245,7 @@ for (const key of ["Enter", " "] as const) {
     await expect(
       page.getByRole("button", { name: "Guardar esta venda neste aparelho" })
     ).toBeVisible();
+    await expect(saleForm(page)).toHaveAttribute(SUBMITS, "1");
     expect(sent.count).toBe(1);
   });
 }
