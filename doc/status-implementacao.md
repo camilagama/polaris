@@ -3922,5 +3922,5 @@ O comportamento está no `DESIGN.md` ("Peças de padrão"); aqui fica o estado d
 
 | Item | Estado | Detalhe |
 | --- | --- | --- |
-| Despesas, Recorrentes | Em revisão | Na criação, com 2 a 500 ocorrências vencidas, a ajuda de "Começa em" diz quantas serão lançadas e da primeira à última data; o aviso depois de salvar diz quantas o servidor lançou. Acima de 500 fica a ajuda de sempre, e o aviso diz o número. |
+| Despesas, Recorrentes | Em revisão | Na criação, com 2 ou mais ocorrências vencidas, a ajuda de "Começa em" diz quantas serão lançadas e da primeira à última data; o aviso depois de salvar diz quantas o servidor lançou. |
 | Fora | Outro item | Confirmação antes de salvar, anular em lote, limite de quantas lançar e aviso ao retomar uma pausada. |
