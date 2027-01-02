@@ -32,6 +32,7 @@ import {
   lockedReasonFor,
   syncStateLabel,
 } from "./customers-model";
+import { CONTACT_CLASS, EmailText } from "./contact-atom";
 import { lastPurchaseRowText } from "./last-purchase";
 import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 
@@ -172,35 +173,6 @@ interface Contacts {
   phone: string | null;
 }
 
-/**
- * Each contact is an atom: as wide as the line allows (never wider), and only a contact wider than the whole line
- * breaks, at any character (an e-mail wider than the line breaks before the "@" first, see `EmailText`, and anywhere
- * only if a part still does not fit). Below 40 rem the phone and the e-mail are a line each, so no separator is left
- * hanging at the end of a line; from 40 rem they share the line, a gap apart, and the e-mail goes down only when it
- * does not fit. The line takes no clamp: it would hide the second line, which is where the last digit and the e-mail
- * go.
- */
-const CONTACT_CLASS = "inline-block max-w-full [overflow-wrap:anywhere]";
-
-/**
- * A break opportunity before the "@" makes a too-wide address break between user and domain; `overflow-wrap:anywhere`
- * stays as the net for a part that is longer than the line. The `<wbr>` adds no character, so the text, the accessible
- * name and what is copied stay the exact address.
- */
-function EmailText({ email }: { email: string }) {
-  const at = email.indexOf("@");
-  if (at <= 0) {
-    return email;
-  }
-  return (
-    <>
-      {email.slice(0, at)}
-      <wbr />
-      {email.slice(at)}
-    </>
-  );
-}
-
 interface ContactsLineProps {
   contacts: Contacts;
   /** The row's button describes itself by this line, so the line is out of the tree of the screen reader. */
@@ -240,6 +212,11 @@ function RowTrailing({
   );
 }
 
+/**
+ * Below 40 rem the phone and the e-mail are a line each, so no separator is left hanging at the end of a line; from
+ * 40 rem they share the line, a gap apart, and the e-mail goes down only when it does not fit. The line takes no clamp:
+ * it would hide the second line, which is where the last digit and the e-mail go.
+ */
 function ContactsLine({ contacts, hidden, id }: ContactsLineProps) {
   return (
     <span
