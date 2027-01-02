@@ -2,6 +2,7 @@
 import type { ExpenseRuleReadModel } from "@polaris/contracts";
 import {
   cleanup,
+  getDefaultNormalizer,
   render,
   screen,
   waitFor,
@@ -408,7 +409,7 @@ describe("creating and updating", () => {
   });
 
   it.each([
-    [12, "Recorrente criada. 12 despesas lançadas."],
+    [12, "Recorrente criada. 12\u00a0despesas lançadas."],
     [1, "Recorrente criada."],
   ])(
     "with %i occurrences launched by the server it says %s",
@@ -420,7 +421,10 @@ describe("creating and updating", () => {
       await user.click(newButton());
       await user.click(await screen.findByRole("button", { name: "salvar" }));
 
-      await screen.findByText(notice);
+      // the default normalizer would read the no-break space as a plain one
+      await screen.findByText(notice, {
+        normalizer: getDefaultNormalizer({ collapseWhitespace: false }),
+      });
     }
   );
 

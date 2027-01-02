@@ -1028,6 +1028,7 @@ export const SPEC_SCREENS = {
   "apps/web/e2e/estoque-sem-conexao-titulo.e2e.ts": ["inventory"],
   "apps/web/e2e/estoque-largura.e2e.ts": ["inventory", "products"],
   "apps/web/e2e/estoque-reflow.e2e.ts": ["inventory", "products"],
+  "apps/web/e2e/expense-rule-created-notice.e2e.ts": ["inventory", "expenses"],
   "apps/web/e2e/stock-variant-line-dot.e2e.ts": ["inventory"],
   "apps/web/e2e/expenses.e2e.ts": ["inventory", "expenses"],
   "apps/web/e2e/foco-titulo-da-aba.e2e.ts": ["products", "settings"],
@@ -1223,6 +1224,7 @@ export const SPEC_SCREENS = {
   ],
   "apps/web/e2e/venda-lista-falha-teclado.e2e.ts": ["sale"],
   "apps/web/e2e/venda-trocar-preco.e2e.ts": ["sale"],
+  "apps/web/e2e/venda-entrada-na-coluna-do-nome.e2e.ts": ["sale"],
   "apps/web/e2e/venda-voltar-da-entrada.e2e.ts": ["sale", "inventory"],
 };
 

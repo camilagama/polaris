@@ -605,13 +605,17 @@ export function returnReview(state: ReturnState): ReturnReview | null {
     0
   );
   const notRestocked = returned - restocked;
+  const notRestockedText =
+    notRestocked === 0
+      ? ""
+      : ` · ${reviewQuantityText(notRestocked, "não volta", "não voltam")} (por exemplo, com defeito)`;
   return {
     lines: input.items.map((item) => ({
       key: `p${item.position}`,
       text: `${labels.get(item.position) ?? `Item ${item.position + 1}`}: ${reviewQuantityText(item.returnedQuantity, "devolvida", "devolvidas")}, ${restockedToStockText(item.restockedQuantity)} ao estoque`,
     })),
     reasonText: returnReasonLabel(input.reasonCode),
-    totalsText: `Total: ${reviewQuantityText(returned, "devolvida", "devolvidas")} · ${restockedToStockText(restocked)} ao estoque · ${reviewQuantityText(notRestocked, "não volta", "não voltam")} (por exemplo, com defeito).`,
+    totalsText: `Total: ${reviewQuantityText(returned, "devolvida", "devolvidas")} · ${restockedToStockText(restocked)} ao estoque${notRestockedText}.`,
   };
 }
 
