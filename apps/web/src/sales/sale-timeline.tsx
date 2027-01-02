@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import type { SaleTimelineEvent } from "./sale-history-model";
 
@@ -10,7 +11,7 @@ const DOT: Record<SaleTimelineEvent["tone"], string> = {
 
 /** The line runs from the dot to the next one and stops at the last. */
 const ITEM =
-  "relative flex items-baseline justify-between gap-3 pb-3 pl-5 before:absolute before:top-3.5 before:-bottom-1.5 before:left-[0.21875rem] before:w-px before:bg-border last:pb-0 last:before:hidden";
+  "relative flex flex-wrap items-baseline justify-between gap-x-3 pb-3 pl-5 before:absolute before:top-3.5 before:-bottom-1.5 before:left-[0.21875rem] before:w-px before:bg-border last:pb-0 last:before:hidden";
 
 /**
  * What happened to the sale and when, under the receipt. A sale with a single event has nothing to put in order, so
@@ -35,7 +36,13 @@ export function SaleTimeline({
                 aria-hidden="true"
                 className={`absolute top-1.5 left-0 size-2 rounded-full ${DOT[event.tone]}`}
               />
-              <span className="min-w-0 [overflow-wrap:anywhere]">
+              {/* `break-word`, not `anywhere`: the time goes under a name that does not fit beside it before any word splits. "Confirmada no Polaris" takes two lines beside the time on a narrow column, so only a word of it that does not fit sends the time down (`w-min`) */}
+              <span
+                className={cn(
+                  "min-w-0 max-w-full grow [overflow-wrap:break-word]",
+                  event.kind === "registered" && "w-min"
+                )}
+              >
                 {event.label}
               </span>
               <span className="sr-only">, </span>

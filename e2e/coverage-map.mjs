@@ -1168,6 +1168,7 @@ export const SPEC_SCREENS = {
   ],
   "apps/web/e2e/sale-columns.e2e.ts": ["home", "sale"],
   "apps/web/e2e/sale-draft-midnight.e2e.ts": ["sale"],
+  "apps/web/e2e/sale-detail-title-large-font.e2e.ts": ["sale-detail"],
   "apps/web/e2e/sale-item-name-large-font.e2e.ts": ["sale"],
   "apps/web/e2e/sale-item-reflow.e2e.ts": ["sale", "inventory"],
   "apps/web/e2e/sale-receipt-mono.e2e.ts": ["sale", "sale-detail", "inventory"],
