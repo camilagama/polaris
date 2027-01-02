@@ -299,17 +299,23 @@ function WaitingPart({
   waitedOut,
 }: {
   method: BillingPlanView["method"];
-  onChooseAgain: () => void;
+  /** `method`: the one the offer comes back with, or null for the offer as it always opens. */
+  onChooseAgain: (method: BillingPlanView["method"]) => void;
   onReread: () => void;
   pix: PixHandoff | null;
   waitingForMethod: boolean;
   waitedOut: boolean;
 }) {
+  const startAgain = useCallback(
+    () => onChooseAgain(method),
+    [method, onChooseAgain]
+  );
+  const chooseOther = useCallback(() => onChooseAgain(null), [onChooseAgain]);
   if (pix !== null) {
     return (
       <PixWaiting
         handoff={pix}
-        onChooseAgain={onChooseAgain}
+        onChooseAgain={chooseOther}
         onReread={onReread}
         waitedOut={waitedOut}
       />
@@ -333,7 +339,7 @@ function WaitingPart({
       <div>
         <Button
           className={cn(WRAPPING_LINK_CLASS, "-ml-1.25 px-1")}
-          onClick={onChooseAgain}
+          onClick={startAgain}
           size="sm"
           type="button"
           variant="ghost"
@@ -523,7 +529,10 @@ function SubscriptionScreen({ organizationId }: { organizationId: string }) {
     usePlan(organizationId);
   const [pix, setPix] = useState<PixHandoff | null>(null);
   // a store waiting for the method may start again (abandoning spends nothing, RN:6)
-  const [choosingAgain, setChoosingAgain] = useState(false);
+  const [again, setAgain] = useState<{
+    method: BillingPlanView["method"];
+  } | null>(null);
+  const choosingAgain = again !== null;
   const online = useConnectionReturn(() => {
     load().catch(() => undefined);
   });
@@ -537,7 +546,7 @@ function SubscriptionScreen({ organizationId }: { organizationId: string }) {
   useEffect(() => {
     if (granted) {
       setPix(null);
-      setChoosingAgain(false);
+      setAgain(null);
     }
   }, [granted]);
 
@@ -560,7 +569,7 @@ function SubscriptionScreen({ organizationId }: { organizationId: string }) {
     (handoff: PixHandoff) => {
       focusAfterChange.current = PIX_TITLE_ID;
       setPix(handoff);
-      setChoosingAgain(false);
+      setAgain(null);
       restart();
       load().catch(() => undefined);
     },
@@ -584,10 +593,10 @@ function SubscriptionScreen({ organizationId }: { organizationId: string }) {
     clearRefusal();
     retry();
   }, [clearRefusal, restart, retry]);
-  const chooseAgain = useCallback(() => {
+  const chooseAgain = useCallback((method: BillingPlanView["method"]) => {
     focusAfterChange.current = OFFER_TITLE_ID;
     setPix(null);
-    setChoosingAgain(true);
+    setAgain({ method });
   }, []);
 
   const { choosing, confirming, showOffer, unconfirmed, waitingShown } =
@@ -668,6 +677,7 @@ function SubscriptionScreen({ organizationId }: { organizationId: string }) {
         ) : null}
         {showOffer && plan ? (
           <OfferCard
+            initialMethod={again?.method ?? null}
             now={now}
             onReread={reread}
             onStart={start}
