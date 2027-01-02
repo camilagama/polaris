@@ -24,7 +24,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/ui/dialog";
-import type { DateRange } from "@/ui/date-values";
+import type { DateRange, RangePreset } from "@/ui/date-values";
 import { Field, FieldLabel } from "@/ui/field";
 import {
   Select,
@@ -50,6 +50,7 @@ import { useKeptDraft } from "../lib/use-kept-draft";
 import { LimitLeaveScope } from "../subscription/limit-help";
 import { DateRangeField, describedBy, FieldTexts } from "../sales/sale-fields";
 import {
+  endedPeriodError,
   GOAL_DRAFT_FIELDS,
   GOAL_KIND_OPTIONS,
   type GoalCreateInput,
@@ -195,6 +196,8 @@ type GoalCreateContentProps = Omit<
 >;
 
 const PERIOD_ID = "goal-create-period";
+// only periods that can still be running: the ones that look back would make a goal that is born ended
+const PERIOD_SHORTCUTS: readonly RangePreset[] = ["hoje", "este-mes"];
 
 /** The two ends of the period are one control: the error of either one focuses it. */
 function controlId(field: GoalDraftField): string {
@@ -322,15 +325,17 @@ function GoalCreateContent({
       // what was sent stays on the form, even if the read after a refusal no longer offers it
       change({});
       const result = validateGoalDraft(shown, today);
-      if (result.input === null) {
-        setErrors(result.errors);
-        const first = GOAL_DRAFT_FIELDS.find((field) => result.errors[field]);
-        if (first) {
-          focusLater(() => document.getElementById(controlId(first))?.focus());
-        }
+      const found = { ...result.errors };
+      if (!(found.startsOn || found.endsOn)) {
+        found.endsOn = endedPeriodError(shown.endsOn, today) ?? undefined;
+      }
+      const first = GOAL_DRAFT_FIELDS.find((field) => found[field]);
+      if (first) {
+        setErrors(found);
+        focusLater(() => document.getElementById(controlId(first))?.focus());
         return;
       }
-      if (online) {
+      if (online && result.input) {
         await onSave(result.input);
       }
     },
@@ -385,6 +390,7 @@ function GoalCreateContent({
           id={PERIOD_ID}
           label="Período da meta"
           onChange={handlePeriod}
+          shortcuts={PERIOD_SHORTCUTS}
           to={shown.endsOn}
           today={today}
         />
