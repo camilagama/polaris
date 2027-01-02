@@ -37,6 +37,10 @@ const ORGANIZATION = {
 const SALE_ID = "00000000-0000-4000-8000-000000000070";
 const ITEM_LABEL = "Camiseta · Azul / M";
 
+/** The label is drawn in two elements (the variant is a box of its own): the match is the whole text of one element. */
+const itemName = (_: string, node: Element | null) =>
+  node?.textContent === ITEM_LABEL;
+
 const RETRY = { name: "Tentar novamente" };
 const TITLE = { level: 1, name: "Detalhe da venda" };
 const BACK = { name: "Voltar para o histórico" };
@@ -181,7 +185,7 @@ describe("o foco do aviso de falha na leitura do detalhe da venda", () => {
     expect(screen.queryByRole("button", RETRY)).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole("heading", TITLE));
     second.succeed();
-    await screen.findByText(ITEM_LABEL, { exact: false });
+    await screen.findByText(itemName);
     expect(document.activeElement).toBe(screen.getByRole("heading", TITLE));
   });
 
@@ -204,7 +208,7 @@ describe("o foco do aviso de falha na leitura do detalhe da venda", () => {
     expect(screen.queryByRole("button", RETRY)).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole("heading", TITLE));
     third.succeed();
-    await screen.findByText(ITEM_LABEL, { exact: false });
+    await screen.findByText(itemName);
     expect(document.activeElement).toBe(screen.getByRole("heading", TITLE));
   });
 
@@ -219,7 +223,7 @@ describe("o foco do aviso de falha na leitura do detalhe da venda", () => {
     await screen.findByText("Carregando venda…");
     expect(document.activeElement).toBe(back);
     second.succeed();
-    await screen.findByText(ITEM_LABEL, { exact: false });
+    await screen.findByText(itemName);
     expect(document.activeElement).toBe(back);
   });
 
@@ -227,7 +231,7 @@ describe("o foco do aviso de falha na leitura do detalhe da venda", () => {
     getSale.mockReset();
     getSale.mockResolvedValue(detail);
     mountDetail();
-    await screen.findByText(ITEM_LABEL, { exact: false });
+    await screen.findByText(itemName);
     expect(document.activeElement).toBe(document.body);
   });
 
