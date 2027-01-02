@@ -227,7 +227,7 @@ describe("catchUpHint", () => {
   });
 
   it("goes up to the 500 of one pass and says nothing above it", () => {
-    // 2017-06-09 is the 500th Friday counting back from 2027-01-01
+    // `2017-06-09` is the 500th Friday counting back from `2027-01-01`
     const weekly = (startsOn: string) =>
       hint({ frequency: "weekly", startsOn });
     expect(weekly("2017-06-09")).toBe(
