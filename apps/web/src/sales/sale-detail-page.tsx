@@ -41,6 +41,7 @@ import {
   type SaleActionsOffer,
 } from "./sale-actions-menu";
 import { sessionStorageOrNull } from "./sale-attempt-storage";
+import { ItemName } from "./confirmed-sale-parts";
 import { CurrentCustomerSummary } from "./customer-summary";
 import { SaleCancelPanel } from "./sale-cancel-panel";
 import {
@@ -461,7 +462,8 @@ export function ReturnsHistory({ view }: { view: SaleDetailView }) {
               <ul className="grid gap-0.5 text-support">
                 {entry.lines.map((line) => (
                   <li className="text-pretty" key={line.key}>
-                    {line.text}
+                    <ItemName end=":" label={line.label} />
+                    {line.text.slice(line.label.length + 1)}
                   </li>
                 ))}
               </ul>
@@ -505,7 +507,11 @@ export function ReadyDetailTop({
               </p>
               <dl className="grid gap-2 text-pretty sm:grid-cols-2">
                 {view.cancellation.rows.map((row) => (
-                  <LabeledValue key={row.label} label={row.label}>
+                  <LabeledValue
+                    className={cn(row.wide && "sm:col-span-2")}
+                    key={row.label}
+                    label={row.label}
+                  >
                     {row.value}
                   </LabeledValue>
                 ))}

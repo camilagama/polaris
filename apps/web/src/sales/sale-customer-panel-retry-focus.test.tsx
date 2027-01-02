@@ -60,6 +60,10 @@ const ORGANIZATION = {
 };
 const SALE_ID = "00000000-0000-4000-8000-000000000070";
 const ITEM_LABEL = "Camiseta · Azul / M";
+
+/** The label is drawn in two elements (the variant is a box of its own): the match is the whole text of one element. */
+const itemName = (_: string, node: Element | null) =>
+  node?.textContent === ITEM_LABEL;
 const ANA = "a0000000-0000-4000-8000-000000000001";
 const BRUNO = "b0000000-0000-4000-8000-000000000002";
 const RETRY = { name: "Tentar novamente" };
@@ -483,7 +487,7 @@ describe("a linha do cliente no detalhe da venda cuja leitura falhou", () => {
     getCustomerLink.mockReset();
     getCustomerLink.mockRejectedValueOnce(new Error("rede"));
     const { container } = renderDetail();
-    await screen.findByText(ITEM_LABEL, { exact: false });
+    await screen.findByText(itemName);
     const retry = await screen.findByRole("button", RETRY);
     const read = hold<SaleCustomerLinkReadModel>(getCustomerLink);
     holdFocus(retry);
@@ -505,7 +509,7 @@ describe("a linha do cliente no detalhe da venda cuja leitura falhou", () => {
     getCustomerLink.mockReset();
     getCustomerLink.mockRejectedValueOnce(new Error("rede"));
     renderDetail();
-    await screen.findByText(ITEM_LABEL, { exact: false });
+    await screen.findByText(itemName);
     const retry = await screen.findByRole("button", RETRY);
     const read = hold<SaleCustomerLinkReadModel>(getCustomerLink);
     holdFocus(retry);
