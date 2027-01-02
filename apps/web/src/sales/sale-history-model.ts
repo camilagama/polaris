@@ -627,13 +627,15 @@ export function loadMoreView(
 /* -------------------------------------------------------------------------- */
 
 interface CancellationView {
-  rows: Array<{ label: string; value: string }>;
+  /** `wide` is a sentence, which takes the whole width of the card. */
+  rows: Array<{ label: string; value: string; wide: boolean }>;
 }
 
 interface ReturnHistoryEntry {
   dateText: string;
   id: string;
-  lines: Array<{ key: string; text: string }>;
+  /** `text` is the whole line and starts with `label`, the item, and a colon. */
+  lines: Array<{ key: string; label: string; text: string }>;
   noteText: string | null;
   reasonText: string;
 }
@@ -664,19 +666,26 @@ function cancellationView(
     {
       label: "Cancelada em",
       value: formatInstant(cancellation.cancelledAt),
+      wide: false,
     },
     {
       label: "Motivo",
       value: cancellationReasonLabel(cancellation.reasonCode),
+      wide: false,
     },
   ];
   if (cancellation.reasonNote !== null) {
-    rows.push({ label: "Observação", value: cancellation.reasonNote });
+    rows.push({
+      label: "Observação",
+      value: cancellation.reasonNote,
+      wide: true,
+    });
   }
   rows.push({
     label: "Estoque",
     value:
       "Voltou item a item, pelo custo registrado em cada item, exceto item de produto removido.",
+    wide: true,
   });
   return { rows };
 }
@@ -703,14 +712,18 @@ function returnsHistory(
     .map((entry) => ({
       dateText: formatInstant(entry.returnedAt),
       id: entry.id,
-      lines: entry.items.map((line) => ({
-        key: `${entry.id}-${line.position}`,
-        text: returnedLineText(
-          labels.get(line.position) ?? `Item ${line.position + 1}`,
-          line.returnedQuantity,
-          line.restockedQuantity
-        ),
-      })),
+      lines: entry.items.map((line) => {
+        const label = labels.get(line.position) ?? `Item ${line.position + 1}`;
+        return {
+          key: `${entry.id}-${line.position}`,
+          label,
+          text: returnedLineText(
+            label,
+            line.returnedQuantity,
+            line.restockedQuantity
+          ),
+        };
+      }),
       noteText: entry.reasonNote,
       reasonText: returnReasonLabel(entry.reasonCode),
     }));

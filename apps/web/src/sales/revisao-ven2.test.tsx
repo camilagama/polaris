@@ -138,7 +138,13 @@ describe("devoluções feitas", () => {
       {
         dateText: "15/10/2026,\u00A009:00",
         id: "r1",
-        lines: [{ key: "l1", text: "Calça jeans · 42: 1 devolvida" }],
+        lines: [
+          {
+            key: "l1",
+            label: "Calça jeans · 42",
+            text: "Calça jeans · 42: 1 devolvida",
+          },
+        ],
         noteText: null,
         reasonText: "Item com defeito",
       },

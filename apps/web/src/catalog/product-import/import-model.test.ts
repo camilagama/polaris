@@ -1,9 +1,9 @@
-import { describe, expect, it } from "vitest";
-import { previewImport } from "../product-import-rows";
-import { IMPORT_MAX_BYTES } from "../product-import-csv";
 import type { ProductImportRowInput } from "@polaris/contracts";
+import { describe, expect, it } from "vitest";
 import { planRoom } from "../../subscription/limit-help-model";
+import { IMPORT_MAX_BYTES } from "../product-import-csv";
 import { failedImportCsv } from "../product-import-failed-csv";
+import { previewImport } from "../product-import-rows";
 import {
   createImportRun,
   runImport,
@@ -169,6 +169,43 @@ describe("the notes of the header", () => {
     const plan = planImport(preview(`Nome;${long}\nA;x\n`), [], null);
     expect(headerNotes(plan)).toEqual([
       `A coluna “${"M".repeat(60)}…” não é usada.`,
+    ]);
+  });
+});
+
+describe("the file of the rows that failed, sent again", () => {
+  const notesOf = (header: string) =>
+    headerNotes(planImport(preview(`${header}\nA\n`), [], null));
+
+  it("says nothing about the row and the reason the Polaris wrote, in the file as it is downloaded", () => {
+    const first = planImport(
+      preview("Nome;Preço de tabela\nA;abc\n"),
+      [],
+      null
+    );
+    const csv = failedImportCsv(
+      resultFailedRows(first, createImportRun(first.toSend, newId))
+    );
+
+    const again = preview(csv);
+
+    expect(again.ignoredHeaders).toEqual(["Linha", "Motivo"]);
+    expect(again.refused).toHaveLength(1);
+    expect(headerNotes(planImport(again, [], null))).toEqual([]);
+  });
+
+  it("knows the two columns as the reading knows any header: case, spaces and a mark at the end", () => {
+    expect(notesOf("Nome; MOTIVO* ;linha:")).toEqual([]);
+  });
+
+  it("still says that one of the two alone is not used", () => {
+    expect(notesOf("Nome;Linha")).toEqual(["A coluna “Linha” não é usada."]);
+    expect(notesOf("Nome;Motivo")).toEqual(["A coluna “Motivo” não é usada."]);
+  });
+
+  it("still says that any other column of the same file is not used", () => {
+    expect(notesOf("Nome;Cor;Linha;Motivo")).toEqual([
+      "A coluna “Cor” não é usada.",
     ]);
   });
 });
