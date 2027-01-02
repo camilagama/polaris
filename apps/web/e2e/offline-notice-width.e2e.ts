@@ -134,6 +134,8 @@ for (const screen of SCREENS) {
       expect(found.left).toBeCloseTo(title.left, 0);
       expect(found.left).toBeCloseTo(frame.left, 0);
       expect(found.right).toBeCloseTo(frame.right, 0);
+      // the lab has the same gutter on both sides and no sidebar
+      expect(found.right).toBeCloseTo(width - found.left, 0);
     });
   }
 }
