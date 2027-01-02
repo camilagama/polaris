@@ -27,6 +27,7 @@ import {
   SIZES,
   SOLD,
   serve,
+  settled,
   UPDATED_AT,
   waitCopySynced,
 } from "./shared";
@@ -636,10 +637,25 @@ test.describe("sem conexão (§ 7, AC-28 a AC-31)", () => {
     await page.setViewportSize({ height: 800, width: 360 });
     const server = new FakeServer({ ...SOLD, goals: [goal({})] });
     await openWithCopy(page, server);
+    // one reading of the two, after two frames: a block above them that changes height between two readings would move
+    // one and not the other
     const span = async () => {
-      const chart = await region(page, "Vendas por dia").boundingBox();
-      const goalBox = await region(page, "Meta").boundingBox();
-      return Math.round((goalBox?.y ?? 0) - (chart?.y ?? 0));
+      await settled(page);
+      const cards = await Promise.all(
+        ["Vendas por dia", "Meta"].map((name) =>
+          region(page, name).elementHandle()
+        )
+      );
+      return page.evaluate((elements) => {
+        const [chart, goalCard] = elements.map((element) => {
+          // a node React replaced has an all-zero box: two of them would measure a distance of zero
+          if (!element?.isConnected) {
+            throw new Error("a card left the page before it was measured");
+          }
+          return element.getBoundingClientRect().y;
+        });
+        return Math.round((goalCard ?? Number.NaN) - (chart ?? Number.NaN));
+      }, cards);
     };
     const online = await span();
     await page.evaluate((pattern) => {

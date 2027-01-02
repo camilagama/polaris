@@ -163,7 +163,7 @@ async function escapeUntilGone(page: Page, surface: Locator) {
  * animation the click started to be running, then for the page to have no finite one running. The endless ones (the
  * skeleton pulse) never stop and are not what the panel does, so they do not count.
  */
-async function waitForAnimationsToEnd(page: Page) {
+export async function waitForAnimationsToEnd(page: Page) {
   await page.evaluate(
     () =>
       new Promise<void>((resolve) => {

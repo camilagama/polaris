@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { attentionStates } from "./ui-device-states";
 import { axeFaults } from "./ui-guardrails/measures";
+import { waitForAnimationsToEnd } from "./ui-screens";
 import { NEAR_MIDNIGHT_STORE_DAY, stockStates } from "./ui-stock-states";
 
 const DISCARD_CONFIRMATION = /^Confirmar descarte de /;
@@ -240,6 +241,7 @@ test.describe("Estoque, Precisa de ação", () => {
     expect(await axeFaults(page)).toEqual([]);
     await open.click();
     await expect(page.getByRole("menu", { name: "Filtrar por" })).toBeVisible();
+    await waitForAnimationsToEnd(page);
     expect(await axeFaults(page)).toEqual([]);
     await page.keyboard.press("Escape");
     await addFilter(page, "Saldo", "Sem saldo");
@@ -262,6 +264,7 @@ test.describe("Estoque, Precisa de ação", () => {
     await expect(page.getByRole("menu", { name: "Filtrar por" })).toContainText(
       "Só com conexão"
     );
+    await waitForAnimationsToEnd(page);
     expect(await axeFaults(page)).toEqual([]);
   });
 });
