@@ -423,6 +423,14 @@ function endError(startsOn: string, endsOn: string): string | null {
 }
 
 /**
+ * A rule of the screen only, kept out of `validateGoalDraft`, which mirrors the server: a new goal does not end before
+ * today, since a settled goal can be neither edited, cancelled nor deleted.
+ */
+export function endedPeriodError(endsOn: string, today: string): string | null {
+  return endsOn < today ? "Escolha um período que ainda não terminou." : null;
+}
+
+/**
  * Checks a new goal the way the server will, so mistakes show next to the field
  * before anything is sent. `input` is set only when nothing is wrong.
  */

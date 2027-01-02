@@ -184,6 +184,85 @@ describe("opening and editing", () => {
     });
   });
 
+  it("drops the untouched restocked to 0 when the item is marked defective", () => {
+    const state = editReturnReason(
+      editReturned(editing(), 0, "2"),
+      "defective"
+    );
+    expect(draftOf(state).lines[0]).toMatchObject({
+      restocked: "0",
+      restockedTouched: false,
+      returned: "2",
+    });
+  });
+
+  it("keeps the restocked at 0 when the defective reason comes before the quantity", () => {
+    let state = editReturnReason(editing(), "defective");
+    for (const text of ["1", "2"]) {
+      state = editReturned(state, 0, text);
+      expect(draftOf(state).lines[0]).toMatchObject({
+        restocked: "0",
+        restockedTouched: false,
+        returned: text,
+      });
+    }
+  });
+
+  it("copies the returned quantity again under any other reason, or none", () => {
+    const defective = editReturnReason(
+      editReturned(editing(), 0, "2"),
+      "defective"
+    );
+    for (const reason of [
+      "customer_request",
+      "wrong_item",
+      "other",
+      "",
+    ] as const) {
+      const state = editReturnReason(defective, reason);
+      expect(draftOf(state).lines[0]?.restocked, reason).toBe("2");
+      expect(
+        draftOf(editReturned(state, 0, "1")).lines[0]?.restocked,
+        reason
+      ).toBe("1");
+    }
+  });
+
+  it("never changes a restocked the operator filled, whatever the reason", () => {
+    let state = editRestocked(editReturned(editing(), 0, "2"), 0, "1");
+    for (const reason of ["defective", "other", ""] as const) {
+      state = editReturnReason(state, reason);
+      expect(draftOf(state).lines[0]?.restocked, reason).toBe("1");
+    }
+  });
+
+  it("changes only the untouched line when two lines differ", () => {
+    let state = editReturned(editing(), 0, "2");
+    state = editRestocked(editReturned(state, 2, "3"), 2, "3");
+    state = editReturnReason(state, "defective");
+    expect(draftOf(state).lines.map((line) => line.restocked)).toEqual([
+      "0",
+      "3",
+    ]);
+  });
+
+  it("leaves a line with no returned quantity blank under the defective reason", () => {
+    const chosen = editReturnReason(
+      editReturned(editing(), 0, "1"),
+      "defective"
+    );
+    expect(draftOf(chosen).lines[1]).toMatchObject({
+      restocked: "",
+      returned: "",
+    });
+    for (const text of ["", "  "]) {
+      const erased = editReturned(chosen, 0, text);
+      expect(draftOf(erased).lines[0]?.restocked).toBe(text);
+      const validated = validateReturnDraft(draftOf(erased));
+      expect(validated.errors.lines).toEqual({});
+    }
+  });
+
   it("clears the note with the reason and ignores edits outside the editing step", () => {
     let state = editReturnReason(ready(), "other");
     state = editReturnNote(state, "algo");
