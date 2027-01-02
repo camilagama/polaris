@@ -96,6 +96,12 @@ function renderItem(item: ItemDraft, canRemove = true): string {
 const BARE_ESCOLHA = />Escolha</;
 const CONTROL_TAG = /<(?:input|button)[^>]*>/g;
 const ID_ATTRIBUTE = /\sid="([^"]+)"/;
+const SUPPORT_LINE = /<p class="([^"]*)"><span[^>]*role="status"/;
+
+/** The classes of the line of the balance, which place it in a column of the item. */
+function supportLineClasses(html: string): string[] {
+  return SUPPORT_LINE.exec(html)?.[1]?.split(" ") ?? [];
+}
 
 describe("o item da venda, enxuto", () => {
   it("antes da escolha, só a busca: nem quantidade nem preços, e a lista fechada", () => {
@@ -670,7 +676,7 @@ describe("a capa do produto no item escolhido", () => {
     expect(html).not.toContain("size-8 rounded-sm");
     expect(html).toContain("items-start");
     expect(html).toContain("mt-0.5");
-    expect(html).toContain("pl-6");
+    expect(supportLineClasses(html)).toContain("col-start-2");
     expect(html).toBe(off(undefined));
   });
 
@@ -683,7 +689,7 @@ describe("a capa do produto no item escolhido", () => {
       html.indexOf("Camiseta · Preta")
     );
     expect(html).toContain("items-center");
-    expect(html).toContain("pl-16");
+    expect(supportLineClasses(html)).toContain("col-start-3");
     expect(html).not.toContain("<img");
   });
 
