@@ -226,25 +226,36 @@ describe("catchUpHint", () => {
     expect(hint({ endsOn: "2025-12-31" })).toBeNull();
   });
 
-  it("goes up to the 500 of one pass and says nothing above it", () => {
+  it("says the count at the 500 of one pass", () => {
     // `2017-06-09` is the 500th Friday counting back from `2027-01-01`
-    const weekly = (startsOn: string) =>
-      hint({ frequency: "weekly", startsOn });
-    expect(weekly("2017-06-09")).toBe(
+    expect(hint({ frequency: "weekly", startsOn: "2017-06-09" })).toBe(
       "Ao salvar, 500 despesas serão lançadas de uma vez, de 09/06/2017 a 01/01/2027."
     );
-    expect(weekly("2017-06-02")).toBeNull();
+  });
+
+  // the server runs the passes one after another when the rule is created
+  it("says the count above one pass", () => {
+    expect(hint({ frequency: "weekly", startsOn: "2017-06-02" })).toBe(
+      "Ao salvar, 501 despesas serão lançadas de uma vez, de 02/06/2017 a 01/01/2027."
+    );
+  });
+
+  it("counts from the earliest start accepted, with the thousands point", () => {
+    // `2000-01-01` is a Saturday: the last one up to a Friday is six days before
+    expect(hint({ frequency: "weekly", startsOn: "2000-01-01" })).toBe(
+      "Ao salvar, 1.409 despesas serão lançadas de uma vez, de 01/01/2000 a 26/12/2026."
+    );
   });
 });
 
 describe("ruleCreatedText", () => {
   it("says how many were launched from two on", () => {
     expect(ruleCreatedText(12)).toBe(
-      "Recorrente criada. 12 despesas lançadas."
+      "Recorrente criada. 12\u00a0despesas lançadas."
     );
-    expect(ruleCreatedText(2)).toBe("Recorrente criada. 2 despesas lançadas.");
+    expect(ruleCreatedText(2)).toBe("Recorrente criada. 2\u00a0despesas lançadas.");
     expect(ruleCreatedText(1305)).toBe(
-      "Recorrente criada. 1.305 despesas lançadas."
+      "Recorrente criada. 1.305\u00a0despesas lançadas."
     );
   });
 
