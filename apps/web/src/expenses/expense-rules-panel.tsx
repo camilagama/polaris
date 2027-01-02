@@ -42,6 +42,7 @@ import { ExpenseRuleForm } from "./expense-rule-form";
 import {
   type RuleCreateInput,
   type RuleDraft,
+  ruleCreatedText,
   ruleFrequencyLabel,
 } from "./expense-rule-model";
 import { type CommandOutcome, useCommandRunner } from "./use-command-runner";
@@ -323,10 +324,12 @@ function useRuleCommands({
                 ? NOTHING_CHANGED_TEXT
                 : "Recorrente atualizada.";
             }
-            upsert(
-              await orpcClient.expense.createRule({ ...input, organizationId })
-            );
-            return "Recorrente criada.";
+            const created = await orpcClient.expense.createRule({
+              ...input,
+              organizationId,
+            });
+            upsert(created);
+            return ruleCreatedText(created.generatedCount);
           },
           undefined,
           readAfterDoubt
