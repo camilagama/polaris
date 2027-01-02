@@ -1223,6 +1223,7 @@ export const SPEC_SCREENS = {
   ],
   "apps/web/e2e/venda-lista-falha-teclado.e2e.ts": ["sale"],
   "apps/web/e2e/venda-trocar-preco.e2e.ts": ["sale"],
+  "apps/web/e2e/venda-entrada-na-coluna-do-nome.e2e.ts": ["sale"],
   "apps/web/e2e/venda-voltar-da-entrada.e2e.ts": ["sale", "inventory"],
 };
 
