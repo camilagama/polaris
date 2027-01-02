@@ -9,12 +9,14 @@ import {
 import { IMPORT_MAX_BYTES } from "../product-import-csv";
 import { importCsv } from "@polaris/domain/privacy/csv";
 import {
+  FAILED_CSV_EXTRA_HEADERS,
   type FailedRowKind,
   failedImportRows,
 } from "../product-import-failed-csv";
 import {
   IMPORT_COLUMN_LABELS,
   IMPORT_COLUMNS,
+  headerKey,
   type ImportAliasedHeader,
   type ImportDuplicateRow,
   type ImportPreview,
@@ -218,6 +220,18 @@ export function overLimitText(plan: ImportPlan): string | null {
   return `${fits}; ${formatQuantity(left)} ${pluralWord(left, "fica", "ficam")} de fora.`;
 }
 
+/**
+ * The headers not used that are worth a note. The file of the rows that failed comes back with its two extra columns:
+ * only the pair is taken as that file, since "Linha" alone may be the product line in a spreadsheet of the store.
+ */
+function headersToNote(ignoredHeaders: readonly string[]): readonly string[] {
+  const own = new Set(FAILED_CSV_EXTRA_HEADERS.map(headerKey));
+  const ignored = new Set(ignoredHeaders.map(headerKey));
+  return [...own].every((key) => ignored.has(key))
+    ? ignoredHeaders.filter((header) => !own.has(headerKey(header)))
+    : ignoredHeaders;
+}
+
 /** "Lemos "Qtd" como Quantidade." and "A coluna "Marca" não é usada.", for the person to check the columns. */
 export function headerNotes(plan: ImportPlan): string[] {
   return [
@@ -225,7 +239,7 @@ export function headerNotes(plan: ImportPlan): string[] {
       (alias) =>
         `Lemos “${shortHeader(alias.header)}” como ${IMPORT_COLUMN_LABELS[alias.column]}.`
     ),
-    ...plan.ignoredHeaders.map(
+    ...headersToNote(plan.ignoredHeaders).map(
       (header) => `A coluna “${shortHeader(header)}” não é usada.`
     ),
   ];
