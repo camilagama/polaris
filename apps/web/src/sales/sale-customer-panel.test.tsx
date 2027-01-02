@@ -226,7 +226,7 @@ describe("the customer panel of a sale", () => {
     expect(getCustomer).not.toHaveBeenCalled();
   });
 
-  it("asks Nome, telefone ou e-mail in the empty field once the list is read", async () => {
+  it("asks Nome, telefone ou e-mail under the narrow empty field once the list is read", async () => {
     getCustomerLink.mockResolvedValue(link(null));
     renderPanel();
     await userEvent.click(
@@ -235,7 +235,10 @@ describe("the customer panel of a sale", () => {
     const field = await screen.findByRole<HTMLInputElement>("combobox", {
       name: "Cliente",
     });
-    expect(field.placeholder).toBe("Nome, telefone ou e-mail");
+    const described = field.getAttribute("aria-describedby") ?? "";
+    expect(document.getElementById(described)?.textContent).toBe(
+      "Nome, telefone ou e-mail"
+    );
   });
 
   it("says the read of the name failed on the name's own line, with Tentar novamente that reads only that customer again", async () => {
