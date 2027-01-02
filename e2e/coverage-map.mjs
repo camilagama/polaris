@@ -1104,6 +1104,11 @@ export const SPEC_SCREENS = {
   "apps/web/e2e/offline-local-collections.e2e.ts": "lab",
   "apps/web/e2e/offline-local-store-open-lock.e2e.ts": "lab",
   "apps/web/e2e/offline-logout.e2e.ts": "lab",
+  "apps/web/e2e/offline-notice-width.e2e.ts": [
+    "customers",
+    "products",
+    "sale-history",
+  ],
   "apps/web/e2e/offline-outbox.e2e.ts": "lab",
   "apps/web/e2e/offline-poc.e2e.ts": "lab",
   "apps/web/e2e/offline-runtime-api.e2e.ts": ["sale", "settings", "sign-in"],
