@@ -620,6 +620,7 @@ export const FILE_SCREENS = [
   },
   {
     files: [
+      "apps/web/src/customers/contact-atom.tsx",
       "apps/web/src/customers/customer-draft.ts",
       "apps/web/src/customers/customer-form.tsx",
       "apps/web/src/customers/customers-model.ts",
@@ -972,6 +973,12 @@ export const SPEC_SCREENS = {
     "inventory",
     "sale-detail",
   ],
+  "apps/web/e2e/cliente-parecido-botao.e2e.ts": [
+    "home",
+    "inventory",
+    "sale-detail",
+    "customers",
+  ],
   "apps/web/e2e/catalogo-publico-largura.e2e.ts": ["home", "settings"],
   "apps/web/e2e/clientes-erros.e2e.ts": ["customers"],
   "apps/web/e2e/customer-import.e2e.ts": ["customers"],
@@ -1018,6 +1025,7 @@ export const SPEC_SCREENS = {
   "apps/web/e2e/email-preference.e2e.ts": ["settings"],
   "apps/web/e2e/estoque-esqueleto-altura.e2e.ts": ["inventory"],
   "apps/web/e2e/estoque-faixa-reflow.e2e.ts": ["inventory"],
+  "apps/web/e2e/estoque-sem-conexao-titulo.e2e.ts": ["inventory"],
   "apps/web/e2e/estoque-largura.e2e.ts": ["inventory", "products"],
   "apps/web/e2e/estoque-reflow.e2e.ts": ["inventory", "products"],
   "apps/web/e2e/expenses.e2e.ts": ["inventory", "expenses"],
