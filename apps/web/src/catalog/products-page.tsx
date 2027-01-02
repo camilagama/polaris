@@ -1899,10 +1899,12 @@ function ProductsScreen({
                 titleRef={retryFocus.title}
               />
               {isOffline ? (
-                <OfflineNotice id={OFFLINE_NOTICE_ID}>
-                  Cadastrar funciona e é enviado depois; editar, arquivar,
-                  variantes e imagens precisam de conexão.
-                </OfflineNotice>
+                <div className={REGISTRY_LIST_WIDTH}>
+                  <OfflineNotice id={OFFLINE_NOTICE_ID}>
+                    Cadastrar funciona e é enviado depois; editar, arquivar,
+                    variantes e imagens precisam de conexão.
+                  </OfflineNotice>
+                </div>
               ) : null}
               {/* while the dialog is open it covers this part of the screen: what the actions say is said inside it */}
               <ResultNotice

@@ -17,7 +17,7 @@ export const DATE_RANGE_SHORTCUTS: readonly {
   { label: "Este ano", value: "este-ano" },
 ];
 
-/** What the pickers show when a screen does not choose: the four the filters of the Histórico and of the Metas always had. */
+/** What the pickers show when a screen does not choose: the four of the filters of the Histórico. */
 export const DEFAULT_SHORTCUTS: readonly RangePreset[] = [
   "hoje",
   "7-dias",
