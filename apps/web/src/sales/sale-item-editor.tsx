@@ -5,7 +5,7 @@ import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import { type ReactNode, useCallback, useState } from "react";
 import { AddRowButton } from "@/lib/add-row-button";
 import { cn } from "@/lib/utils";
-import { Button } from "@/ui/button";
+import { Button, WRAPPING_LINK_CLASS } from "@/ui/button";
 import { FieldDescription } from "@/ui/field";
 import { MoneyText } from "@/ui/hidden-values";
 import { InlineConfirm } from "@/ui/inline-confirm";
@@ -178,25 +178,19 @@ export function ItemEditor({
             <ChosenVariant
               changeId={changeId}
               cover={cover}
+              entryHref={shortStockEntryHref({
+                canAdjustStock,
+                missing,
+                stockState,
+                stockWarning,
+                variantId: item.variantId,
+              })}
               item={item}
               offline={localSearch !== undefined}
               onChange={handleChange}
               stockState={stockState}
             />
           )}
-          {!searching &&
-          canAdjustStock &&
-          (stockState?.needsEntry || stockWarning !== undefined) ? (
-            <LinkButton
-              className="justify-self-start text-support!"
-              href={stockEntryHref(item.variantId, missing)}
-              size="sm"
-              variant="ghost"
-            >
-              Dar entrada no estoque
-              <span className="sr-only"> de {item.label}</span>
-            </LinkButton>
-          ) : null}
         </div>
         {canRemove ? (
           <Button
@@ -243,9 +237,27 @@ export function ItemEditor({
   );
 }
 
+function shortStockEntryHref({
+  canAdjustStock,
+  missing,
+  stockState,
+  stockWarning,
+  variantId,
+}: {
+  canAdjustStock: boolean;
+  missing: ReturnType<typeof stockMissing>;
+  stockState: StockView | null;
+  stockWarning: string | undefined;
+  variantId: string;
+}): string | null {
+  const short = stockState?.needsEntry || stockWarning !== undefined;
+  return canAdjustStock && short ? stockEntryHref(variantId, missing) : null;
+}
+
 interface ChosenVariantProps {
   changeId: string;
   cover?: string | null | undefined;
+  entryHref: string | null;
   item: ItemDraft;
   /** Without a connection the cost on this device is not shown. */
   offline: boolean;
@@ -255,15 +267,17 @@ interface ChosenVariantProps {
 
 /**
  * "✓ Camiseta · Preta   Trocar": the chosen variant in one line; under it, the stock and the cost on one line of support,
- * never the stock beside the name, where its dot could start the wrapped line. Below 17.5 rem of window the block is a
- * grid and "Trocar" goes under the name, in its column, so no word of the name breaks: the column places it and the
- * support line under the name whatever the thumbnail measures, and the button gives up its border and pulls back its side
- * padding, so its text starts where the name starts. There the name also takes the gap before the trash, whose button has
- * its own room around the icon.
+ * never the stock beside the name, where its dot could start the wrapped line. The block is one grid at every width, so
+ * the support line and the entry link start in the column of the name whatever the thumbnail measures. Below 17.5 rem of
+ * window "Trocar" goes under the name too, so no word of the name breaks: the button gives up its border and pulls back
+ * its side padding, so its text starts where the name starts, and the name takes the gap before the trash, whose button
+ * has its own room around the icon. The entry link does the same at every width with a padding that stands for the border,
+ * which keeps its size; it has no limit of width but the column and that margin, and its label wraps beyond them.
  */
 function ChosenVariant({
   changeId,
   cover,
+  entryHref,
   item,
   offline,
   onChange,
@@ -271,57 +285,50 @@ function ChosenVariant({
 }: ChosenVariantProps) {
   const costText = offline ? null : stockState?.costText;
   const thumbs = useMediaThumbsEnabled();
-  const nameColumn = thumbs
+  const nameColumn = thumbs ? "col-start-3" : "col-start-2";
+  const narrowColumn = thumbs
     ? "max-[17.5rem]:col-start-3"
     : "max-[17.5rem]:col-start-2";
   return (
     <div
       className={cn(
-        "grid gap-0.5 max-[17.5rem]:gap-x-2",
+        "grid gap-x-2 gap-y-0.5",
         thumbs
-          ? "max-[17.5rem]:grid-cols-[auto_auto_minmax(0,1fr)] max-[17.5rem]:items-center"
-          : "max-[17.5rem]:grid-cols-[auto_minmax(0,1fr)]"
+          ? "grid-cols-[auto_auto_minmax(0,1fr)_auto] items-center max-[17.5rem]:grid-cols-[auto_auto_minmax(0,1fr)]"
+          : "grid-cols-[auto_minmax(0,1fr)_auto] items-start max-[17.5rem]:grid-cols-[auto_minmax(0,1fr)]"
       )}
     >
-      <div
+      {thumbs ? (
+        <ProductThumbnail assetId={cover} name={item.label} size={32} />
+      ) : null}
+      <CircleCheckIcon
+        aria-hidden="true"
         className={cn(
-          "flex gap-2 max-[17.5rem]:contents",
-          thumbs ? "items-center" : "items-start"
+          "size-4 shrink-0 text-foreground",
+          thumbs ? "" : "mt-0.5"
         )}
+      />
+      <p className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+        <span className="font-medium">{item.label}</span>
+      </p>
+      <Button
+        className={cn(
+          "shrink-0 text-support max-[17.5rem]:-ms-2.5 max-[17.5rem]:justify-self-start max-[17.5rem]:border-0",
+          narrowColumn
+        )}
+        id={changeId}
+        onClick={onChange}
+        size="sm"
+        type="button"
+        variant="ghost"
       >
-        {thumbs ? (
-          <ProductThumbnail assetId={cover} name={item.label} size={32} />
-        ) : null}
-        <CircleCheckIcon
-          aria-hidden="true"
-          className={cn(
-            "size-4 shrink-0 text-foreground",
-            thumbs ? "" : "mt-0.5"
-          )}
-        />
-        <p className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-          <span className="font-medium">{item.label}</span>
-        </p>
-        <Button
-          className={cn(
-            "shrink-0 text-support max-[17.5rem]:-ms-2.5 max-[17.5rem]:justify-self-start max-[17.5rem]:border-0",
-            nameColumn
-          )}
-          id={changeId}
-          onClick={onChange}
-          size="sm"
-          type="button"
-          variant="ghost"
-        >
-          Trocar<span className="sr-only"> variante de {item.label}</span>
-        </Button>
-      </div>
+        Trocar<span className="sr-only"> variante de {item.label}</span>
+      </Button>
       {stockState || costText ? (
         <p
           className={cn(
             SUPPORT_CLASS,
-            "[overflow-wrap:anywhere] max-[17.5rem]:pl-0",
-            thumbs ? "pl-16" : "pl-6",
+            "col-end-[-1] [overflow-wrap:anywhere]",
             nameColumn
           )}
         >
@@ -342,6 +349,21 @@ function ChosenVariant({
           ) : null}
           {costText ? <MoneyText inline text={costText} /> : null}
         </p>
+      ) : null}
+      {entryHref ? (
+        <LinkButton
+          className={cn(
+            WRAPPING_LINK_CLASS,
+            "col-end-[-1] -ms-2.75 mt-0.5 max-w-none justify-self-start border-0 px-2.75 py-0.5 text-support!",
+            nameColumn
+          )}
+          href={entryHref}
+          size="sm"
+          variant="ghost"
+        >
+          Dar entrada no estoque
+          <span className="sr-only"> de {item.label}</span>
+        </LinkButton>
       ) : null}
     </div>
   );

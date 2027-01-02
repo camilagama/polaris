@@ -328,7 +328,16 @@ describe("confirmation step", () => {
       editReturned(editRestocked(s, 0, "1"), 0, "1")
     );
     expect(returnReview(state)?.totalsText).toBe(
-      "Total: 1\u00a0devolvida · 1\u00a0volta ao estoque · 0\u00a0não voltam (por exemplo, com defeito)."
+      "Total: 1\u00a0devolvida · 1\u00a0volta ao estoque."
+    );
+  });
+
+  it("ends the total at the stock when every returned unit goes back, in the plural", () => {
+    const state = confirming((s) =>
+      editReturned(editRestocked(s, 0, "2"), 0, "2")
+    );
+    expect(returnReview(state)?.totalsText).toBe(
+      "Total: 2\u00a0devolvidas · 2\u00a0voltam ao estoque."
     );
   });
 
