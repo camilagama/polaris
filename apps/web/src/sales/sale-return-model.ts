@@ -171,7 +171,7 @@ export interface ReturnLineDraft {
   label: string;
   position: number;
   restocked: string;
-  /** Once the operator edits it, it no longer follows the returned quantity. */
+  /** Once the operator edits it, neither the returned quantity nor the reason changes it. */
   restockedTouched: boolean;
   returned: string;
 }
@@ -493,7 +493,14 @@ function updateLine(
   };
 }
 
-/** While untouched, "volta ao estoque" follows the returned quantity (visible). */
+/** What an untouched "volta ao estoque" holds: the returned quantity, or 0 for a defective item, which is not sellable. */
+function untouchedRestocked(
+  returned: string,
+  reasonCode: ReturnReasonCode | ""
+): string {
+  return reasonCode === "defective" && returned.trim() !== "" ? "0" : returned;
+}
+
 export function editReturned(
   state: ReturnState,
   position: number,
@@ -501,7 +508,9 @@ export function editReturned(
 ): ReturnState {
   return updateLine(state, position, (line) => ({
     ...line,
-    restocked: line.restockedTouched ? line.restocked : text,
+    restocked: line.restockedTouched
+      ? line.restocked
+      : untouchedRestocked(text, state.draft.reasonCode),
     returned: text,
   }));
 }
@@ -529,6 +538,14 @@ export function editReturnReason(
     ...state,
     draft: {
       ...state.draft,
+      lines: state.draft.lines.map((line) =>
+        line.restockedTouched
+          ? line
+          : {
+              ...line,
+              restocked: untouchedRestocked(line.returned, reasonCode),
+            }
+      ),
       reasonCode,
       reasonNote: reasonCode === "" ? "" : state.draft.reasonNote,
     },
