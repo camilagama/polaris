@@ -46,7 +46,8 @@ type AttentionCause =
   | "session_changed"
   | "sku_conflict"
   | "unavailable"
-  | "version_conflict";
+  | "version_conflict"
+  | "wrong_clock";
 
 export type AttentionAction =
   | "discard"
@@ -101,7 +102,7 @@ const ACCOUNT_CAUSES: Readonly<Record<string, AttentionCause>> = {
   authorization_revoked: "authorization_revoked",
   capability_not_in_lease: "authorization_revoked",
   entitlement_changed: "entitlement_changed",
-  invalid_creation_time: "authorization_revoked",
+  invalid_creation_time: "wrong_clock",
   lease_invalid: "authorization_revoked",
   session_changed: "session_changed",
   wrong_device: "authorization_revoked",
@@ -344,6 +345,13 @@ function revokedDetail(kind: AttentionItem["kind"]): string {
 const REDONE_DETAIL =
   "Você já refez esta venda: a venda nova foi confirmada ou guardada neste aparelho. Esta, recusada, pode ser descartada sem perder nada.";
 
+function wrongClockDetail(kind: AttentionItem["kind"]): string {
+  if (kind === "sale") {
+    return "O Polaris recusou esta venda porque a data e a hora deste aparelho não batiam quando ela foi feita. Confira o relógio do aparelho e veja se a venda já está no Histórico. Se estiver, só descarte esta. Se não estiver e ela aconteceu, toque em Refazer esta venda e, depois de confirmar a nova, descarte esta.";
+  }
+  return "O Polaris recusou este registro porque a data e a hora deste aparelho não batiam quando ele foi feito. Confira o relógio do aparelho, faça o registro de novo e descarte este.";
+}
+
 const PLAN_DETAIL_WITHOUT_SUBSCRIPTION = `O plano desta loja não permite mais este registro; nada foi perdido. Regularize o plano com o suporte (${SUPPORT_EMAIL}) e toque em Tentar novamente.`;
 
 /** The card of a refusal the list does not show. It writes no address: its button leads to Ajuda e contato. */
@@ -420,7 +428,11 @@ export function detailOf(
   }
 ): string {
   const { redone, split, subscriptionAvailable } = options;
-  if (redone && kind === "sale" && (code === REVOKED_CODE || split !== null)) {
+  if (
+    redone &&
+    kind === "sale" &&
+    (code === REVOKED_CODE || cause === "wrong_clock" || split !== null)
+  ) {
     return REDONE_DETAIL;
   }
   const splitDetail = split === null ? null : splitDetailOf(cause, code, split);
@@ -462,6 +474,8 @@ export function detailOf(
         : PLAN_DETAIL_WITHOUT_SUBSCRIPTION;
     case "session_changed":
       return "Este registro foi feito por outra conta, e o Polaris não o recebeu; nada foi perdido. Entre com a conta que o criou e toque em Tentar novamente.";
+    case "wrong_clock":
+      return wrongClockDetail(kind);
     case "authorization_revoked":
       if (code === REVOKED_CODE) {
         return revokedDetail(kind);
@@ -491,6 +505,22 @@ function profileRefusalActions(
     : ["redo_sale", "resubmit_without_profile", "discard"];
 }
 
+/** Refused for the access or the clock of the device: a sale that can be redone offers it until there is a new one. */
+function deviceRefusalActions(
+  cause: "authorization_revoked" | "wrong_clock",
+  kind: AttentionItem["kind"],
+  { code, redone }: { code: string; redone: boolean }
+): AttentionAction[] {
+  if (cause === "wrong_clock") {
+    // signing in again sets no clock, so it is not offered
+    return kind === "sale" && !redone ? ["redo_sale", "discard"] : ["discard"];
+  }
+  if (kind === "sale" && code === REVOKED_CODE) {
+    return redone ? ["discard"] : ["redo_sale", "sign_in_again", "discard"];
+  }
+  return ["sign_in_again", "discard"];
+}
+
 function actionsFor(
   cause: AttentionCause,
   kind: AttentionItem["kind"],
@@ -512,13 +542,8 @@ function actionsFor(
     // the same command goes through once the account that made it signs in
     return ["sign_in_again", "retry"];
   }
-  if (cause === "authorization_revoked") {
-    if (kind === "sale" && options.code === REVOKED_CODE) {
-      return options.redone
-        ? ["discard"]
-        : ["redo_sale", "sign_in_again", "discard"];
-    }
-    return ["sign_in_again", "discard"];
+  if (cause === "authorization_revoked" || cause === "wrong_clock") {
+    return deviceRefusalActions(cause, kind, options);
   }
   if (
     kind === "sale" &&
@@ -622,6 +647,10 @@ const REGISTER_AGAIN_CAUSES: ReadonlySet<AttentionCause> = new Set([
 function saleDiscardWarning({ actions, cause, redone }: AttentionItem): string {
   if (redone) {
     return "Esta venda recusada será apagada deste aparelho. A venda refeita já está registrada ou guardada e não muda.";
+  }
+  // an attempt whose answer was lost may have recorded it, and the refusal for the clock cannot tell
+  if (cause === "wrong_clock") {
+    return "A venda será apagada deste aparelho e os itens não ficam guardados. Confira o Histórico antes: se ela já está lá, pode descartar. Se não está e ela aconteceu, use Refazer esta venda antes.";
   }
   if (actions.includes("redo_sale")) {
     return "A venda será apagada deste aparelho e não será registrada. Se ela aconteceu, use Refazer esta venda antes: depois do descarte os itens não ficam guardados. Confirme só se ela não aconteceu.";

@@ -15,7 +15,7 @@ import { MASKED_SPOKEN, maskMoney, useHiddenValues } from "@/lib/hidden-values";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Block } from "@/ui/block";
-import { Button, WRAPPING_LINK_CLASS } from "@/ui/button";
+import { Button, WRAPPING_LABEL_CLASS, WRAPPING_LINK_CLASS } from "@/ui/button";
 import {
   Collapsible,
   CollapsiblePanel,
@@ -141,11 +141,12 @@ const ACTION_LABEL: Record<AttentionAction, string> = {
   sign_in_again: "Sair e entrar de novo",
 };
 
-/** The causes about the account or the plan, not about the data: they are said in the error tone. */
+/** The causes about the account, the plan or the device clock, not about the data: they are said in the error tone. */
 const ACCOUNT_CAUSES: ReadonlySet<AttentionItem["cause"]> = new Set([
   "authorization_revoked",
   "entitlement_changed",
   "session_changed",
+  "wrong_clock",
 ]);
 
 const actionLabel = (action: AttentionAction, item: AttentionItem) =>
@@ -319,7 +320,11 @@ function ActionButton({
   }
   return (
     <Button
-      className={ACTION_WIDTH}
+      // the label of a redone sale is wider than a card at 320 px with large letters
+      className={cn(
+        ACTION_WIDTH,
+        action === "discard" && item.redone && WRAPPING_LABEL_CLASS
+      )}
       disabled={busy}
       id={buttonIdOf(action, item)}
       onClick={act}
