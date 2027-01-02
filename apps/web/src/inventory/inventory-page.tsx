@@ -248,6 +248,41 @@ interface StockItemProps {
   row: StockRow;
 }
 
+/**
+ * "SKU <code>" is one box: a code that does not fit moves to the next line whole instead of breaking at its hyphen, and
+ * only a code wider than the line itself breaks inside. The dot is drawn to the left of the box, out of the flow, so a
+ * box that moved takes it past the clip of the line. The space before the box is widened by a space and a dot of Geist,
+ * the room " · " takes in running text, which `FactLine` (a fixed 0.75rem, one fact per flex item) does not keep.
+ */
+function VariantSupportLine({ row }: { row: StockRow }) {
+  const { skuText, variantText } = row;
+  if (!(variantText || skuText)) {
+    return null;
+  }
+  return (
+    <p
+      className={cn(SUPPORT_CLASS, "overflow-hidden [overflow-wrap:anywhere]")}
+    >
+      {variantText}
+      {skuText ? (
+        <>
+          {variantText ? (
+            <span className="[word-spacing:0.451em]"> </span>
+          ) : null}
+          <span className="relative">
+            {variantText ? (
+              <span className="absolute right-full whitespace-pre">· </span>
+            ) : null}
+            <span className="inline-block max-w-full">
+              SKU <span className="font-mono">{skuText}</span>
+            </span>
+          </span>
+        </>
+      ) : null}
+    </p>
+  );
+}
+
 function StockItem({
   canOpenProduct,
   children,
@@ -308,20 +343,7 @@ function StockItem({
                 <Badge variant="secondary">Arquivado</Badge>
               ) : null}
             </p>
-            {/* "SKU <code>" is one box: a code that does not fit moves to the next line whole instead of breaking at its hyphen, and only a code wider than the line itself breaks inside */}
-            {row.variantText || row.skuText ? (
-              <p className={cn(SUPPORT_CLASS, "[overflow-wrap:anywhere]")}>
-                {row.variantText}
-                {row.skuText ? (
-                  <>
-                    {row.variantText ? " · " : null}
-                    <span className="inline-block max-w-full">
-                      SKU <span className="font-mono">{row.skuText}</span>
-                    </span>
-                  </>
-                ) : null}
-              </p>
-            ) : null}
+            <VariantSupportLine row={row} />
           </div>
         </div>
         <dl className={STOCK_ROW_CLASS.values}>
