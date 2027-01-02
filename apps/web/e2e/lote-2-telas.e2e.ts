@@ -158,7 +158,7 @@ async function runClockFor(page: Page, milliseconds: number) {
   await page.evaluate(() => fetch("/rpc/settle").catch(() => undefined));
 }
 
-test("Categorias: a lista, o selo de estado com texto e a falta de código na tela", async ({
+test("Categorias: a linha diz 'Ativa' e a data, sem código, e a tela não pede conexão", async ({
   page,
 }) => {
   await openScreen(page, "/categories", "Categorias", {
