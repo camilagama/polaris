@@ -702,6 +702,7 @@ export function ExpensesPage() {
           {/* while the form is open it covers the screen: what the commands say is said inside it */}
           {form.open || !feedback ? null : (
             <ResultAlert
+              className={REGISTRY_LIST_WIDTH}
               onUndo={undo ? handleUndo : undefined}
               ref={noticeRef}
               tone={feedback.kind}
