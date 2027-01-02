@@ -2,8 +2,11 @@
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { keepForReturn, takeKept } from "../lib/kept-for-return";
 import type { PlanNoticeFacts } from "../subscription/plan-notice";
+import { navigateInApp, useAddress } from "./address";
 import { GraceNoticeSlot } from "./grace-notice";
+import { SUBSCRIPTION_HREF } from "./navigation-model";
 
 const NOW = new Date("2026-06-10T15:00:00.000Z");
 
@@ -46,6 +49,19 @@ function Screen({
     </div>
   );
 }
+
+/** The shell as far as the notice goes: the screen is the one of the address. */
+function Shell(): ReactElement {
+  const { search } = useAddress();
+  return (
+    <Screen
+      facts={inGrace}
+      onSubscription={search.includes("aba=assinatura")}
+    />
+  );
+}
+
+const address = () => `${window.location.pathname}${window.location.search}`;
 
 const settle = () => act(() => vi.runAllTimers());
 
@@ -137,6 +153,58 @@ describe("o aviso de pagamento não confirmado sai e o foco não cai no corpo da
       expect(document.activeElement).toBe(document.getElementById("conteudo"));
     }
   );
+
+  it("seguir Abrir Assinatura pelo teclado abre a tela dentro do app, com o foco no conteúdo e não no corpo da página; ao sair, o aviso volta", () => {
+    window.history.replaceState(null, "", "/expenses");
+    render(<Shell />);
+    link().focus();
+    // Enter on a link is a click of the main button with no key held
+    fireEvent.click(link());
+    settle();
+    expect(address()).toBe(SUBSCRIPTION_HREF);
+    expect(document.querySelector("[data-grace-notice]")).toBeNull();
+    expect(document.activeElement).toBe(document.getElementById("conteudo"));
+    act(() => navigateInApp("/expenses"));
+    settle();
+    expect(link()).toBeTruthy();
+  });
+
+  it.each([
+    ["Ctrl", { ctrlKey: true }],
+    ["Meta", { metaKey: true }],
+    ["Shift", { shiftKey: true }],
+    ["Alt", { altKey: true }],
+    ["o botão do meio", { button: 1 }],
+  ])(
+    "%s+clique fica com o navegador: o app não troca de tela",
+    (_name, init) => {
+      window.history.replaceState(null, "", "/expenses");
+      render(<Shell />);
+      let takenByApp: boolean | undefined;
+      // after the app's handler, which React runs at the root: then the environment is kept from navigating
+      window.addEventListener(
+        "click",
+        (event) => {
+          takenByApp = event.defaultPrevented;
+          event.preventDefault();
+        },
+        { once: true }
+      );
+      fireEvent.click(link(), init);
+      settle();
+      expect(takenByApp).toBe(false);
+      expect(address()).toBe("/expenses");
+    }
+  );
+
+  it("o clique no link pede à tela que sai para guardar o rascunho da volta", () => {
+    window.history.replaceState(null, "", "/expenses");
+    render(<Shell />);
+    fireEvent.click(link());
+    settle();
+    keepForReturn("rascunho", "digitado");
+    expect(takeKept("rascunho")).toBe("digitado");
+  });
 
   it("voltar da Assinatura: o link usado antes não suprime o foco da nova visita", () => {
     const view = render(<Screen facts={inGrace} />);

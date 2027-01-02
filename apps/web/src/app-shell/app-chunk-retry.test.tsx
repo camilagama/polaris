@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ComponentType, ReactNode } from "react";
+import { act, type ComponentType, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { navigateInApp } from "./address";
 import { App } from "./app";
 
 const chunk = vi.hoisted(() => ({
@@ -39,6 +40,12 @@ vi.mock("../home/home-page", () => ({
 }));
 vi.mock("../customers/customers-page", () => ({
   CustomersPage: () => <p>tela de clientes</p>,
+}));
+vi.mock("../settings/account-screen", () => ({
+  AccountScreen: () => <p>tela da conta</p>,
+}));
+vi.mock("../help/help-page", () => ({
+  HelpPage: () => <p>tela de ajuda</p>,
 }));
 vi.mock("../expenses/expenses-page", () => ({
   ExpensesPage: () => <p>tela de despesas</p>,
@@ -119,6 +126,19 @@ describe("App: o arquivo da tela que sumiu numa atualização recarrega a págin
     open(address);
 
     await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("App: uma tela que não abriu", () => {
+  it("não prende a seguinte, aberta dentro do app", async () => {
+    failNextDownload(new Error("falhou uma vez"));
+    open("/ajuda");
+    expect((await screen.findByRole("alert")).textContent).toContain(PANEL);
+
+    act(() => navigateInApp("/conta"));
+
+    expect(await screen.findByText("tela da conta")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 });
