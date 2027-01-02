@@ -12,6 +12,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { describedByIds } from "@/lib/described-by";
 import { withoutRetryAsk } from "@/lib/retry-notice";
 import { cn } from "@/lib/utils";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
@@ -46,6 +47,8 @@ import {
   keepSearchFocus,
   SEARCH_CANCEL_HIDDEN_CLASS,
   SearchClearButton,
+  SearchHint,
+  useNarrowHint,
 } from "@/ui/search-field";
 import { StatusLine } from "@/ui/status-line";
 import { TextLink } from "@/ui/text-link";
@@ -423,6 +426,9 @@ type BaseUIKeyboardEvent = Parameters<
 
 // only what the person types: Base UI also writes the field when it closes
 const TYPING_REASONS = new Set(["input-change"]);
+const SEARCH_EXAMPLE = "Nome, telefone ou e-mail";
+// the same width as the searches of Clientes and Produtos
+const EXAMPLE_BELOW_REM = 15;
 const customerName = (customer: CustomerOption) => customer.name;
 const sameCustomer = (left: CustomerOption, right: CustomerOption) =>
   left.id === right.id;
@@ -479,6 +485,13 @@ function CustomerSearch({
   // with a customer picked the field holds its name, which is no search: the list opens whole
   const found = selected ? options : filterCustomers(options, typed);
   const text = selected ? selected.name : typed;
+  const { hintId, placeholder } = useNarrowHint(
+    inputRef,
+    SEARCH_EXAMPLE,
+    EXAMPLE_BELOW_REM
+  );
+  // with a customer picked the contact takes the place of the example
+  const exampleId = selected ? undefined : hintId;
 
   const handleInputValue = useCallback(
     (value: string, details: { reason: string }) => {
@@ -573,14 +586,17 @@ function CustomerSearch({
             <SearchIcon aria-hidden="true" />
           </InputGroupAddon>
           <ComboboxInput
-            aria-describedby={contact ? contactId : undefined}
+            aria-describedby={describedByIds(
+              contact ? contactId : undefined,
+              exampleId
+            )}
             autoComplete="off"
             className={SEARCH_CANCEL_HIDDEN_CLASS}
             // cheap to type again: only a customer picked holds the swap of the build (pwa/swap-guard.ts)
             data-swap-ignore=""
             id={fieldId}
             onKeyDown={handleKeyDown}
-            placeholder="Nome, telefone ou e-mail"
+            placeholder={placeholder}
             ref={inputRef}
             type="search"
           />
@@ -621,6 +637,7 @@ function CustomerSearch({
           </ComboboxList>
         </ComboboxContent>
       </Combobox>
+      <SearchHint id={exampleId}>{SEARCH_EXAMPLE}</SearchHint>
       {contact ? (
         <FieldDescription className="[overflow-wrap:anywhere]" id={contactId}>
           {contact}

@@ -1212,6 +1212,12 @@ export const SPEC_SCREENS = {
     "products",
   ],
   "apps/web/e2e/venda-dividida-reflow.e2e.ts": ["sale", "inventory"],
+  "apps/web/e2e/venda-exemplo-sob-o-campo.e2e.ts": [
+    "sale",
+    "home",
+    "inventory",
+    "sale-detail",
+  ],
   "apps/web/e2e/venda-lista-falha-teclado.e2e.ts": ["sale"],
   "apps/web/e2e/venda-trocar-preco.e2e.ts": ["sale"],
   "apps/web/e2e/venda-voltar-da-entrada.e2e.ts": ["sale", "inventory"],
