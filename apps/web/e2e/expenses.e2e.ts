@@ -242,6 +242,8 @@ class FakeExpenseServer {
         version: 1,
       };
       this.rules.push(created);
+      // the real server launches what is overdue before it answers
+      this.generateDue();
       return this.ok(this.ruleView(created));
     }
     const found = this.rules.find((r) => r.id === input.id);
@@ -1177,7 +1179,9 @@ async function createMonthlyRule(page: Page, description: string) {
   await pickDate(form, "Começa em", "2026-07-14");
   await form.getByLabel("Descrição").fill(description);
   await form.getByRole("button", { name: "Criar despesa recorrente" }).click();
-  await expect(panel.getByText("Recorrente criada.")).toBeVisible();
+  await expect(
+    panel.getByText("Recorrente criada. 4 despesas lançadas.")
+  ).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 }
 
@@ -1347,7 +1351,7 @@ for (const width of FORM_WIDTHS) {
       .getByRole("button", { name: "Criar despesa recorrente" })
       .click();
     await expect(
-      rulesPanel(page).getByText("Recorrente criada.")
+      rulesPanel(page).getByText("Recorrente criada. 4 despesas lançadas.")
     ).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     expect(server.rules).toHaveLength(1);
