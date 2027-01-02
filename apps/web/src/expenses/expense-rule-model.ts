@@ -6,7 +6,6 @@ import {
   MAX_EXPENSE_PAYEE_LENGTH,
 } from "@polaris/domain/expenses/expense";
 import {
-  MAX_OCCURRENCES_PER_PASS,
   occurrenceDate,
   occurrencesThrough,
 } from "@polaris/domain/expenses/recurrence";
@@ -124,7 +123,7 @@ export function catchUpHint(
   }
   const until = isCalendarDate(endsOn) && endsOn < today ? endsOn : today;
   const count = occurrencesThrough(startsOn, frequency, until);
-  if (count < 2 || count > MAX_OCCURRENCES_PER_PASS) {
+  if (count < 2) {
     return null;
   }
   const last = occurrenceDate(startsOn, frequency, count - 1);
@@ -133,7 +132,7 @@ export function catchUpHint(
 
 export function ruleCreatedText(generatedCount: number): string {
   return generatedCount >= 2
-    ? `Recorrente criada. ${formatQuantity(generatedCount)} despesas lançadas.`
+    ? `Recorrente criada. ${formatQuantity(generatedCount)}\u00a0despesas lançadas.`
     : "Recorrente criada.";
 }
 
