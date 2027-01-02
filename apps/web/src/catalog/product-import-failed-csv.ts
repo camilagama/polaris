@@ -28,7 +28,6 @@ import {
  * Sending this file again brings that apostrophe into the name; the preview shows it as it is.
  */
 
-/** The two columns this file adds to the ones of the import. */
 export const FAILED_CSV_EXTRA_HEADERS = ["Linha", "Motivo"] as const;
 
 /** What a refusal of the server says, by field: the messages of the form (AC-1). */
