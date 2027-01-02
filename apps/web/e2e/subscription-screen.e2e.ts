@@ -78,6 +78,7 @@ const plan = (overrides: Plan = {}): Plan => ({
   usage: { goals: 1, images: 12, variants: 38 },
   ...overrides,
 });
+const SUBSCRIPTION_URL = /\/configuracoes\?aba=assinatura$/;
 const ACTIVE = plan({
   accessEndsAt: "2026-11-24T03:00:00.000Z",
   cycleMonths: 1,
@@ -1444,10 +1445,11 @@ test("sem conexão a tela diz 'Sem conexão' e não mostra o plano de antes; com
     page.getByText("Próxima cobrança", { exact: true })
   ).toBeVisible();
 
-  // in grace, the notice at the top goes with the plan: nothing of before on the Assinatura
+  // in grace, the card of the plan says it, with no notice at the top, and goes with the plan offline
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await openScreen(page, { plans: [GRACE] });
-  await expect(page.locator("[data-grace-notice]")).toBeVisible();
+  await expect(planTitle(page)).toHaveText("Pagamento não confirmado");
+  await expect(page.locator("[data-grace-notice]")).toHaveCount(0);
   await page.context().setOffline(true);
   await expect(page.getByText("Sem conexão.")).toBeVisible();
   await expect(page.locator("[data-grace-notice]")).toHaveCount(0);
@@ -1573,7 +1575,7 @@ test("menu: 'Assinatura' é aba de Configurações, no desktop e no celular; som
   }
 });
 
-test("carência: o aviso do topo em toda tela do dono, com os dias contados e o caminho à Assinatura (AS-35)", async ({
+test("carência: o aviso do topo nas telas do dono fora da Assinatura, com os dias contados e o caminho até ela (AS-35)", async ({
   page,
 }) => {
   const days: [string, string][] = [
@@ -1605,15 +1607,43 @@ test("carência: o aviso do topo em toda tela do dono, com os dias contados e o 
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.locator("[data-grace-notice]")).toHaveCount(0);
 
-  // on the Assinatura itself, the notice has no link to itself
+  // on the Assinatura itself there is no notice: the card of the plan says it
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await page.evaluate(() => sessionStorage.clear());
   await page.clock.setFixedTime(NOW);
   await openScreen(page, { plans: [GRACE] });
-  await expect(page.locator("[data-grace-notice]")).toBeVisible();
+  await expect(planTitle(page)).toHaveText("Pagamento não confirmado");
   await expect(
-    page.getByRole("link", { name: "Abrir Assinatura" })
-  ).toHaveCount(0);
+    planBlock(page).getByText(
+      "Seu Pro vai até 30/10/2026. Depois a loja volta ao Free e seus dados ficam."
+    )
+  ).toBeVisible();
+  await expect(
+    planBlock(page).getByText("7 dias", { exact: true })
+  ).toBeVisible();
+  await expect(page.locator("[data-grace-notice]")).toHaveCount(0);
+});
+
+test("carência: Abrir Assinatura pelo teclado abre dentro do app, com o foco no conteúdo; ao voltar, o aviso está lá", async ({
+  page,
+}) => {
+  await openScreen(page, { path: "/expenses", plans: [GRACE] });
+  const notice = page.locator("[data-grace-notice]");
+  const link = notice.getByRole("link", { name: "Abrir Assinatura" });
+  await link.focus();
+  // a load of the page would drop the mark
+  await page.evaluate(() => {
+    document.documentElement.dataset.samePage = "";
+  });
+  await page.keyboard.press("Enter");
+  await expect(planTitle(page)).toHaveText("Pagamento não confirmado");
+  await expect(page).toHaveURL(SUBSCRIPTION_URL);
+  await expect(page.locator("#conteudo")).toBeFocused();
+  await expect(page.locator("html[data-same-page]")).toHaveCount(1);
+  await expect(notice).toHaveCount(0);
+
+  await page.goBack();
+  await expect(link).toBeVisible();
 });
 
 test("carência: a leitura que falha é tentada de novo cada vez mais devagar, não a cada minuto", async ({

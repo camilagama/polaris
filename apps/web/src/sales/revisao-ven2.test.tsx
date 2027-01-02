@@ -93,13 +93,13 @@ describe("o motivo do bloqueio sem conexão é um só", () => {
 describe("Ações na linha do título", () => {
   const action = <button type="button">Ações</button>;
 
-  it("com actionBeside o botão fica ao fim da linha do título, sem linha própria", () => {
+  it("com actionBeside o botão fica ao fim da linha do título e só desce quando não cabe", () => {
     const html = renderToStaticMarkup(
       <TitleLine action={action} actionBeside>
         <h1>Detalhe da venda</h1>
       </TitleLine>
     );
-    expect(html).toContain("grid-cols-[minmax(0,1fr)_auto]");
+    expect(html).toContain("*:data-title-actions:ml-auto");
     expect(html).not.toContain("col-span-2");
   });
 
@@ -109,7 +109,7 @@ describe("Ações na linha do título", () => {
         <h1>Detalhe da venda</h1>
       </TitleLine>
     );
-    expect(html).not.toContain("grid-cols-[minmax(0,1fr)_auto]");
+    expect(html).not.toContain("*:data-title-actions:ml-auto");
   });
 
   it("o gatilho do menu não ocupa a largura toda", () => {
