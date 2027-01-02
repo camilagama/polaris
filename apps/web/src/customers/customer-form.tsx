@@ -52,6 +52,7 @@ import {
 } from "../catalog/product-fields";
 import { focusLater } from "../lib/focus";
 import { formatInstantDay, formatQuantity } from "../lib/format";
+import { CONTACT_CLASS, EmailText } from "./contact-atom";
 import type { CustomerDraft } from "./customer-draft";
 import {
   type ContactError,
@@ -152,6 +153,9 @@ export function ContactGroup({
   );
 }
 
+/** `w-max` makes the whole contact the least width of the box around it; `max-w-full` still wraps a wider one. */
+const CONTACT_ATOM_CLASS = cn(CONTACT_CLASS, "w-max");
+
 interface CandidateProps {
   customer: CustomerReadModel;
   disabled: boolean;
@@ -185,23 +189,32 @@ function DuplicateCandidate({
   const archived = customer.status === "archived";
   const contacts = [
     {
-      content: customer.phone ? formatCustomerPhone(customer.phone) : null,
+      content: customer.phone ? (
+        <span className={CONTACT_ATOM_CLASS}>
+          {formatCustomerPhone(customer.phone)}
+        </span>
+      ) : null,
       key: "phone",
     },
-    { content: customer.email, key: "email" },
+    {
+      content: customer.email ? (
+        <span className={CONTACT_ATOM_CLASS}>
+          <EmailText email={customer.email} />
+        </span>
+      ) : null,
+      key: "email",
+    },
   ].filter((contact) => Boolean(contact.content));
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
-      <div className="grid min-w-0 flex-1 gap-0.5">
+      {/* no `min-w-0`, and a flex column (a grid does not count the clipped line of contacts): the box is never narrower than its widest contact, so the button wraps under it instead */}
+      <div className="flex max-w-full flex-1 flex-col gap-0.5">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <strong className={NAME_CLASS}>{customer.name}</strong>
           {archived ? <Badge variant="secondary">Arquivado</Badge> : null}
         </div>
         <p
-          className={cn(
-            SUPPORT_CLASS,
-            "overflow-hidden [overflow-wrap:anywhere]"
-          )}
+          className={cn(SUPPORT_CLASS, "overflow-hidden [&>span>span]:min-w-0")}
         >
           <FactLine facts={contacts} />
         </p>
@@ -267,7 +280,7 @@ function PossibleDuplicates({
       <p className={SUPPORT_CLASS}>
         Use o que já existe ou crie outro. Nada é juntado.
       </p>
-      <ul className="divide-y divide-border">
+      <ul className="min-w-0 divide-y divide-border">
         {matches.map(({ customer, matchedBy }) => (
           <DuplicateCandidate
             customer={customer}

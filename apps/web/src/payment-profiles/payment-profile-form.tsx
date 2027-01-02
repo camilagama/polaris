@@ -75,10 +75,19 @@ interface FeeFieldsProps {
   id: string;
   label: string;
   onChange: (value: FeeDraft) => void;
+  /** Off when the other fee of the rule already says what "Desconhecida" means. */
+  unknownHint: boolean;
   value: FeeDraft;
 }
 
-function FeeFields({ errors, id, label, onChange, value }: FeeFieldsProps) {
+function FeeFields({
+  errors,
+  id,
+  label,
+  onChange,
+  unknownHint,
+  value,
+}: FeeFieldsProps) {
   const handleMode = useCallback(
     (mode: string) => onChange({ ...value, mode: mode as FeeMode }),
     [onChange, value]
@@ -98,7 +107,7 @@ function FeeFields({ errors, id, label, onChange, value }: FeeFieldsProps) {
       </FieldLegend>
       <SelectField
         hint={
-          value.mode === "unknown"
+          unknownHint && value.mode === "unknown"
             ? "Se você não sabe a taxa, deixe em Desconhecida. Não conta como zero."
             : undefined
         }
@@ -240,6 +249,7 @@ function RuleEditor({
           id={ruleFieldId(rule, "processing")}
           label={PROCESSING_FEE_LABEL}
           onChange={handleProcessing}
+          unknownHint
           value={rule.processingFee}
         />
         <FeeFields
@@ -247,6 +257,7 @@ function RuleEditor({
           id={ruleFieldId(rule, "anticipation")}
           label={ANTICIPATION_FEE_LABEL}
           onChange={handleAnticipation}
+          unknownHint={rule.processingFee.mode !== "unknown"}
           value={rule.anticipationFee}
         />
       </div>

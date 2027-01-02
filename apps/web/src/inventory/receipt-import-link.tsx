@@ -1,5 +1,6 @@
 import UploadIcon from "lucide-react/dist/esm/icons/upload";
 import { type MouseEvent, type ReactNode, useCallback } from "react";
+import { cn } from "@/lib/utils";
 import { LinkButton } from "@/ui/link-button";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { navigateInApp } from "../app-shell/address";
@@ -48,7 +49,11 @@ function ReceiptImportLink({ offline }: { offline: boolean }) {
         Dar entrada por planilha
       </LinkButton>
       {disabled ? (
-        <p className={SUPPORT_CLASS} id={RECEIPT_IMPORT_OFFLINE_REASON_ID}>
+        // `w-0 min-w-full`: the sentence takes the width of the button and never widens the box
+        <p
+          className={cn(SUPPORT_CLASS, "w-0 min-w-full")}
+          id={RECEIPT_IMPORT_OFFLINE_REASON_ID}
+        >
           Dar entrada por planilha precisa de conexão.
         </p>
       ) : null}
