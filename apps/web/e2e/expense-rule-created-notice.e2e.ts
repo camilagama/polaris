@@ -147,7 +147,7 @@ for (const fontPixels of [16, 20]) {
         // on the Pixel 5 project the plain case is a finger already
         await openReflowViewport(page, {
           fontPixels,
-          pointer: pointer === "coarse" ? pointer : undefined,
+          ...(pointer === "coarse" && { pointer }),
         });
         await saveRule(page, generatedCount);
         await expectReflowFont(page, fontPixels);

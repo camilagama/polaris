@@ -253,7 +253,9 @@ describe("ruleCreatedText", () => {
     expect(ruleCreatedText(12)).toBe(
       "Recorrente criada. 12\u00a0despesas lançadas."
     );
-    expect(ruleCreatedText(2)).toBe("Recorrente criada. 2\u00a0despesas lançadas.");
+    expect(ruleCreatedText(2)).toBe(
+      "Recorrente criada. 2\u00a0despesas lançadas."
+    );
     expect(ruleCreatedText(1305)).toBe(
       "Recorrente criada. 1.305\u00a0despesas lançadas."
     );
