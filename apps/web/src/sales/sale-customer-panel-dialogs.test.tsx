@@ -251,7 +251,10 @@ describe("the dialogs of the customer of a sale", () => {
       "combobox",
       CUSTOMER_FIELD
     );
-    expect(select.placeholder).toBe(CHOOSE_PLACEHOLDER);
+    const described = select.getAttribute("aria-describedby") ?? "";
+    expect(document.getElementById(described)?.textContent).toBe(
+      CHOOSE_PLACEHOLDER
+    );
     expect(select.value).toBe("");
   });
 

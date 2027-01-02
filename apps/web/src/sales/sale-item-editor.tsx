@@ -2,7 +2,7 @@ import type { InventoryBalanceEntryReadModel } from "@polaris/contracts";
 import CircleCheckIcon from "lucide-react/dist/esm/icons/circle-check";
 import Trash2Icon from "lucide-react/dist/esm/icons/trash-2";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
-import { useCallback, useState } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 import { AddRowButton } from "@/lib/add-row-button";
 import { cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
@@ -20,6 +20,7 @@ import { SaleCountLabel } from "./sale-count-label";
 import type { SaleCount } from "./sale-count-text";
 import { QuantityStepper, TextField } from "./sale-fields";
 import {
+  belowCostWarning,
   type EvaluationContext,
   type ItemDraft,
   itemFieldKey,
@@ -100,6 +101,11 @@ export function ItemEditor({
     ? stockView(stock[item.variantId], canAdjustStock)
     : null;
   const missing = stockMissing(item.quantity, stockState, otherLinesQuantity);
+  // without a connection the cost of this device is not shown, so nothing is compared with it
+  const costWarning =
+    localSearch === undefined
+      ? belowCostWarning(item.chargedUnitPrice, stock[item.variantId])
+      : undefined;
   const pickError =
     errors[itemFieldKey(item.draftId, "product")] ??
     errors[itemFieldKey(item.draftId, "variant")];
@@ -221,6 +227,7 @@ export function ItemEditor({
       ) : null}
       {chosen ? (
         <ChosenItemFields
+          costWarning={costWarning}
           errors={errors}
           item={item}
           onCharged={handleCharged}
@@ -340,7 +347,20 @@ function ChosenVariant({
   );
 }
 
+function WarningLine({ children }: { children: ReactNode }) {
+  return (
+    <p
+      className="flex items-start gap-1.5 text-support text-warning"
+      role="status"
+    >
+      <TriangleAlertIcon aria-hidden="true" className="size-4 shrink-0" />
+      {children}
+    </p>
+  );
+}
+
 interface ChosenItemFieldsProps {
+  costWarning: string | undefined;
   errors: Record<string, string>;
   item: ItemDraft;
   onCharged: (value: string) => void;
@@ -354,6 +374,7 @@ interface ChosenItemFieldsProps {
 
 /** Quantity and prices: only once the variant is chosen. */
 function ChosenItemFields({
+  costWarning,
   errors,
   item,
   onCharged,
@@ -368,15 +389,7 @@ function ChosenItemFields({
     priceHint === KEPT_PRICE_NOTICE ? `${prefix}-price-note` : undefined;
   return (
     <>
-      {stockWarning ? (
-        <p
-          className="flex items-start gap-1.5 text-support text-warning"
-          role="status"
-        >
-          <TriangleAlertIcon aria-hidden="true" className="size-4 shrink-0" />
-          {stockWarning}
-        </p>
-      ) : null}
+      {stockWarning ? <WarningLine>{stockWarning}</WarningLine> : null}
       {/* the two prices share a row from 18.15 rem of item (2 × 8.7 rem + the gap): 8.7 rem is what a price of five digits with cents (99999,99) needs, and the row stops growing at 20.75 rem (10 rem each); below it they stack. No container query: the fields reflow by their own width */}
       <div className="flex flex-wrap items-end gap-x-3 gap-y-3">
         <QuantityStepper
@@ -420,6 +433,13 @@ function ChosenItemFields({
           value={item.listedUnitPrice}
         />
       </div>
+      {costWarning ? (
+        <WarningLine>
+          <span className="min-w-0 [overflow-wrap:anywhere]">
+            <MoneyText inline text={costWarning} />
+          </span>
+        </WarningLine>
+      ) : null}
       {priceHint || summaryLine?.negotiationText ? (
         <FieldDescription
           className="min-w-0"

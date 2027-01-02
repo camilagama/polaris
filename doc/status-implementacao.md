@@ -3917,3 +3917,10 @@ O comportamento está no `DESIGN.md` ("Peças de padrão"); aqui fica o estado d
 | --- | --- | --- |
 | Estoque e cadastro de produto | Em revisão | O custo sem vírgula no formato de milhar ("4.500") é recusado em Receber, Contar, Informar custo e no estoque inicial do produto novo, em vez de valer R$ 4,50; "12,345" e "0.125" continuam. O lançamento sem resposta passa a dizer que, ao sair da tela, se confira o estoque antes de lançar de novo. As duas importações não mudam. |
 | Fora | Outro item | Guardar a tentativa de estoque ou avisar ao sair da tela. |
+
+### Despesa recorrente com início no passado diz quantas vai lançar (corte de 01/01/2027; sem migration)
+
+| Item | Estado | Detalhe |
+| --- | --- | --- |
+| Despesas, Recorrentes | Em revisão | Na criação, com 2 a 500 ocorrências vencidas, a ajuda de "Começa em" diz quantas serão lançadas e da primeira à última data; o aviso depois de salvar diz quantas o servidor lançou. Acima de 500 fica a ajuda de sempre, e o aviso diz o número. |
+| Fora | Outro item | Confirmação antes de salvar, anular em lote, limite de quantas lançar e aviso ao retomar uma pausada. |

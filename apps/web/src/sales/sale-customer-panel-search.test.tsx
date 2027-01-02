@@ -155,7 +155,8 @@ afterEach(cleanup);
 describe("a busca do cliente da venda", () => {
   it("o campo vazio pede nome, telefone ou e-mail, e um toque mostra os ativos por nome", async () => {
     const { field } = await openChoice();
-    expect(field.placeholder).toBe(PLACEHOLDER);
+    const described = field.getAttribute("aria-describedby") ?? "";
+    expect(document.getElementById(described)?.textContent).toBe(PLACEHOLDER);
     expect(field.value).toBe("");
     await userEvent.click(field);
     await screen.findByRole("option", { name: JOAO_OPTION });

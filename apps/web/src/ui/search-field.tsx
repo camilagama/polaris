@@ -6,6 +6,7 @@ import {
   type ChangeEvent,
   type ComponentProps,
   type MouseEvent,
+  type ReactNode,
   type RefObject,
   useCallback,
   useLayoutEffect,
@@ -25,7 +26,8 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@/ui/input-group";
    hidden, so there is one "X" and it is ours; the mobile keyboard shows "Buscar" (`enterKeyHint`). With touch the
    button has the 44 px area of every control (`touch-hit`) and the group the one of a field. Under `narrowBelowRem`
    (14 rem unless the screen asks for more; measured on the group, so it follows the text size) the placeholder is
-   only "Buscar" and the screen's `placeholder` becomes a line under the field (`aria-describedby`): cut mid-word, a hint teaches nothing. */
+   only "Buscar" and the screen's `placeholder` becomes a line under the field (`aria-describedby`): cut mid-word, a hint teaches nothing.
+   A search `Combobox` of a screen does the same with `useNarrowHint` and `SearchHint`. */
 const NARROW_FIELD_REM = 14;
 const NARROW_PLACEHOLDER = "Buscar";
 
@@ -117,6 +119,37 @@ function useNarrow(
   return narrow;
 }
 
+/* The example of a search field: its `placeholder`, or, with the group of `input` under `belowRem`, "Buscar" there and
+   `hintId` for the `SearchHint` that carries the example under the field. */
+function useNarrowHint(
+  input: RefObject<HTMLInputElement | null>,
+  example: string | undefined,
+  belowRem: number
+) {
+  const id = useId();
+  const narrow = useNarrow(input, belowRem);
+  const hinted = narrow && example !== undefined && example !== "";
+  return {
+    hintId: hinted ? id : undefined,
+    placeholder: hinted ? NARROW_PLACEHOLDER : example,
+  };
+}
+
+/* The line of the example under the field; nothing without an `id`. */
+function SearchHint({
+  children,
+  id,
+  ...props
+}: Pick<ComponentProps<"p">, "className" | "id" | "onMouseDown"> & {
+  children: ReactNode;
+}) {
+  return id === undefined ? null : (
+    <p {...props} className={cn(SUPPORT_CLASS, props.className)} id={id}>
+      {children}
+    </p>
+  );
+}
+
 function SearchField({
   className,
   hintClassName,
@@ -128,9 +161,11 @@ function SearchField({
   ...props
 }: SearchFieldProps) {
   const ref = useRef<HTMLInputElement>(null);
-  const hintId = useId();
-  const narrow = useNarrow(ref, narrowBelowRem);
-  const hinted = narrow && placeholder !== undefined && placeholder !== "";
+  const { hintId, placeholder: shown } = useNarrowHint(
+    ref,
+    placeholder,
+    narrowBelowRem
+  );
   const handleChange = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => onValueChange(event.target.value),
     [onValueChange]
@@ -140,10 +175,7 @@ function SearchField({
     ref.current?.focus();
   }, [onValueChange]);
 
-  const describedBy = describedByIds(
-    props["aria-describedby"],
-    hinted ? hintId : undefined
-  );
+  const describedBy = describedByIds(props["aria-describedby"], hintId);
 
   return (
     <>
@@ -161,18 +193,16 @@ function SearchField({
           data-swap-ignore=""
           enterKeyHint="search"
           onChange={handleChange}
-          placeholder={hinted ? NARROW_PLACEHOLDER : placeholder}
+          placeholder={shown}
           ref={ref}
           type="search"
           value={value}
         />
         {value === "" ? null : <SearchClearButton onClick={handleClear} />}
       </InputGroup>
-      {hinted ? (
-        <p className={cn(SUPPORT_CLASS, hintClassName)} id={hintId}>
-          {placeholder}
-        </p>
-      ) : null}
+      <SearchHint className={hintClassName} id={hintId}>
+        {placeholder}
+      </SearchHint>
     </>
   );
 }
@@ -183,4 +213,6 @@ export {
   SEARCH_CANCEL_HIDDEN_CLASS,
   SearchClearButton,
   SearchField,
+  SearchHint,
+  useNarrowHint,
 };

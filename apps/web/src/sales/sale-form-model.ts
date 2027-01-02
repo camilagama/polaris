@@ -7,6 +7,7 @@ import type {
   ProductVariantConfigurationReadModel,
 } from "@polaris/contracts";
 import {
+  DecimalAmount,
   MAX_MONEY_INTEGER_DIGITS,
   MAX_RATE_PERCENTAGE_POINTS,
   MONEY_SCALE,
@@ -1160,6 +1161,28 @@ export function stockLineText(view: StockView): string {
   return view.tone === "ok" && view.quantity !== null
     ? `Saldo ${formatQuantity(view.quantity)}`
     : view.text;
+}
+
+/**
+ * The charged price against the average cost rounded to cents, which is the amount the line shows. Nothing while the
+ * price is not one the sale accepts or the balance on screen has no cost to compare with.
+ */
+export function belowCostWarning(
+  chargedField: string,
+  load: Loadable<InventoryBalanceReadModel> | undefined
+): string | undefined {
+  const charged = parseMoneyText(chargedField);
+  if (charged.kind !== "ok" || load?.status !== "ready") {
+    return undefined;
+  }
+  const { movingAverageCost, quantity } = load.value;
+  if (quantity === 0 || movingAverageCost === null) {
+    return undefined;
+  }
+  const cost = DecimalAmount.from(movingAverageCost).toMoneyHalfUp();
+  return Money.from(charged.value).minorUnits < cost.minorUnits
+    ? `Preço abaixo do custo médio (${formatBrlCents(movingAverageCost)}).`
+    : undefined;
 }
 
 /* -------------------------------------------------------------------------- */
