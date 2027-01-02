@@ -63,6 +63,10 @@ const ORGANIZATION = {
 const SALE_ID = "00000000-0000-4000-8000-000000000070";
 const ITEM_LABEL = "Camiseta · Azul / M";
 
+/** The label is drawn in two elements (the variant is a box of its own): the match is the whole text of one element. */
+const itemName = (_: string, node: Element | null) =>
+  node?.textContent === ITEM_LABEL;
+
 const NO_CUSTOMER_LINK: SaleCustomerLinkReadModel = {
   current: { customerId: null, version: 0 },
   history: [],
@@ -237,7 +241,7 @@ describe("a leitura do detalhe da venda deixada para trás", () => {
     mountDetail();
     await waitFor(() => expect(getSale).toHaveBeenCalledTimes(1));
     await letTheWaitEnd();
-    await screen.findByText(ITEM_LABEL);
+    await screen.findByText(itemName);
     expect(getSale).toHaveBeenCalledTimes(2);
   });
 
@@ -250,7 +254,7 @@ describe("a leitura do detalhe da venda deixada para trás", () => {
         </StaticOrganizationProvider>
       </StrictMode>
     );
-    await screen.findByText(ITEM_LABEL);
+    await screen.findByText(itemName);
     expect(await screen.findByText("Cliente:")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
   });

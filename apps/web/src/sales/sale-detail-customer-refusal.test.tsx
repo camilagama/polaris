@@ -52,6 +52,10 @@ const ORGANIZATION = {
 };
 const SALE_ID = "00000000-0000-4000-8000-000000000070";
 const ITEM_LABEL = "Camiseta · Azul / M";
+
+/** The label is drawn in two elements (the variant is a box of its own): the match is the whole text of one element. */
+const itemName = (_: string, node: Element | null) =>
+  node?.textContent === ITEM_LABEL;
 const ACTIONS_MENU = { name: /^Ações/ };
 const ASSIGN = "Associar cliente";
 const COMPLETE =
@@ -184,7 +188,7 @@ describe("a recusa do cliente na página da venda", () => {
         <SaleDetailPage />
       </StaticOrganizationProvider>
     );
-    await screen.findByText(ITEM_LABEL);
+    await screen.findByText(itemName);
     await userEvent.click(await screen.findByRole("button", ACTIONS_MENU));
     await userEvent.click(
       await screen.findByRole("menuitem", { name: ASSIGN })
