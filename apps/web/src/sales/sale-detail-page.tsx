@@ -484,7 +484,10 @@ export function ReturnsHistory({ view }: { view: SaleDetailView }) {
               ) : null}
               <ul className="grid gap-0.5 text-support">
                 {entry.lines.map((line) => (
-                  <li className="text-pretty" key={line.key}>
+                  <li
+                    className="text-pretty [overflow-wrap:anywhere]"
+                    key={line.key}
+                  >
                     <ItemName end=":" label={line.label} />
                     <ReturnedCounts
                       text={line.text.slice(line.label.length + 2)}

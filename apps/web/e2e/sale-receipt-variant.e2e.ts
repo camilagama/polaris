@@ -33,6 +33,7 @@ const PHONES = "Fone de ouvido sem fio com estojo carregador";
 const EARBUDS = `${PHONES} · Preto`;
 const WIDE =
   "Tênis · Verde-água com detalhes em coral e solado caramelo / 42 brasileiro";
+const UNBROKEN = `Caixa · ${"ABCD1234".repeat(8)}`;
 const COUNTS = "1 devolvida, 1 voltou ao estoque";
 const NOTE =
   "A cliente pediu o cancelamento porque a entrega não chegaria antes da viagem marcada.";
@@ -262,10 +263,29 @@ test("a 320 px com letra de 20 px: sem rolagem lateral e nenhum nome fora do car
   // a variant wider than the whole line wraps, still opened by the dot
   const wide = await paintedLines(nameOf(page, 1));
   expect(wide.length).toBeGreaterThan(2);
+  expect(wide[1]?.startsWith("· ")).toBe(true);
   expect(wide.filter((line) => line.endsWith("·"))).toEqual([]);
   expect(await overflowOfCard(returnLine(page))).toBeLessThanOrEqual(0);
   expect(await pageWidth(page)).toBe(320);
 });
+
+for (const [kind, label] of [
+  ["variante mais larga que a linha", WIDE],
+  ["variante sem espaço nenhum", UNBROKEN],
+] as const) {
+  test(`a 320 px com letra de 20 px, devolução com ${kind}: nada sai do cartão`, async ({
+    page,
+  }) => {
+    await openDetail(page, { font: 20, labels: [label, EARBUDS], width: 320 });
+
+    const line = returnLine(page);
+    await expect(line).toHaveText(`${label}: ${COUNTS}`, {
+      useInnerText: true,
+    });
+    expect(await overflowOfCard(line)).toBeLessThanOrEqual(0);
+    expect(await pageWidth(page)).toBe(320);
+  });
+}
 
 for (const { font, width } of [
   { font: 16, width: 320 },
