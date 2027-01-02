@@ -175,6 +175,12 @@ const SPECS: Readonly<Record<string, SpecRule>> = {
     coarse: 2,
     why: "the window of 1280 px is not a phone; the font of 24 px is a best effort, not a promise",
   },
+  "subscription-offer-groups.e2e.ts": {
+    bare: 0,
+    coarse: 0,
+    from: 'test.describe("a 320 px com letra de 20 px"',
+    why: "",
+  },
   "subtitulos-no-i.e2e.ts": {
     bare: 0,
     coarse: 1,
