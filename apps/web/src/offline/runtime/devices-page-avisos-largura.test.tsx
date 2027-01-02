@@ -138,8 +138,6 @@ describe("a largura dos blocos de entrar de novo de Aparelhos", () => {
   });
 
   it("segura o bloco de este navegador desligado na largura da lista", () => {
-    mocks.list.mockReturnValue(new Promise(() => undefined));
-    mocks.loadAuthMethods.mockReturnValue(new Promise(() => undefined));
     mocks.sessionEndedHere.mockReturnValue({ keptWork: false });
     render(<DevicesPage />);
     const block = screen.getByRole("alert");
