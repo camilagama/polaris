@@ -174,6 +174,7 @@ describe("Clientes: confirmar a anonimização desiste da importação que ainda
     expect(busy()).toBeNull();
     await waitFor(() => expect(focused().textContent).toMatch(ANONYMIZED));
     const kept = focused();
+    expect(kept).not.toBe(document.body);
 
     await answer("arrive");
 
