@@ -36,6 +36,10 @@ const ORGANIZATION = {
 const SALE_ID = "00000000-0000-4000-8000-000000000070";
 const ITEM_LABEL = "Camiseta · Azul / M";
 
+/** The label is drawn in two elements (the variant is a box of its own): the match is the whole text of one element. */
+const itemName = (_: string, node: Element | null) =>
+  node?.textContent === ITEM_LABEL;
+
 const NO_CUSTOMER_LINK: SaleCustomerLinkReadModel = {
   current: { customerId: null, version: 0 },
   history: [],
@@ -115,7 +119,7 @@ const detail: SaleDetailReadModel = {
 const serverError = { code: "INTERNAL_SERVER_ERROR" };
 const retry = () => screen.queryByRole("button", { name: "Tentar novamente" });
 const loading = () => screen.queryByText("Carregando venda…");
-const sale = () => screen.queryByText(ITEM_LABEL, { exact: false });
+const sale = () => screen.queryByText(itemName);
 
 /** The connection of the tab: the screen's own hook sees it drop and come back. */
 let up = true;
