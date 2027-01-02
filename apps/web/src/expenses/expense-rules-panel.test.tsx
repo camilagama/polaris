@@ -407,6 +407,23 @@ describe("creating and updating", () => {
     await formIsGone();
   });
 
+  it.each([
+    [12, "Recorrente criada. 12 despesas lançadas."],
+    [1, "Recorrente criada."],
+  ])(
+    "with %i occurrences launched by the server it says %s",
+    async (generatedCount, notice) => {
+      await renderLoaded([aluguel()]);
+      createRule.mockResolvedValueOnce(ruleOf("rule-n", { generatedCount }));
+      const user = userEvent.setup();
+
+      await user.click(newButton());
+      await user.click(await screen.findByRole("button", { name: "salvar" }));
+
+      await screen.findByText(notice);
+    }
+  );
+
   it("saving an open rule updates it with the version the panel holds", async () => {
     await renderLoaded([aluguel()]);
     const user = userEvent.setup();

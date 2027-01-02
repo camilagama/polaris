@@ -309,6 +309,7 @@ function pendingLabel(
  * button that stays off while it waits (AS-18).
  */
 export function OfferCard({
+  initialMethod = null,
   now,
   online,
   onStart,
@@ -320,6 +321,8 @@ export function OfferCard({
   onEdit,
   onReread,
 }: {
+  /** The method marked when the offer opens, if the plan offers it; only the first mark. */
+  initialMethod?: PlanMethod | null;
   now: Date;
   online: boolean;
   /** The person changed a choice or a field: the last refusal is old news (U-56). */
@@ -337,8 +340,10 @@ export function OfferCard({
   const [chosenCycle, setCycle] = useState<CycleMonths | null>(() =>
     defaultCycle(cycles)
   );
-  const [chosenMethod, setMethod] = useState<PlanMethod | null>(
-    () => methods[0] ?? null
+  const [chosenMethod, setMethod] = useState<PlanMethod | null>(() =>
+    initialMethod !== null && methods.includes(initialMethod)
+      ? initialMethod
+      : (methods[0] ?? null)
   );
   // a plan read again may not offer the choice any more: the default of what it offers stands in for it
   const cycle = cycles.some((item) => item.cycleMonths === chosenCycle)
