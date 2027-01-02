@@ -10,7 +10,7 @@ const uuid = (n: number) =>
   `0199c2d0-0000-7000-8000-${n.toString(16).padStart(12, "0")}`;
 
 const SALE_DETAIL =
-  "O Polaris recusou esta venda porque a data e a hora deste aparelho não batiam quando ela foi feita. Confira o relógio do aparelho. Se a venda aconteceu, toque em Refazer esta venda e, depois de confirmar a nova, descarte esta.";
+  "O Polaris recusou esta venda porque a data e a hora deste aparelho não batiam quando ela foi feita. Confira o relógio do aparelho e veja se a venda já está no Histórico. Se estiver, só descarte esta. Se não estiver e ela aconteceu, toque em Refazer esta venda e, depois de confirmar a nova, descarte esta.";
 const RECORD_DETAIL =
   "O Polaris recusou este registro porque a data e a hora deste aparelho não batiam quando ele foi feito. Confira o relógio do aparelho, faça o registro de novo e descarte este.";
 const REDONE_DETAIL =
@@ -125,13 +125,17 @@ describe("a refusal for the date and time of the device", () => {
     }
   );
 
-  it("warns to redo the sale before discarding the one that was not redone", () => {
-    expect(
-      discardWarning(itemOf("sale.confirm", { payload: SINGLE_SALE }))
-    ).toBe(
-      "A venda será apagada deste aparelho e não será registrada. Se ela aconteceu, use Refazer esta venda antes: depois do descarte os itens não ficam guardados. Confirme só se ela não aconteceu."
-    );
-  });
+  it.each([
+    ["of one payment", SINGLE_SALE],
+    ["in parts", SPLIT_SALE],
+  ])(
+    "warns to check the Histórico before discarding a sale %s that was not redone",
+    (_label, payload) => {
+      expect(discardWarning(itemOf("sale.confirm", { payload }))).toBe(
+        "A venda será apagada deste aparelho e os itens não ficam guardados. Confira o Histórico antes: se ela já está lá, pode descartar. Se não está e ela aconteceu, use Refazer esta venda antes."
+      );
+    }
+  );
 
   it.each(["capability_not_in_lease", "lease_invalid", "wrong_device"])(
     "keeps the words and actions of %s",

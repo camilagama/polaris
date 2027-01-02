@@ -347,7 +347,7 @@ const REDONE_DETAIL =
 
 function wrongClockDetail(kind: AttentionItem["kind"]): string {
   if (kind === "sale") {
-    return "O Polaris recusou esta venda porque a data e a hora deste aparelho não batiam quando ela foi feita. Confira o relógio do aparelho. Se a venda aconteceu, toque em Refazer esta venda e, depois de confirmar a nova, descarte esta.";
+    return "O Polaris recusou esta venda porque a data e a hora deste aparelho não batiam quando ela foi feita. Confira o relógio do aparelho e veja se a venda já está no Histórico. Se estiver, só descarte esta. Se não estiver e ela aconteceu, toque em Refazer esta venda e, depois de confirmar a nova, descarte esta.";
   }
   return "O Polaris recusou este registro porque a data e a hora deste aparelho não batiam quando ele foi feito. Confira o relógio do aparelho, faça o registro de novo e descarte este.";
 }
@@ -647,6 +647,10 @@ const REGISTER_AGAIN_CAUSES: ReadonlySet<AttentionCause> = new Set([
 function saleDiscardWarning({ actions, cause, redone }: AttentionItem): string {
   if (redone) {
     return "Esta venda recusada será apagada deste aparelho. A venda refeita já está registrada ou guardada e não muda.";
+  }
+  // an attempt whose answer was lost may have recorded it, and the refusal for the clock cannot tell
+  if (cause === "wrong_clock") {
+    return "A venda será apagada deste aparelho e os itens não ficam guardados. Confira o Histórico antes: se ela já está lá, pode descartar. Se não está e ela aconteceu, use Refazer esta venda antes.";
   }
   if (actions.includes("redo_sale")) {
     return "A venda será apagada deste aparelho e não será registrada. Se ela aconteceu, use Refazer esta venda antes: depois do descarte os itens não ficam guardados. Confirme só se ela não aconteceu.";
