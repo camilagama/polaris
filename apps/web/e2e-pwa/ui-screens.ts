@@ -28,6 +28,7 @@ import { saleStates } from "./ui-sale-states";
 import { settingsStates } from "./ui-settings-states";
 import { stockStates } from "./ui-stock-states";
 import { subscriptionStates } from "./ui-subscription-states";
+import { waitForAnimationsToEnd } from "./wait-for-animations";
 
 /**
  * The screens the interface guardrails run on, served by the static server of the pwa-e2e build under
@@ -156,30 +157,6 @@ async function escapeUntilGone(page: Page, surface: Locator) {
     }
   }
   await surface.first().waitFor({ state: "detached" });
-}
-
-/**
- * The panels that open and close here move with CSS animations the page clock does not drive: wait two frames for the
- * animation the click started to be running, then for the page to have no finite one running. The endless ones (the
- * skeleton pulse) never stop and are not what the panel does, so they do not count.
- */
-export async function waitForAnimationsToEnd(page: Page) {
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) => {
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-      })
-  );
-  await page.waitForFunction(() =>
-    document
-      .getAnimations()
-      .every(
-        (animation) =>
-          animation.playState !== "running" ||
-          animation.effect?.getComputedTiming().iterations ===
-            Number.POSITIVE_INFINITY
-      )
-  );
 }
 
 async function exerciseGallery(page: Page) {

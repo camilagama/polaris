@@ -3,8 +3,8 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { attentionStates } from "./ui-device-states";
 import { axeFaults } from "./ui-guardrails/measures";
-import { waitForAnimationsToEnd } from "./ui-screens";
 import { NEAR_MIDNIGHT_STORE_DAY, stockStates } from "./ui-stock-states";
+import { waitForAnimationsToEnd } from "./wait-for-animations";
 
 const DISCARD_CONFIRMATION = /^Confirmar descarte de /;
 
