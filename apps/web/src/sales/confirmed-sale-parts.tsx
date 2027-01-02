@@ -1,3 +1,4 @@
+import ChevronDownIcon from "lucide-react/dist/esm/icons/chevron-down";
 import { MORE_DETAILS_TEXT } from "@/lib/more-details-text";
 import { cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
@@ -65,6 +66,7 @@ export function SaleIdDisclosure({ saleId }: { saleId: string }) {
   return (
     <Collapsible>
       <CollapsibleTrigger
+        className="group/details"
         render={
           <Button
             className="-ml-1.25 px-1"
@@ -75,6 +77,11 @@ export function SaleIdDisclosure({ saleId }: { saleId: string }) {
         }
       >
         {MORE_DETAILS_TEXT}
+        <ChevronDownIcon
+          aria-hidden="true"
+          className="motion-full:transition-transform group-data-[panel-open]/details:rotate-180"
+          data-icon="inline-end"
+        />
       </CollapsibleTrigger>
       <CollapsiblePanel className="grid gap-0.5 pt-2" keepMounted>
         <span className={SUPPORT_CLASS}>Identificador da venda</span>

@@ -17,7 +17,7 @@ const HOME_LINK = /<a [^>]*aria-label="Ver o Início"[^>]*>Início<\/a>/;
 const RESULT_LINK = /<a [^>]*aria-label="Ver o Resultado"[^>]*>Resultado<\/a>/;
 const SALE_LABEL = /<dt class="([^"]*)">Data da venda<\/dt>/;
 const MORE_DETAILS =
-  /<button[^>]*aria-expanded="false"[^>]*>Mais detalhes<\/button>/;
+  /<button[^>]*aria-expanded="false"[^>]*>Mais detalhes<svg[^>]*aria-hidden="true"[^>]*>.*?<\/svg><\/button>/;
 const SALE_ROW_LABEL = /<dt[^>]*>Venda<\/dt>/;
 const SALE_ID = "77777777-7777-4777-8777-777777777777";
 
