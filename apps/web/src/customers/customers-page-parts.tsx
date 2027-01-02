@@ -59,7 +59,11 @@ function ImportButton({
         Importar planilha
       </Button>
       {importOffline ? (
-        <p className={SUPPORT_CLASS} id={IMPORT_OFFLINE_REASON_ID}>
+        // `w-0 min-w-full`: the sentence takes the width of the button and never widens the box
+        <p
+          className={`${SUPPORT_CLASS} w-0 min-w-full`}
+          id={IMPORT_OFFLINE_REASON_ID}
+        >
           Importar planilha precisa de conexão.
         </p>
       ) : null}
@@ -86,7 +90,8 @@ export function CustomersHeader({
 }: CustomersHeaderProps) {
   return (
     <TitleLine
-      className={REGISTRY_LIST_WIDTH}
+      // aligned at the top: the reason under "Importar planilha" grows the line and must not push the title down
+      className={`${REGISTRY_LIST_WIDTH} min-[47.5rem]:items-start`}
       action={
         newButton ? (
           <>
