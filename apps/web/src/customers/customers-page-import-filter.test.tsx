@@ -240,6 +240,25 @@ describe("Clientes: ir fazer outra coisa desiste da importação que ainda baixa
   );
 });
 
+describe("Clientes: arquivar pela linha desiste da importação que ainda baixa", {
+  timeout: 30_000,
+}, () => {
+  it("arquivar pela linha desiste: nada abre quando o código chega", async () => {
+    const user = await renderPage();
+    await user.click(importButton());
+    expect(busy()).toBe("true");
+
+    const reads = api.list.mock.calls.length;
+    await rowAction(user, "Arquivar");
+    await screen.findByText(ARCHIVED_NOTICE);
+    expect(api.list.mock.calls.length).toBeGreaterThan(reads);
+    expect(busy()).toBeNull();
+    await answer("arrive");
+
+    expect(importDialog()).toBeNull();
+  });
+});
+
 describe("Clientes: o que não desiste da importação", {
   timeout: 30_000,
 }, () => {
@@ -248,15 +267,6 @@ describe("Clientes: o que não desiste da importação", {
       "buscar por texto",
       async (user) => {
         await user.type(screen.getByRole("searchbox"), "An");
-      },
-    ],
-    [
-      "atualizar a lista",
-      async (user) => {
-        const reads = api.list.mock.calls.length;
-        await rowAction(user, "Arquivar");
-        await screen.findByText(ARCHIVED_NOTICE);
-        expect(api.list.mock.calls.length).toBeGreaterThan(reads);
       },
     ],
   ])("%s: ela abre quando o código chega", async (_name, act_) => {
