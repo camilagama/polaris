@@ -121,11 +121,13 @@ describe("a ajuda de 'Começa em' numa despesa recorrente nova", () => {
 
     await user.click(screen.getByRole("combobox", { name: "Frequência" }));
     await user.click(
-      await screen.findByRole("option", { name: "Todo ano" }, SLOW_FIND)
+      await screen.findByRole("option", { name: "Toda semana" }, SLOW_FIND)
     );
 
     await waitFor(() => {
-      expect(startHelp()).toBe(PLAIN_HINT);
+      expect(startHelp()).toBe(
+        "Ao salvar, 52 despesas serão lançadas de uma vez, de 05/01/2026 a 28/12/2026."
+      );
     });
   });
 

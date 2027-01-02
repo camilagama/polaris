@@ -113,11 +113,7 @@ function startsOnError(startsOn: string, today: string): string | null {
   return null;
 }
 
-/**
- * What creating the rule launches at once, as the help of "Começa em". `null`
- * when it is at most one, when the start date is refused, or above the per-pass
- * limit.
- */
+/** The help of "Começa em" when saving launches several expenses at once; `null` keeps the usual one. */
 export function catchUpHint(
   draft: Pick<RuleDraft, "endsOn" | "frequency" | "startsOn">,
   today: string

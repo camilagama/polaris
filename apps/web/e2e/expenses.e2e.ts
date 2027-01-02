@@ -242,6 +242,8 @@ class FakeExpenseServer {
         version: 1,
       };
       this.rules.push(created);
+      // the real server launches what is overdue before it answers
+      this.generateDue();
       return this.ok(this.ruleView(created));
     }
     const found = this.rules.find((r) => r.id === input.id);
