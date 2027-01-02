@@ -5,6 +5,7 @@ import type {
 import { hasCapabilityForRole } from "@polaris/domain/authorization/capabilities";
 import {
   type FormEvent,
+  type KeyboardEvent,
   useCallback,
   useEffect,
   useMemo,
@@ -244,6 +245,23 @@ function focusFirstInvalidField(splitMismatchFirst = false) {
         : invalid;
     target?.focus();
   });
+}
+
+/**
+ * Enter in a field never confirms the sale: only the button does. Cancelling the keydown also stops Base UI's checkbox,
+ * whose focus sits on a span and which clicks the submit button by itself. The field must be of this form: a dialog
+ * opened from inside it would bubble its Enter up here through the portal, and belongs to its own form.
+ */
+function keepEnterInField(event: KeyboardEvent<HTMLFormElement>) {
+  const { currentTarget, key, target } = event;
+  if (
+    key === "Enter" &&
+    target instanceof Element &&
+    target.matches('input, [role="checkbox"]') &&
+    target.closest("form") === currentTarget
+  ) {
+    event.preventDefault();
+  }
 }
 
 /** Re-evaluating the form every minute keeps "now" honest on a form left open. */
@@ -1254,11 +1272,13 @@ export function SalePage() {
           sale={submission.sale}
         />
       ) : null}
+      {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: nothing is operated by a key here: the Enter of a field is cancelled before it submits the form */}
       <form
         aria-label="Nova venda"
         className="flex @[44rem]/sale:grid @[44rem]/sale:grid-cols-[minmax(24rem,1fr)_minmax(19rem,22rem)] flex-col @[44rem]/sale:items-start gap-4"
         data-sale-form=""
         noValidate
+        onKeyDown={keepEnterInField}
         onSubmit={handleSubmitEvent}
       >
         <div className="grid min-w-0 gap-4">
