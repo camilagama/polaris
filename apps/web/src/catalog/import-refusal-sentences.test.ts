@@ -37,7 +37,6 @@ afterEach(cleanup);
 const categories: never[] = [];
 const options = { onEntered: () => undefined, online: true };
 
-/** What the three hooks have in common: choose a file, read it, hear why it was refused. */
 type ImportHook = () => readonly [
   { fileProblem: string | null; reading: boolean },
   { chooseFile: (file: File | null) => void; readFile: () => void },
@@ -116,14 +115,24 @@ describe("a coluna repetida diz quais são", () => {
     }
   );
 
-  it.each<[ImportName, string]>([
-    ["Produtos", "Nome;Qtd;Estoque;Produto\nA;1;1;A"],
-    ["Entrada", "Nome;Qtd;Estoque;Produto;Custo\nA;1;1;A;1"],
-    ["Clientes", "Nome;Qtd;Estoque;Nome\nA;1;1;A"],
-  ])("%s com mais de um par diz o primeiro", async (name, text) => {
-    expect(await refusalOf(name, text)).toBe(
-      name === "Clientes" ? twice("Nome") : different("Qtd", "Estoque")
-    );
+  it.each<[ImportName, string, string]>([
+    [
+      "Produtos",
+      "Nome;Qtd;Estoque;Produto\nA;1;1;A",
+      different("Qtd", "Estoque"),
+    ],
+    [
+      "Entrada",
+      "Nome;Qtd;Estoque;Produto;Custo\nA;1;1;A;1",
+      different("Qtd", "Estoque"),
+    ],
+    [
+      "Clientes",
+      "Nome;Telefone;Celular;E-mail;Email\nAna;1;2;a@b.co;a@b.co",
+      different("Telefone", "Celular"),
+    ],
+  ])("%s com mais de um par diz o primeiro", async (name, text, sentence) => {
+    expect(await refusalOf(name, text)).toBe(sentence);
   });
 
   it.each<[ImportName, string, string]>([

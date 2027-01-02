@@ -156,7 +156,6 @@ export type ImportFileProblem =
 /** The two headers of one column, as the file writes them and in its order. */
 type RepeatedHeaders = readonly [first: string, second: string];
 
-/** Why a whole file is refused, with what of it the sentence says. */
 export type FileProblem<Problem extends string> =
   | { problem: "repeated_column"; repeatedHeaders: RepeatedHeaders }
   | {
@@ -184,7 +183,7 @@ export type ImportPreview =
     }
   | ({ kind: "problem" } & FileProblem<ImportFileProblem>);
 
-/** What the preview says of a problem of the whole file that needs nothing from it. */
+/** The sentences of a problem of the whole file when nothing of the file goes into them. */
 export const IMPORT_FILE_PROBLEM_MESSAGES: Record<
   Exclude<ImportFileProblem, "repeated_column">,
   string

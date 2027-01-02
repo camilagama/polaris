@@ -44,7 +44,7 @@ function refusedMessages(text: string): string[] {
 }
 
 describe("what the shopkeeper reads when the whole file is refused", () => {
-  it("says each of the 6 fixed problems in its own words, with the limits written out", () => {
+  it("has its own sentence for each of the 6 problems said without the file, with the limits written out", () => {
     expect(IMPORT_FILE_PROBLEM_MESSAGES).toEqual(FILE_PROBLEM_TEXTS);
     expect(new Set(Object.values(IMPORT_FILE_PROBLEM_MESSAGES)).size).toBe(6);
   });
