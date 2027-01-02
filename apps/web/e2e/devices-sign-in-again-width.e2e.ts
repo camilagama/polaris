@@ -47,8 +47,7 @@ const rpcError = (status: number, code: string, reason?: string) =>
 const inputOf = (route: { request: () => { postDataJSON: () => unknown } }) =>
   (route.request().postDataJSON() as { json: Record<string, unknown> }).json;
 
-/** The server by network interception, with the answer "revogar" gets; the runtime needs the rest to know this device. */
-async function serve(page: Page, revokeAnswer: ReturnType<typeof json>) {
+async function serveDevices(page: Page, revokeAnswer: ReturnType<typeof json>) {
   await page.clock.setFixedTime(NOW);
   await serveHealth(page);
   await page.route("**/rpc/**", (route) => route.abort("internetdisconnected"));
@@ -158,14 +157,13 @@ const STATES = [
   },
 ];
 
-/** Opens Aparelhos, measures the list, then revokes the other device to bring the block up. */
 async function openBlock(
   page: Page,
   width: number,
   state: (typeof STATES)[number]
 ) {
   await page.setViewportSize({ height: 800, width });
-  await serve(page, state.answer);
+  await serveDevices(page, state.answer);
   await page.goto("/devices");
   const revoke = page.getByRole("button", {
     name: "Revogar o aparelho Celular da Ana",
@@ -188,8 +186,10 @@ for (const state of STATES) {
     const { block, listBox } = await openBlock(page, 1280, state);
     const blockBox = await boxOf(block);
     const column = await boxOf(block.locator(".."));
-    // the column is wider than the list: without the limit the block would pass the list's edge
-    expect(column.right).toBeGreaterThan(listBox.right + 1);
+    expect(
+      column.right,
+      "the column must be wider than the list, or the limit proves nothing"
+    ).toBeGreaterThan(listBox.right + 1);
     expect(blockBox.x).toBeCloseTo(listBox.x, 0);
     expect(blockBox.right).toBeCloseTo(listBox.right, 0);
   });
