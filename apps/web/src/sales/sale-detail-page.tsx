@@ -1,6 +1,7 @@
 import type { SaleDetailReadModel } from "@polaris/contracts";
 import {
   type ComponentProps,
+  Fragment,
   type ReactNode,
   type Ref,
   useCallback,
@@ -430,6 +431,28 @@ function SaleDetailContent({
   );
 }
 
+const AFTER_COMMA = /(?<=,) /;
+const OPENS_WITH_NUMBER = /^\d/;
+
+/**
+ * The quantities of a returned line. A count that opens with a number is a box, so it goes whole to the next line and
+ * the number never parts from its word; "nenhuma voltou ao estoque" stays running text.
+ */
+function ReturnedCounts({ text }: { text: string }) {
+  return text
+    .split(AFTER_COMMA)
+    .map((count) => (
+      <Fragment key={count}>
+        {" "}
+        {OPENS_WITH_NUMBER.test(count) ? (
+          <span className="inline-block max-w-full">{count}</span>
+        ) : (
+          count
+        )}
+      </Fragment>
+    ));
+}
+
 /** Returns already made. */
 export function ReturnsHistory({ view }: { view: SaleDetailView }) {
   if (view.returnsHistory.length === 0) {
@@ -463,7 +486,9 @@ export function ReturnsHistory({ view }: { view: SaleDetailView }) {
                 {entry.lines.map((line) => (
                   <li className="text-pretty" key={line.key}>
                     <ItemName end=":" label={line.label} />
-                    {line.text.slice(line.label.length + 1)}
+                    <ReturnedCounts
+                      text={line.text.slice(line.label.length + 2)}
+                    />
                   </li>
                 ))}
               </ul>

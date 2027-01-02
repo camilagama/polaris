@@ -270,6 +270,7 @@ test("a 320 px com letra de 20 px: sem rolagem lateral e nenhum nome fora do car
 for (const { font, width } of [
   { font: 16, width: 320 },
   { font: 20, width: 320 },
+  { font: 16, width: 360 },
   { font: 16, width: 1280 },
 ]) {
   test(`a ${width} px com letra de ${font} px, devolução: a variante fica em uma linha só`, async ({
@@ -278,7 +279,11 @@ for (const { font, width } of [
     await openDetail(page, { font, width });
 
     const line = returnLine(page);
-    expectWholeVariant(await paintedLines(line), VARIANT);
+    const painted = await paintedLines(line);
+    expectWholeVariant(painted, VARIANT);
+    for (const count of ["1 devolvida,", "1 voltou ao estoque"]) {
+      expect(painted.filter((each) => each.includes(count))).toHaveLength(1);
+    }
     await expect(line).toHaveText(`${SHIRT}: ${COUNTS}`, {
       useInnerText: true,
     });
