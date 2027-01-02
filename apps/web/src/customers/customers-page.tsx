@@ -843,9 +843,7 @@ function CustomersScreen({
       action: CustomerAction,
       isUndo = false
     ) => {
-      if (action !== "anonymize") {
-        giveUpImportDownload();
-      }
+      giveUpImportDownload();
       setPendingAction(`${action}:${customer.id}`);
       setError(null);
       // the undo keeps the archived notice (and its button) until the restore works: a failure can be tried again

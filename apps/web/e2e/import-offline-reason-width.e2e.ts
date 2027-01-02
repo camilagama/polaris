@@ -190,14 +190,15 @@ for (const screen of SCREENS) {
     );
   }
 
-  test(`${screen.title} a 360 px sem conexão não rola para o lado`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ height: 740, width: 360 });
-    await openScreen(page, screen);
-    await goOffline(page);
-    await assertNoPageScroll(page);
-  });
+  reflowTest(
+    `${screen.title} a 360 px sem conexão não rola para o lado`,
+    async ({ page }) => {
+      await page.setViewportSize({ height: 740, width: 360 });
+      await openScreen(page, screen);
+      await goOffline(page);
+      await assertNoPageScroll(page);
+    }
+  );
 }
 
 test.describe("a 320 px com letra de 20 px", () => {

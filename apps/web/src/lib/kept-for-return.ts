@@ -20,7 +20,7 @@ export function leaveForReturn(): void {
   leaving = true;
 }
 
-/** Keeps the value for the next mount of the screen, while leaving for "Conhecer o Pro"; `null` drops what was kept. */
+/** Keeps the value for the next mount of the screen, only if it leaves after `leaveForReturn`; `null` drops what was kept. */
 export function keepForReturn(key: string, value: unknown): void {
   if (!leaving) {
     return;
