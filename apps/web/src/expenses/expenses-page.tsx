@@ -93,15 +93,30 @@ function restoredMessage(competenceOn: string, shownMonth: string): string {
 }
 
 function savedMessage(
-  editing: boolean,
+  edited: ExpenseReadModel | null,
   competenceOn: string,
   shownMonth: string
 ): string {
-  const base = editing ? "Despesa atualizada." : "Despesa registrada.";
+  const base = edited ? "Despesa atualizada." : "Despesa registrada.";
   const month = monthOfDay(competenceOn);
-  return month === shownMonth
-    ? base
-    : `${base} Ela pertence a ${formatMonthLabel(month)}, que não é o mês exibido.`;
+  const saved =
+    month === shownMonth
+      ? base
+      : `${base} Ela pertence a ${formatMonthLabel(month)}, que não é o mês exibido.`;
+  // the edit of an occurrence does not reach its rule: the next ones keep what the rule says
+  return edited?.recurringRuleId
+    ? `${saved} Só esta mudou. Para as próximas, edite em Recorrentes.`
+    : saved;
+}
+
+function voidedMessage({
+  description,
+  recurringRuleId,
+}: ExpenseReadModel): string {
+  const voided = `Despesa “${description}” anulada.`;
+  return recurringRuleId
+    ? `${voided} Só esta: para parar as próximas, pause em Recorrentes.`
+    : voided;
 }
 
 /**
@@ -410,11 +425,7 @@ export function ExpensesPage() {
           } else {
             await orpcClient.expense.create({ ...input, organizationId });
           }
-          return savedMessage(
-            target !== null,
-            input.competenceOn,
-            filters.month
-          );
+          return savedMessage(target, input.competenceOn, filters.month);
         },
         undefined,
         readAfterDoubt(
@@ -486,7 +497,7 @@ export function ExpensesPage() {
         async () => {
           if (change === "void") {
             const result = await orpcClient.expense.void(input);
-            const text = `Despesa “${expense.description}” anulada.`;
+            const text = voidedMessage(expense);
             return result.changed ? { text, undo: result.expense } : text;
           }
           await orpcClient.expense.restore(input);
