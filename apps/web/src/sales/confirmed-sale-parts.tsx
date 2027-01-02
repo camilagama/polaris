@@ -10,7 +10,10 @@ import { MoneyText } from "@/ui/hidden-values";
 import { InsetBlock } from "@/ui/inset-block";
 import { Money } from "@/ui/money";
 import { H2_CLASS, NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
-import type { ConfirmedSaleView } from "./sale-form-model";
+import {
+  type ConfirmedSaleView,
+  ITEM_LABEL_SEPARATOR,
+} from "./sale-form-model";
 import { FeeValue } from "./sale-summary-panel";
 
 type ConfirmedDetail = ConfirmedSaleView["saleDetails"][number];
@@ -155,6 +158,28 @@ export function ConfirmedDetails({
 }
 
 /**
+ * "Produto · Variante" with the dot and the variant in one box, which goes whole to the next line instead of breaking
+ * inside the variant; one wider than the line still wraps inside the box. The dot's space does not wrap, so a line
+ * never ends in the dot. `end` is the punctuation that stays with the variant: the browser may break right after a box.
+ */
+export function ItemName({ end = "", label }: { end?: string; label: string }) {
+  const at = label.lastIndexOf(ITEM_LABEL_SEPARATOR);
+  if (at === -1) {
+    return `${label}${end}`;
+  }
+  return (
+    <>
+      {label.slice(0, at)}{" "}
+      <span className="inline-block max-w-full">
+        <span className="whitespace-nowrap">· </span>
+        {label.slice(at + ITEM_LABEL_SEPARATOR.length)}
+        {end}
+      </span>
+    </>
+  );
+}
+
+/**
  * The items of a confirmed sale as stored: product, quantities and prices, and the recorded cost. Each line has two
  * ends: the quantity and the charged price at the left (with the table price after them, only when it differs) and
  * the total of the item at the right edge, in the column of the subtotal. In the `receipt` the figures are in Geist
@@ -180,7 +205,9 @@ export function ConfirmedItems({
       <ul className="grid gap-2">
         {items.map((item) => (
           <li className="grid gap-0.5" key={item.key}>
-            <span className={NAME_CLASS}>{item.label}</span>
+            <span className={NAME_CLASS}>
+              <ItemName label={item.label} />
+            </span>
             <p
               className={cn(
                 "flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 tabular-nums",

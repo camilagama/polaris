@@ -1,6 +1,7 @@
 import type { SaleDetailReadModel } from "@polaris/contracts";
 import {
   type ComponentProps,
+  Fragment,
   type ReactNode,
   type Ref,
   useCallback,
@@ -41,6 +42,7 @@ import {
   type SaleActionsOffer,
 } from "./sale-actions-menu";
 import { sessionStorageOrNull } from "./sale-attempt-storage";
+import { ItemName } from "./confirmed-sale-parts";
 import { CurrentCustomerSummary } from "./customer-summary";
 import { SaleCancelPanel } from "./sale-cancel-panel";
 import {
@@ -429,6 +431,28 @@ function SaleDetailContent({
   );
 }
 
+const AFTER_COMMA = /(?<=,) /;
+const OPENS_WITH_NUMBER = /^\d/;
+
+/**
+ * The quantities of a returned line. A count that opens with a number is a box, so it goes whole to the next line and
+ * the number never parts from its word; "nenhuma voltou ao estoque" stays running text.
+ */
+function ReturnedCounts({ text }: { text: string }) {
+  return text
+    .split(AFTER_COMMA)
+    .map((count) => (
+      <Fragment key={count}>
+        {" "}
+        {OPENS_WITH_NUMBER.test(count) ? (
+          <span className="inline-block max-w-full">{count}</span>
+        ) : (
+          count
+        )}
+      </Fragment>
+    ));
+}
+
 /** Returns already made. */
 export function ReturnsHistory({ view }: { view: SaleDetailView }) {
   if (view.returnsHistory.length === 0) {
@@ -460,8 +484,14 @@ export function ReturnsHistory({ view }: { view: SaleDetailView }) {
               ) : null}
               <ul className="grid gap-0.5 text-support">
                 {entry.lines.map((line) => (
-                  <li className="text-pretty" key={line.key}>
-                    {line.text}
+                  <li
+                    className="text-pretty [overflow-wrap:anywhere]"
+                    key={line.key}
+                  >
+                    <ItemName end=":" label={line.label} />
+                    <ReturnedCounts
+                      text={line.text.slice(line.label.length + 2)}
+                    />
                   </li>
                 ))}
               </ul>
@@ -505,7 +535,11 @@ export function ReadyDetailTop({
               </p>
               <dl className="grid gap-2 text-pretty sm:grid-cols-2">
                 {view.cancellation.rows.map((row) => (
-                  <LabeledValue key={row.label} label={row.label}>
+                  <LabeledValue
+                    className={cn(row.wide && "sm:col-span-2")}
+                    key={row.label}
+                    label={row.label}
+                  >
                     {row.value}
                   </LabeledValue>
                 ))}

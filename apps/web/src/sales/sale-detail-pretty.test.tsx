@@ -16,7 +16,7 @@ const view = {
     {
       dateText: "15/10/2026,\u00A009:00",
       id: "r1",
-      lines: [{ key: "l1", text: RETURN_LINE }],
+      lines: [{ key: "l1", label: "Calça jeans · 42", text: RETURN_LINE }],
       noteText: null,
       reasonText: "Item com defeito",
     },

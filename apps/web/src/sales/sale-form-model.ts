@@ -949,7 +949,7 @@ export function variantsView(
   return { kind: "ready", options };
 }
 
-const ITEM_LABEL_SEPARATOR = " · ";
+export const ITEM_LABEL_SEPARATOR = " · ";
 
 /** The sale snapshot stores older labels joined by a long dash; the screen writes every item with the same separator. */
 export function displayItemLabel(label: string): string {
