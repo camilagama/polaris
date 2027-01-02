@@ -12,7 +12,7 @@ import { Button } from "@/ui/button";
 import { ButtonGroup } from "@/ui/button-group";
 import { type DateLimits, DatePicker } from "@/ui/date-picker";
 import { DateRangePicker } from "@/ui/date-range-picker";
-import type { DateRange, IsoDate } from "@/ui/date-values";
+import type { DateRange, IsoDate, RangePreset } from "@/ui/date-values";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/ui/input-group";
 import { LinkButton } from "@/ui/link-button";
@@ -242,6 +242,8 @@ interface DateRangeFieldProps {
   label: string;
   /** Both ends are written together: `from` and `to` of the draft are "" for none. */
   onChange: (range: DateRange | null) => void;
+  /** The shortcuts of the picker: the four of the filters when absent. */
+  shortcuts?: readonly RangePreset[] | undefined;
   today?: string | undefined;
   from: string;
   to: string;
@@ -257,6 +259,7 @@ export function DateRangeField({
   id,
   label,
   onChange,
+  shortcuts,
   to,
   today,
 }: DateRangeFieldProps) {
@@ -270,6 +273,7 @@ export function DateRangeField({
         id={id}
         label={label}
         onValueChange={onChange}
+        shortcuts={shortcuts}
         size="field"
         today={today}
         value={from !== "" && to !== "" ? { from, to } : null}

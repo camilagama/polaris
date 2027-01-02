@@ -28,7 +28,7 @@ describe("a lista única de atalhos", () => {
     ]);
   });
 
-  it("o padrão são os quatro de sempre do Histórico e das Metas", () => {
+  it("o padrão são os quatro de sempre do Histórico", () => {
     expect(shortcutsOf(DEFAULT_SHORTCUTS).map(({ label }) => label)).toEqual([
       "Hoje",
       "7 dias",
