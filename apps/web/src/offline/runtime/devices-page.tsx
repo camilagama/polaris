@@ -134,7 +134,12 @@ function SignInAgain({ onDismiss, panel }: SignInAgainProps) {
   }, [logout, panel.kind, runtime]);
   return (
     <>
-      <Block role="alert" title={panel.title} variant="plain">
+      <Block
+        className={REGISTRY_LIST_WIDTH}
+        role="alert"
+        title={panel.title}
+        variant="plain"
+      >
         <p>{panel.body}</p>
         {logout.message ? (
           <ResultAlert announce={false} tone="error">
@@ -175,7 +180,12 @@ function BrowserLeft({ keptWork }: { keptWork: boolean }) {
     [runtime]
   );
   return (
-    <Block role="alert" title={SESSION_ENDED_PANEL.title} variant="plain">
+    <Block
+      className={REGISTRY_LIST_WIDTH}
+      role="alert"
+      title={SESSION_ENDED_PANEL.title}
+      variant="plain"
+    >
       <p>{SESSION_ENDED_PANEL.body}</p>
       {keptWork ? <p>{SESSION_ENDED_PANEL.keptWork}</p> : null}
       <div className="flex flex-wrap gap-3">

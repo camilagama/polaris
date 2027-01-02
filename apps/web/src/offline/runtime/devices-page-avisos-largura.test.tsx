@@ -3,11 +3,18 @@ import type { DeviceReadModel } from "@polaris/contracts";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { REGISTRY_LIST_WIDTH } from "../../catalog/screen-parts";
-import { deviceRows } from "./devices-model";
+import {
+  deviceRows,
+  SESSION_ENDED_PANEL,
+  SESSION_GONE_PANEL,
+  SESSION_OLD_PANEL,
+  type SignInAgainPanel,
+} from "./devices-model";
 
 const mocks = vi.hoisted(() => ({
   list: vi.fn(),
   loadAuthMethods: vi.fn(),
+  sessionEndedHere: vi.fn(),
   snapshot: vi.fn(),
 }));
 
@@ -21,6 +28,10 @@ vi.mock("../../sign-in/sign-in-model", async (importOriginal) => ({
 vi.mock("./runtime-context", () => ({
   useOfflineRuntime: () => null,
   useRuntimeSnapshot: () => mocks.snapshot(),
+}));
+vi.mock("./session-ended", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./session-ended")>()),
+  useSessionEndedHere: () => mocks.sessionEndedHere(),
 }));
 vi.mock("../../app-shell/screen-title", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../app-shell/screen-title")>()),
@@ -42,6 +53,8 @@ const DEVICE: DeviceReadModel = {
 beforeEach(() => {
   mocks.list.mockReset();
   mocks.loadAuthMethods.mockReset();
+  mocks.sessionEndedHere.mockReset();
+  mocks.sessionEndedHere.mockReturnValue(null);
   mocks.snapshot.mockReset();
   mocks.snapshot.mockReturnValue(null);
 });
@@ -50,6 +63,7 @@ afterEach(cleanup);
 function renderList(extra: {
   actionError?: string;
   notice?: string;
+  panel?: SignInAgainPanel;
   recognition?: { state: "slow"; text: string };
 }) {
   return render(
@@ -70,7 +84,7 @@ function renderList(extra: {
       online={true}
       onRetry={vi.fn()}
       onRevoke={vi.fn()}
-      panel={null}
+      panel={extra.panel ?? null}
       recognition={extra.recognition ?? null}
       rows={deviceRows([DEVICE], null)}
     />
@@ -109,5 +123,25 @@ describe("a largura dos avisos de resultado de Aparelhos", () => {
     const text = await screen.findByText(OFFLINE_START);
     const alert = text.closest("[role]");
     expect(alert?.classList.contains(REGISTRY_LIST_WIDTH)).toBe(true);
+  });
+});
+
+describe("a largura dos blocos de entrar de novo de Aparelhos", () => {
+  it.each([
+    ["login antigo", SESSION_OLD_PANEL],
+    ["sessão encerrada", SESSION_GONE_PANEL],
+  ])("segura o bloco de %s na largura da lista", (_case, panel) => {
+    renderList({ panel });
+    const block = screen.getByRole("alert");
+    expect(block.textContent).toContain(panel.title);
+    expect(block.classList.contains(REGISTRY_LIST_WIDTH)).toBe(true);
+  });
+
+  it("segura o bloco de este navegador desligado na largura da lista", () => {
+    mocks.sessionEndedHere.mockReturnValue({ keptWork: false });
+    render(<DevicesPage />);
+    const block = screen.getByRole("alert");
+    expect(block.textContent).toContain(SESSION_ENDED_PANEL.title);
+    expect(block.classList.contains(REGISTRY_LIST_WIDTH)).toBe(true);
   });
 });
