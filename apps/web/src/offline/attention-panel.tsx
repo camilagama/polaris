@@ -15,7 +15,7 @@ import { MASKED_SPOKEN, maskMoney, useHiddenValues } from "@/lib/hidden-values";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Block } from "@/ui/block";
-import { Button, WRAPPING_LINK_CLASS } from "@/ui/button";
+import { Button, WRAPPING_LABEL_CLASS, WRAPPING_LINK_CLASS } from "@/ui/button";
 import {
   Collapsible,
   CollapsiblePanel,
@@ -320,7 +320,11 @@ function ActionButton({
   }
   return (
     <Button
-      className={ACTION_WIDTH}
+      // the label of a redone sale is wider than a card at 320 px with large letters
+      className={cn(
+        ACTION_WIDTH,
+        action === "discard" && item.redone && WRAPPING_LABEL_CLASS
+      )}
       disabled={busy}
       id={buttonIdOf(action, item)}
       onClick={act}

@@ -186,5 +186,10 @@ describe("Pendências: a sale refused for the clock of the device", () => {
       "Você já refez esta venda: a venda nova foi confirmada ou guardada neste aparelho. Esta, recusada, pode ser descartada sem perder nada."
     );
     expect(actionNames()).toEqual(["Descartar a venda recusada…"]);
+    // the long label wraps inside the card instead of widening the page
+    expect(
+      screen.getByRole("button", { name: "Descartar a venda recusada…" })
+        .className
+    ).toContain("whitespace-normal");
   });
 });
