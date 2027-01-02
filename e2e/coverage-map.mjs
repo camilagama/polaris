@@ -1202,6 +1202,7 @@ export const SPEC_SCREENS = {
   "apps/web/e2e/stock-panel-mount.e2e.ts": ["inventory"],
   "apps/web/e2e/stock-screen.e2e.ts": ["home", "inventory", "products"],
   "apps/web/e2e/subscription-commands.e2e.ts": ["settings"],
+  "apps/web/e2e/subscription-offer-groups.e2e.ts": ["settings", "inventory"],
   "apps/web/e2e/subscription-screen.e2e.ts": ["home", "expenses", "settings"],
   "apps/web/e2e/subtitulos-no-i.e2e.ts": "all",
   "apps/web/e2e/thumbnail-row-edges.e2e.ts": ["inventory", "products"],

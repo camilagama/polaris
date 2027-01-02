@@ -503,15 +503,15 @@ export function OfferCard({
               }))}
               value={method}
             />
+            {method === "pix_automatic" ? (
+              <PayerFields
+                disabled={pending}
+                draft={payer}
+                onChange={handlePayer}
+                problems={problems}
+              />
+            ) : null}
           </div>
-          {method === "pix_automatic" ? (
-            <PayerFields
-              disabled={pending}
-              draft={payer}
-              onChange={handlePayer}
-              problems={problems}
-            />
-          ) : null}
           <InsetBlock
             className="grid gap-1 p-3"
             data-testid="subscription-terms"
