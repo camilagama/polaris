@@ -6,6 +6,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -177,6 +178,10 @@ async function receiptTotal() {
   };
 }
 
+/** The receipt alone: the timeline also writes "Cancelada". */
+const receiptRegion = () =>
+  within(screen.getByRole("region", { name: "Venda" }));
+
 const pageText = () => document.body.textContent ?? "";
 
 beforeEach(() => {
@@ -220,7 +225,7 @@ describe("o rótulo do total no Detalhe da venda", () => {
     renderPage();
     const before = await receiptTotal();
     expect(before.label).toBe("Total devido");
-    expect(screen.queryByText("Cancelada")).toBeNull();
+    expect(receiptRegion().queryByText("Cancelada")).toBeNull();
     const user = userEvent.setup();
 
     await user.click(screen.getByRole("button", ACTIONS_MENU));
@@ -236,7 +241,7 @@ describe("o rótulo do total no Detalhe da venda", () => {
     await screen.findByRole("note", { name: "Venda cancelada" });
 
     const after = await receiptTotal();
-    expect(screen.getAllByText("Cancelada").length).toBeGreaterThan(0);
+    expect(receiptRegion().getByText("Cancelada")).toBeTruthy();
     expect(after.label).toBe("Total da venda");
     expect(after.value).toBe(before.value);
     expect(pageText()).not.toContain("Total devido");
